@@ -256,6 +256,8 @@ check "grill rule: deferred branches keep options and an assumed answer" \
   "grep -q 'Open questions' '$GR' && grep -q 'Assumed for now' '$GR'"
 check "grill rule: headless runs settle each branch with its recommended answer" \
   "grep -qi 'headless' '$GR' && grep -q 'Assumed (headless)' '$GR'"
+check "README workflow diagram shows the size decision and both reviewer subagents" \
+  "sed -n '/^\\\`\\\`\\\`mermaid/,/^\\\`\\\`\\\`\$/p' '$PKG/README.md' | grep -q 'Size of the change' && sed -n '/^\\\`\\\`\\\`mermaid/,/^\\\`\\\`\\\`\$/p' '$PKG/README.md' | grep -q 'spec-reviewer' && sed -n '/^\\\`\\\`\\\`mermaid/,/^\\\`\\\`\\\`\$/p' '$PKG/README.md' | grep -q 'acceptance-reviewer'"
 check "README lists the grill rule" "grep -q '\`grill\`' '$PKG/README.md'"
 # grounding: /bootstrap interviews principles and glossary
 check "/bootstrap runs a grounding interview with the grill rule" \
@@ -286,14 +288,32 @@ check "/spec Validate sends unsettled choices back to the interview" \
 check "/spec review step sends BLOCKERs on unsettled choices back to the interview" \
   "grep -i 'spec-reviewer' '$S/spec/SKILL.md' | grep -qi 'back to the interview'"
 # shared components (from e2e run 3: 002 copied 001's cut instead of extracting a component)
-check "/spec extracts a component when a second capability needs the same behaviour, however small" \
-  "grep -qi 'however small' '$S/spec/SKILL.md'"
 check "/spec may edit the capability specs listed under Used by" \
   "sed -n '/^## Rules/,\$p' '$S/spec/SKILL.md' | grep -q 'Used by'"
 check "spec-reviewer flags behaviour copied from another capability instead of a component" \
   "grep -qi 'another capability' '$SA' && grep -qi 'shared component' '$SA'"
 check "/spec build interview covers components, architecture and testability" \
   "grep -i 'build interview' '$S/spec/SKILL.md' | grep -qi 'components' && grep -i 'build interview' '$S/spec/SKILL.md' | grep -qi 'architecture' && grep -i 'build interview' '$S/spec/SKILL.md' | grep -qi 'testab'"
+
+# size the process to the change: one definition, a quick call, then a check on the diff
+check "pdlc rule defines the sizes of a change: wording, small, full" \
+  "sed -n '/^## Size of a change/,/^## [^S]/p' '$P' | grep -q '\*\*Wording' && sed -n '/^## Size of a change/,/^## [^S]/p' '$P' | grep -q '\*\*Small' && sed -n '/^## Size of a change/,/^## [^S]/p' '$P' | grep -q '\*\*Full'"
+check "pdlc rule: when unsure, full; the user can always ask for full" "grep -qi 'when unsure' '$P'"
+check "pdlc rule: the size is checked on the actual diff" "grep -q 'check_specs.py --size' '$P'"
+check "/spec states the size first, checks it with --size, and switches to full if it grew" \
+  "grep -q 'check_specs.py --size' '$S/spec/SKILL.md' && grep -qi 'state the size' '$S/spec/SKILL.md' && grep -qi 'switch to the full' '$S/spec/SKILL.md'"
+check "/spec files no issue for a wording change" "grep -qi 'wording change.*no issue' '$S/spec/SKILL.md'"
+check "/idea sends a small change straight to /spec" "grep -qi 'small' '$S/idea/SKILL.md' && grep -q '/spec NNN <change>' '$S/idea/SKILL.md'"
+check "grill rule: the interview's depth follows the size" "grep -qi 'size' '$GR' && grep -q 'pdlc.md' '$GR'"
+# one source for each rule: specs.md states it, /spec and spec-reviewer point to it
+check "specs rule owns the component rule, however small" "grep -qi 'however small' '$SR' && grep -qi 'black box' '$SR'"
+for f in "$S/spec/SKILL.md" "$SA"; do
+  n="$(basename "$(dirname "$f")")/$(basename "$f")"
+  check "$n doesn't restate the churn word list" "! grep -q 'previously' '$f'"
+  check "$n doesn't restate the test-case rule" "! grep -qiE 'differ(ing)? only in an input value' '$f'"
+  check "$n doesn't restate the component rule" "! grep -qi 'however small' '$f' && ! grep -qi 'black box' '$f'"
+  check "$n points to .claude/rules/specs.md for the rules" "grep -q '.claude/rules/specs.md' '$f'"
+done
 
 # e2e script: run part of the cycle from a saved state, and time each step
 E2E="$PKG/tests/e2e.sh"
@@ -310,7 +330,15 @@ check "e2e: tells headless runs to work from the repo root, without cd or git -C
 check "spec-reviewer: an uncommitted spec and a pending Spec change line are expected" \
   "grep -qi 'uncommitted' '$SA' && grep -q 'pending' '$SA'"
 check "e2e: step 9 needs 001's text handling but can't call slugify as is" \
-  "grep '^step 9-idea' '$E2E' | grep -qi 'keep.*letter case' && grep '^step 9-idea' '$E2E' | grep -qi 'underscore'"
+  "grep '^step 12-idea' '$E2E' | grep -qi 'keep.*letter case' && grep '^step 12-idea' '$E2E' | grep -qi 'underscore'"
+check "e2e: a wording change and a small change to 001, before its retro" \
+  "grep -q '^step 8-spec-wording ' '$E2E' && grep -q '^step 9-spec-small ' '$E2E' && grep -q '^step 10-build ' '$E2E' && grep -q '^step 11-retro ' '$E2E'"
+check "e2e: step 2 fixes the empty-title error, so step 9 changes one criterion only" \
+  "grep '^step 2-idea' '$E2E' | grep -q 'raises ValueError'"
+check "e2e: runs 15 steps by default" "grep -q 'TO=\"\${TO:-15}\"' '$E2E'"
+check "e2e: records the issue count after each step" "grep -q '.issues\"' '$E2E'"
+check "e2e: expects the wording step to file no issue and the small step to measure small" \
+  "grep -q 'wording step filed no issue' '$E2E' && grep -q 'SIZE small' '$E2E'"
 check "e2e: reviewer check accepts 'spec reviewer' and 'independent review'" \
   "grep -q 'spec\[- \]reviewer' '$E2E' && grep -qi 'independent review' '$E2E'"
 

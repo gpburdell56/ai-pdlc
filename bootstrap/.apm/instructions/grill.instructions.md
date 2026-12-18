@@ -7,6 +7,10 @@ applyTo: "specs/**"
 
 `/bootstrap`, `/idea` and `/spec` each interview the user about one subject, and each says what the subject covers. The interview goes on until the subject is settled. It is not a questionnaire: every answer can raise new questions.
 
+## How deep
+
+The interview's depth follows the size of the change (**Size of a change** in `.claude/rules/pdlc.md`). For a small change, cover only the questions the change itself opens, usually a handful; don't revisit what the spec already settles. A wording change needs no interview. A full change gets the whole subject.
+
 ## How to interview
 
 - **Know the subject first.** Before asking, read what already answers questions: the repo, `specs/constitution.md`, `specs/glossary.md` and the specs the subject touches. Never ask what these already say; state what you found instead and let the user correct it.

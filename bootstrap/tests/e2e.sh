@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end test: runs headless Claude through the whole PDLC cycle
-# (/bootstrap → /idea → /spec → /build → second /idea → /spec → /build → /retro,
+# (/bootstrap → /idea → /spec → /build → second /idea → /spec → /build → a wording
+#  and a small /spec → /build → /retro,
 #  then a second capability that should share a component with the first)
 # in a throwaway GitHub repo, using GitHub Issues as the tracker.
 #
@@ -17,14 +18,14 @@
 #                  before FROM are not restored, so steps that read the tracker
 #                  history (/retro, duplicate checks) see less than in a full
 #                  run. Run the full cycle before tagging a release.
-#                  Example: FROM=9 TO=11 tests/e2e.sh --reset
+#                  Example: FROM=12 TO=14 tests/e2e.sh --reset
 set -uo pipefail
 
 PKG="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="${E2E_REPO:-gpburdell56/pdlc-e2e-test}"
 RESET=0
 FROM="${FROM:-1}"
-TO="${TO:-12}"
+TO="${TO:-15}"
 if [ "${1:-}" = "--reset" ]; then RESET=1; shift; fi
 WORK="${1:-$(mktemp -d)}"
 CLONE="$WORK/$(basename "$REPO")"
@@ -86,28 +87,43 @@ step() {
   local rc=$?
   echo "   exit=$rc time=$(( (SECONDS - start) / 60 ))m$(( (SECONDS - start) % 60 ))s" | tee -a "$LOG"
   git add -A >/dev/null && git commit -qm "e2e: after $n" >/dev/null; git push -q >/dev/null 2>&1
+  gh issue list -R "$REPO" --state all --limit 500 --json number --jq length >"$WORK/$n.issues" 2>/dev/null
   git tag -f "e2e-after-$num" >/dev/null && git push -q --force origin "e2e-after-$num" >/dev/null 2>&1
 }
 step 1-bootstrap "/bootstrap"
-step 2-idea "/idea add a function that turns a title into a URL slug"
+# The empty-title behaviour is fixed here so that step 9 is a one-criterion change.
+step 2-idea "/idea add a function that turns a title into a URL slug. A title with no letters or digits raises ValueError."
 step 3-spec "/spec 001"
 step 4-build "/build 001 — run through all tasks without stopping between them."
 step 5-idea "/idea slugs must be truncated to at most 50 characters without cutting a word in half"
 step 6-spec "/spec 001"
 step 7-build "/build 001 — run through all tasks without stopping between them."
-step 8-retro "/retro 001 — what went well: the length change was easy to absorb. What was painful: deciding unicode handling."
+# Two changes sized below full (see "Size of a change" in the pdlc rule): a
+# wording change, which files no issue, and a small change of one criterion,
+# which goes straight to /spec with a short interview and is built as usual.
+step 8-spec-wording "/spec 001 reword the first step of the user journey so it says plainly what the Caller passes in and what it gets back. Change no criterion, decision or Implementation."
+step 9-spec-small "/spec 001 when slugify raises an error because a Title has no letters or digits, the error message must include the Title as given."
+step 10-build "/build 001 — run through all tasks without stopping between them."
+step 11-retro "/retro 001 — what went well: the length change was easy to absorb. What was painful: deciding unicode handling."
 # A second capability that needs the same title normalisation as 001 (accents,
 # symbols) but can't call slugify as a black box (it keeps letter case and uses
 # underscores), so /spec should extract a shared component (without being told
 # to), grow the glossary, and keep both capabilities in the component's Used by list.
-step 9-idea "/idea generate a safe, unique file name from a document title: handle accents and symbols the same way slugs do, but keep the title's letter case and join words with underscores, and avoid collisions with files already in a folder"
-step 10-spec "/spec 002"
-step 11-build "/build 002 — run through all tasks without stopping between them."
-step 12-retro "/retro 002 — what went well: reusing the existing title handling. What was painful: naming the shared part."
+step 12-idea "/idea generate a safe, unique file name from a document title: handle accents and symbols the same way slugs do, but keep the title's letter case and join words with underscores, and avoid collisions with files already in a folder"
+step 13-spec "/spec 002"
+step 14-build "/build 002 — run through all tasks without stopping between them."
+step 15-retro "/retro 002 — what went well: reusing the existing title handling. What was painful: naming the shared part."
 
 echo "== result (steps $FROM..$TO, total $(( SECONDS / 60 ))m)"
 python3 -m unittest 2>&1 | tail -1
 expect() { if eval "$2"; then echo "  ok   $1"; else echo "  MISS $1"; fi; }
+# The size paths: only checked when this run included the steps.
+if [ -f "$WORK/8-spec-wording.issues" ] && [ -f "$WORK/7-build.issues" ]; then
+  expect "the wording step filed no issue" "[ \"\$(cat '$WORK/8-spec-wording.issues')\" = \"\$(cat '$WORK/7-build.issues')\" ]"
+fi
+if [ -f "$WORK/9-spec-small.out" ]; then
+  expect "the small step measured its change as SIZE small" "grep -qi 'size.\{0,4\}small' '$WORK/9-spec-small.out'"
+fi
 expect "glossary has entries" "[ \$(grep -c '^| [^<-]' specs/glossary.md 2>/dev/null || echo 0) -gt 2 ]"
 expect "a second capability folder exists" "ls -d specs/002-* >/dev/null 2>&1"
 expect "a shared component spec exists" "ls specs/components/*.md >/dev/null 2>&1"

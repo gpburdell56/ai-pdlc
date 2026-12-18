@@ -9,10 +9,7 @@ argument-hint: "[NNN | component name] [what changed]"
 
 `spec.md` describes the **current behaviour** of one capability, and lives as long as the capability does. It holds the current state only. The work to get there (one issue per change, tasks as its checklist), open problems and the record of each change live in the **issue tracker** named in `specs/constitution.md`; history is in git. The spec must stay within the **Spec limits** in the constitution.
 
-Three kinds of file work together:
-- `specs/glossary.md` defines, once, every domain term, actor and component. Specs use its terms and never define their own.
-- `specs/NNN-slug/spec.md` describes a capability: its user journey, acceptance criteria, decisions and implementation.
-- `specs/components/<name>.md` describes a shared component used by more than one capability: its interface and guarantees. Capability specs refer to it and never restate its behaviour.
+The glossary, capability specs and component specs work together as `.claude/rules/specs.md` describes; follow its rules for every file you write here.
 
 ## Choose what to work on
 
@@ -21,11 +18,18 @@ Three kinds of file work together:
 - Read `specs/constitution.md`, `specs/glossary.md`, the folder's `idea.md` (pending ideas), `spec.md` if it exists, and the component specs it references.
 - Read the **Issue tracker** line. If there is no issue tracker configured, prompt the user to choose one (as `/bootstrap` does) and record it in the constitution once they answer. You can still write the spec without one, but you can't file tasks.
 
+## Size the change
+
+Before anything else, state the size of the change and why, as **Size of a change** in `.claude/rules/pdlc.md` defines it: wording, small or full. Judge from the request and the current spec; when unsure, it is full. Then follow the matching path:
+- **Wording:** edit the spec and run **Validate**. A wording change files no issue and needs no interview or review; suggest a commit message and stop.
+- **Small:** interview only the questions the change opens, then revise the spec, validate and file the work as usual.
+- **Full:** everything below, starting from the build interview.
+
+Before filing, measure the change itself: `python3 .claude/skills/spec/scripts/check_specs.py --size`. If it reports a larger size than you stated, say so and switch to the full path for what is left: interview the questions you skipped, update the spec, validate again, then file.
+
 ## Use the glossary
 
-- Use glossary terms exactly as written (same name, same meaning) in every section, including Given / When / Then.
-- When you need a term the glossary doesn't have, or a definition no longer fits, propose the entry (term, type: domain term / actor / component, one-line definition, owning spec if any) and add it to `specs/glossary.md` once the user confirms. The glossary is shared by every spec, so each new or changed entry is the user's decision.
-- Never define a term inside a spec. If a spec needs more than the one-line definition, the extra detail belongs in the owning spec, and the glossary links to it.
+When you need a term the glossary doesn't have, or a definition no longer fits, propose the entry (term, type, one-line definition, owning spec if any) and add it to `specs/glossary.md` once the user confirms. Extra detail beyond the one line belongs in the owning spec, which the glossary links to.
 
 ## Create a capability spec (no spec.md yet)
 
@@ -49,7 +53,7 @@ Three kinds of file work together:
 
 ## Shared components
 
-- **When to create one:** when a second capability needs the same behaviour as a part of an existing capability, however small (a rule both must follow, such as how a name is shortened, counts even if it is two lines of code). Calling the first capability's public function as a black box is reuse, not sharing; copying or re-implementing part of its behaviour is sharing. Until a second capability needs it, the part lives in its capability's Implementation section. Don't create components for reuse that may never happen.
+- **When to create one:** when a second capability needs the same behaviour as an existing one, as the shared-components rule in `.claude/rules/specs.md` defines it. Check this whenever a capability is created or changed.
 - **Creating:** move the shared part out of the first capability's Implementation into `specs/components/<name>.md` from [assets/component-template.md](assets/component-template.md) (create `specs/components/` if needed). Give it a glossary entry of type component. Its guarantees are numbered G1, G2… and are testable, like acceptance criteria. List both capabilities under **Used by**, and replace the moved text in each capability spec with a reference to the component.
 - **Changing:** revise the component spec first, then each capability that depends on it. List every capability under **Used by**, check that its acceptance criteria still hold with the new guarantees, and update those that don't (with the user's agreement). The issue for a component change is labelled `component:<name>` plus `spec:NNN-slug` for each affected capability.
 - A capability spec never restates or overrides a component's behaviour; it names the component and relies on its guarantees.
@@ -63,8 +67,8 @@ Then check the spec. Fix wording, ids and links yourself. When a check turns on 
 2. **Journey:** every journey step names at least one AC id, and every acceptance criterion is reached from a journey step or marked as an edge case in the journey's alternatives.
 3. **Components:** every component referenced has a spec in `specs/components/`, and that spec lists this capability under **Used by**. No component behaviour is restated in the capability spec (the script can't check this one).
 4. **Implementation:** the table covers every acceptance criterion (and every guarantee, for a component spec).
-5. **Criteria:** each criterion states a behaviour someone had to decide, following "What a criterion covers" in `.claude/rules/specs.md`. Flag criteria that read like test cases: several criteria that differ only in an input value, or one that lists specific examples. Propose merging them into one criterion that states the rule, with the examples moving to tests. Flag criteria for internal errors that can't happen and propose removing them.
-6. **Language:** the spec follows the Writing rules in `.claude/rules/specs.md`: plain language, no churn narrative (scan for words like "previously", "now", "no longer", "we decided", "updated to", "new", and rewrite sentences that describe change rather than state), and no jargon (every technical or domain term is in the glossary, or replaced with plain words). Rewrite what fails.
+5. **Criteria:** each criterion follows "What a criterion covers" in `.claude/rules/specs.md`. Merge criteria that read like test cases into one that states the rule, and remove criteria for internal errors that can't happen.
+6. **Language:** the spec follows "Writing" in `.claude/rules/specs.md`: plain language, no churn narrative, no jargon. Rewrite what fails.
 7. **Limits:** within the **Spec limits** in the constitution. If over a limit, don't trim requirements to fit. Propose splitting it: name the part that is a separate capability, the new `specs/NNN-slug/` folder, and which journey steps, criteria and decisions move. Split only after the user agrees, and leave a one-line link in each spec to the other.
 
 ## File the work in the issue tracker

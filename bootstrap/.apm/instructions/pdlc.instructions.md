@@ -36,6 +36,16 @@ When two of these disagree, the higher one wins:
 8. **Learn on purpose.** Each finished round of work gets a `/retro`. Lessons become proposed edits, applied by a human: to the constitution for this project, to the package for every project.
 9. **Independent review.** Before an issue is filed and before it is closed, an agent that didn't write the work reviews it: `/spec` asks `spec-reviewer`, `/build` asks `acceptance-reviewer`. The reviewer gets only the files and the issue, never the author's reasoning, and reports without editing. The author fixes what it blocks or tells the user. Reviews run at these two points, or when the user asks; never otherwise. The constitution may add review points or rounds, but never remove one. A spec edited by hand isn't reviewed until `/spec` next runs on it.
 
+## Size of a change
+
+Each change to a spec gets the process its size needs. The size depends on what the change does to the specs, not on how much code it takes.
+
+- **Wording:** no acceptance criterion, decision or Implementation changes, e.g. a clearer sentence, a glossary term used correctly, a fixed link. `/spec` edits and validates the spec. There is no interview, no issue and no review, because there is no work to build.
+- **Small:** one capability, and at most one criterion added, changed or removed (or a change to Implementation only). No decision, glossary entry, component or constitution changes. Skip `/idea` and run `/spec NNN <change>`. The interview covers only the questions the change itself opens. The issue, the reviews and test-first building are the same as for any change.
+- **Full:** anything more. The whole cycle: `/idea` with its domain interview, then `/spec` with its build interview.
+
+Before starting, Claude states the size and why, judged from the request and the current spec. When unsure, the size is full, and the user can always ask for full. Before filing, `/spec` measures the change itself with `python3 .claude/skills/spec/scripts/check_specs.py --size`. If the change has grown, the rest of the work follows the process for the larger size. The size never removes a review point (principle **Independent review**).
+
 ## Spec limits
 
 Keep each `spec.md` small enough to read in one go: at most **12** acceptance criteria, **8** decisions and **400** lines, unless the constitution sets other limits. Over a limit, `/spec` proposes a split instead of trimming requirements.

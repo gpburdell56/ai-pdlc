@@ -127,7 +127,9 @@ def git(root, *args):
                         "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com"})
 
 
-class CheckSpecsTest(unittest.TestCase):
+class SpecTree(unittest.TestCase):
+    """A valid specs/ tree, committed, in a temporary git repo."""
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
@@ -154,6 +156,8 @@ class CheckSpecsTest(unittest.TestCase):
         git(self.root, "add", "-A")
         git(self.root, "commit", "-qm", message)
 
+
+class CheckSpecsTest(SpecTree):
     def run_check(self):
         result = subprocess.run([sys.executable, "-I", str(SCRIPT), str(self.root)],
                                 capture_output=True, text=True)
@@ -285,6 +289,76 @@ class CheckSpecsTest(unittest.TestCase):
         self.write("specs/003-template/spec.md", (assets / "spec-template.md").read_text())
         rc, out = self.run_check()
         self.assertNotIn("Traceback", out)
+
+
+class SizeTest(SpecTree):
+    """--size compares specs/ with the last commit and names the size of the change."""
+
+    def run_size(self):
+        result = subprocess.run([sys.executable, "-I", str(SCRIPT), "--size", str(self.root)],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result.stdout
+
+    def assertSize(self, size):
+        out = self.run_size()
+        self.assertEqual(out.splitlines()[0], f"SIZE {size}", out)
+        return out
+
+    def test_no_change_is_wording(self):
+        self.assertSize("wording")
+
+    def test_journey_text_only_is_wording(self):
+        self.edit("specs/001-slugs/spec.md", "types a title and gets", "enters a title and receives")
+        self.assertSize("wording")
+
+    def test_idea_and_retro_files_are_ignored(self):
+        self.write("specs/001-slugs/idea.md", "## 2026-01-01 — an idea\n")
+        self.write("specs/001-slugs/retros/2026-01-01.md", "# Retro\n")
+        self.assertSize("wording")
+
+    def test_one_changed_criterion_is_small(self):
+        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** a ValueError is raised")
+        out = self.assertSize("small")
+        self.assertIn("AC2", out)
+
+    def test_one_added_criterion_is_small(self):
+        self.edit("specs/001-slugs/spec.md", "## Decisions",
+                  "### AC3 — long titles\n- **Given** a long title\n- **When** it is slugified\n"
+                  "- **Then** the result is at most 50 characters\n\n## Decisions")
+        self.assertSize("small")
+
+    def test_implementation_only_is_small(self):
+        self.edit("specs/001-slugs/spec.md", "| AC1 | `tests/test_slug.py` | `textkit/slug.py` |",
+                  "| AC1 | `tests/test_slug.py` | `textkit/slugs.py` |")
+        self.assertSize("small")
+
+    def test_two_changed_criteria_is_full(self):
+        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** a ValueError is raised")
+        self.edit("specs/001-slugs/spec.md", "lowercase words joined by hyphens", "lowercase words joined by underscores")
+        self.assertSize("full")
+
+    def test_changed_decision_is_full(self):
+        self.edit("specs/001-slugs/spec.md", "Chosen over underscores", "Chosen over dots")
+        out = self.assertSize("full")
+        self.assertIn("D1", out)
+
+    def test_glossary_change_is_full(self):
+        self.edit("specs/glossary.md", "A person who writes posts.", "A person who writes and edits posts.")
+        self.assertSize("full")
+
+    def test_component_change_is_full(self):
+        self.edit("specs/components/title-normaliser.md", "ASCII letters, digits and spaces", "ASCII letters and digits")
+        self.assertSize("full")
+
+    def test_two_capabilities_changed_is_full(self):
+        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** a ValueError is raised")
+        self.edit("specs/002-filenames/spec.md", "it is named `post-2.md`", "it is named `post_2.md`")
+        self.assertSize("full")
+
+    def test_new_capability_is_full(self):
+        self.write("specs/003-new/spec.md", "# Capability 003: New\n")
+        self.assertSize("full")
 
 
 if __name__ == "__main__":

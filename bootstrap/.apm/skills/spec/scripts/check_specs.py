@@ -2,6 +2,7 @@
 """Check the links between specs in a repo that uses the AI PDLC.
 
 Usage: python3 check_specs.py [repo_root]
+       python3 check_specs.py --size [repo_root]
 
 Reads specs/glossary.md, specs/NNN-slug/spec.md and specs/components/*.md and
 reports broken links between them, and headings that don't say which kind of
@@ -12,6 +13,20 @@ spec a file is, one per line:
 
 Exit status: 0 when there are no errors (warnings allowed), 1 when there are
 errors, 2 when there is no specs/ folder. Standard library only.
+
+With --size, compares specs/ with the last commit instead and prints the size
+of the change (the sizes are defined in .claude/rules/pdlc.md), then one line
+per reason:
+
+    SIZE wording|small|full
+      - <reason>
+
+  wording  no acceptance criterion, decision or Implementation changed
+  small    one capability spec; at most one criterion added, changed or
+           removed; no decision changed; no glossary, component or
+           constitution change
+  full     anything more
+idea.md files, retros and specs/README.md are ignored.
 """
 import re
 import subprocess
@@ -334,7 +349,88 @@ class Checker:
         return self.problems
 
 
+BLOCK = re.compile(r"^###\s+((?:AC|G)\d+)\b.*?(?=^##|\Z)", re.M | re.S)
+DECISION_LINE = re.compile(r"^-\s+\*\*(D\d+)\b.*$", re.M)
+
+
+def _norm(text):
+    return " ".join(text.split())
+
+
+def _parts(text):
+    """Criteria, decisions and Implementation of a spec, normalised for comparison."""
+    text = Checker.strip_comments(text)
+    blocks = {m.group(1): _norm(m.group(0)) for m in BLOCK.finditer(text)}
+    decisions = {m.group(1): _norm(m.group(0)) for m in DECISION_LINE.finditer(text)}
+    return blocks, decisions, _norm(Checker.section(text, "Implementation")[1])
+
+
+def _changed(old, new):
+    return sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
+
+
+def size(root):
+    """Return (size, reasons) for the uncommitted change to specs/."""
+    root = Path(root).resolve()
+    status = subprocess.run(["git", "status", "--porcelain", "-uall", "--", "specs"], cwd=root,
+                            capture_output=True, text=True)
+    if status.returncode != 0:
+        return "full", ["not a git repository, so the change can't be measured"]
+    reasons, full, capabilities = [], False, []
+    for line in status.stdout.splitlines():
+        path = line[3:].split(" -> ")[-1].strip('"')
+        parts = Path(path).parts
+        if path.endswith("/idea.md") or "retros" in parts or path == "specs/README.md":
+            continue
+        if path == "specs/glossary.md":
+            full = True
+            reasons.append("the glossary changed")
+        elif path == "specs/constitution.md":
+            full = True
+            reasons.append("the constitution changed")
+        elif len(parts) > 2 and parts[1] == "components":
+            full = True
+            reasons.append(f"component {Path(path).stem} changed")
+        elif len(parts) == 3 and CAPABILITY_DIR.match(parts[1]) and parts[2] == "spec.md":
+            capabilities.append(path)
+    if len(capabilities) > 1:
+        full = True
+        reasons.append(f"{len(capabilities)} capability specs changed")
+    criteria = []
+    for path in capabilities:
+        shown = subprocess.run(["git", "show", f"HEAD:{path}"], cwd=root, capture_output=True, text=True)
+        current = root / path
+        if shown.returncode != 0 or not current.is_file():
+            full = True
+            reasons.append(f"{path} is new or deleted")
+            continue
+        old_blocks, old_decisions, old_impl = _parts(shown.stdout)
+        new_blocks, new_decisions, new_impl = _parts(current.read_text())
+        criteria += _changed(old_blocks, new_blocks)
+        decisions = _changed(old_decisions, new_decisions)
+        if decisions:
+            full = True
+            reasons.append("decision(s) changed: " + ", ".join(decisions))
+        if old_impl != new_impl:
+            reasons.append("Implementation changed")
+    if criteria:
+        reasons.append("criteria added, changed or removed: " + ", ".join(criteria))
+    if len(criteria) > 1:
+        full = True
+    if full:
+        return "full", reasons
+    if criteria or "Implementation changed" in reasons:
+        return "small", reasons
+    return "wording", reasons or ["no criterion, decision or Implementation changed"]
+
+
 def main(argv):
+    if len(argv) > 1 and argv[1] == "--size":
+        result, reasons = size(argv[2] if len(argv) > 2 else ".")
+        print(f"SIZE {result}")
+        for reason in reasons:
+            print(f"  - {reason}")
+        return 0
     root = Path(argv[1] if len(argv) > 1 else ".")
     if not (root / "specs").is_dir():
         print(f"no specs/ folder in {root.resolve()}", file=sys.stderr)

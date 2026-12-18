@@ -30,6 +30,51 @@ Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use 
 
 All skills are user-invoked only (`disable-model-invocation: true`). The agents only report; the skill that calls them acts on the findings. No hooks and no MCP servers. Rules are installed to `.claude/rules/`; the package never writes `AGENTS.md` or changes `CLAUDE.md` (only `/bootstrap` adds one import line). Don't run `apm compile` for this package: it would generate `AGENTS.md` from the rules.
 
+## Workflow
+
+Diamonds are decisions, rounded boxes are skills you run, and double-edged boxes are subagents. The reviewer subagents are read-only and get only the files and the issue, never the author's reasoning. Each interview follows the `grill` rule: one question at a time with a recommended answer, until no question is open.
+
+```mermaid
+flowchart TD
+    start(["New work"]) --> setup{"specs/ set up?"}
+    setup -- no --> boot("/bootstrap<br/>grounding interview:<br/>principles, actors, terms")
+    boot --> size
+    setup -- yes --> size{"Size of the change?<br/>Claude states it;<br/>when unsure, full"}
+
+    size -- full --> idea("/idea<br/>domain interview: actors, inputs,<br/>outputs, edge cases, error states")
+    idea --> interview
+    size -- small --> interview("/spec NNN<br/>build interview: components,<br/>architecture, testability")
+    size -- wording --> wording("/spec NNN<br/>edit and validate")
+    wording --> commit(["Commit: no issue, no review"])
+
+    interview --> shared{"Does a second capability need<br/>behaviour another one has?"}
+    shared -- yes --> component["Extract a shared component;<br/>update the specs under Used by"]
+    shared -- no --> write
+    component --> write["Write or revise spec.md"]
+    write --> validate["Validate: check_specs.py,<br/>then the rules in specs.md"]
+    validate --> unsettled{"A choice the<br/>interview didn't settle?"}
+    unsettled -- yes --> interview
+    unsettled -- no --> measure{"check_specs.py --size:<br/>bigger than stated?"}
+    measure -- "yes: switch to full" --> interview
+    measure -- no --> specrev[["spec-reviewer"]]
+    specrev --> blockers{"BLOCKERs?"}
+    blockers -- "unsettled choice" --> interview
+    blockers -- "wording, ids, links" --> validate
+    blockers -- none --> file["File one issue<br/>after you approve"]
+
+    file --> build("/build NNN<br/>red, green, refactor<br/>for each task")
+    build -. "problem outside the issue" .-> finding["File a finding issue<br/>after you approve"]
+    build --> accrev[["acceptance-reviewer"]]
+    accrev -- "BLOCKER, up to 2 rounds" --> build
+    accrev -- ready --> close["Closing comment, close the issue"]
+    close --> more{"More open issues<br/>for the capability?"}
+    more -- yes --> build
+    more -- no --> retro("/retro NNN<br/>propose changes to the<br/>constitution or the package")
+
+    classDef agent fill:#eef,stroke:#447;
+    class specrev,accrev agent;
+```
+
 ## Requirements
 
 An issue tracker Claude can reach: GitHub Issues through the `gh` CLI, or Jira, Linear or another tracker through its MCP server. Claude asks before filing issues, and `/build` asks once per session before updating or closing them.
@@ -38,6 +83,7 @@ An issue tracker Claude can reach: GitHub Issues through the `gh` CLI, or Jira, 
 
 - One spec per capability, kept indefinitely. It holds the current state only; tasks, open problems and the record of changes are issues in your tracker, and history is in git. Each spec stays within the size limits (defaults in the `pdlc` rule, tuned in the constitution); `/spec` proposes a split when it doesn't.
 - `/build` always reads the spec's current version.
+- The process fits the change. A **wording** change is edited and validated with no issue; a **small** change (one criterion, no new decision, term or component) goes straight to `/spec NNN <change>` with a short interview; anything else is **full**. Claude states the size up front, and `check_specs.py --size` checks it against the actual diff before filing.
 - Every behaviour change starts with a failing test.
 - Rules shared by every project live in the package and update with it; `specs/constitution.md` holds only this project's facts and added rules, and may tighten the package rules but never contradict them. When two layers disagree, the higher one wins: package rules, constitution, glossary, component specs, capability specs, tests, code.
 - Approvals happen in conversation; `/retro` proposes but never applies changes to shared rules.
