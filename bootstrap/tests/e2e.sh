@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# End-to-end test: runs headless Claude through the whole PDLC cycle
+# (/bootstrap → /idea → /spec → /build → second /idea → /spec → /build → /retro,
+#  then a second capability that should share a component with the first)
+# in a throwaway GitHub repo, using GitHub Issues as the tracker.
+#
+# Usage: tests/e2e.sh [--reset] [workdir]
+#   --reset   wipe the test repo first: delete all its issues and the spec:* and
+#             finding labels, and force-push main back to the e2e-baseline tag.
+#             Needed whenever a previous run left issues behind.
+# Env:   E2E_REPO  GitHub repo to use (default gpburdell56/pdlc-e2e-test).
+#                  Its name must contain "e2e"; it must have an e2e-baseline tag
+#                  pointing at a commit with only the sample project.
+#        FROM, TO  run only steps FROM..TO (default 1..12). FROM > 1 starts from
+#                  the tag e2e-after-<FROM-1> that an earlier run pushed, with
+#                  the current package reinstalled over it. Issues from steps
+#                  before FROM are not restored, so steps that read the tracker
+#                  history (/retro, duplicate checks) see less than in a full
+#                  run. Run the full cycle before tagging a release.
+#                  Example: FROM=9 TO=11 tests/e2e.sh --reset
+set -uo pipefail
+
+PKG="$(cd "$(dirname "$0")/.." && pwd)"
+REPO="${E2E_REPO:-gpburdell56/pdlc-e2e-test}"
+RESET=0
+FROM="${FROM:-1}"
+TO="${TO:-12}"
+if [ "${1:-}" = "--reset" ]; then RESET=1; shift; fi
+WORK="${1:-$(mktemp -d)}"
+CLONE="$WORK/$(basename "$REPO")"
+LOG="$WORK/e2e.log"
+
+case "$REPO" in *e2e*) ;; *) echo "refusing: E2E_REPO '$REPO' doesn't look like a test repo (name must contain 'e2e')"; exit 2;; esac
+command -v claude >/dev/null && command -v gh >/dev/null && command -v apm >/dev/null \
+  || { echo "needs claude, gh and apm on PATH"; exit 2; }
+
+if [ "$RESET" -eq 1 ]; then
+  echo "== resetting $REPO"
+  for n in $(gh issue list -R "$REPO" --state all --limit 500 --json number --jq '.[].number'); do
+    gh issue delete "$n" -R "$REPO" --yes >/dev/null
+  done
+  for l in $(gh label list -R "$REPO" --limit 200 --json name --jq '.[].name | select(startswith("spec:") or . == "finding")'); do
+    gh label delete "$l" -R "$REPO" --yes >/dev/null
+  done
+fi
+
+existing=$(gh issue list -R "$REPO" --state all --limit 1 --json number --jq length)
+if [ "$existing" != "0" ]; then
+  echo "$REPO already has issues from an earlier run; rerun with --reset"; exit 2
+fi
+
+echo "== preparing $CLONE"
+rm -rf "$CLONE" && gh repo clone "$REPO" "$CLONE" -- -q || exit 1
+cd "$CLONE" || exit 1
+if [ "$FROM" -gt 1 ]; then BASE="e2e-after-$((FROM - 1))"; else BASE=e2e-baseline; fi
+git fetch -q --tags origin
+git rev-parse -q --verify "refs/tags/$BASE" >/dev/null \
+  || { echo "no tag $BASE in $REPO; run the steps before $FROM first"; exit 2; }
+git -c advice.detachedHead=false checkout -q "$BASE" && git checkout -q -B main
+git config user.email e2e@example.com && git config user.name e2e
+# Claude's memory for this clone persists between runs (the path is the same),
+# so notes from an earlier run would change how this one behaves. Clear it.
+MEM="$HOME/.claude/projects/$(pwd -P | sed 's#[^A-Za-z0-9]#-#g')/memory"
+case "$MEM" in *e2e*/memory) rm -rf "$MEM" ;; esac
+[ -f apm.yml ] || apm init -y >/dev/null
+# On a later start this reinstalls the current package over the old one.
+apm install "$PKG" --target claude >"$WORK/install.log" 2>&1 || { cat "$WORK/install.log"; exit 1; }
+cmp -s "$PKG/.apm/skills/spec/SKILL.md" .claude/skills/spec/SKILL.md \
+  || { echo "installed skills don't match $PKG; see $WORK/install.log"; exit 1; }
+git add -A && git commit -qm "Install bootstrap package from $BASE" >/dev/null
+git push -q --force origin main || exit 1
+
+NOTE="(Headless test run: nobody can answer questions. Where the skill says to ask the user, state the question, choose a sensible answer yourself, say what you chose, and continue. Treat every confirmation as approved, including filing, editing and closing issues and creating labels in this repo. The issue tracker is GitHub Issues for $REPO, reached with the gh CLI. Run every command from the repo root (the current directory), without cd or git -C.)"
+: >"$LOG"
+step() {
+  local n="$1"; shift
+  local num="${n%%-*}"
+  if [ "$num" -lt "$FROM" ] || [ "$num" -gt "$TO" ]; then return; fi
+  echo "== $n: $*" | tee -a "$LOG"
+  local start=$SECONDS
+  claude -p "$* $NOTE" --permission-mode acceptEdits \
+    --allowedTools "Bash(python3:*)" "Bash(gh:*)" "Bash(git log:*)" "Bash(git status:*)" "Bash(git diff:*)" \
+      "Bash(git show:*)" "Bash(git remote:*)" "Bash(ls:*)" "Bash(find:*)" "Bash(cat:*)" "Bash(grep:*)" \
+      "Agent" \
+    >"$WORK/$n.out" 2>&1
+  local rc=$?
+  echo "   exit=$rc time=$(( (SECONDS - start) / 60 ))m$(( (SECONDS - start) % 60 ))s" | tee -a "$LOG"
+  git add -A >/dev/null && git commit -qm "e2e: after $n" >/dev/null; git push -q >/dev/null 2>&1
+  git tag -f "e2e-after-$num" >/dev/null && git push -q --force origin "e2e-after-$num" >/dev/null 2>&1
+}
+step 1-bootstrap "/bootstrap"
+step 2-idea "/idea add a function that turns a title into a URL slug"
+step 3-spec "/spec 001"
+step 4-build "/build 001 — run through all tasks without stopping between them."
+step 5-idea "/idea slugs must be truncated to at most 50 characters without cutting a word in half"
+step 6-spec "/spec 001"
+step 7-build "/build 001 — run through all tasks without stopping between them."
+step 8-retro "/retro 001 — what went well: the length change was easy to absorb. What was painful: deciding unicode handling."
+# A second capability that needs the same title normalisation as 001 (accents,
+# symbols) but can't call slugify as a black box (it keeps letter case and uses
+# underscores), so /spec should extract a shared component (without being told
+# to), grow the glossary, and keep both capabilities in the component's Used by list.
+step 9-idea "/idea generate a safe, unique file name from a document title: handle accents and symbols the same way slugs do, but keep the title's letter case and join words with underscores, and avoid collisions with files already in a folder"
+step 10-spec "/spec 002"
+step 11-build "/build 002 — run through all tasks without stopping between them."
+step 12-retro "/retro 002 — what went well: reusing the existing title handling. What was painful: naming the shared part."
+
+echo "== result (steps $FROM..$TO, total $(( SECONDS / 60 ))m)"
+python3 -m unittest 2>&1 | tail -1
+expect() { if eval "$2"; then echo "  ok   $1"; else echo "  MISS $1"; fi; }
+expect "glossary has entries" "[ \$(grep -c '^| [^<-]' specs/glossary.md 2>/dev/null || echo 0) -gt 2 ]"
+expect "a second capability folder exists" "ls -d specs/002-* >/dev/null 2>&1"
+expect "a shared component spec exists" "ls specs/components/*.md >/dev/null 2>&1"
+expect "the component lists both capabilities under Used by" \
+  "grep -A10 '^## Used by' specs/components/*.md 2>/dev/null | grep -q 001 && grep -A10 '^## Used by' specs/components/*.md | grep -q 002"
+expect "capability specs have a User journey and Implementation" \
+  "grep -q '^## User journey' specs/001-*/spec.md && grep -q '^## Implementation' specs/002-*/spec.md"
+expect "an issue is labelled component:*" \
+  "gh issue list -R '$REPO' --state all --json labels --jq '[.[].labels[].name] | map(select(startswith(\"component:\"))) | length' | grep -qv '^0$'"
+expect "no issue left open except findings" \
+  "[ \$(gh issue list -R '$REPO' --state open --json labels --jq '[.[] | select([.labels[].name] | index(\"finding\") | not)] | length') = 0 ]"
+expect "every closed issue's comments include a review result" \
+  "[ \$(gh issue list -R '$REPO' --state closed --json labels,comments --jq '[.[] | select([.labels[].name] | index(\"finding\") | not) | select([.comments[].body | test(\"review\"; \"i\")] | any | not)] | length') = 0 ]"
+expect "the spec and build steps mention their reviewer agents" \
+  "grep -qiE 'spec[- ]reviewer|independent review' '$WORK'/*-spec.out && grep -qiE 'acceptance[- ]reviewer|independent review' '$WORK'/*-build.out"
+gh issue list -R "$REPO" --state all --json number,title,state,labels \
+  --jq '.[] | "#\(.number) [\(.state)] \(.title) (\([.labels[].name]|join(", ")))"'
+echo "These checks only report; read the step outputs and issues too."
+echo "Step outputs: $WORK/*.out   Repo: https://github.com/$REPO"

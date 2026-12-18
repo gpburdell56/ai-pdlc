@@ -1,0 +1,20 @@
+# Python (the link checker and its tests)
+__pycache__/
+*.py[cod]
+
+# APM: installed packages and local install state (commit apm.lock.yaml)
+apm_modules/
+.apm-local/
+
+# Secrets: never commit them; keep an example file instead
+.env
+.env.*
+!.env.example
+
+# Claude Code: personal settings
+.claude/settings.local.json
+
+# OS and editors
+.DS_Store
+*.swp
+*~

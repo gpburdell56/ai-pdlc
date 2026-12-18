@@ -1,0 +1,339 @@
+#!/usr/bin/env bash
+# Installs this package into a fresh throwaway consumer repo and checks what
+# APM deploys for Claude Code. Usage: tests/install.test.sh [workdir]
+set -uo pipefail
+
+PKG="$(cd "$(dirname "$0")/.." && pwd)"
+WORK="${1:-$(mktemp -d)}/consumer"
+fails=0
+pass() { printf '  ok   %s\n' "$1"; }
+fail() { printf '  FAIL %s\n' "$1"; fails=$((fails + 1)); }
+check() { if eval "$2"; then pass "$1"; else fail "$1"; fi; }
+
+echo "== package lint ($PKG)"
+for dir in "$PKG"/.apm/skills/*/; do
+  name="$(basename "$dir")"
+  check "skill $name: SKILL.md name matches folder" \
+    "grep -qx 'name: $name' '$dir/SKILL.md'"
+  check "skill $name: has a description" \
+    "grep -q '^description: ' '$dir/SKILL.md'"
+  check "skill $name: user-invoked only" \
+    "grep -qx 'disable-model-invocation: true' '$dir/SKILL.md'"
+  for link in $(grep -o '](assets/[^)]*)' "$dir/SKILL.md" | sed 's/](//; s/)$//'); do
+    check "skill $name: link $link resolves" "[ -f '$dir/$link' ]"
+  done
+done
+for agent in spec-reviewer acceptance-reviewer; do
+  check "agent $agent: exists" "[ -f '$PKG/.apm/agents/$agent.agent.md' ]"
+done
+for A in "$PKG"/.apm/agents/*.agent.md; do
+  agent="$(basename "$A" .agent.md)"
+  check "agent $agent: name matches file" "grep -qx 'name: $agent' '$A'"
+  check "agent $agent: description says which skill calls it" "grep -q '^description: .*/\(spec\|build\)' '$A'"
+  check "agent $agent: description allows an explicit user request, never self-starting" \
+    "grep '^description: ' '$A' | grep -qi 'user explicitly asks' && grep '^description: ' '$A' | grep -qi 'never on your own initiative'"
+  check "agent $agent: read-only tools (no Write or Edit)" "grep -q '^tools: ' '$A' && ! grep '^tools: ' '$A' | grep -qE 'Write|Edit'"
+  check "agent $agent: never edits, reports only" "grep -qi 'never edit' '$A'"
+  check "agent $agent: report format with BLOCKER, SUGGESTION and VERDICT" "grep -q 'BLOCKER' '$A' && grep -q 'SUGGESTION' '$A' && grep -q 'VERDICT' '$A'"
+  check "agent $agent: a skill calls it and falls back when it can't start" \
+    "grep -rq '\`$agent\`' '$PKG/.apm/skills' && grep -rq '.claude/agents/$agent.md' '$PKG/.apm/skills'"
+done
+check "apm.yml declares MIT license" "grep -qx 'license: MIT' '$PKG/apm.yml'"
+check "apm.yml does not restrict targets" "! grep -q '^targets:' '$PKG/apm.yml'"
+R="$PKG/.apm/instructions/coding.instructions.md"
+check "coding rule exists and applies everywhere (no applyTo)" "[ -f '$R' ] && ! grep -q '^applyTo:' '$R'"
+check "coding rule: spec first, then a failing test, then code" "grep -qi 'revise the spec first' '$R' && grep -qi 'failing test' '$R'"
+check "coding rule: simplest working implementation" "grep -qi 'simplest working implementation' '$R'"
+check "coding rule: nothing speculative" "grep -qi \"can't happen\" '$R'"
+check "coding rule: validate untrusted input at boundaries" "grep -qi 'boundar' '$R' && grep -qi 'untrusted' '$R'"
+check "coding rule: never commit secrets" "grep -qi 'never commit secrets' '$R' && grep -qi 'environment variables' '$R'"
+check "coding rule: least privilege" "grep -qi 'least privilege' '$R'"
+
+echo "== workflow rules"
+S="$PKG/.apm/skills"
+T="$S/spec/assets/spec-template.md"
+C="$S/bootstrap/assets/constitution.md"
+P="$PKG/.apm/instructions/pdlc.instructions.md"
+# project-agnostic rules live in the package, the constitution holds project facts
+check "pdlc rule exists and applies everywhere (no applyTo)" "[ -f '$P' ] && ! grep -q '^applyTo:' '$P'"
+check "pdlc rule: order of authority, highest first" \
+  "[ \"\$(sed -n '/^## Order of authority/,/^## [^O]/p' '$P' | grep -oE '^[0-9]+\. \*\*[^*]+\*\*' | sed 's/^[0-9]*\. //' | tr -d '*' | paste -sd'|' -)\" = 'Package rules|Constitution|Glossary|Component specs|Capability specs|Tests|Code' ]"
+check "pdlc rule: the higher layer wins; a lower one never changes a higher one" \
+  "grep -qi 'higher one wins' '$P' && grep -qi 'never changes a higher' '$P'"
+check "pdlc rule: issues, ideas and retros have no authority" "grep -qi 'no authority' '$P'"
+check "pdlc rule: constitution may add or tighten, never contradict" "grep -qi 'tighten' '$P' && grep -qi 'contradict' '$P'"
+check "pdlc rule: shared principles" \
+  "grep -qi 'fixed forward' '$P' && grep -qi 'one issue' '$P' && grep -q 'glossary.md' '$P' && grep -qi 'small steps' '$P' && grep -qi 'humans decide' '$P' && grep -qi '/retro' '$P'"
+check "pdlc rule: base definition of done" "grep -q '^## Definition of done' '$P'"
+check "pdlc rule: default spec limits the constitution can override" "grep -qi 'spec limits' '$P'"
+check "constitution: no shared principles left in it" \
+  "! grep -qi 'fixed forward' '$C' && ! grep -qi 'small steps' '$C' && ! grep -qE '^## (Order of authority|Principles|Definition of done)\$' '$C'"
+check "constitution: points to the pdlc rule and may only add or tighten" \
+  "grep -q '.claude/rules/pdlc.md' '$C' && grep -qi 'tighten' '$C' && grep -qi 'contradict' '$C'"
+check "constitution: project principles and extra done items" \
+  "grep -q '^## Project principles' '$C' && grep -q '^## Definition of done: additions' '$C'"
+check "coding rule points to the order of authority" "grep -q 'pdlc.md' '$R'"
+check "specs rule points to the order of authority" "grep -q 'pdlc.md' '$PKG/.apm/instructions/specs.instructions.md'"
+check "specs README shows the order of authority" "grep -qi 'order of authority' '$S/bootstrap/assets/specs-readme.md' && grep -q 'pdlc.md' '$S/bootstrap/assets/specs-readme.md'"
+check "/build checks the base and project definition of done" "grep -q 'pdlc.md' '$S/build/SKILL.md'"
+check "/retro proposes package changes for shared rules" "grep -q 'pdlc.md' '$S/retro/SKILL.md' && grep -qi 'package' '$S/retro/SKILL.md'"
+check "spec-reviewer flags conflicts with a higher layer" "grep -qi 'higher layer' '$PKG/.apm/agents/spec-reviewer.agent.md'"
+check "acceptance-reviewer flags tests that contradict the spec" \
+  "grep -qi 'contradict' '$PKG/.apm/agents/acceptance-reviewer.agent.md' && grep -q 'pdlc.md' '$PKG/.apm/agents/acceptance-reviewer.agent.md'"
+check "spec template heading names its kind" "head -1 '$T' | grep -q '^# Capability NNN: '"
+check "component template heading names its kind" "head -1 '$S/spec/assets/component-template.md' | grep -q '^# Component: '"
+check "/bootstrap offers to slim a constitution that still has the shared principles" \
+  "grep -qi 'shared principles' '$S/bootstrap/SKILL.md'"
+check "README lists the pdlc rule" "grep -q '\`pdlc\`' '$PKG/README.md'"
+# issue tracker: the home of tasks, history and open problems
+check "constitution records an issue tracker" "grep -q '^- \*\*Issue tracker:\*\*' '$C'"
+check "/bootstrap asks the user to configure an issue tracker" "grep -qi 'issue tracker' '$S/bootstrap/SKILL.md'"
+check "spec template has no Tasks section" "! grep -q '^## Tasks' '$T'"
+check "spec template has no Changelog section" "! grep -q '^## Changelog' '$T'"
+check "spec template has no Open findings section" "! grep -q '^## Open findings' '$T'"
+check "no skill or rule refers to a Changelog section" "! grep -rq 'Changelog' '$PKG/.apm'"
+check "specs rule forbids tasks and changelog in specs" \
+  "grep -qi 'no tasks, changelog' '$PKG/.apm/instructions/specs.instructions.md'"
+check "/spec files one issue per change, tasks as a checklist inside it" \
+  "grep -qi 'issue tracker' '$S/spec/SKILL.md' && grep -qi 'checklist' '$S/spec/SKILL.md' && ! grep -qiE 'sub-issue|child issue|task issue' '$S/spec/SKILL.md'"
+check "/spec searches existing issues for duplicates before filing" \
+  "grep -qi 'duplicate' '$S/spec/SKILL.md'"
+check "/spec keeps open issues in step with spec changes" "grep -qi 'update the open issue' '$S/spec/SKILL.md'"
+I="$S/spec/assets/issue-template.md"
+check "issue template exists and is linked from /spec" \
+  "[ -f '$I' ] && grep -q '](assets/issue-template.md)' '$S/spec/SKILL.md'"
+for section in "Acceptance criteria" "Decisions" "Where to work" "How to work" "Tasks" "Definition of done" "Out of scope"; do
+  check "issue template has a '$section' section" "grep -q '^## $section' '$I'"
+done
+check "issue is self-contained for a subagent" "grep -qi 'subagent' '$S/spec/SKILL.md' && grep -qi 'verbatim' '$S/spec/SKILL.md'"
+check "/spec asks before filing issues" "grep -qi 'before filing' '$S/spec/SKILL.md'"
+check "/spec and /build prompt to configure a tracker when none is set" \
+  "grep -qi 'no issue tracker' '$S/spec/SKILL.md' && grep -qi 'no issue tracker' '$S/build/SKILL.md'"
+check "/build takes its work from open issues and ticks their checklists" \
+  "grep -qi 'open issues labelled' '$S/build/SKILL.md' && grep -qi 'checklist' '$S/build/SKILL.md'"
+check "/build files open problems as issues" "grep -qi 'open problems' '$S/build/SKILL.md'"
+check "fix forward: skills mention reopening only to forbid it" "! grep -rhi 'reopen' '$S' | grep -qvi 'never reopen'"
+check "fix forward: /spec files new work for changed criteria" "grep -qi 'fixed forward' '$S/spec/SKILL.md'"
+check "/build reports spec gaps no open issue covers" "grep -qi 'no open issue covers' '$S/build/SKILL.md'"
+check "/retro reviews issues closed since the last retro" "grep -qi 'closed since' '$S/retro/SKILL.md'"
+check "definition of done refers to the tracker" "grep -qi 'every task in the issue' '$P'"
+# glossary, user journey, implementation, shared components
+G="$S/bootstrap/assets/glossary.md"
+K="$S/spec/assets/component-template.md"
+SR="$PKG/.apm/instructions/specs.instructions.md"
+check "glossary template exists with the three entry types" \
+  "[ -f '$G' ] && grep -qi 'domain term' '$G' && grep -qi 'actor' '$G' && grep -qi 'component' '$G'"
+check "/bootstrap creates specs/glossary.md from the template" \
+  "grep -q 'specs/glossary.md' '$S/bootstrap/SKILL.md' && grep -q '](assets/glossary.md)' '$S/bootstrap/SKILL.md'"
+check "spec template has a User journey section" "grep -q '^## User journey' '$T'"
+check "spec template has an Implementation section instead of Plan" \
+  "grep -q '^## Implementation' '$T' && ! grep -q '^## Plan' '$T'"
+check "spec template points to the glossary" "grep -q 'glossary.md' '$T'"
+check "component template exists and is linked from /spec" \
+  "[ -f '$K' ] && grep -q '](assets/component-template.md)' '$S/spec/SKILL.md'"
+for section in "Purpose" "Interface" "Guarantees" "Decisions" "Implementation" "Used by"; do
+  check "component template has a '$section' section" "grep -q '^## $section' '$K'"
+done
+check "/spec proposes missing glossary entries" "grep -qi 'propose' '$S/spec/SKILL.md' && grep -q 'glossary.md' '$S/spec/SKILL.md'"
+check "/spec extracts a component only for a second capability" "grep -qi 'second capability' '$S/spec/SKILL.md'"
+check "/spec revises the component spec first and checks dependents" \
+  "grep -qi 'component spec first' '$S/spec/SKILL.md' && grep -q 'Used by' '$S/spec/SKILL.md'"
+check "/spec labels component issues" "grep -q 'component:' '$S/spec/SKILL.md'"
+check "/spec validates after every edit" "grep -q '^## Validate' '$S/spec/SKILL.md'"
+check "/spec validates journey-to-criteria links" "grep -qi 'journey step' '$S/spec/SKILL.md'"
+check "specs rule: use glossary terms, never define them in specs" \
+  "grep -q 'glossary.md' '$SR' && grep -qi 'never define' '$SR'"
+check "specs rule: don't restate component behaviour" "grep -qi 'restate' '$SR'"
+check "constitution line limit raised to 400" "grep -q '\*\*400\*\* lines' '$C'"
+check "issue template copies the terms it uses" "grep -q '^## Terms' '$S/spec/assets/issue-template.md'"
+check "/build reads the component specs its issue links" "grep -qi 'component spec' '$S/build/SKILL.md'"
+check "/idea uses glossary terms" "grep -q 'glossary.md' '$S/idea/SKILL.md'"
+# plain language
+check "specs rule: plain language, active voice, one idea per sentence" \
+  "grep -qi 'plain language' '$SR' && grep -qi 'active voice' '$SR' && grep -qi 'one idea per sentence' '$SR'"
+check "specs rule: no churn narrative, with the word list" \
+  "grep -qi 'churn' '$SR' && grep -qi 'previously' '$SR' && grep -qi 'no longer' '$SR' && grep -qi 'we decided' '$SR'"
+check "specs rule: no jargon; needed terms go in the glossary" "grep -qi 'jargon' '$SR'"
+check "specs rule: code names allowed in Implementation" "grep -qi 'code names' '$SR'"
+check "specs rule: Decisions may name rejected options" "grep -qi 'rejected options' '$SR'"
+check "/spec validates language" "grep -qE '^[0-9]+\. \*\*Language:\*\*' '$S/spec/SKILL.md'"
+check "/spec writes issues in plain language too" "grep -qi 'plain language' '$S/spec/SKILL.md'"
+# what a criterion covers: decisions in the spec, examples in tests
+check "specs rule: a human decision goes in the spec, its consequences only in tests" \
+  "grep -qi 'human decision' '$SR' && grep -qi 'only in tests' '$SR'"
+check "specs rule: error behaviour that is a product choice is a criterion" "grep -qi 'error behaviour' '$SR'"
+check "specs rule: no criteria for internal errors that can't happen" "grep -qi \"can't happen\" '$SR'"
+check "spec template: examples and edge cases go in tests" "grep -qi 'edge cases go in tests' '$T'"
+check "/spec flags criteria that read like test cases" "grep -qE '^[0-9]+\. \*\*Criteria:\*\*' '$S/spec/SKILL.md' && grep -qi 'test cases' '$S/spec/SKILL.md'"
+check "/build: one criterion may need several tests, each named with its id" \
+  "grep -qi 'several tests' '$S/build/SKILL.md' && grep -qi 'criterion id' '$S/build/SKILL.md'"
+# reviewer agents
+check "pdlc rule: independent review before filing and closing" \
+  "grep -qi 'independent review' '$P' && grep -qi 'reasoning' '$P'"
+check "pdlc rule: reviews only at their steps or on request; constitution may add, never remove" \
+  "grep -qi 'or when the user asks' '$P' && grep -qi 'never remove' '$P'"
+check "pdlc rule: hand-edited specs are reviewed at the next /spec" "grep -qi 'by hand' '$P'"
+# maintainer rule for agents (lives in the monorepo, not the package)
+MR="$PKG/../.claude/rules/package-agents.md"
+check "maintainer rule for agents exists, scoped to agent files" "[ -f '$MR' ] && grep -q 'bootstrap/.apm/agents/' '$MR' && grep -q '^paths:' '$MR'"
+check "maintainer rule: when an agent is worth it, and what stays in the main session" \
+  "grep -qi 'anchored' '$MR' && grep -qi 'main session' '$MR'"
+check "maintainer rule: conventions" \
+  "grep -qi 'read-only' '$MR' && grep -q 'VERDICT' '$MR' && grep -qi 'fallback' '$MR' && grep -q 'install.test.sh' '$MR'"
+check "maintainer rule: one caller, or an explicit user request" "grep -qi 'user explicitly asks' '$MR'"
+check "root CLAUDE.md points to the maintainer rule" "grep -q '.claude/rules/package-agents.md' '$PKG/../CLAUDE.md'"
+check "README links to the maintainer rule" "grep -q 'package-agents.md' '$PKG/README.md'"
+SA="$PKG/.apm/agents/spec-reviewer.agent.md"; AA="$PKG/.apm/agents/acceptance-reviewer.agent.md"
+check "spec-reviewer: glossary meaning and restated components" "grep -qi 'glossary' '$SA' && grep -qi 'restate' '$SA'"
+check "spec-reviewer: criteria that read like test cases" "grep -qi 'test cases' '$SA'"
+check "spec-reviewer: language rules" "grep -qi 'plain language' '$SA' && grep -qi 'churn' '$SA' && grep -qi 'jargon' '$SA'"
+check "spec-reviewer: issue is self-contained, judged before reading the specs" "grep -qi 'self-contained' '$SA' && grep -qi 'before reading' '$SA'"
+check "acceptance-reviewer: tests prove each criterion" "grep -qi 'prove' '$AA' && grep -qi 'criterion' '$AA'"
+check "acceptance-reviewer: coding rule" \
+  "grep -qi 'simplest' '$AA' && grep -qi \"can't happen\" '$AA' && grep -qi 'untrusted' '$AA' && grep -qi 'secrets' '$AA' && grep -qi 'least privilege' '$AA'"
+check "reviewers handle a direct request with no issue" "grep -qi 'no issue' '$SA' && grep -qi 'no issue' '$AA'"
+check "acceptance-reviewer: definition of done" "grep -qi 'definition of done' '$AA'"
+check "/spec asks spec-reviewer before showing the draft" "grep -q 'spec-reviewer' '$S/spec/SKILL.md'"
+check "/build asks acceptance-reviewer before closing" "grep -q 'acceptance-reviewer' '$S/build/SKILL.md'"
+check "skills review by hand when the agent can't start" \
+  "grep -qi 'do the review yourself' '$S/spec/SKILL.md' && grep -qi 'do the review yourself' '$S/build/SKILL.md'"
+check "/build puts the review result in the closing comment" "grep -qi 'review result' '$S/build/SKILL.md'"
+check "/retro reads review results" "grep -qi 'review result' '$S/retro/SKILL.md'"
+check "README lists the agents" "grep -q 'spec-reviewer' '$PKG/README.md' && grep -q 'acceptance-reviewer' '$PKG/README.md'"
+# cross-spec link checker
+CK="$S/spec/scripts/check_specs.py"
+check "link checker ships with the spec skill" "[ -x '$CK' ] || [ -f '$CK' ]"
+check "link checker's own tests pass" "python3 -m unittest discover -s '$PKG/tests' -p 'test_*.py' >/dev/null 2>&1"
+check "/spec runs the link checker in Validate" "grep -q 'scripts/check_specs.py' '$S/spec/SKILL.md'"
+check "/spec checks by hand when Python is missing" "grep -qi 'python' '$S/spec/SKILL.md' && grep -qi 'by hand' '$S/spec/SKILL.md'"
+check "/build runs the link checker before starting" "grep -q 'check_specs.py' '$S/build/SKILL.md'"
+check "/retro runs the link checker as a health check" "grep -q 'check_specs.py' '$S/retro/SKILL.md'"
+# issue hygiene (from e2e run 2)
+check "/spec fills in the issue's Spec change commit" \
+  "grep -q 'Spec change' '$S/spec/SKILL.md' && grep -qi 'fill in' '$S/spec/SKILL.md'"
+check "/build fills in Spec change if still empty" "grep -q 'Spec change' '$S/build/SKILL.md'"
+check "/build closes only when every box is ticked" "grep -qi 'every box' '$S/build/SKILL.md'"
+check "/build proves a test that passes at once can fail" "grep -qi 'break the code temporarily' '$S/build/SKILL.md'"
+check "idea template asks for an assumed answer per open question" \
+  "grep -q 'Assumed for now' '$S/idea/assets/idea-template.md' && grep -q 'Assumed for now' '$S/idea/SKILL.md'"
+# TDD and checks
+check "pdlc rule: on divergence, revise the spec first" \
+  "grep -qi 'revise the spec first' '$P' && ! grep -qi 'fix one of them' '$P'"
+check "issue template carries the boundary, secrets and least-privilege rules" \
+  "grep -qi 'untrusted' '$S/spec/assets/issue-template.md' && grep -qi 'secrets' '$S/spec/assets/issue-template.md' && grep -qi 'least privilege' '$S/spec/assets/issue-template.md'"
+check "definition of done: lint/typecheck only if configured" "grep -qi 'lint and typecheck pass, if configured' '$P'"
+check "/build: lint/typecheck only if configured" "grep -qi 'lint and typecheck, if configured' '$S/build/SKILL.md'"
+# decisions
+check "spec template has a Decisions section" "grep -q '^## Decisions' '$T'"
+check "/spec records decisions with a reason" "grep -q 'Decisions' '$S/spec/SKILL.md' && grep -qi 'reason' '$S/spec/SKILL.md'"
+check "specs rule keeps Decisions current" "grep -q 'Decisions' '$PKG/.apm/instructions/specs.instructions.md'"
+# long-lived capability specs
+check "pdlc rule: specs describe a capability's current state, indefinitely" \
+  "grep -qi 'current behaviour' '$P' && grep -qi 'capability' '$P'"
+check "constitution sets spec size limits" "grep -q '^## Spec limits' '$C'"
+check "/spec checks limits and proposes a split" \
+  "grep -q 'Spec limits' '$S/spec/SKILL.md' && grep -qi 'propose splitting' '$S/spec/SKILL.md'"
+check "/spec moves ideas out of idea.md once specced" "grep -qi 'remove it from .idea.md.' '$S/spec/SKILL.md'"
+check "/idea adds to an existing capability before creating a folder" "grep -qi 'existing capability' '$S/idea/SKILL.md'"
+check "/retro writes dated files under retros/" "grep -q 'retros/YYYY-MM-DD' '$S/retro/SKILL.md'"
+check "/retro promotes cross-capability decisions to the constitution" "grep -qi 'promote' '$S/retro/SKILL.md'"
+check "spec template states it holds current state only" "grep -qi 'current state' '$T'"
+# grill-me: one interview method, used at three points in the lifecycle
+GR="$PKG/.apm/instructions/grill.instructions.md"
+IT="$S/idea/assets/idea-template.md"
+check "grill rule exists, scoped to specs/** (not always on)" \
+  "[ -f '$GR' ] && grep -q '^applyTo: \"specs/\*\*\"' '$GR'"
+check "grill rule: one question at a time, each with a recommended answer" \
+  "grep -qi 'one question at a time' '$GR' && grep -qi 'recommended answer' '$GR'"
+check "grill rule: keeps a visible list of open branches" "grep -qi 'open branches' '$GR'"
+check "grill rule: checks the repo, constitution and glossary before asking" \
+  "grep -qi 'before asking' '$GR' && grep -q 'constitution.md' '$GR' && grep -q 'glossary.md' '$GR'"
+check "grill rule: proposes glossary entries for new terms during the interview" \
+  "grep -qi 'new term' '$GR' && grep -qi 'propose' '$GR'"
+check "grill rule: stops when no branch is open, each answered or deferred by the user" \
+  "grep -qi 'no branch is open' '$GR' && grep -qi 'deferred' '$GR'"
+check "grill rule: deferred branches keep options and an assumed answer" \
+  "grep -q 'Open questions' '$GR' && grep -q 'Assumed for now' '$GR'"
+check "grill rule: headless runs settle each branch with its recommended answer" \
+  "grep -qi 'headless' '$GR' && grep -q 'Assumed (headless)' '$GR'"
+check "README lists the grill rule" "grep -q '\`grill\`' '$PKG/README.md'"
+# grounding: /bootstrap interviews principles and glossary
+check "/bootstrap runs a grounding interview with the grill rule" \
+  "grep -q '.claude/rules/grill.md' '$S/bootstrap/SKILL.md' && grep -qi 'grounding interview' '$S/bootstrap/SKILL.md'"
+check "/bootstrap no longer leaves project principles empty by default" \
+  "! grep -qi 'Leave \*\*Project principles\*\*' '$S/bootstrap/SKILL.md'"
+# domain: /idea interviews the problem space
+check "/idea runs a domain interview with the grill rule" \
+  "grep -q '.claude/rules/grill.md' '$S/idea/SKILL.md' && grep -qi 'domain interview' '$S/idea/SKILL.md'"
+check "/idea interview covers actors, inputs, outputs, edge cases and error states" \
+  "grep -qi 'actors' '$S/idea/SKILL.md' && grep -qi 'inputs' '$S/idea/SKILL.md' && grep -qi 'outputs' '$S/idea/SKILL.md' && grep -qi 'edge cases' '$S/idea/SKILL.md' && grep -qi 'error states' '$S/idea/SKILL.md'"
+check "/idea has no cap on questions" "! grep -qi 'at most three questions' '$S/idea/SKILL.md'"
+check "/idea still sends the user to /bootstrap when the files are missing" "grep -q '/bootstrap' '$S/idea/SKILL.md'"
+check "/idea grounds first when principles or glossary entries are empty" \
+  "grep -qi 'grounding interview' '$S/idea/SKILL.md'"
+check "/idea writes constitution or glossary only after the user confirms" \
+  "grep -A3 '^## Rules' '$S/idea/SKILL.md' | grep -q 'constitution.md' && grep -A3 '^## Rules' '$S/idea/SKILL.md' | grep -q 'glossary.md' && grep -A3 '^## Rules' '$S/idea/SKILL.md' | grep -qi 'confirm'"
+check "/idea leaves build questions to /spec" \
+  "grep -qi 'no solution design' '$S/idea/SKILL.md' && grep -qi 'architecture' '$S/idea/SKILL.md' && grep -qi 'for /spec' '$S/idea/SKILL.md'"
+check "idea template has a Domain section with the five parts" \
+  "grep -q '^### Domain' '$IT' && ( for p in Actors Inputs Outputs 'Edge cases' 'Error states'; do grep -q \"\$p\" '$IT' || exit 1; done )"
+# build: /spec interviews components, architecture and testability
+check "/spec runs a build interview with the grill rule" \
+  "grep -q '.claude/rules/grill.md' '$S/spec/SKILL.md' && grep -qi 'build interview' '$S/spec/SKILL.md'"
+check "/spec writes the spec only once no branch is open" "grep -qi 'only once no branch is open' '$S/spec/SKILL.md'"
+check "/spec Validate sends unsettled choices back to the interview" \
+  "sed -n '/^## Validate/,/^## File the work/p' '$S/spec/SKILL.md' | grep -qi 'back to the interview'"
+check "/spec review step sends BLOCKERs on unsettled choices back to the interview" \
+  "grep -i 'spec-reviewer' '$S/spec/SKILL.md' | grep -qi 'back to the interview'"
+# shared components (from e2e run 3: 002 copied 001's cut instead of extracting a component)
+check "/spec extracts a component when a second capability needs the same behaviour, however small" \
+  "grep -qi 'however small' '$S/spec/SKILL.md'"
+check "/spec may edit the capability specs listed under Used by" \
+  "sed -n '/^## Rules/,\$p' '$S/spec/SKILL.md' | grep -q 'Used by'"
+check "spec-reviewer flags behaviour copied from another capability instead of a component" \
+  "grep -qi 'another capability' '$SA' && grep -qi 'shared component' '$SA'"
+check "/spec build interview covers components, architecture and testability" \
+  "grep -i 'build interview' '$S/spec/SKILL.md' | grep -qi 'components' && grep -i 'build interview' '$S/spec/SKILL.md' | grep -qi 'architecture' && grep -i 'build interview' '$S/spec/SKILL.md' | grep -qi 'testab'"
+
+# e2e script: run part of the cycle from a saved state, and time each step
+E2E="$PKG/tests/e2e.sh"
+check "e2e: FROM and TO choose a range of steps" "grep -q 'FROM=' '$E2E' && grep -q 'TO=' '$E2E'"
+check "e2e: tags the repo after each step" "grep -q 'e2e-after-' '$E2E'"
+check "e2e: a later start checks out the previous step's tag and reinstalls the package" \
+  "grep -q 'e2e-after-\$((FROM - 1))' '$E2E' && grep -qi 'reinstall' '$E2E'"
+check "e2e: logs how long each step took" "grep -q 'SECONDS' '$E2E'"
+check "e2e: script parses" "bash -n '$E2E'"
+check "e2e: clears the test clone's Claude memory before the steps" \
+  "grep -q '.claude/projects/' '$E2E' && grep -q '/memory' '$E2E'"
+check "e2e: tells headless runs to work from the repo root, without cd or git -C" \
+  "grep '^NOTE=' '$E2E' | grep -q 'git -C'"
+check "spec-reviewer: an uncommitted spec and a pending Spec change line are expected" \
+  "grep -qi 'uncommitted' '$SA' && grep -q 'pending' '$SA'"
+check "e2e: step 9 needs 001's text handling but can't call slugify as is" \
+  "grep '^step 9-idea' '$E2E' | grep -qi 'keep.*letter case' && grep '^step 9-idea' '$E2E' | grep -qi 'underscore'"
+check "e2e: reviewer check accepts 'spec reviewer' and 'independent review'" \
+  "grep -q 'spec\[- \]reviewer' '$E2E' && grep -qi 'independent review' '$E2E'"
+
+echo "== install into $WORK"
+rm -rf "$WORK" && mkdir -p "$WORK" && cd "$WORK" || exit 1
+git init -q && apm init -y >/dev/null
+apm install "$PKG" --target claude >install.log 2>&1
+check "apm install succeeds" "[ \$? -eq 0 ] || grep -q 'Installed 1 APM dependency' install.log"
+for s in bootstrap idea spec build retro; do
+  check "deploys .claude/skills/$s/SKILL.md" "[ -f .claude/skills/$s/SKILL.md ]"
+done
+check "deploys skill assets" "[ -f .claude/skills/bootstrap/assets/constitution.md ]"
+check "deploys the link checker" "[ -f .claude/skills/spec/scripts/check_specs.py ]"
+for a in spec-reviewer acceptance-reviewer; do
+  check "deploys .claude/agents/$a.md" "[ -f .claude/agents/$a.md ]"
+done
+check "deploys pdlc rule as always-on (no paths)" "[ -f .claude/rules/pdlc.md ] && ! grep -q '^paths:' .claude/rules/pdlc.md"
+check "deploys path-scoped rule" "grep -q 'specs/\\*\\*' .claude/rules/specs.md"
+check "deploys grill rule scoped to specs/**" "grep -q 'specs/\\*\\*' .claude/rules/grill.md"
+check "deploys coding rule as always-on (no paths)" "[ -f .claude/rules/coding.md ] && ! grep -q '^paths:' .claude/rules/coding.md"
+check "does not write AGENTS.md" "[ ! -e AGENTS.md ]"
+check "does not write CLAUDE.md" "[ ! -e CLAUDE.md ]"
+check "apm audit is clean" "apm audit >audit.log 2>&1 && grep -q 'no issues found' audit.log"
+
+echo
+if [ "$fails" -eq 0 ]; then echo "all checks passed"; else echo "$fails check(s) failed"; exit 1; fi

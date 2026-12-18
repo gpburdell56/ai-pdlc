@@ -1,0 +1,12 @@
+name: bootstrap
+version: 0.2.0
+description: Sets up a project for the AI PDLC (Idea → Spec → Build → Retro) with spec-driven development and TDD
+author: Simon Chen
+license: MIT
+dependencies:
+  apm: []
+  mcp: []
+includes: auto
+scripts:
+  test: tests/install.test.sh
+  e2e: tests/e2e.sh --reset
