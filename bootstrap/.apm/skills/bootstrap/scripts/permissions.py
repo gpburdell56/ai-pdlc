@@ -24,7 +24,8 @@ SETTINGS = Path(".claude/settings.json")
 
 GIT = ["status", "log", "diff", "show", "branch", "fetch", "pull", "switch", "checkout",
        "add", "commit", "push", "rm", "mv", "rev-parse", "merge-base", "ls-files", "remote"]
-SCRIPTS = [".claude/skills/spec/scripts/check_specs.py", ".claude/skills/build/scripts/issue.py"]
+SCRIPTS = [".claude/skills/spec/scripts/check_specs.py", ".claude/skills/build/scripts/issue.py",
+           ".claude/skills/retro/scripts/trace.py"]
 GH = ["auth status", "repo view", "issue view", "issue list", "issue create", "issue edit",
       "issue comment", "label list", "label create", "search issues", "pr create", "pr list", "pr view"]
 DENY = []

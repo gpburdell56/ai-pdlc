@@ -471,6 +471,12 @@ check "/spec fills in the issue's Spec review line after the review" \
   "grep -q '^- \*\*Spec review:\*\*' '$S/spec/assets/issue-template.md' && grep -q 'Spec review' '$S/spec/SKILL.md'"
 check "/retro reads the trace summary and the Process lines, and says which it used" \
   "grep -q 'trace.py summary' '$R' && grep -q 'Process' '$R' && grep -qi 'which sources' '$R' && grep -q '^## Process' '$S/retro/assets/retro-template.md'"
+check "/bootstrap turns the trace on by default, says what it holds, and how to opt out" \
+  "grep -q 'trace_setup.py --write' '$S/bootstrap/SKILL.md' && grep -qi 'opt out' '$S/bootstrap/SKILL.md' && grep -q 'AI_PDLC_TRACE' '$S/bootstrap/SKILL.md' && grep -q 'trace_setup.py --off' '$S/bootstrap/SKILL.md'"
+check "permission rules let /retro run the trace summary" "grep -q 'retro/scripts/trace.py' '$S/bootstrap/scripts/permissions.py'"
+check "README explains the trace and how to opt out" "grep -q '.ai-pdlc/trace.jsonl' '$PKG/README.md' && grep -q 'AI_PDLC_TRACE' '$PKG/README.md'"
+check "e2e: keeps the run's trace and checks each scenario's against the events its path requires" \
+  "grep -q 'TRACE_PY=\"\$PKG/.apm/skills/retro/scripts/trace.py\"' '$E2E' && grep -q 'TRACE_PY\" extract' '$E2E' && grep -q 'check_trace_complete' '$E2E' && grep -q 'check_trace_recorded' '$E2E' && grep -q '| \`trace-complete\`' '$PKG/tests/e2e.md' && grep -q '| \`trace-recorded\`' '$PKG/tests/e2e.md'"
 check "trace coverage has no gaps" "python3 '$PKG/tests/trace_coverage.py' --strict >/dev/null"
 check "trace coverage: every rule's evidence is a known event, or says what else it reads" \
   "python3 '$PKG/tests/trace_coverage.py' >/dev/null"

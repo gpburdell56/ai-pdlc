@@ -35,10 +35,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import runs  # tests/runs.py: the run folder and session logs
+from package import trace  # the package's trace.py, which defines the size line
 
 HERE = Path(__file__).resolve().parent
 PKG = HERE.parent
-SIZE_LINE = re.compile(r"^[^A-Za-z\n]*Size: (wording|small|full)\b.*$", re.M)
+SIZE_LINE = trace.SIZE
 NOTE = ("(Headless test run: nobody can answer questions. Where the skill says to ask the user, "
         "state the question, choose a sensible answer yourself, say what you chose, and continue. "
         "Run every command from the repo root.)")

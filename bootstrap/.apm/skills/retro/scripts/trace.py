@@ -10,7 +10,7 @@ or command output. A session with no PDLC skill in it adds nothing.
 Usage: trace.py hook                         from a SessionEnd hook: reads the hook's
                                              JSON on stdin; never fails the session
        trace.py extract LOG... [--trace F]   record these sessions' events
-       trace.py check [--trace F] [--since YYYY-MM-DD]
+       trace.py check [--trace F] [--since YYYY-MM-DD] [--session ID...]
                                              each skill run against the events its
                                              path requires; exit 1 if any are missing
        trace.py summary [--trace F] [--since YYYY-MM-DD]
@@ -276,6 +276,8 @@ def _root(cwd):
 
 
 def hook(stdin):
+    if os.environ.get("AI_PDLC_TRACE", "").lower() == "off":  # this developer opted out
+        return 0
     cwd = os.getcwd()
     try:
         data = json.loads(stdin)
@@ -470,7 +472,9 @@ def main(argv):
             print(f"{log}: {record(log, trace)} events")
         return 0
     if cmd == "check":
-        results = check(_since(read(trace), since))
+        sessions = {rest[i + 1] for i, a in enumerate(rest[:-1]) if a == "--session"}
+        events = [e for e in _since(read(trace), since) if not sessions or e["session"] in sessions]
+        results = check(events)
         for r in results:
             status = "ok  " if not r["missing"] else "MISS"
             print(f"{status} /{r['skill']} {r['arguments']} ({r['path']}, session {r['session'][:8]})"

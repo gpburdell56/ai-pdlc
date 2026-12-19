@@ -89,6 +89,10 @@ MEM="$HOME/.claude/projects/$(pwd -P | sed 's#[^A-Za-z0-9]#-#g')/memory"
 case "$MEM" in *e2e*/memory) rm -rf "$MEM" ;; esac
 # Each step's session log, named by the session id the step passes to claude.
 SESSIONS="$WORK/sessions.tsv"; : >"$SESSIONS"
+# The run's trace, extracted from the saved session logs by the package's own
+# extractor (the clone's hook keeps its own copy, which trace-recorded compares).
+TRACE_PY="$PKG/.apm/skills/retro/scripts/trace.py"
+TRACE="$WORK/trace.jsonl"; : >"$TRACE"
 [ -f apm.yml ] || apm init -y >/dev/null
 # On a later start this reinstalls the current package over the old one. apm
 # keeps its record of what it deployed outside git, so a fresh clone has none and
@@ -128,7 +132,8 @@ BASE_TOOLS=("Agent" "Bash(python3 $TMP/*)" "Bash(timeout:*)" "Bash(ls:*)" "Bash(
   "Bash(grep:*)" "Bash(sed:*)" "Bash(cp:*)" "Bash(mv:*)" "Bash(mkdir:*)" "Bash(echo:*)" "Bash(printf:*)"
   "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)" "Bash(sort:*)" "Bash(diff:*)")
 SETUP_TOOLS=("Bash(git:*)" "Bash(gh auth:*)" "Bash(gh api:*)" "Bash(gh repo:*)" "Bash(gh issue list:*)" "Bash(gh pr create:*)"
-  "Bash(gh pr list:*)" "Bash(python3 .claude/skills/bootstrap/scripts/permissions.py:*)" "Bash(python3 -m:*)")
+  "Bash(gh pr list:*)" "Bash(python3 .claude/skills/bootstrap/scripts/permissions.py:*)"
+  "Bash(python3 .claude/skills/bootstrap/scripts/trace_setup.py:*)" "Bash(python3 -m:*)")
 : >"$LOG"
 # One step: one headless session running one request of a scenario.
 step() {
@@ -151,7 +156,9 @@ step() {
     --allowedTools "${tools[@]}" >"$WORK/$n.out" 2>&1 </dev/null
   local rc=$?
   # Keep the session's log (and its subagents') with the run's outputs.
-  printf '%s\t%s\n' "$n" "$(python3 "$PKG/tests/runs.py" save "$sid" "$CLONE" "$WORK/sessions")" >>"$SESSIONS"
+  local saved; saved="$(python3 "$PKG/tests/runs.py" save "$sid" "$CLONE" "$WORK/sessions")"
+  printf '%s\t%s\n' "$n" "$saved" >>"$SESSIONS"
+  [ -n "$saved" ] && python3 "$TRACE_PY" extract "$saved" --trace "$TRACE" >/dev/null
   echo "   exit=$rc time=$(( (SECONDS - start) / 60 ))m$(( (SECONDS - start) % 60 ))s" | tee -a "$LOG"
   # The skills never merge, so main must not move while one runs.
   [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$main_before" ] || echo "$n" >>"$WORK/main-moved"
@@ -186,6 +193,22 @@ snapshot() { echo "$(issue_count) $(capability_count) $(retro_count)" >"$WORK/$1
 before() { cut -d' ' -f"$2" "$WORK/$1.before"; }  # field 1 issues, 2 capabilities, 3 retros
 outputs() { ls "$WORK/$1".*-"$2".out 2>/dev/null; }  # a scenario's step outputs for one skill
 
+# The session ids of a scenario's steps.
+scenario_sessions() { awk -F'\t' -v s="$1." 'index($1, s) == 1 && $2 != "" {print $2}' "$SESSIONS" | xargs -n1 basename | sed 's/\.jsonl$//'; }
+# Every skill run in the scenario has the events its path requires (events.md);
+# what's missing is in trace-check.txt.
+check_trace_complete() {
+  local s args=()
+  for s in $(scenario_sessions "$1"); do args+=(--session "$s"); done
+  [ ${#args[@]} -gt 0 ] || return 1
+  echo "== $1" >>"$WORK/trace-check.txt"
+  python3 "$TRACE_PY" check --trace "$TRACE" "${args[@]}" >>"$WORK/trace-check.txt"
+}
+# The clone's own SessionEnd hook, installed by /bootstrap, recorded every session.
+check_trace_recorded() {
+  local s
+  for s in $(scenario_sessions "$1"); do grep -q "\"session\": \"$s\"" .ai-pdlc/trace.jsonl 2>/dev/null || return 1; done
+}
 check_main_unmoved() { ! grep -q "^$1\." "$WORK/main-moved" 2>/dev/null; }
 check_no_leftovers() { ! ls "$WORK/$1".*.leftovers >/dev/null 2>&1; }
 # The size /spec stated first, the size check_specs.py --size measured, and the
@@ -251,7 +274,9 @@ check_tests_pass() { python3 -m unittest -q >/dev/null 2>&1; }
 # Every scenario gets main-unmoved and no-leftovers, size and size-measured when
 # it sets a size, and the checks it lists.
 run_checks() {
-  local c list="main-unmoved no-leftovers"
+  local c list="main-unmoved no-leftovers trace-complete"
+  # The hook is installed by the bootstrap scenario itself, so it records from the next one on.
+  [ "$1" != bootstrap ] && list="$list trace-recorded"
   [ -n "$(python3 "$SCN" get "$1" size)" ] && list="$list size size-measured"
   for c in $list $(python3 "$SCN" get "$1" checks); do
     expect "$1: $c" "check_$(echo "$c" | tr - _) $1"
@@ -280,6 +305,8 @@ TOTAL_MIN=$(( SECONDS / 60 ))
 # so recurring incidents and slow changes show up across runs.
 pkg_rev="$(git -C "$PKG" rev-parse --short HEAD)"
 [ -n "$(git -C "$PKG" status --porcelain -- .)" ] && pkg_rev="$pkg_rev+changes"
+python3 "$TRACE_PY" summary --trace "$TRACE" >"$WORK/trace-summary.txt"
+cp .ai-pdlc/trace.jsonl "$WORK/hook-trace.jsonl" 2>/dev/null
 # The logs are copied into the run folder; drop Claude Code's own copy of this clone's folder.
 python3 "$PKG/tests/runs.py" forget "$CLONE"
 python3 "$PKG/tests/e2e_timing.py" --incidents "$SESSIONS" --history "$HISTORY" \
@@ -288,5 +315,5 @@ python3 "$PKG/tests/e2e_timing.py" --incidents "$SESSIONS" --history "$HISTORY" 
 gh issue list -R "$REPO" --state all --json number,title,state,labels \
   --jq '.[] | "#\(.number) [\(.state)] \(.title) (\([.labels[].name]|join(", ")))"'
 echo "These checks only report. Read the step outputs and issues too, with the questions in $PKG/tests/e2e.md and each scenario's file."
-echo "Run folder: $WORK (step outputs, checks.txt, incidents.txt, sessions/)   History: $HISTORY"
+echo "Run folder: $WORK (step outputs, checks.txt, incidents.txt, trace.jsonl, trace-check.txt, trace-summary.txt, sessions/)   History: $HISTORY"
 echo "Repo: https://github.com/$REPO"

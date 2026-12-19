@@ -1,6 +1,6 @@
 # Proposal: traces for evaluating the PDLC skills
 
-Status: agreed, 2026-12-19 (decisions below). Nothing here is built yet.
+Status: built, 2026-12-19 (decisions below); not yet confirmed by a full e2e run.
 
 ## Problem
 
@@ -118,9 +118,12 @@ Two checks keep these in step:
 
 ## Decisions for the user
 
-1. **Decided 2026-12-19: on by default, with consent.** `/bootstrap` shows the
-   `SessionEnd` hook and what the trace holds, as it does the permission rules, and
-   adds it once the user agrees; it also adds `.ai-pdlc/` to `.gitignore`.
+1. **Decided 2026-12-19: on by default; the user opts out.** `/bootstrap` adds the
+   `SessionEnd` hook and `.ai-pdlc/` to `.gitignore` without asking
+   (`trace_setup.py --write`), then says what the trace holds and how to opt out: for
+   the project, `trace_setup.py --off`; for one developer, `AI_PDLC_TRACE=off` in
+   the `env` of their own `.claude/settings.local.json`. (First decided as opt-in
+   with consent; changed the same day.)
 2. (Settled by 1: `/bootstrap` installs the hook.)
 3. **Decided 2026-12-19: with `/retro`**, as `.claude/skills/retro/scripts/trace.py`,
    next to `events.md`; `/bootstrap` points the hook at it, as its permission rules

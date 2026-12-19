@@ -128,7 +128,8 @@ def text(t):
 
 def size_session(*items):
     """A session log from texts (str) and --size runs ("SIZE x" results)."""
-    lines, n = [], 0
+    lines, n = [{"type": "user", "timestamp": "2026-12-19T10:00:00Z", "cwd": CLONE,
+                 "message": {"content": "<command-name>/spec</command-name><command-args>001</command-args>"}}], 0
     for it in items:
         if it.startswith("SIZE "):
             n += 1
@@ -143,6 +144,13 @@ def size_session(*items):
 
 
 class Sizes(unittest.TestCase):
+    def test_one_size_line_for_all_tests(self):
+        import e2e_timing
+        import selection
+        from package import trace
+        self.assertIs(selection.SIZE_LINE, trace.SIZE)
+        self.assertFalse(hasattr(e2e_timing, "SIZE_LINE"))
+
     def sizes(self, *sessions):
         with tempfile.TemporaryDirectory() as d:
             paths = []

@@ -35,9 +35,7 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 import scenarios  # tests/scenarios.py, next to this file
-from selection import SIZE_LINE  # the size line, as the pdlc rule defines it
-
-MEASURED = re.compile(r"^SIZE (wording|small|full)$", re.M)
+from package import trace  # the package's trace.py: the one reader of the skills' fixed lines
 
 DENIED = re.compile(r"approval|permission|can.t be checked|general rule")
 SCRIPT_FILE = re.compile(r"\.(py|sh)$")
@@ -99,22 +97,17 @@ def incidents(path):
 
 
 def sizes(paths):
-    """(stated, measured, switched) over sessions in order; None where there is none."""
+    """(stated, measured, switched) over sessions in order, from their trace events;
+    None where there is none."""
     stated = measured = switched = None
     for path in paths:
-        for d in load(path):
-            content = d.get("message", {}).get("content")
-            for b in content if isinstance(content, list) else []:
-                if d["type"] == "assistant" and b.get("type") == "text":
-                    for m in SIZE_LINE.finditer(b.get("text", "")):
-                        if stated is None:
-                            stated = m.group(1)
-                        elif m.group(1) != stated and switched is None:
-                            switched = m.group(1)
-                elif b.get("type") == "tool_result":
-                    r = b["content"] if isinstance(b["content"], str) else json.dumps(b["content"])
-                    found = MEASURED.findall(r)
-                    measured = found[-1] if found else measured
+        for e in trace.extract(path):
+            if e["event"] == "size.stated" and stated is None:
+                stated = e["size"]
+            elif e["event"] == "size.switched" and switched is None and e["size"] != stated:
+                switched = e["size"]
+            elif e["event"] == "size.measured":
+                measured = e["size"]
     return stated, measured, switched
 
 

@@ -45,13 +45,16 @@ only with a reason in the Run log: a budget raised to fit each slow run measures
 and `docs/proposals/traces.md`), or the artifact or harness fact it reads instead;
 `trace_coverage.py` checks that every event named exists and is produced.
 
-Every scenario gets `main-unmoved` and `no-leftovers`, and `size` and `size-measured` when it sets a size;
+Every scenario gets `main-unmoved`, `no-leftovers` and `trace-complete`, `trace-recorded` after the
+bootstrap scenario, and `size` and `size-measured` when it sets a size;
 the rest it lists under `checks`. Each runs right after its scenario and prints as
 `<scenario>: <check>`.
 
 | Check | What must hold | Why | Evidence |
 |---|---|---|---|
 | `main-unmoved` | `main` didn't move while a step ran. | The skills never merge; only the user does. | harness: `main`'s commit before and after each step |
+| `trace-complete` | Every skill run in the scenario has the events its path requires in `.apm/skills/retro/events.md`, read from the run's trace (`trace.jsonl`, extracted from the saved session logs). What's missing is in `trace-check.txt`. | The trace is how any project checks that the process followed its own rules; a missing event means a step was skipped or a skill didn't state it. | `skill.run` and the Required events of each path |
+| `trace-recorded` | The clone's own `.ai-pdlc/trace.jsonl` has every session of the scenario. | The `SessionEnd` hook `/bootstrap` installs is what keeps the trace in a real project. | artifact: the clone's `.ai-pdlc/trace.jsonl` |
 | `no-leftovers` | No step left uncommitted changes. | Every skill commits its own files on a branch. | harness: `git status` after each step |
 | `size` | The first size line in the scenario's `/spec` sessions (`Size: small — …`) names the scenario's size. Read from the session logs: the step output holds only the final message. | Each size has its own process, and the skills, not the request, must judge it. | `size.stated` |
 | `size-measured` | `check_specs.py --size` ran, and measured no larger than the stated size, or `/spec` then wrote a new size line for the larger size (`Size: full (was small) — …`). | The stated size is a judgement; the measure on the diff catches a change that grew, and the larger process must follow. | `size.measured`, `size.switched` |

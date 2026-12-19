@@ -42,12 +42,17 @@ Prepare this repository so the `/idea`, `/spec`, `/build` and `/retro` skills ca
 
 6. **Allow the skills' commands.** So the user isn't asked to approve every git and tracker command the skills run, offer permission rules for the project's `.claude/settings.json`, which is committed and shared with the team. Run `python3 .claude/skills/bootstrap/scripts/permissions.py`, with `--github` if the tracker is GitHub Issues or pull requests go through `gh`, and `--command "<cmd>"` for each of the test, lint and typecheck commands from step 1. It prints the rules it would add and writes nothing. Show them to the user, and say that its deny rules stop Claude from merging pull requests and deleting issues. Once they agree, run it again with `--write`: it only adds rules and keeps any already there. If they decline, write nothing; they'll be asked for each command instead.
 
-7. **Commit and open a pull request.** Commit the files on `pdlc/bootstrap`, push, and open a pull request with `gh pr create` (without pull requests, tell the user the branch to merge). Don't ask first, as **Branches and pull requests** in `.claude/rules/pdlc.md` says; never merge.
+7. **Keep a trace.** The trace is on unless the user opts out. Run `python3 .claude/skills/bootstrap/scripts/trace_setup.py --write`, without asking first: it adds a `SessionEnd` hook to `.claude/settings.json` and `.ai-pdlc/` to `.gitignore`, and keeps everything already there. Then tell the user in a few lines:
+   - what it holds: events about the work, derived from each session's log when the session ends (sizes stated and measured, review verdicts and BLOCKER rules, tests seen failing and passing, workarounds, refused tool calls, scripts written on the fly, issues and pull requests opened, time per skill), never file contents or command output;
+   - where: `.ai-pdlc/trace.jsonl`, on each developer's machine only, ignored by git; `/retro` reads its summary;
+   - how to opt out: for the whole project, now or later, `python3 .claude/skills/bootstrap/scripts/trace_setup.py --off` (if they opt out now, run it before committing); for one developer alone, `{"env": {"AI_PDLC_TRACE": "off"}}` in their own `.claude/settings.local.json`.
 
-8. **Report** in a short list: files created, files skipped because they existed, the detected test command, the issue tracker, the permission rules added (or declined), the pull request, and next step: merge the pull request, then `/idea <one-line description>`.
+8. **Commit and open a pull request.** Commit the files on `pdlc/bootstrap`, push, and open a pull request with `gh pr create` (without pull requests, tell the user the branch to merge). Don't ask first, as **Branches and pull requests** in `.claude/rules/pdlc.md` says; never merge.
+
+9. **Report** in a short list: files created, files skipped because they existed, the detected test command, the issue tracker, the permission rules added (or declined), whether the trace is on, the pull request, and next step: merge the pull request, then `/idea <one-line description>`.
 
 ## Rules
 
-- Write only `specs/constitution.md` (create it, fill it from the grounding interview, or slim it when the user agrees), `specs/README.md`, `specs/glossary.md`, the one line in `CLAUDE.md`, and `.claude/settings.json` only through the permissions script, once the user agrees (step 6). `specs/components/` is created by `/spec` when the first shared component appears.
+- Write only `specs/constitution.md` (create it, fill it from the grounding interview, or slim it when the user agrees), `specs/README.md`, `specs/glossary.md`, the one line in `CLAUDE.md`, `.claude/settings.json` only through the permissions script, once the user agrees (step 6), and through the trace script (step 7), and the `.ai-pdlc/` line in `.gitignore`. `specs/components/` is created by `/spec` when the first shared component appears.
 - Do not create capability folders; `/idea` does that.
 - Commit only on `pdlc/bootstrap`. Point the user to the assumed principles and glossary entries to review in the pull request.

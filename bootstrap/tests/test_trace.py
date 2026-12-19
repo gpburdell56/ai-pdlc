@@ -6,6 +6,7 @@ Run: python3 -m unittest discover -s tests -p 'test_*.py'
 import importlib.util
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -202,6 +203,14 @@ class TraceFile(unittest.TestCase):
         r = subprocess.run([sys.executable, str(SCRIPT), "hook"], input=hook, text=True, capture_output=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(len(tr.read(self.trace)), 6)
+        other = self.tmp / "other"
+        other.mkdir()
+        log2 = spec_small(Log(sid="s2", cwd=str(other))).write(self.tmp)
+        hook2 = json.dumps({"session_id": "s2", "transcript_path": str(log2), "cwd": str(other)})
+        r = subprocess.run([sys.executable, str(SCRIPT), "hook"], input=hook2, text=True, capture_output=True,
+                           env={**os.environ, "AI_PDLC_TRACE": "off"})
+        self.assertEqual(r.returncode, 0)
+        self.assertFalse((other / ".ai-pdlc").exists())  # one developer opted out
         r = subprocess.run([sys.executable, str(SCRIPT), "hook"], input="not json", text=True, capture_output=True,
                            cwd=self.tmp)
         self.assertEqual(r.returncode, 0)
@@ -258,6 +267,17 @@ class Check(unittest.TestCase):
                .bash("gh issue create", "https://github.com/o/r/issues/3"))
         (r,) = self.check(log)
         self.assertEqual(r["missing"], ["out of order: review before size.measured"])
+
+    def test_check_only_the_sessions_given(self):
+        trace = self.tmp / "t.jsonl"
+        tr.record(spec_small(Log(sid="a")).write(self.tmp), trace)
+        tr.record(Log(sid="b").command("spec", "002").write(self.tmp), trace)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            rc = tr.main(["trace.py", "check", "--trace", str(trace), "--session", "a"])
+        self.assertEqual((rc, out.getvalue().count("\n")), (0, 1))
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(tr.main(["trace.py", "check", "--trace", str(trace), "--session", "a", "--session", "b"]), 1)
 
     def test_required_events_come_from_events_md(self):
         req = tr.required()
