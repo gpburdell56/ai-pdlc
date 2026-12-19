@@ -303,6 +303,15 @@ class SkillLines(unittest.TestCase):
         self.assertEqual((ev[1]["criterion"], ev[1]["test"]), ("AC3", "test_ac3_rejects_empty_title"))
 
 
+    def test_a_red_line_for_several_tests_at_once(self):
+        log = Log().command("build", "2").say("Red: (G2) 4 `test_g2_*` tests fail: no ValueError raised\n"
+                                               "Red: (AC2) test_ac2_x fail: no Extension added")
+        ev = tr.extract(log.write(tempfile.mkdtemp()))
+        self.assertEqual([(e["event"], e["criterion"], e["test"], e["reason"]) for e in ev[1:]],
+                         [("test.red", "G2", "4 `test_g2_*` tests", "no ValueError raised"),
+                          ("test.red", "AC2", "test_ac2_x", "no Extension added")])
+
+
 class TraceFile(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

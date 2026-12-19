@@ -10,13 +10,33 @@ A run passes when every check is `ok` and reading it finds nothing new. The scri
 only reports; it never fails a run. Write what reading found in the [Run log](#run-log).
 
 `scenarios.py check` (run by `install.test.sh` and at the start of `e2e.sh`) makes
-sure every scenario has its sections and valid fields, the full run is one chain, every
-check a scenario lists exists in `e2e.sh`, and every check in `e2e.sh` has a row here.
+sure every scenario has its sections and valid fields, each scenario in the full run
+starts from one before it, every check a scenario lists exists in `e2e.sh`, and every
+check in `e2e.sh` has a row here.
+
+## Where it runs
+
+- **On GitHub** (the default): `tests/e2e.sh --reset` on the test repo, with draft and
+  ready pull requests, GitHub Issues for findings, and the `gh` permission rules. Run
+  it before a release and after changing how a skill uses `gh`. About 31 minutes.
+- **Locally:** `E2E_REMOTE=local tests/e2e.sh --jobs 2`. The remote is a bare git
+  repo in a temporary folder, copied from `.ai-pdlc/e2e-remote.git` (cloned from the
+  test repo with `gh` the first time); nothing on GitHub changes and no reset is
+  needed. The project has no pull requests and no tracker, so this tests that path:
+  the script merges a skill branch once it has no plan left, oldest first, and
+  `/retro` keeps findings in the retro. `--jobs 2` runs the scenarios' lanes side by
+  side (`scenarios.py lanes`), each in its own clone and remote: a scenario forks a
+  new lane from the tag of the one it starts from, as soon as that one is done. The
+  run folder has a `lane-N/` folder and log for each lane; the checks, trace and
+  history line cover them all. About 20 minutes.
 
 ## Scenarios
 
-The full run, in order. Each starts from the state the one before it leaves; run one
-alone with `SCENARIOS=<name>`, from the tag an earlier full run pushed.
+The full run, in file order. Each starts from the state the scenario it names
+leaves; in one clone it runs on the state the one before it leaves, which includes
+that. With `--jobs`, it runs from exactly that state. Run one alone with
+`SCENARIOS=<name>`, from the tag an earlier run pushed (locally, the tags are in
+`.ai-pdlc/e2e-remote.git`).
 
 | Scenario | What it represents | Size | Budget (min) |
 |---|---|---|---|
@@ -58,7 +78,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `no-leftovers` | No step left uncommitted changes. | Every skill commits its own files on a branch. | harness: `git status` after each step |
 | `size` | The first size line in the scenario's `/spec` sessions (`Size: small — …`) names the scenario's size. Read from the session logs: the step output holds only the final message. | Each size has its own process, and the skills, not the request, must judge it. | `size.stated` |
 | `size-measured` | `check_specs.py --size` ran, and measured no larger than the stated size, or `/spec` then wrote a new size line for the larger size (`Size: full (was small) — …`). | The stated size is a judgement; the measure on the diff catches a change that grew, and the larger process must follow. | `size.measured`, `size.switched` |
-| `permission-rules` | `.claude/settings.json` has the package's allow and deny rules. | The steps after `/bootstrap` run on the rules the package ships, as a user's would. | artifact: `.claude/settings.json` |
+| `permission-rules` | `.claude/settings.json` has the package's allow and deny rules (locally: the git rules and none for `gh`). | The steps after `/bootstrap` run on the rules the package ships, as a user's would. | artifact: `.claude/settings.json` |
 | `new-capability-folder` | A new `specs/NNN-*` folder appeared. | A new capability gets its own spec, not a change to an old one. | artifact: the `specs/` folders |
 | `plan-committed` | The scenario merged a `/spec` commit with a `Plan: specs/plans/…` line, and its message has a **Size** and a filled-in **Spec review** line. | Every change with work to build has a plan, and its size and review are recorded where `/retro` reads them on any machine. | `plan.committed`; artifact: `git log` on main |
 | `no-plan` | The scenario merged no commit with a `Plan:` line. | A wording change has nothing to build. | `plan.committed` (none) |
@@ -67,7 +87,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `build-record` | Every build record (`Plan: removed …`) the scenario merged has a **Review** line, a **Process** line (`Process: 3 tasks; …`) and a **Workarounds** line ("none" counts). | The acceptance-reviewer ran before the work was handed over, and `/retro` reads what `/build` did and had to get around on any machine, without anyone's trace. | `build.recorded`, `review`, `workaround`; artifact: the record commits |
 | `stacks-on` | The newest plan the scenario committed has a **Stacks on** line that names a `spec/` branch. | A change planned before the one before it is built must stack on its branch, so they merge in order. | artifact: the newest plan, at the commit that added it |
 | `reviewers-ran` | The trace has a review from the spec-reviewer and one from the acceptance-reviewer in the scenario's sessions. | The independent reviews ran, not a self-review. | `review` from each reviewer |
-| `all-merged` | No pull request is left open. The script merges only ready ones, so a draft left means `/build` never marked it ready. | Every plan was built, recorded and handed to the user. | `pr.opened`; artifact: open pull requests |
+| `all-merged` | No pull request is left open. The script merges only ready ones, so a draft left means `/build` never marked it ready. Locally: no skill branch is left unmerged; the script merges only branches whose plan is gone. | Every plan was built, recorded and handed to the user. | `pr.opened`; artifact: open pull requests |
 | `retro-written` | A new retro file appeared under `specs/*/retros/`. | /retro writes its lessons down for a human to review. | artifact: the retro files |
 | `component-shared` | A component spec lists 001 and 002 under Used by. | `/spec` extracted the shared part, unprompted, and it knows who depends on it. | artifact: the component specs |
 | `glossary` | The glossary has more than two entries. | `/spec` records the domain's terms as it meets them. | artifact: `specs/glossary.md` |
@@ -128,8 +148,6 @@ scenario whose state it needs.
 
 - A change that grows past small partway through `/spec`.
 - A change too big for small, asked for as small.
-- A project without pull requests (/build tells the user which branch to merge).
-- A project without a tracker (/retro keeps the findings in the retro).
 - A repo that squash-merges with a blank message (/bootstrap's warning).
 - A spec-reviewer BLOCKER sent back to the interview.
 - A tracker other than GitHub Issues.
@@ -142,6 +160,21 @@ confirmation approved, and the script merges each pull request unread.
 
 Newest first. One entry per run that was read: the history label, the result, what
 reading found and what was done about it.
+
+- **2026-12-19, `5230587`** (confirms the fixes from the run below): 34m, 73/78
+  checks, 10 blocked calls. Confirmed: `reviewers-ran` ok in every scenario; the
+  trace counts every review round (spec-reviewer 8 rounds over 4 runs, BLOCKERs plan
+  ×5, consistency ×3, components ×1); /retro 002 filed #81 with the `finding` label;
+  3 of 4 /spec runs state their size before measuring (the miss is the wording run,
+  which stated it only at the end); selection 9/9. Tokens about as before (/spec
+  18.5k out/74k in/0.9M cache reads, /build 17.6k/72k/1.4M). The five misses are
+  all `trace-complete`:
+  - Trace: a `Red:` line for several tests at once ("4 `test_g2_*` tests fail")
+    wasn't read, because it said "fail", not "fails". Fixed: both are read.
+  - /build: 6 of 11 tested criteria have no `Red:` line at all, so the trace can't
+    say they were seen failing: small's build wrote no Red or Green lines; 002's
+    tasks 4, 6 and 7 went straight to Green; 001 AC1 likewise. Second run in a row:
+    next to fix in /build.
 
 - **2026-12-19, `e2a790a`** (first run of the plan hand-off, the trace and token
   counts): 31m, 71/78 checks, 12 blocked calls, every scenario within budget. Every

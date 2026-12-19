@@ -2,7 +2,7 @@
 """Where a test run keeps what it leaves behind.
 
 Each run of e2e.sh, selection.py or reviewer.py gets a folder
-.ai-pdlc/runs/<YYYYMMDD-HHMM>-<kind>-<commit>/ at the root of this repo
+.ai-pdlc/runs/<YYYYMMDD-HHMMSS>-<kind>-<commit>/ at the root of this repo
 (gitignored): its outputs, checks and reports, and a copy of every session log
 under sessions/. Claude Code keeps session logs under
 ~/.claude/projects/<working folder, non-alphanumerics as ->/ and deletes old
@@ -33,7 +33,7 @@ def rev(root=ROOT):
 
 
 def run_dir(kind, root=ROOT, rev=None):
-    name = f"{datetime.now():%Y%m%d-%H%M}-{kind}-{rev or globals()['rev'](root)}"
+    name = f"{datetime.now():%Y%m%d-%H%M%S}-{kind}-{rev or globals()['rev'](root)}"
     p = Path(root) / ".ai-pdlc" / "runs" / name
     p.mkdir(parents=True, exist_ok=True)
     return p

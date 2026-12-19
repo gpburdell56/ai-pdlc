@@ -1,24 +1,37 @@
 #!/usr/bin/env bash
 # End-to-end test: runs headless Claude through the PDLC cycle in a throwaway
-# GitHub repo, using GitHub Issues as the tracker for findings. The run is a chain of
-# scenarios, one file each in tests/scenarios/ (what is asked, the size /spec must
-# state, the time budget, the checks); tests/e2e.md says what each check is for
-# and how to read a run.
+# repo. The run is a chain of scenarios, one file each in tests/scenarios/ (what is
+# asked, the size /spec must state, the time budget, the checks); tests/e2e.md says
+# what each check is for and how to read a run.
 #
-# Usage: tests/e2e.sh [--reset] [workdir]
+# On GitHub (the default) the repo is a GitHub repo, with pull requests and GitHub
+# Issues as the tracker for findings. Locally (E2E_REMOTE=local) the remote is a
+# bare git repo in a temporary folder, the project has no pull requests and no
+# tracker, nothing on GitHub changes, and --jobs can run scenarios side by side.
+#
+# Usage: tests/e2e.sh [--reset] [--jobs N] [workdir]
 #   workdir  where the run's outputs, checks and session logs go (default: a new
 #            folder in .ai-pdlc/runs/ at the repo root, see tests/runs.py). The
 #            clone always goes in a temporary folder outside this repo.
-#   --reset   wipe the test repo first: delete all its issues and the spec:* and
-#             finding labels, and force-push main back to the e2e-baseline tag.
-#             Needed whenever a previous run left issues behind.
+#   --reset   on GitHub, wipe the test repo first: delete all its issues and the
+#             spec:* and finding labels, and force-push main back to the
+#             e2e-baseline tag. Needed whenever a previous run left issues behind.
+#             A local run starts from a fresh copy and needs no reset.
+#   --jobs N  run up to N lanes of scenarios at once (scenarios.py lanes): a
+#             scenario forks a new lane, in its own clone and remote, from the tag
+#             of the scenario it starts from. Local only. Default 1: every
+#             scenario in one clone, in file order.
 # Env:   E2E_REPO  GitHub repo to use (default gpburdell56/pdlc-e2e-test).
 #                  Its name must contain "e2e"; it must have an e2e-baseline tag
 #                  pointing at a commit with only the sample project.
+#        E2E_REMOTE  github (default) or local.
+#        E2E_STORE  local runs: the bare repo each run copies its remote from and
+#                  pushes its e2e-after-* tags to (default .ai-pdlc/e2e-remote.git
+#                  at the repo root; cloned from E2E_REPO with gh the first time).
 #        E2E_HISTORY  file the run appends one line to: date, commit, scenarios,
 #                  minutes, checks passed, blocked calls, on-the-fly scripts and
 #                  each step's minutes (default tests/e2e-history.tsv in the package).
-#        SCENARIOS  run only these scenarios, in order, each starting from the one
+#        SCENARIOS  run only these scenarios, in order, each starting from one
 #                  before it (default: every scenario with "in full run: yes").
 #                  The first starts from the tag e2e-after-<its starts from> that
 #                  an earlier run pushed, with the current package reinstalled
@@ -32,14 +45,25 @@ set -uo pipefail
 
 PKG="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="${E2E_REPO:-gpburdell56/pdlc-e2e-test}"
-RESET=0
+REMOTE="${E2E_REMOTE:-github}"
+STORE="${E2E_STORE:-$(cd "$PKG/.." && pwd)/.ai-pdlc/e2e-remote.git}"
+RESET=0 JOBS=1
 SCN="$PKG/tests/scenarios.py"
 # shellcheck disable=SC2086 # SCENARIOS is a list of names
 RUN="$(python3 "$SCN" order $(echo "${SCENARIOS:-}" | tr , ' '))" || exit 2
 python3 "$SCN" check "$0" "$PKG/tests/e2e.md" || { echo "fix the scenarios above first"; exit 2; }
 START="$(python3 "$SCN" get "$(echo "$RUN" | head -1)" "starts from")"
 PARTIAL=0; [ "$START" = baseline ] || PARTIAL=1
-if [ "${1:-}" = "--reset" ]; then RESET=1; shift; fi
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --reset) RESET=1; shift ;;
+    --jobs) JOBS="${2:-}"; shift 2 ;;
+    *) break ;;
+  esac
+done
+case "$REMOTE" in github|local) ;; *) echo "E2E_REMOTE is github or local, not '$REMOTE'"; exit 2 ;; esac
+case "$JOBS" in ''|*[!0-9]*) echo "--jobs needs a number"; exit 2 ;; esac
+[ "$JOBS" -gt 1 ] && [ "$REMOTE" != local ] && { echo "--jobs needs E2E_REMOTE=local: the lanes can't share one GitHub repo"; exit 2; }
 WORK="${1:-$(python3 "$PKG/tests/runs.py" dir e2e)}"; mkdir -p "$WORK"
 # Outside this repo, so Claude Code doesn't load this repo's CLAUDE.md into the run.
 CLONE="$(mktemp -d)/$(basename "$REPO")"
@@ -47,10 +71,66 @@ LOG="$WORK/e2e.log"
 HISTORY="${E2E_HISTORY:-$PKG/tests/e2e-history.tsv}"
 
 case "$REPO" in *e2e*) ;; *) echo "refusing: E2E_REPO '$REPO' doesn't look like a test repo (name must contain 'e2e')"; exit 2;; esac
-command -v claude >/dev/null && command -v gh >/dev/null && command -v apm >/dev/null \
-  || { echo "needs claude, gh and apm on PATH"; exit 2; }
+command -v claude >/dev/null && command -v apm >/dev/null || { echo "needs claude and apm on PATH"; exit 2; }
+[ "$REMOTE" = local ] || command -v gh >/dev/null || { echo "needs gh on PATH (or E2E_REMOTE=local)"; exit 2; }
+pkg_rev="$(git -C "$PKG" rev-parse --short HEAD)"
+[ -n "$(git -C "$PKG" status --porcelain -- .)" ] && pkg_rev="$pkg_rev+changes"
 
-if [ "$RESET" -eq 1 ]; then
+# --jobs: run each lane as its own run of this script, in a subfolder of $WORK, as
+# soon as the lane it forks from has tagged the scenario it starts from; then put
+# their checks, sessions and trace together and write one history line.
+run_lanes() {
+  local forks=() lanes=() pids=() state=() i j f l running left
+  while IFS=$'\t' read -r f l; do forks+=("$f"); lanes+=("$l"); state+=(waiting); pids+=(0); done \
+    < <(python3 "$SCN" lanes $(echo "${SCENARIOS:-}" | tr , ' '))
+  while :; do
+    running=0 left=0
+    for i in "${!lanes[@]}"; do
+      if [ "${state[$i]}" = running ] && ! kill -0 "${pids[$i]}" 2>/dev/null; then
+        state[$i]=done; echo "== lane $((i + 1)) done (${lanes[$i]}), see $WORK/lane-$((i + 1)).log"
+      fi
+      [ "${state[$i]}" = running ] && running=$((running + 1))
+      [ "${state[$i]}" = done ] || left=$((left + 1))
+    done
+    [ "$left" -eq 0 ] && break
+    for i in "${!lanes[@]}"; do
+      [ "${state[$i]}" = waiting ] && [ "$running" -lt "$JOBS" ] || continue
+      f="${forks[$i]}" j=""
+      for j in "${!lanes[@]}"; do case ",${lanes[$j]}," in *",$f,"*) break ;; esac; j=""; done
+      if [ -n "$j" ] && [ ! -f "$WORK/lane-$((j + 1))/$f.done" ]; then
+        # The lane it forks from ended without reaching that scenario.
+        [ "${state[$j]}" = done ] && { state[$i]=done; echo "== lane $((i + 1)) skipped: $f never finished"; }
+        continue
+      fi
+      echo "== lane $((i + 1)) from $f: ${lanes[$i]}"
+      SCENARIOS="${lanes[$i]}" E2E_HISTORY="$WORK/lane-$((i + 1))/history.tsv" \
+        "$0" "$WORK/lane-$((i + 1))" >"$WORK/lane-$((i + 1)).log" 2>&1 </dev/null &
+      pids[$i]=$! state[$i]=running running=$((running + 1))
+    done
+    sleep 5
+  done
+  for i in "${!lanes[@]}"; do
+    for f in checks.txt sessions.tsv trace.jsonl trace-check.txt; do
+      cat "$WORK/lane-$((i + 1))/$f" >>"$WORK/$f" 2>/dev/null
+    done
+  done
+  local ok all; ok="$(grep -c '^  ok' "$WORK/checks.txt")" all="$(grep -c . "$WORK/checks.txt")"
+  echo "== result (lanes $(IFS=' '; echo "${lanes[*]}"), total $(( SECONDS / 60 ))m)"
+  echo "Checks by scenario:"; cat "$WORK/checks.txt"
+  python3 "$TRACE_PY" summary --trace "$WORK/trace.jsonl" >"$WORK/trace-summary.txt"
+  python3 "$PKG/tests/e2e_timing.py" --incidents "$WORK/sessions.tsv" --history "$HISTORY" \
+    --label "$pkg_rev local jobs$JOBS $(IFS=,; echo "${lanes[*]}")" --minutes "$(( SECONDS / 60 ))" --checks "$ok/$all" \
+    --budgets "$PKG/tests/scenarios" | tee "$WORK/incidents.txt"
+  echo "These checks only report. Read the step outputs, records and findings too, with the questions in $PKG/tests/e2e.md and each scenario's file."
+  echo "Run folder: $WORK (lane-N/ for each lane's step outputs and clone log; checks.txt, incidents.txt, trace.jsonl, trace-check.txt, trace-summary.txt here)   History: $HISTORY"
+}
+TRACE_PY="$PKG/.apm/skills/retro/scripts/trace.py"
+if [ "$JOBS" -gt 1 ]; then
+  : >"$WORK/checks.txt"; : >"$WORK/sessions.tsv"; : >"$WORK/trace.jsonl"; : >"$WORK/trace-check.txt"
+  run_lanes; exit
+fi
+
+if [ "$REMOTE" = github ] && [ "$RESET" -eq 1 ]; then
   echo "== resetting $REPO"
   for n in $(gh issue list -R "$REPO" --state all --limit 500 --json number --jq '.[].number'); do
     gh issue delete "$n" -R "$REPO" --yes >/dev/null
@@ -69,13 +149,24 @@ if [ "$RESET" -eq 1 ]; then
   done
 fi
 
-existing=$(gh issue list -R "$REPO" --state all --limit 1 --json number --jq length)
-if [ "$existing" != "0" ]; then
-  echo "$REPO already has issues from an earlier run; rerun with --reset"; exit 2
+if [ "$REMOTE" = github ]; then
+  existing=$(gh issue list -R "$REPO" --state all --limit 1 --json number --jq length)
+  if [ "$existing" != "0" ]; then
+    echo "$REPO already has issues from an earlier run; rerun with --reset"; exit 2
+  fi
+  echo "== preparing $CLONE"
+  rm -rf "$CLONE" && gh repo clone "$REPO" "$CLONE" -- -q || exit 1
+else
+  # The store keeps the baseline and the e2e-after-* tags between local runs; each
+  # run works on its own bare copy, so it needs no reset and runs don't collide.
+  if [ ! -d "$STORE" ]; then
+    command -v gh >/dev/null || { echo "needs gh once, to copy $REPO into $STORE"; exit 2; }
+    mkdir -p "$(dirname "$STORE")" && gh repo clone "$REPO" "$STORE" -- --bare -q || exit 1
+  fi
+  ORIGIN="$(dirname "$CLONE")/origin.git"
+  echo "== preparing $CLONE (remote: $ORIGIN, local)"
+  git clone -q --bare "$STORE" "$ORIGIN" && git clone -q "$ORIGIN" "$CLONE" || exit 1
 fi
-
-echo "== preparing $CLONE"
-rm -rf "$CLONE" && gh repo clone "$REPO" "$CLONE" -- -q || exit 1
 cd "$CLONE" || exit 1
 if [ "$PARTIAL" = 1 ]; then BASE="e2e-after-$START"; else BASE=e2e-baseline; fi
 git fetch -q --tags origin
@@ -91,7 +182,6 @@ case "$MEM" in *e2e*/memory) rm -rf "$MEM" ;; esac
 SESSIONS="$WORK/sessions.tsv"; : >"$SESSIONS"
 # The run's trace, extracted from the saved session logs by the package's own
 # extractor (the clone's hook keeps its own copy, which trace-recorded compares).
-TRACE_PY="$PKG/.apm/skills/retro/scripts/trace.py"
 TRACE="$WORK/trace.jsonl"; : >"$TRACE"
 [ -f apm.yml ] || apm init -y >/dev/null
 # On a later start this reinstalls the current package over the old one. apm
@@ -111,7 +201,8 @@ cmp -s "$PKG/.apm/skills/spec/SKILL.md" .claude/skills/spec/SKILL.md \
 # A later start refreshes the permission rules as a user would by running
 # /bootstrap again: it only adds the rules the current package has and they lack.
 if [ "$PARTIAL" = 1 ]; then
-  python3 .claude/skills/bootstrap/scripts/permissions.py --github --command "python3 -m unittest" --write \
+  python3 .claude/skills/bootstrap/scripts/permissions.py $([ "$REMOTE" = github ] && echo --github) \
+    --command "python3 -m unittest" --write \
     >>"$WORK/install.log" || exit 1
 fi
 git add -A && git commit -qm "Install bootstrap package from $BASE" >/dev/null
@@ -122,7 +213,12 @@ git push -q --force origin main || exit 1
 # so the run gets one folder it may write to, and no Python bytecode to clean up.
 TMP="$(dirname "$CLONE")/tmp"; mkdir -p "$TMP"
 export PYTHONDONTWRITEBYTECODE=1
-NOTE="(Headless test run: nobody can answer questions. Where the skill says to ask the user, state the question, choose a sensible answer yourself, say what you chose, and continue. Treat every confirmation as approved, including filing findings and creating the finding label in this repo. The issue tracker, for findings, is GitHub Issues for $REPO, reached with the gh CLI. Run every command from the repo root (the current directory), without cd or git -C. Put temporary files, such as commit messages, finding bodies and helper scripts, in $TMP. Keep each shell command plain, because commands with \${...}, { ...; } groups, shell variables or backslash line breaks are refused: write anything longer as a script in $TMP and run it with python3.)"
+if [ "$REMOTE" = github ]; then
+  TRACKER="Treat every confirmation as approved, including filing findings and creating the finding label in this repo. The issue tracker, for findings, is GitHub Issues for $REPO, reached with the gh CLI."
+else
+  TRACKER="Treat every confirmation as approved. This project has no issue tracker and no pull requests: its remote is a plain git repo and gh isn't available, so when /bootstrap asks, the answer is none for both."
+fi
+NOTE="(Headless test run: nobody can answer questions. Where the skill says to ask the user, state the question, choose a sensible answer yourself, say what you chose, and continue. $TRACKER Run every command from the repo root (the current directory), without cd or git -C. Put temporary files, such as commit messages, finding bodies and helper scripts, in $TMP. Keep each shell command plain, because commands with \${...}, { ...; } groups, shell variables or backslash line breaks are refused: write anything longer as a script in $TMP and run it with python3.)"
 # Every step gets plain shell tools, the reviewer agents and scripts in $TMP.
 # git, gh and the package's scripts come from the rules /bootstrap writes to
 # .claude/settings.json, as they would for a user, so a command those rules miss
@@ -171,11 +267,37 @@ step() {
   fi
   # Play the user: merge every pull request that is ready, oldest first (stacked ones in
   # order). A draft is /spec's plan waiting for /build, which marks it ready.
-  for pr in $(gh pr list -R "$REPO" --state open --json number,isDraft --jq 'map(select(.isDraft | not)) | sort_by(.number) | .[].number'); do
-    gh pr merge "$pr" -R "$REPO" --merge --delete-branch >/dev/null 2>&1 \
-      || echo "   could not merge pull request #$pr" | tee -a "$LOG"
-  done
+  if [ "$REMOTE" = github ]; then
+    for pr in $(gh pr list -R "$REPO" --state open --json number,isDraft --jq 'map(select(.isDraft | not)) | sort_by(.number) | .[].number'); do
+      gh pr merge "$pr" -R "$REPO" --merge --delete-branch >/dev/null 2>&1 \
+        || echo "   could not merge pull request #$pr" | tee -a "$LOG"
+    done
+  else
+    merge_local
+  fi
   git checkout -q main && git pull -q origin main
+}
+# The skills' branches not yet merged into main on the remote.
+unmerged() {
+  git fetch -q --prune origin
+  git branch -r --no-merged origin/main --format='%(refname:short)' | sed -nE 's#^origin/((spec|pdlc|retro)/.*)$#\1#p'
+}
+# Play the user without pull requests: merge each skill branch whose plan is gone,
+# oldest first. A branch that still has a plan is waiting for /build, like a draft.
+merge_local() {
+  local b ready
+  ready="$(unmerged | while read -r b; do
+    git ls-tree -r --name-only "origin/$b" -- specs/plans/ | grep -q '\.md$' && continue
+    echo "$(git log --reverse --format=%ct "origin/main..origin/$b" | head -1) $b"
+  done | sort -n | cut -d' ' -f2)"
+  git checkout -q main && git pull -q origin main
+  for b in $ready; do
+    if git merge -q --no-ff --no-edit "origin/$b" >/dev/null 2>&1 && git push -q origin main; then
+      git push -q origin --delete "$b" >/dev/null 2>&1
+    else
+      git merge --abort 2>/dev/null; echo "   could not merge branch $b" | tee -a "$LOG"
+    fi
+  done
 }
 
 # Checks, by the name a scenario lists them under; tests/e2e.md has a row for each.
@@ -225,7 +347,13 @@ check_size_measured() {
   read -r stated measured switched <<<"$(sizes "$1")"
   [ "$measured" != - ] && { [ "$(rank "$measured")" -le "$(rank "$stated")" ] || [ "$switched" = "$measured" ]; }
 }
-check_permission_rules() { grep -q 'gh pr ready' .claude/settings.json 2>/dev/null && grep -q 'gh pr merge' .claude/settings.json; }
+check_permission_rules() {
+  if [ "$REMOTE" = github ]; then
+    grep -q 'gh pr ready' .claude/settings.json 2>/dev/null && grep -q 'gh pr merge' .claude/settings.json
+  else  # no pull requests and no tracker: git rules, and none for gh
+    grep -q 'git commit' .claude/settings.json 2>/dev/null && ! grep -q 'Bash(gh ' .claude/settings.json
+  fi
+}
 check_new_capability_folder() { [ "$(capability_count)" -gt "$(before "$1" 2)" ]; }
 # The scenario's records are the messages of the commits it merged into main.
 merged() { git log "$(before "$1" 1)..HEAD" "${@:2}"; }
@@ -263,8 +391,12 @@ check_build_record() {
   done
   [ "$n" -gt 0 ]
 }
-# Nothing is left open: a draft /build never marked ready isn't merged by the loop in step().
-check_all_merged() { [ "$(gh pr list -R "$REPO" --state open --json number --jq length)" = 0 ]; }
+# Nothing is left open: a draft /build never marked ready isn't merged by the loop in
+# step(); locally, a branch whose plan /build never removed isn't.
+check_all_merged() {
+  if [ "$REMOTE" = github ]; then [ "$(gh pr list -R "$REPO" --state open --json number --jq length)" = 0 ]
+  else [ -z "$(unmerged)" ]; fi
+}
 # The newest plan (the second change) stacks on the first change's spec branch.
 check_stacks_on() {
   local h p
@@ -313,6 +445,8 @@ for scenario in $RUN; do
   done 3< <(python3 "$SCN" steps "$scenario")
   # A later run can start from here (SCENARIOS=<the next one>).
   git tag -f "e2e-after-$scenario" >/dev/null && git push -q --force origin "e2e-after-$scenario" >/dev/null 2>&1
+  [ "$REMOTE" = local ] && git push -q --force "$STORE" "refs/tags/e2e-after-$scenario" >/dev/null 2>&1
+  : >"$WORK/$scenario.done"  # a lane that forks from here may start (--jobs)
   run_checks "$scenario"
 done
 
@@ -324,8 +458,7 @@ TOTAL_MIN=$(( SECONDS / 60 ))
 # Incidents that slow a run down, each scenario against its time budget, and one
 # history line with the checks passed (the ones above and these),
 # so recurring incidents and slow changes show up across runs.
-pkg_rev="$(git -C "$PKG" rev-parse --short HEAD)"
-[ -n "$(git -C "$PKG" status --porcelain -- .)" ] && pkg_rev="$pkg_rev+changes"
+[ "$REMOTE" = local ] && LABEL="local $LABEL"
 python3 "$TRACE_PY" summary --trace "$TRACE" >"$WORK/trace-summary.txt"
 cp .ai-pdlc/trace.jsonl "$WORK/hook-trace.jsonl" 2>/dev/null
 # The logs are copied into the run folder; drop Claude Code's own copy of this clone's folder.
@@ -333,9 +466,13 @@ python3 "$PKG/tests/runs.py" forget "$CLONE"
 python3 "$PKG/tests/e2e_timing.py" --incidents "$SESSIONS" --history "$HISTORY" \
   --label "$pkg_rev $LABEL" --minutes "$TOTAL_MIN" --checks "$CHECKS_OK/$CHECKS_ALL" --budgets "$PKG/tests/scenarios" \
   | tee "$WORK/incidents.txt"
-gh issue list -R "$REPO" --state all --json number,title,state,labels \
-  --jq '.[] | "#\(.number) [\(.state)] \(.title) (\([.labels[].name]|join(", ")))"'
+if [ "$REMOTE" = github ]; then
+  gh issue list -R "$REPO" --state all --json number,title,state,labels \
+    --jq '.[] | "#\(.number) [\(.state)] \(.title) (\([.labels[].name]|join(", ")))"'
+else
+  grep -h -A12 '^## Open findings' specs/*/retros/*.md specs/components/retros/*.md 2>/dev/null | head -40
+fi
 git log --format='%h %s' main | head -30
 echo "These checks only report. Read the step outputs, records and findings too, with the questions in $PKG/tests/e2e.md and each scenario's file."
 echo "Run folder: $WORK (step outputs, checks.txt, incidents.txt, trace.jsonl, trace-check.txt, trace-summary.txt, sessions/)   History: $HISTORY"
-echo "Repo: https://github.com/$REPO"
+if [ "$REMOTE" = github ]; then echo "Repo: https://github.com/$REPO"; else echo "Remote: $ORIGIN (local; tags also in $STORE)"; fi

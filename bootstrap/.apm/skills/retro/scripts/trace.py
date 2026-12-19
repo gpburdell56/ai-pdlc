@@ -35,7 +35,7 @@ SKILLS = {"bootstrap", "idea", "spec", "build", "retro"}
 # The fixed lines (events.md). Each starts its line, after any list marker.
 LEAD = r"^[^A-Za-z\n]*"
 SIZE = re.compile(LEAD + r"Size: (wording|small|full)\b(?:\s*\(was (wording|small|full)\))?\s*(?:[—–-]+\s*)?(.*)$", re.M)
-RED = re.compile(LEAD + r"Red: \(([^)]+)\) (.+?) (fails|passed at once)\b[:\s—–-]*(.*)$", re.M)
+RED = re.compile(LEAD + r"Red: \(([^)]+)\) (.+?) (fails?|passed at once)\b[:\s—–-]*(.*)$", re.M)
 GREEN = re.compile(LEAD + r"Green: \(([^)]+)\) (.+?)\s*$", re.M)
 WORKAROUND = re.compile(LEAD + r"Workaround: (.+?)\s*$", re.M)
 FINDING = re.compile(LEAD + r"Finding: (.+?)\s*$", re.M)
@@ -168,7 +168,7 @@ def _scan(path, agent=None):
                 for m in SIZE.finditer(text):
                     add(t, "size.line", "line", size=m.group(1), was=m.group(2), why=m.group(3).strip())
                 for m in RED.finditer(text):
-                    kind = "test.red" if m.group(3) == "fails" else "test.passed-at-once"
+                    kind = "test.red" if m.group(3).startswith("fail") else "test.passed-at-once"
                     add(t, kind, "line", criterion=m.group(1).strip(), test=_clean(m.group(2)),
                         reason=m.group(4).strip())
                 for m in GREEN.finditer(text):

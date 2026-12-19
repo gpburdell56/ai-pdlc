@@ -119,7 +119,7 @@ Each saves its session logs to a run folder in `.ai-pdlc/runs/` at the repo root
 
 Before adding or changing an agent, read [`.claude/rules/package-agents.md`](../.claude/rules/package-agents.md): when a check deserves its own agent, and the conventions every agent follows.
 
-Before tagging a release, run `apm run e2e` (`tests/e2e.sh --reset`). It runs headless Claude through a chain of scenarios in `tests/scenarios/`, one change of each size and then a second capability that should share a component with the first, against a throwaway GitHub repo (default `gpburdell56/pdlc-e2e-test`, override with `E2E_REPO`), deleting that repo's issues and force-pushing its `main` back to the `e2e-baseline` tag first. Only point it at a private test repo. Its checks say the run finished, not that the skills behaved well: read the run with the questions in `tests/e2e.md` and add an entry to its Run log.
+Before tagging a release, run `apm run e2e` (`tests/e2e.sh --reset`). It runs headless Claude through a chain of scenarios in `tests/scenarios/`, one change of each size and then a second capability that should share a component with the first, against a throwaway GitHub repo (default `gpburdell56/pdlc-e2e-test`, override with `E2E_REPO`), deleting that repo's issues and force-pushing its `main` back to the `e2e-baseline` tag first. Only point it at a private test repo. Its checks say the run finished, not that the skills behaved well: read the run with the questions in `tests/e2e.md` and add an entry to its Run log. While iterating, `E2E_REMOTE=local tests/e2e.sh --jobs 2` runs the same scenarios without GitHub, on a local bare repo with no pull requests and no tracker, two lanes at once (see `tests/e2e.md`).
 
 ## License
 

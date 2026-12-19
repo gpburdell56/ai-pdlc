@@ -12,7 +12,13 @@ A scenario file is named NN-name.md. Its front matter holds what the run reads:
 and its body has ## Why, ## Requests (a numbered list, one request per step) and
 ## What to look for (questions for the person reading the run).
 
+A scenario runs on the state the one it starts from leaves, or on any later state
+of the same run: in one clone, the full run goes through the scenarios in file order.
+With --jobs, e2e.sh runs them in lanes instead: a scenario continues the lane that
+ends with the one it starts from, or forks a new lane from that one's tag.
+
 Usage: tests/scenarios.py [--dir DIR] order [NAME...]   scenarios to run, in order
+       tests/scenarios.py [--dir DIR] lanes [NAME...]   "<starts from>\t<name,name,...>" per lane
        tests/scenarios.py [--dir DIR] get NAME FIELD     one field (checks: one per line)
        tests/scenarios.py [--dir DIR] steps NAME         "<n>-<skill>\\t<request>" per step
        tests/scenarios.py [--dir DIR] check E2E_SH E2E_MD  problems, exit 1 if any
@@ -60,10 +66,23 @@ def order(folder=DIR, names=None):
     for n in names:
         if n not in all_:
             raise ValueError(f"no scenario named {n}")
-    for prev, n in zip(names, names[1:]):
-        if all_[n].get("starts from") != prev:
-            raise ValueError(f"{n} starts from {all_[n].get('starts from')}, not {prev}")
+    for i, n in enumerate(names[1:], 1):
+        if all_[n].get("starts from") not in names[:i]:
+            raise ValueError(f"{n} starts from {all_[n].get('starts from')}, which isn't before it")
     return names
+
+
+def lanes(folder=DIR, names=None):
+    """[(starts from, [scenarios])]: chains that can run side by side, each in its own clone."""
+    all_, out = load(folder), []
+    for n in order(folder, names):
+        start = all_[n].get("starts from")
+        lane = next((l for _, l in out if l[-1] == start), None)
+        if lane is not None:
+            lane.append(n)
+        else:
+            out.append((start, [n]))
+    return out
 
 
 def problems(folder, e2e_sh, e2e_md):
@@ -89,10 +108,10 @@ def problems(folder, e2e_sh, e2e_md):
                 out.append(f"{n}: no check named {c} in e2e.sh")
     full = [n for n, s in all_.items() if s.get("in full run") == "yes"]
     for i, n in enumerate(full):
-        want = full[i - 1] if i else "baseline"
         start = all_[n].get("starts from")
-        if start != want and not any(p.startswith(f"{n}: starts from {start}, which") for p in out):
-            out.append(f"{n}: starts from {start}, not {want} (the full run's scenario before it)")
+        ok = start in full[:i] or (i == 0 and start == "baseline")
+        if not ok and not any(p.startswith(f"{n}: starts from {start}, which") for p in out):
+            out.append(f"{n}: starts from {start}, which isn't before it in the full run")
     for c in defined:
         if f"`{c}`" not in e2e_md:
             out.append(f"e2e.md has no row for check {c}")
@@ -102,12 +121,14 @@ def problems(folder, e2e_sh, e2e_md):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir", default=str(DIR))
-    ap.add_argument("command", choices=["order", "get", "steps", "check"])
+    ap.add_argument("command", choices=["order", "lanes", "get", "steps", "check"])
     ap.add_argument("args", nargs="*")
     a = ap.parse_args(argv)
     try:
         if a.command == "order":
             print("\n".join(order(a.dir, a.args)))
+        elif a.command == "lanes":
+            print("\n".join(f"{start}\t{','.join(names)}" for start, names in lanes(a.dir, a.args)))
         elif a.command == "get":
             name, field = a.args
             value = load(a.dir)[name].get(field, "")

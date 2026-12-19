@@ -593,6 +593,17 @@ check "/build ticks the plan's boxes with the Edit tool, not a script" \
   "grep -q 'with the Edit tool' '$S/build/SKILL.md'"
 check "/retro creates the finding label before filing, if the repo has none" \
   "grep -q 'gh label create finding' '$S/retro/SKILL.md'"
+check "e2e: local mode clones a bare repo kept in .ai-pdlc and needs no gh" \
+  "grep -q 'E2E_REMOTE' '$E2E' && grep -q 'clone -q --bare' '$E2E' && grep -q 'e2e-remote.git' '$E2E'"
+check "e2e: local mode tells /bootstrap there are no pull requests and no tracker" \
+  "grep -q 'no issue tracker and no pull requests' '$E2E'"
+check "e2e: local mode merges a skill branch only once it has no plan, oldest first" \
+  "grep -A12 '^merge_local' '$E2E' | grep -q 'specs/plans' && grep -A12 '^merge_local' '$E2E' | grep -q 'merge -q --no-ff'"
+check "e2e: --jobs runs the scenarios' lanes side by side, locally only" \
+  "grep -q '\"\$SCN\" lanes' '$E2E' && grep -q -- '--jobs needs E2E_REMOTE=local' '$E2E'"
+check "e2e: shared-component starts from full-change, so it runs alongside wording, small and retro-001" \
+  "grep -q '^starts from: full-change' '$PKG/tests/scenarios/06-shared-component.md'"
+check "e2e.md says how to run locally and in parallel" "grep -q 'E2E_REMOTE=local' '$PKG/tests/e2e.md' && grep -q -- '--jobs' '$PKG/tests/e2e.md'"
 check "e2e: reviewers-ran reads each reviewer's review from the trace, not the step output" \
   "grep -A2 '^check_reviewers_ran' '$E2E' | grep -q 'reviewed .* spec-reviewer && reviewed .* acceptance-reviewer' && grep -A6 '^reviewed()' '$E2E' | grep -q TRACE"
 

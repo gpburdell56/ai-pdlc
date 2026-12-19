@@ -29,7 +29,7 @@ class Runs(unittest.TestCase):
         p = runs.run_dir("e2e", root=self.d, rev="abc1234")
         self.assertTrue(p.is_dir())
         self.assertEqual(p.parent, self.d / ".ai-pdlc" / "runs")
-        self.assertRegex(p.name, r"^\d{8}-\d{4}-e2e-abc1234$")
+        self.assertRegex(p.name, r"^\d{8}-\d{6}-e2e-abc1234$")  # to the second: parallel lanes and runs
 
     def test_project_folder_follows_claude_codes_naming(self):
         p = runs.project_dir(self.clone, home=self.home)
