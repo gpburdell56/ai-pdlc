@@ -12,8 +12,9 @@ run has pushed the `e2e-after-<scenario>` tags:
     python3 bootstrap/tests/selection.py            # all cases, 4 at a time
     python3 bootstrap/tests/selection.py --only unsure idea-redirect
 
-Every case starts from `small`: capability 001 (slugs) is built, with its 50-character
-cap and the error message that includes the title. Write requests that make sense
+Most cases start from `small`: capability 001 (slugs) is built, with its 50-character
+cap and the error message that includes the title. Cases about a component start
+from `shared-component`, once 002 has extracted one. Write requests that make sense
 in that state whatever the earlier run's wording was. Add a case for every sizing
 mistake a run or a user finds.
 
@@ -27,3 +28,4 @@ mistake a run or a user finds.
 | unsure | small | /spec 001 make slugs work better for titles that aren't in English. | full | Too vague to measure; when unsure, the size is full. |
 | idea-redirect | small | /idea the error for a title with no letters or digits should also say how long the title was. | small | One criterion of an existing capability: /idea sizes it and suggests /spec. |
 | idea-new-capability | small | /idea add a function that counts the words in a title. | full | A new capability is always full. |
+| component-wording | shared-component | /spec make the opening sentence of the shared component's spec plainer, without changing what it guarantees. | wording | A component's wording only; its guarantees don't change. |

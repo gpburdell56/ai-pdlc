@@ -347,8 +347,29 @@ class SizeTest(SpecTree):
         self.edit("specs/glossary.md", "A person who writes posts.", "A person who writes and edits posts.")
         self.assertSize("full")
 
-    def test_component_change_is_full(self):
+    def test_component_guarantee_change_is_full(self):
         self.edit("specs/components/title-normaliser.md", "ASCII letters, digits and spaces", "ASCII letters and digits")
+        out = self.assertSize("full")
+        self.assertIn("G1", out)
+
+    def test_component_implementation_change_is_full(self):
+        self.edit("specs/components/title-normaliser.md", "| G1 | `tests/test_norm.py` | `textkit/norm.py` |",
+                  "| G1 | `tests/test_norm.py` | `textkit/normalise.py` |")
+        self.assertSize("full")
+
+    def test_component_wording_is_wording(self):
+        self.edit("specs/components/title-normaliser.md", "# Component: Title normaliser\n",
+                  "# Component: Title normaliser\n\nTurns any title into plain ASCII words.\n")
+        self.assertSize("wording")
+
+    def test_component_wording_with_a_small_capability_change_is_small(self):
+        self.edit("specs/components/title-normaliser.md", "# Component: Title normaliser\n",
+                  "# Component: Title normaliser\n\nTurns any title into plain ASCII words.\n")
+        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** a ValueError is raised")
+        self.assertSize("small")
+
+    def test_new_component_is_full(self):
+        self.write("specs/components/collision-checker.md", "# Component: Collision checker\n")
         self.assertSize("full")
 
     def test_two_capabilities_changed_is_full(self):

@@ -337,6 +337,8 @@ check "/spec build interview covers components, architecture and testability" \
 check "pdlc rule defines the sizes of a change: wording, small, full" \
   "sed -n '/^## Size of a change/,/^## [^S]/p' '$P' | grep -q '\*\*Wording' && sed -n '/^## Size of a change/,/^## [^S]/p' '$P' | grep -q '\*\*Small' && sed -n '/^## Size of a change/,/^## [^S]/p' '$P' | grep -q '\*\*Full'"
 check "pdlc rule: when unsure, full; the user can always ask for full" "grep -qi 'when unsure' '$P'"
+check "pdlc rule: a component spec is sized like a capability: wording only is wording, any other change is full" \
+  "sed -n '/^## Size of a change/,/^## [^S]/p' '$P' | grep -qi 'component spec'"
 check "pdlc rule: the size is checked on the actual diff" "grep -q 'check_specs.py --size' '$P'"
 check "/spec states the size first, checks it with --size, and switches to full if it grew" \
   "grep -q 'check_specs.py --size' '$S/spec/SKILL.md' && grep -qi 'state the size' '$S/spec/SKILL.md' && grep -qi 'switch to the full' '$S/spec/SKILL.md'"

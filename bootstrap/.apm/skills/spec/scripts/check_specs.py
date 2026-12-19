@@ -21,10 +21,11 @@ per reason:
     SIZE wording|small|full
       - <reason>
 
-  wording  no acceptance criterion, decision or Implementation changed
+  wording  no acceptance criterion, guarantee, decision or Implementation
+           changed, in capability or component specs
   small    one capability spec; at most one criterion added, changed or
-           removed; no decision changed; no glossary, component or
-           constitution change
+           removed; no decision changed; no glossary or constitution
+           change; no component guarantee, decision or Implementation change
   full     anything more
 idea.md files, retros and specs/README.md are ignored.
 """
@@ -376,7 +377,7 @@ def size(root):
                             capture_output=True, text=True)
     if status.returncode != 0:
         return "full", ["not a git repository, so the change can't be measured"]
-    reasons, full, capabilities = [], False, []
+    reasons, full, capabilities, components = [], False, [], []
     for line in status.stdout.splitlines():
         path = line[3:].split(" -> ")[-1].strip('"')
         parts = Path(path).parts
@@ -389,10 +390,27 @@ def size(root):
             full = True
             reasons.append("the constitution changed")
         elif len(parts) > 2 and parts[1] == "components":
-            full = True
-            reasons.append(f"component {Path(path).stem} changed")
+            components.append(path)
         elif len(parts) == 3 and CAPABILITY_DIR.match(parts[1]) and parts[2] == "spec.md":
             capabilities.append(path)
+    for path in components:
+        # A component is sized like a capability, except that a small change
+        # can't touch one: any change to what it guarantees is full.
+        shown = subprocess.run(["git", "show", f"HEAD:{path}"], cwd=root, capture_output=True, text=True)
+        current = root / path
+        name = Path(path).stem
+        if shown.returncode != 0 or not current.is_file():
+            full = True
+            reasons.append(f"component {name} is new or deleted")
+            continue
+        old_blocks, old_decisions, old_impl = _parts(shown.stdout)
+        new_blocks, new_decisions, new_impl = _parts(current.read_text())
+        changed = _changed(old_blocks, new_blocks) + _changed(old_decisions, new_decisions)
+        if old_impl != new_impl:
+            changed.append("Implementation")
+        if changed:
+            full = True
+            reasons.append(f"component {name} changed: " + ", ".join(changed))
     if len(capabilities) > 1:
         full = True
         reasons.append(f"{len(capabilities)} capability specs changed")
