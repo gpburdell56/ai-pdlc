@@ -1,0 +1,3 @@
+date	label	blocked	scripts
+2026-12-19 07:49	de7e8a7+changes steps 1..15	1-bootstrap:3,2-idea:5,3-spec:9,4-build:8,5-idea:6,6-spec:12,7-build:9,8-spec-wording:7,9-spec-small:11,10-build:9,11-retro:7,12-idea:5,13-spec:11,14-build:5,15-retro:8	fix_issue.py, gather.py, issues.py, list_issues.py, run_check.py
+2026-12-19 08:33	de7e8a7+changes steps 1..15	1-bootstrap:1,3-spec:2,4-build:5,6-spec:2,7-build:4,9-spec-small:2,11-retro:1,13-spec:4,14-build:4,15-retro:1	apply_review.py, dash_check.py, fill_hash.py, fix001.py, gloss.py, rename_tests.py, rev001.py, sync_issue.py, tick_dod.py

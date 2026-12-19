@@ -357,6 +357,9 @@ check "e2e: allows the git commands the branch workflow needs" \
 check "e2e: allows timeout, for test runs that could hang" "grep -q 'Bash(timeout:\*)' '$E2E'"
 check "e2e: a later start removes the package's deployed files before reinstalling a changed skill" \
   "grep -q 'deployed_files' '$E2E'"
+check "e2e: names each step's session log and reports blocked calls and on-the-fly scripts" \
+  "grep -q -- '--session-id' '$E2E' && grep -q -- 'e2e_timing.py\" --incidents' '$E2E'"
+check "e2e: appends each run to a history file" "grep -q 'e2e-history.tsv' '$E2E' && grep -q -- '--history' '$E2E'"
 check "e2e: merges open pull requests after each step, as the user would" "grep -q 'gh pr merge' '$E2E'"
 check "e2e: --reset closes pull requests and deletes the skills' branches" \
   "grep -q 'gh pr close' '$E2E' && grep -q 'matching-refs/heads/' '$E2E' && grep -q 'spec/ pdlc/ retro/' '$E2E'"

@@ -12,6 +12,9 @@
 # Env:   E2E_REPO  GitHub repo to use (default gpburdell56/pdlc-e2e-test).
 #                  Its name must contain "e2e"; it must have an e2e-baseline tag
 #                  pointing at a commit with only the sample project.
+#        E2E_HISTORY  file the run appends one line to: date, commit, steps,
+#                  blocked calls and on-the-fly scripts (default
+#                  tests/e2e-history.tsv in the package).
 #        FROM, TO  run only steps FROM..TO (default 1..12). FROM > 1 starts from
 #                  the tag e2e-after-<FROM-1> that an earlier run pushed, with
 #                  the current package reinstalled over it. Issues from steps
@@ -33,6 +36,7 @@ if [ "${1:-}" = "--reset" ]; then RESET=1; shift; fi
 WORK="${1:-$(mktemp -d)}"
 CLONE="$WORK/$(basename "$REPO")"
 LOG="$WORK/e2e.log"
+HISTORY="${E2E_HISTORY:-$PKG/tests/e2e-history.tsv}"
 
 case "$REPO" in *e2e*) ;; *) echo "refusing: E2E_REPO '$REPO' doesn't look like a test repo (name must contain 'e2e')"; exit 2;; esac
 command -v claude >/dev/null && command -v gh >/dev/null && command -v apm >/dev/null \
@@ -75,6 +79,8 @@ git config user.email e2e@example.com && git config user.name e2e
 # so notes from an earlier run would change how this one behaves. Clear it.
 MEM="$HOME/.claude/projects/$(pwd -P | sed 's#[^A-Za-z0-9]#-#g')/memory"
 case "$MEM" in *e2e*/memory) rm -rf "$MEM" ;; esac
+# Each step's session log, named by the session id the step passes to claude.
+SESSIONS="$WORK/sessions.tsv"; : >"$SESSIONS"
 [ -f apm.yml ] || apm init -y >/dev/null
 # On a later start this reinstalls the current package over the old one. apm
 # keeps its record of what it deployed outside git, so a fresh clone has none and
@@ -107,7 +113,9 @@ step() {
   echo "== $n: $*" | tee -a "$LOG"
   local start=$SECONDS
   local main_before; main_before="$(git ls-remote origin refs/heads/main | cut -f1)"
-  claude -p "$* $NOTE" --permission-mode acceptEdits --add-dir "$TMP" \
+  local sid; sid="$(uuidgen | tr '[:upper:]' '[:lower:]')"
+  printf '%s\t%s\n' "$n" "$(dirname "$MEM")/$sid.jsonl" >>"$SESSIONS"
+  claude -p "$* $NOTE" --session-id "$sid" --permission-mode acceptEdits --add-dir "$TMP" \
     --allowedTools "Bash(python3:*)" "Bash(gh:*)" "Bash(git log:*)" "Bash(git status:*)" "Bash(git diff:*)" \
       "Bash(git show:*)" "Bash(git remote:*)" "Bash(git checkout:*)" "Bash(git switch:*)" "Bash(git branch:*)" \
       "Bash(git add:*)" "Bash(git commit:*)" "Bash(git push:*)" "Bash(git fetch:*)" "Bash(git pull:*)" \
@@ -170,6 +178,11 @@ fi
 if [ -f "$WORK/9-spec-small.out" ]; then
   expect "the small step measured its change as SIZE small" "grep -qi 'size.\{0,4\}small' '$WORK/9-spec-small.out'"
 fi
+# Incidents that slow a run down; the history shows which ones recur.
+pkg_rev="$(git -C "$PKG" rev-parse --short HEAD)"
+[ -n "$(git -C "$PKG" status --porcelain -- .)" ] && pkg_rev="$pkg_rev+changes"
+python3 "$PKG/tests/e2e_timing.py" --incidents "$SESSIONS" --history "$HISTORY" \
+  --label "$pkg_rev steps $FROM..$TO" | tee "$WORK/incidents.txt"
 expect "main didn't move while a skill ran (no main-moved)" "[ ! -s '$WORK/main-moved' ]"
 expect "no step left uncommitted changes" "! ls '$WORK'/*.leftovers >/dev/null 2>&1"
 closed_by_merge() {
@@ -199,4 +212,5 @@ expect "the spec and build steps mention their reviewer agents" \
 gh issue list -R "$REPO" --state all --json number,title,state,labels \
   --jq '.[] | "#\(.number) [\(.state)] \(.title) (\([.labels[].name]|join(", ")))"'
 echo "These checks only report; read the step outputs and issues too."
-echo "Step outputs: $WORK/*.out   Repo: https://github.com/$REPO"
+echo "Step outputs: $WORK/*.out   Incidents: $WORK/incidents.txt   History: $HISTORY"
+echo "Repo: https://github.com/$REPO"

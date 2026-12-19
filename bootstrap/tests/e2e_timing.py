@@ -6,16 +6,27 @@ Each headless step of tests/e2e.sh is one session, saved as a .jsonl file under
 clone path share that folder, so --last picks the newest sessions.
 
 Usage: tests/e2e_timing.py FOLDER [--last 15]
+       tests/e2e_timing.py --incidents SESSIONS [--history FILE] [--label TEXT]
+
+--incidents reads SESSIONS, one "<step>\t<session log>" line per step (tests/e2e.sh
+writes it), and reports the incidents that slow a run down: tool calls the
+headless allowlist blocked, and scripts a step wrote on the fly (outside the
+project, or as a hidden file in it). A script that turns up in run after run is
+a candidate for a script the package ships. --history appends one line for the
+run to FILE, so patterns across runs show up.
 """
 import argparse
 import glob
 import json
 import os
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime
 
 DENIED = re.compile(r"approval|permission|can.t be checked|general rule")
+SCRIPT_FILE = re.compile(r"\.(py|sh)$")
+REDIRECT = re.compile(r"(?:>|\btee\s+(?:-a\s+)?)\s*([^\s;|&<>]+\.(?:py|sh))\b")
+HISTORY_HEADER = "date\tlabel\tblocked\tscripts"
 
 
 def ts(s):
@@ -24,7 +35,9 @@ def ts(s):
 
 def load(path):
     out = []
-    for line in open(path):
+    with open(path) as f:
+        lines = f.readlines()
+    for line in lines:
         try:
             d = json.loads(line)
         except ValueError:
@@ -32,6 +45,72 @@ def load(path):
         if "timestamp" in d and d.get("type") in ("user", "assistant"):
             out.append(d)
     return out
+
+
+def incidents(path):
+    """The blocked tool calls (each counted once) and the scripts a session wrote."""
+    events = load(path)
+    cwd = next((d["cwd"] for d in events if d.get("cwd")), "")
+    calls, blocked, scripts = {}, [], []
+
+    def script(p):
+        inside = not p.startswith("/") or (cwd and p.startswith(cwd.rstrip("/") + "/"))
+        name = os.path.basename(p)
+        if SCRIPT_FILE.search(name) and (not inside or name.startswith(".")) and name not in scripts:
+            scripts.append(name)
+
+    for d in events:
+        content = d.get("message", {}).get("content")
+        if not isinstance(content, list):
+            continue
+        for b in content:
+            if b.get("type") == "tool_use":
+                i = b.get("input", {})
+                calls[b["id"]] = (b["name"], str(i.get("command") or i.get("file_path") or ""))
+                if b["name"] in ("Write", "Edit") and i.get("file_path"):
+                    script(i["file_path"])
+                elif b["name"] == "Bash":
+                    for p in REDIRECT.findall(str(i.get("command", ""))):
+                        script(p)
+            elif b.get("type") == "tool_result" and b.get("is_error") and b.get("tool_use_id") in calls:
+                r = b["content"] if isinstance(b["content"], str) else json.dumps(b["content"])
+                if DENIED.search(r):
+                    name, label = calls.pop(b["tool_use_id"])
+                    blocked.append(f"{name}: {label.splitlines()[0][:80] if label else ''}")
+    return {"blocked": blocked, "scripts": scripts}
+
+
+def report(sessions_file, history=None, label=""):
+    steps = []
+    with open(sessions_file) as f:
+        lines = f.readlines()
+    for line in lines:
+        if line.strip():
+            step, path = line.rstrip("\n").split("\t", 1)
+            steps.append((step, path, incidents(path) if os.path.exists(path) else None))
+    blocked = {s: len(i["blocked"]) for s, _, i in steps if i and i["blocked"]}
+    detail = ", ".join(f"{s}: {n}" for s, n in blocked.items())
+    print(f"  {'MISS' if blocked else 'ok  '} no tool call was blocked" + (f" ({detail})" if blocked else ""))
+    for s, _, i in steps:
+        for b in (i or {}).get("blocked", []):
+            print(f"         {s} blocked {b}")
+    print("  scripts written on the fly (one that recurs across runs is a candidate for a packaged script):")
+    for s, path, i in steps:
+        if i is None:
+            print(f"     {s}: no session log at {path}")
+        else:
+            print(f"     {s}: {', '.join(sorted(i['scripts'])) or 'none'}")
+    if history:
+        counts = Counter(n for _, _, i in steps if i for n in i["scripts"])
+        row = "\t".join([
+            datetime.now().strftime("%Y-%m-%d %H:%M"),
+            label,
+            ",".join(f"{s}:{n}" for s, n in blocked.items()) or "0",
+            ", ".join(f"{n} x{c}" if c > 1 else n for n, c in sorted(counts.items())) or "-",
+        ])
+        new = not os.path.exists(history) or os.path.getsize(history) == 0
+        with open(history, "a") as f:
+            f.write((HISTORY_HEADER + "\n" if new else "") + row + "\n")
 
 
 def step_name(events):
@@ -86,9 +165,16 @@ def analyse(path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("folder")
+    ap.add_argument("folder", nargs="?")
     ap.add_argument("--last", type=int, default=15, help="newest sessions to read (default 15, one full run)")
+    ap.add_argument("--incidents", metavar="SESSIONS", help="report blocked calls and scripts for these sessions")
+    ap.add_argument("--history", metavar="FILE", help="with --incidents: append one line for this run to FILE")
+    ap.add_argument("--label", default="", help="with --history: what this run was (commit, steps)")
     a = ap.parse_args()
+    if a.incidents:
+        return report(a.incidents, a.history, a.label)
+    if not a.folder:
+        ap.error("give a session log FOLDER, or --incidents SESSIONS")
     sessions = [p for p in glob.glob(os.path.join(a.folder, "*.jsonl")) if load(p)]
     sessions = sorted(sessions, key=lambda p: ts(load(p)[0]["timestamp"]))[-a.last:]
     total = tool_total = denied_total = 0
