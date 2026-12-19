@@ -456,6 +456,13 @@ check "e2e: keeps outputs in a run folder, the clone in a temp folder, and copie
   "grep -q 'runs.py\" dir e2e' '$E2E' && grep -q 'mktemp -d' '$E2E' && grep -q 'runs.py\" save' '$E2E' && grep -q 'runs.py\" forget' '$E2E'"
 check "selection and reviewer tests keep their reports and session logs in a run folder" \
   "grep -q 'runs.run_dir(\"selection\")' '$PKG/tests/selection.py' && grep -q 'runs.save' '$PKG/tests/selection.py' && grep -q 'runs.run_dir(\"reviewer\")' '$PKG/tests/reviewer.py' && grep -q 'runs.save' '$PKG/tests/reviewer.py'"
+# Traces (docs/proposals/traces.md): the events, and the evidence every rule names.
+EV="$S/retro/events.md"
+check "retro: events.md lists the trace's events and the events each path requires" \
+  "grep -q '^## Events' '$EV' && grep -q '^## Required events' '$EV' && grep -q '^| Event | Source | Fields | Written by |' '$EV'"
+check "e2e.md: every check names its evidence" "grep -q '^| Check | What must hold | Why | Evidence |' '$PKG/tests/e2e.md'"
+check "trace coverage: every rule's evidence is a known event, or says what else it reads" \
+  "python3 '$PKG/tests/trace_coverage.py' >/dev/null"
 check "e2e: runs isolated from the user's own plugins, skills, settings and MCP servers" \
   "grep -q -- '--setting-sources project,local' '$E2E' && grep -q -- '--strict-mcp-config' '$E2E'"
 check "e2e: history records total minutes, checks passed and each step's minutes" \

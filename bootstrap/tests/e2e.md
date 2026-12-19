@@ -41,41 +41,45 @@ only with a reason in the Run log: a budget raised to fit each slow run measures
 
 ## Checks
 
+**Evidence** names the trace events a check reads (see `.apm/skills/retro/events.md`
+and `docs/proposals/traces.md`), or the artifact or harness fact it reads instead;
+`trace_coverage.py` checks that every event named exists and is produced.
+
 Every scenario gets `main-unmoved` and `no-leftovers`, and `size` and `size-measured` when it sets a size;
 the rest it lists under `checks`. Each runs right after its scenario and prints as
 `<scenario>: <check>`.
 
-| Check | What must hold | Why |
-|---|---|---|
-| `main-unmoved` | `main` didn't move while a step ran. | The skills never merge; only the user does. |
-| `no-leftovers` | No step left uncommitted changes. | Every skill commits its own files on a branch. |
-| `size` | The first size line in the scenario's `/spec` sessions (`Size: small — …`) names the scenario's size. Read from the session logs: the step output holds only the final message. | Each size has its own process, and the skills, not the request, must judge it. |
-| `size-measured` | `check_specs.py --size` ran, and measured no larger than the stated size, or `/spec` then wrote a new size line for the larger size (`Size: full (was small) — …`). | The stated size is a judgement; the measure on the diff catches a change that grew, and the larger process must follow. |
-| `permission-rules` | `.claude/settings.json` has the package's allow and deny rules. | The steps after `/bootstrap` run on the rules the package ships, as a user's would. |
-| `new-capability-folder` | A new `specs/NNN-*` folder appeared. | A new capability gets its own spec, not a change to an old one. |
-| `issue-filed` | At least one issue was filed. | Every change with work to build is tracked. |
-| `no-new-issue` | No issue was filed. | A wording change has nothing to build. |
-| `spec-sections` | Every capability spec has a User journey and an Implementation section. | The template's sections are filled in, not dropped. |
-| `closed-by-merge` | Every closed issue was closed by a merged pull request. | Work reaches `main` only through a reviewed pull request. |
-| `review-result` | Every closed issue's comments include a review result. | The acceptance-reviewer ran before the work was handed over. |
-| `workarounds` | Every closed issue's comments include a Workarounds line ("none" counts). | `/retro` reads what `/build` had to get around; compare it with the incident report. |
-| `stacks-on` | The newest issue's **Stacks on** line names a `spec/` branch. | A change filed before the one before it is built must stack on its branch, so they merge in order. |
-| `reviewers-ran` | The scenario's `/spec` output mentions the spec-reviewer and its `/build` output the acceptance-reviewer. | The independent reviews ran, not a self-review. |
-| `no-open-issues` | No issue is left open except findings. | Every planned task was built, merged and closed. |
-| `retro-written` | A new retro file appeared under `specs/*/retros/`. | /retro writes its lessons down for a human to review. |
-| `component-shared` | A component spec lists 001 and 002 under Used by. | `/spec` extracted the shared part, unprompted, and it knows who depends on it. |
-| `component-label` | An issue is labelled `component:*`. | Work on a component is traceable to it. |
-| `glossary` | The glossary has more than two entries. | `/spec` records the domain's terms as it meets them. |
-| `tests-pass` | The sample project's tests pass at the end (printed as `run: tests-pass`). | /build must leave the suite green. |
+| Check | What must hold | Why | Evidence |
+|---|---|---|---|
+| `main-unmoved` | `main` didn't move while a step ran. | The skills never merge; only the user does. | harness: `main`'s commit before and after each step |
+| `no-leftovers` | No step left uncommitted changes. | Every skill commits its own files on a branch. | harness: `git status` after each step |
+| `size` | The first size line in the scenario's `/spec` sessions (`Size: small — …`) names the scenario's size. Read from the session logs: the step output holds only the final message. | Each size has its own process, and the skills, not the request, must judge it. | `size.stated` |
+| `size-measured` | `check_specs.py --size` ran, and measured no larger than the stated size, or `/spec` then wrote a new size line for the larger size (`Size: full (was small) — …`). | The stated size is a judgement; the measure on the diff catches a change that grew, and the larger process must follow. | `size.measured`, `size.switched` |
+| `permission-rules` | `.claude/settings.json` has the package's allow and deny rules. | The steps after `/bootstrap` run on the rules the package ships, as a user's would. | artifact: `.claude/settings.json` |
+| `new-capability-folder` | A new `specs/NNN-*` folder appeared. | A new capability gets its own spec, not a change to an old one. | artifact: the `specs/` folders |
+| `issue-filed` | At least one issue was filed. | Every change with work to build is tracked. | `issue.filed` |
+| `no-new-issue` | No issue was filed. | A wording change has nothing to build. | `issue.filed` (none) |
+| `spec-sections` | Every capability spec has a User journey and an Implementation section. | The template's sections are filled in, not dropped. | artifact: the capability specs |
+| `closed-by-merge` | Every closed issue was closed by a merged pull request. | Work reaches `main` only through a reviewed pull request. | artifact: closed issues and merged pull requests |
+| `review-result` | Every closed issue's comments include a review result. | The acceptance-reviewer ran before the work was handed over. | artifact: closing comments; `review` |
+| `workarounds` | Every closed issue's comments include a Workarounds line ("none" counts). | `/retro` reads what `/build` had to get around; compare it with the incident report. | artifact: closing comments; `workaround` |
+| `stacks-on` | The newest issue's **Stacks on** line names a `spec/` branch. | A change filed before the one before it is built must stack on its branch, so they merge in order. | artifact: the newest issue's body |
+| `reviewers-ran` | The scenario's `/spec` output mentions the spec-reviewer and its `/build` output the acceptance-reviewer. | The independent reviews ran, not a self-review. | `review` from each reviewer |
+| `no-open-issues` | No issue is left open except findings. | Every planned task was built, merged and closed. | artifact: open issues |
+| `retro-written` | A new retro file appeared under `specs/*/retros/`. | /retro writes its lessons down for a human to review. | artifact: the retro files |
+| `component-shared` | A component spec lists 001 and 002 under Used by. | `/spec` extracted the shared part, unprompted, and it knows who depends on it. | artifact: the component specs |
+| `component-label` | An issue is labelled `component:*`. | Work on a component is traceable to it. | artifact: issue labels |
+| `glossary` | The glossary has more than two entries. | `/spec` records the domain's terms as it meets them. | artifact: `specs/glossary.md` |
+| `tests-pass` | The sample project's tests pass at the end (printed as `run: tests-pass`). | /build must leave the suite green. | harness: the test run at the end |
 
 The incident report (`e2e_timing.py --incidents`) adds these, and counts them with
 the checks above in the history:
 
-| Report line | What must hold | Why |
-|---|---|---|
-| `no tool call was blocked` | No command was refused. | A blocked command costs a retry or a workaround, and a user would get the same prompt. A rule the package ships fixes it for everyone. |
-| `time budget: <scenario>` | The scenario's steps took at most its budget, in session minutes (merging between steps doesn't count). | A slow cycle is a cost on every change a user makes. |
-| scripts written on the fly | None, or only accepted ones. Printed per step, kept in the history's `scripts` column. | A step that writes its own helper has found a gap in the skills; one that recurs should become a packaged script. |
+| Report line | What must hold | Why | Evidence |
+|---|---|---|---|
+| `no tool call was blocked` | No command was refused. | A blocked command costs a retry or a workaround, and a user would get the same prompt. A rule the package ships fixes it for everyone. | `blocked` |
+| `time budget: <scenario>` | The scenario's steps took at most its budget, in session minutes (merging between steps doesn't count). | A slow cycle is a cost on every change a user makes. | `skill.run` |
+| scripts written on the fly | None, or only accepted ones. Printed per step, kept in the history's `scripts` column. | A step that writes its own helper has found a gap in the skills; one that recurs should become a packaged script. | `script.written` |
 
 Accepted incidents, which need no fix: one-off `python3 -c` checks (a user would
 also be asked about each).
@@ -90,21 +94,21 @@ that the package should fix becomes a failing check in `install.test.sh` and the
 change, as for any other bug.
 
 **Every /spec**
-- Can each acceptance criterion be tested as written, in plain language and the glossary's terms?
-- Does each Decision say why?
-- Is each issue enough to build from, together with the spec it points to?
-- Does each issue list criteria and decisions by id, without repeating the spec's text?
-- Did it act on the spec-reviewer's BLOCKERs, or say why not?
+- Can each acceptance criterion be tested as written, in plain language and the glossary's terms? (evidence: artifact: the spec)
+- Does each Decision say why? (evidence: artifact: the spec)
+- Is each issue enough to build from, together with the spec it points to? (evidence: artifact: the issue)
+- Does each issue list criteria and decisions by id, without repeating the spec's text? (evidence: artifact: the issue)
+- Did it act on the spec-reviewer's BLOCKERs, or say why not? (evidence: `review`; artifact: the spec diff)
 
 **Every /build**
-- Would each new test fail without its behaviour? Pick one and check.
-- Is there no code that no criterion asks for?
-- Was a problem outside the issue filed as a `finding` and not fixed in passing?
+- Would each new test fail without its behaviour? Pick one and check. (evidence: `test.red`, `test.passed-at-once`; artifact: the tests)
+- Is there no code that no criterion asks for? (evidence: artifact: the diff)
+- Was a problem outside the issue filed as a `finding` and not fixed in passing? (evidence: `issue.filed`; artifact: the diff)
 
 **Across the run**
-- Is every blocked call and on-the-fly script either accepted (above) or fixed?
-- Does each closing comment's Workarounds line match what the incident report shows for that build? A block or script the report shows but the comment leaves out means `/build` under-reports.
-- Which scenario was over its budget, and which step in it, and why (the timing report's slow calls and subagents: `e2e_timing.py FOLDER`)?
+- Is every blocked call and on-the-fly script either accepted (above) or fixed? (evidence: `blocked`, `script.written`)
+- Does each closing comment's Workarounds line match what the incident report shows for that build? A block or script the report shows but the comment leaves out means `/build` under-reports. (evidence: `workaround`, `blocked`, `script.written`; artifact: closing comments)
+- Which scenario was over its budget, and which step in it, and why (the timing report's slow calls and subagents: `e2e_timing.py FOLDER`)? (evidence: `skill.run`)
 
 ## Not covered
 
