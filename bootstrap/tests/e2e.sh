@@ -83,7 +83,12 @@ cmp -s "$PKG/.apm/skills/spec/SKILL.md" .claude/skills/spec/SKILL.md \
 git add -A && git commit -qm "Install bootstrap package from $BASE" >/dev/null
 git push -q --force origin main || exit 1
 
-NOTE="(Headless test run: nobody can answer questions. Where the skill says to ask the user, state the question, choose a sensible answer yourself, say what you chose, and continue. Treat every confirmation as approved, including filing, editing and closing issues and creating labels in this repo. The issue tracker is GitHub Issues for $REPO, reached with the gh CLI. Run every command from the repo root (the current directory), without cd or git -C.)"
+# Scratch files go outside the clone, so a step can't commit them by mistake.
+# Every blocked tool call costs a retry and a workaround (see tests/e2e_timing.py),
+# so the run gets one folder it may write to, and no Python bytecode to clean up.
+TMP="$WORK/tmp"; mkdir -p "$TMP"
+export PYTHONDONTWRITEBYTECODE=1
+NOTE="(Headless test run: nobody can answer questions. Where the skill says to ask the user, state the question, choose a sensible answer yourself, say what you chose, and continue. Treat every confirmation as approved, including filing, editing and closing issues and creating labels in this repo. The issue tracker is GitHub Issues for $REPO, reached with the gh CLI. Run every command from the repo root (the current directory), without cd or git -C. Put temporary files, such as issue bodies and helper scripts, in $TMP. Keep each shell command plain, because commands with \${...}, { ...; } groups, shell variables or backslash line breaks are refused: write anything longer as a script in $TMP and run it with python3.)"
 : >"$LOG"
 step() {
   local n="$1"; shift
@@ -92,11 +97,13 @@ step() {
   echo "== $n: $*" | tee -a "$LOG"
   local start=$SECONDS
   local main_before; main_before="$(git ls-remote origin refs/heads/main | cut -f1)"
-  claude -p "$* $NOTE" --permission-mode acceptEdits \
+  claude -p "$* $NOTE" --permission-mode acceptEdits --add-dir "$TMP" \
     --allowedTools "Bash(python3:*)" "Bash(gh:*)" "Bash(git log:*)" "Bash(git status:*)" "Bash(git diff:*)" \
       "Bash(git show:*)" "Bash(git remote:*)" "Bash(git checkout:*)" "Bash(git switch:*)" "Bash(git branch:*)" \
       "Bash(git add:*)" "Bash(git commit:*)" "Bash(git push:*)" "Bash(git fetch:*)" "Bash(git pull:*)" \
-      "Bash(git rev-parse:*)" "Bash(timeout:*)" "Bash(ls:*)" "Bash(find:*)" "Bash(cat:*)" "Bash(grep:*)" \
+      "Bash(git rev-parse:*)" "Bash(git rm:*)" "Bash(git mv:*)" "Bash(timeout:*)" "Bash(ls:*)" "Bash(find:*)" \
+      "Bash(cat:*)" "Bash(grep:*)" "Bash(sed:*)" "Bash(cp:*)" "Bash(mv:*)" "Bash(mkdir:*)" "Bash(echo:*)" \
+      "Bash(printf:*)" "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)" "Bash(sort:*)" "Bash(diff:*)" \
       "Agent" \
     >"$WORK/$n.out" 2>&1
   local rc=$?
