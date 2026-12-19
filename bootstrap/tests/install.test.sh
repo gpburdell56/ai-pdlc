@@ -189,6 +189,8 @@ check "spec-reviewer: criteria that read like test cases" "grep -qi 'test cases'
 check "spec-reviewer: language rules" "grep -qi 'plain language' '$SA' && grep -qi 'churn' '$SA' && grep -qi 'jargon' '$SA'"
 check "spec-reviewer: issue is self-contained, judged before reading the specs" "grep -qi 'self-contained' '$SA' && grep -qi 'before reading' '$SA'"
 check "acceptance-reviewer: tests prove each criterion" "grep -qi 'prove' '$AA' && grep -qi 'criterion' '$AA'"
+check "acceptance-reviewer: catches tests that can't fail (not run, mocked, copied expected values)" \
+  "grep -qi 'never ran' '$AA' && grep -qi 'mock' '$AA' && grep -qi 'copied' '$AA'"
 check "acceptance-reviewer: coding rule" \
   "grep -qi 'simplest' '$AA' && grep -qi \"can't happen\" '$AA' && grep -qi 'untrusted' '$AA' && grep -qi 'secrets' '$AA' && grep -qi 'least privilege' '$AA'"
 check "reviewers handle a direct request with no issue" "grep -qi 'no issue' '$SA' && grep -qi 'no issue' '$AA'"
@@ -213,10 +215,10 @@ check "/spec fills in the issue's Spec change commit" \
   "grep -q 'Spec change' '$S/spec/SKILL.md' && grep -qi 'fill in' '$S/spec/SKILL.md'"
 check "/build fills in Spec change if still empty" "grep -q 'Spec change' '$S/build/SKILL.md'"
 check "/build closes only when every box is ticked" "grep -qi 'every box' '$S/build/SKILL.md'"
-check "/build proves a test that passes at once can fail" "grep -qi 'break the code temporarily' '$S/build/SKILL.md'"
-check "/build runs break checks under a timeout; a hang counts as failing" \
-  "grep -qi 'timeout' '$S/build/SKILL.md' && grep -qi 'hang' '$S/build/SKILL.md'"
-check "/build restores a break even when the run hangs, and checks the restore" "grep -qi 'restore' '$S/build/SKILL.md' && grep -qi 'even if' '$S/build/SKILL.md'"
+# A test that passes at once is kept, not proved by breaking the code: the
+# acceptance reviewer checks that every test would fail without its behaviour.
+check "/build keeps a test that passes at once without breaking the code" \
+  "grep -qi 'passes at once' '$S/build/SKILL.md' && ! grep -qi 'break the code' '$S/build/SKILL.md' && grep -qi 'acceptance-reviewer' '$S/build/SKILL.md'"
 check "idea template asks for an assumed answer per open question" \
   "grep -q 'Assumed for now' '$S/idea/assets/idea-template.md' && grep -q 'Assumed for now' '$S/idea/SKILL.md'"
 # TDD and checks
@@ -352,7 +354,9 @@ check "README workflow diagram shows the pull request and your merge" \
   "sed -n '/^\`\`\`mermaid/,/^\`\`\`\$/p' '$PKG/README.md' | grep -qi 'pull request' && sed -n '/^\`\`\`mermaid/,/^\`\`\`\$/p' '$PKG/README.md' | grep -qi 'you merge'"
 check "e2e: allows the git commands the branch workflow needs" \
   "grep -q 'Bash(git commit:\*)' '$E2E' && grep -q 'Bash(git push:\*)' '$E2E' && grep -q 'Bash(git checkout:\*)' '$E2E'"
-check "e2e: allows timeout for break checks" "grep -q 'Bash(timeout:\*)' '$E2E'"
+check "e2e: allows timeout, for test runs that could hang" "grep -q 'Bash(timeout:\*)' '$E2E'"
+check "e2e: a later start removes the package's deployed files before reinstalling a changed skill" \
+  "grep -q 'deployed_files' '$E2E'"
 check "e2e: merges open pull requests after each step, as the user would" "grep -q 'gh pr merge' '$E2E'"
 check "e2e: --reset closes pull requests and deletes the skills' branches" \
   "grep -q 'gh pr close' '$E2E' && grep -q 'matching-refs/heads/' '$E2E' && grep -q 'spec/ pdlc/ retro/' '$E2E'"

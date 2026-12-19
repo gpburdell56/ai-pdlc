@@ -76,7 +76,17 @@ git config user.email e2e@example.com && git config user.name e2e
 MEM="$HOME/.claude/projects/$(pwd -P | sed 's#[^A-Za-z0-9]#-#g')/memory"
 case "$MEM" in *e2e*/memory) rm -rf "$MEM" ;; esac
 [ -f apm.yml ] || apm init -y >/dev/null
-# On a later start this reinstalls the current package over the old one.
+# On a later start this reinstalls the current package over the old one. apm
+# keeps its record of what it deployed outside git, so a fresh clone has none and
+# apm refuses to overwrite a skill that changed since; remove the files the
+# lockfile lists as deployed first.
+if [ "$FROM" -gt 1 ] && [ -f apm.lock.yaml ]; then
+  python3 -c '
+import re, shutil, os
+for p in re.findall(r"^  - (\.claude/\S+)$", open("apm.lock.yaml").read(), re.M):
+    shutil.rmtree(p) if os.path.isdir(p) else os.path.exists(p) and os.remove(p)
+' # deployed_files
+fi
 apm install "$PKG" --target claude >"$WORK/install.log" 2>&1 || { cat "$WORK/install.log"; exit 1; }
 cmp -s "$PKG/.apm/skills/spec/SKILL.md" .claude/skills/spec/SKILL.md \
   || { echo "installed skills don't match $PKG; see $WORK/install.log"; exit 1; }
