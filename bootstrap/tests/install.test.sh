@@ -242,6 +242,8 @@ check "spec-reviewer reads the plan from the branch, not from its prompt, under 
 check "acceptance-reviewer checks the work against the plan" "grep -q 'specs/plans/' '$AA' && ! grep -qi 'issue text' '$AA'"
 check "acceptance-reviewer: definition of done" "grep -qi 'definition of done' '$AA'"
 check "/spec asks spec-reviewer before showing the draft" "grep -q 'spec-reviewer' '$S/spec/SKILL.md'"
+check "both reviews ask again after fixing and stop after two rounds (package-agents: a fixed number of rounds)" \
+  "grep 'spec-reviewer. agent' '$S/spec/SKILL.md' | grep -q 'ask the agent again' && grep 'spec-reviewer. agent' '$S/spec/SKILL.md' | grep -q 'After two rounds, stop' && grep -q 'After two rounds, stop' '$S/build/SKILL.md'"
 check "/build asks acceptance-reviewer before closing" "grep -q 'acceptance-reviewer' '$S/build/SKILL.md'"
 check "skills review by hand when the agent can't start" \
   "grep -qi 'do the review yourself' '$S/spec/SKILL.md' && grep -qi 'do the review yourself' '$S/build/SKILL.md'"
