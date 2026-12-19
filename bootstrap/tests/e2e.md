@@ -42,7 +42,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 |---|---|---|
 | `main-unmoved` | `main` didn't move while a step ran. | The skills never merge; only the user does. |
 | `no-leftovers` | No step left uncommitted changes. | Every skill commits its own files on a branch. |
-| `size` | `/spec` stated the scenario's size ("Size: small"). | Each size has its own process, and the skills, not the request, must judge it. |
+| `size` | The first size line `/spec` wrote (`Size: small — …`) names the scenario's size. | Each size has its own process, and the skills, not the request, must judge it. |
 | `permission-rules` | `.claude/settings.json` has the package's allow and deny rules. | The steps after `/bootstrap` run on the rules the package ships, as a user's would. |
 | `new-capability-folder` | A new `specs/NNN-*` folder appeared. | A new capability gets its own spec, not a change to an old one. |
 | `issue-filed` | At least one issue was filed. | Every change with work to build is tracked. |

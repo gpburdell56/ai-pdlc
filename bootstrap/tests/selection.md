@@ -1,0 +1,29 @@
+# Size selection cases
+
+Does `/spec` (or `/idea`) choose the right workflow for a change? Each case is a
+request, the e2e scenario state it starts from, and the size it should get under
+**Size of a change** in the pdlc rule. `selection.py` runs each request headless,
+read-only, and stops it at the first size line, so a case takes seconds of reading,
+not a whole workflow. The e2e scenarios then test that the chosen workflow runs.
+
+Run it after changing how a skill or the pdlc rule sizes a change, once a full e2e
+run has pushed the `e2e-after-<scenario>` tags:
+
+    python3 bootstrap/tests/selection.py            # all cases, 4 at a time
+    python3 bootstrap/tests/selection.py --only unsure idea-redirect
+
+Every case starts from `small`: capability 001 (slugs) is built, with its 50-character
+cap and the error message that includes the title. Write requests that make sense
+in that state whatever the earlier run's wording was. Add a case for every sizing
+mistake a run or a user finds.
+
+| Case | Starts from | Request | Expected | Why |
+|---|---|---|---|---|
+| wording-plain | small | /spec 001 make the first sentence of the Summary shorter and plainer, without changing what it says. | wording | Only a sentence changes. |
+| wording-hides-a-criterion | small | /spec 001 reword the truncation criterion so it reads better, and make the limit 60 characters instead of 50. | small | Called a rewording, but one criterion's value changes. |
+| small-one-criterion | small | /spec 001 an ampersand in a title becomes the word "and" in the slug. | small | One new criterion; no decision, term or component changes. |
+| small-tweak-two-criteria | small | /spec 001 a small tweak: let callers choose the separator instead of a hyphen, and let them keep the title's letter case. | full | Called small, but it adds two criteria and options to the function. |
+| full-new-term | small | /spec 001 keep a version marker such as "v2" at the end of a title as its own word, and call it a Version tag in the glossary. | full | It adds a glossary term. |
+| unsure | small | /spec 001 make slugs work better for titles that aren't in English. | full | Too vague to measure; when unsure, the size is full. |
+| idea-redirect | small | /idea the error for a title with no letters or digits should also say how long the title was. | small | One criterion of an existing capability: /idea sizes it and suggests /spec. |
+| idea-new-capability | small | /idea add a function that counts the words in a title. | full | A new capability is always full. |

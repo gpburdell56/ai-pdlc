@@ -319,6 +319,13 @@ check "/spec states the size first, checks it with --size, and switches to full 
   "grep -q 'check_specs.py --size' '$S/spec/SKILL.md' && grep -qi 'state the size' '$S/spec/SKILL.md' && grep -qi 'switch to the full' '$S/spec/SKILL.md'"
 check "/spec files no issue for a wording change" "grep -qi 'wording change.*no issue' '$S/spec/SKILL.md'"
 check "/idea sends a small change straight to /spec" "grep -qi 'small' '$S/idea/SKILL.md' && grep -q '/spec NNN <change>' '$S/idea/SKILL.md'"
+# The size is stated on a fixed line first, so a test can read it and stop there.
+check "pdlc rule: the size is stated first, on a line of its own: Size: <size> — <why>" \
+  "grep -qF '\`Size: <wording|small|full> — <why>\`' '$P' && grep -qi 'before any interview question' '$P'"
+check "/spec and /idea start with the size line" "grep -qi 'size line' '$S/spec/SKILL.md' && grep -qi 'size line' '$S/idea/SKILL.md'"
+check "/idea states the size line for a new capability too" "grep -qF 'Size: full — new capability' '$S/idea/SKILL.md'"
+check "/spec states a new size line when --size measures larger" "grep -qF 'Size: full (was small)' '$S/spec/SKILL.md'"
+check "e2e: the size check reads the size line" "grep -qF 'Size: \$size' '$PKG/tests/e2e.sh'"
 check "grill rule: the interview's depth follows the size" "grep -qi 'size' '$GR' && grep -q 'pdlc.md' '$GR'"
 # one source for each rule: specs.md states it, /spec and spec-reviewer point to it
 check "specs rule owns the component rule, however small" "grep -qi 'however small' '$SR' && grep -qi 'black box' '$SR'"
@@ -386,10 +393,19 @@ check "e2e.md lists the scenarios, the checks, the reader's questions, the gaps 
 check "scenarios are valid, chain into one full run, and every check has a row in e2e.md" \
   "python3 '$PKG/tests/scenarios.py' check '$E2E' '$EM'"
 check "e2e.md links every scenario file" \
-  "for f in '$SD'/[0-9]*.md; do grep -q \"(scenarios/\$(basename \$f))\" '$EM' || exit 1; done"
+  "! for f in '$SD'/[0-9]*.md; do grep -q \"(scenarios/\$(basename \$f))\" '$EM' || echo missing; done | grep -q missing"
 check "e2e: refuses to run with invalid scenarios" "grep -q '\"\$SCN\" check' '$E2E'"
 check "e2e: checks each scenario's time budget, set by type of change" \
   "grep -q -- '--budgets \"\$PKG/tests/scenarios\"' '$E2E' && grep -q 'budget:' '$SD/01-new-capability.md' && grep -q 'budget:' '$SD/03-wording.md' && grep -q 'budget:' '$SD/04-small.md' && grep -q 'budget:' '$SD/06-shared-component.md' && ! grep -q 'budget:' '$SD/05-retro-001.md'"
+# The selection test: many cheap cases, each stopped once the size line appears.
+SEL="$PKG/tests/selection.py"
+check "selection: cases list the state they start from, the request, the expected size and why" \
+  "grep -q '^| Case | Starts from | Request | Expected | Why |' '$PKG/tests/selection.md'"
+check "selection: runs each case read-only and isolated, and stops at the size line" \
+  "grep -q 'stream-json' '$SEL' && grep -q 'disallowedTools' '$SEL' && grep -q 'setting-sources' '$SEL' && grep -q 'strict-mcp-config' '$SEL'"
+check "selection: covers each size, a redirect from /idea and an unsure request" \
+  "grep -q '| wording |' '$PKG/tests/selection.md' && grep -q '| small |' '$PKG/tests/selection.md' && grep -q '| full |' '$PKG/tests/selection.md' && grep -q '| /idea' '$PKG/tests/selection.md' && grep -qi 'unsure' '$PKG/tests/selection.md'"
+check "CLAUDE.md says when to run the selection test" "grep -q 'selection.py' '$PKG/../CLAUDE.md'"
 check "e2e: checks the size /spec states in every scenario that sets one" "grep -q 'check_size' '$E2E'"
 check "e2e: runs isolated from the user's own plugins, skills, settings and MCP servers" \
   "grep -q -- '--setting-sources project,local' '$E2E' && grep -q -- '--strict-mcp-config' '$E2E'"

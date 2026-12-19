@@ -185,7 +185,9 @@ check_main_unmoved() { ! grep -q "^$1\." "$WORK/main-moved" 2>/dev/null; }
 check_no_leftovers() { ! ls "$WORK/$1".*.leftovers >/dev/null 2>&1; }
 check_size() {
   local size; size="$(python3 "$SCN" get "$1" size)"
-  [ -n "$(outputs "$1" spec)" ] && grep -qiE "size.{0,6}$size" $(outputs "$1" spec)
+  # The first size line /spec wrote (a later one says it grew).
+  [ -n "$(outputs "$1" spec)" ] \
+    && grep -hE '^[^A-Za-z]*Size: (wording|small|full)' $(outputs "$1" spec) | head -1 | grep -q "Size: $size"
 }
 check_permission_rules() { grep -q 'gh issue edit' .claude/settings.json 2>/dev/null && grep -q 'gh pr merge' .claude/settings.json; }
 check_new_capability_folder() { [ "$(capability_count)" -gt "$(before "$1" 2)" ]; }

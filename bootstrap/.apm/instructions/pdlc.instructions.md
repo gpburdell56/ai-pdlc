@@ -58,7 +58,7 @@ Each change to a spec gets the process its size needs. The size depends on what 
 
 How deep each interview goes for each size is in `.claude/rules/grill.md`.
 
-Before starting, Claude states the size and why, judged from the request and the current spec. When unsure, the size is full, and the user can always ask for full. Before committing, `/spec` measures the change itself with `python3 .claude/skills/spec/scripts/check_specs.py --size`. If the change has grown, the rest of the work follows the process for the larger size. The size never removes a review point (principle **Independent review**).
+Claude judges the size from the request and the current spec, and states it before any interview question or edit, on a line of its own: the **size line**, `Size: <wording|small|full> — <why>`, such as `Size: small — only AC4 changes; no decision, term or component does.` Keep it plain, without bold, so both the user and a test can find it. When unsure, the size is full, and the user can always ask for full. Before committing, `/spec` measures the change itself with `python3 .claude/skills/spec/scripts/check_specs.py --size`. If the change has grown, the rest of the work follows the process for the larger size. The size never removes a review point (principle **Independent review**).
 
 ## Spec limits
 
