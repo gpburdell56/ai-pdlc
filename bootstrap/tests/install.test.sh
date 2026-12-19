@@ -434,6 +434,8 @@ check "selection: runs each case read-only and isolated, and stops at the size l
 check "selection: covers each size, a redirect from /idea and an unsure request" \
   "grep -q '| wording |' '$PKG/tests/selection.md' && grep -q '| small |' '$PKG/tests/selection.md' && grep -q '| full |' '$PKG/tests/selection.md' && grep -q '| /idea' '$PKG/tests/selection.md' && grep -qi 'unsure' '$PKG/tests/selection.md'"
 check "CLAUDE.md says when to run the selection test" "grep -q 'selection.py' '$PKG/../CLAUDE.md'"
+check "e2e: a stacked scenario outside the full run checks the second issue stacks on the first branch" \
+  "grep -q '^in full run: no' '$PKG/tests/scenarios/08-stacked.md' && grep -q 'stacks-on' '$PKG/tests/scenarios/08-stacked.md' && grep -q '^check_stacks_on()' '$E2E'"
 check "e2e: checks the size /spec states in every scenario that sets one" "grep -q 'check_size' '$E2E'"
 check "e2e: runs isolated from the user's own plugins, skills, settings and MCP servers" \
   "grep -q -- '--setting-sources project,local' '$E2E' && grep -q -- '--strict-mcp-config' '$E2E'"

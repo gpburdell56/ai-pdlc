@@ -220,6 +220,10 @@ check_review_result() {
 check_workarounds() {
   [ "$(gh issue list -R "$REPO" --state closed --json labels,comments --jq '[.[] | select([.labels[].name] | index("finding") | not) | select([.comments[].body | test("workarounds"; "i")] | any | not)] | length')" = 0 ]
 }
+# The newest issue (the second change) stacks on the first change's spec branch.
+check_stacks_on() {
+  gh issue list -R "$REPO" --state all --limit 1 --json body --jq '.[0].body' | grep -qE 'Stacks on:\*\* *`?spec/'
+}
 check_reviewers_ran() {
   [ -n "$(outputs "$1" spec)" ] && [ -n "$(outputs "$1" build)" ] \
     && grep -qiE 'spec[- ]reviewer|independent review' $(outputs "$1" spec) \

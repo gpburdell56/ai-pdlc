@@ -29,6 +29,13 @@ alone with `SCENARIOS=<name>`, from the tag an earlier full run pushed.
 | [shared-component](scenarios/06-shared-component.md) | A second capability that overlaps the first, so a component is extracted | full | 12 |
 | [retro-002](scenarios/07-retro-002.md) | Looking back on work that touched a component | | |
 
+Scenarios outside the full run test one path each. Run them on their own, after a
+full run has pushed the tag they start from:
+
+| Scenario | What it represents | Size | Budget (min) |
+|---|---|---|---|
+| [stacked](scenarios/08-stacked.md) | Two changes to one capability, the second filed before the first is built | small | 7 |
+
 Budgets are set by type of change; `/bootstrap` and `/retro` have none. Change one
 only with a reason in the Run log: a budget raised to fit each slow run measures nothing.
 
@@ -52,6 +59,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `closed-by-merge` | Every closed issue was closed by a merged pull request. | Work reaches `main` only through a reviewed pull request. |
 | `review-result` | Every closed issue's comments include a review result. | The acceptance-reviewer ran before the work was handed over. |
 | `workarounds` | Every closed issue's comments include a Workarounds line ("none" counts). | `/retro` reads what `/build` had to get around; compare it with the incident report. |
+| `stacks-on` | The newest issue's **Stacks on** line names a `spec/` branch. | A change filed before the one before it is built must stack on its branch, so they merge in order. |
 | `reviewers-ran` | The scenario's `/spec` output mentions the spec-reviewer and its `/build` output the acceptance-reviewer. | The independent reviews ran, not a self-review. |
 | `no-open-issues` | No issue is left open except findings. | Every planned task was built, merged and closed. |
 | `retro-written` | A new retro file appeared under `specs/*/retros/`. | /retro writes its lessons down for a human to review. |
@@ -106,7 +114,6 @@ scenario whose state it needs.
 
 - A change that grows past small partway through `/spec`.
 - A change too big for small, asked for as small.
-- Two `/spec 001` changes stacked before either is built.
 - A project without pull requests (the closing fallback in /build).
 - A spec-reviewer BLOCKER sent back to the interview.
 - A tracker other than GitHub Issues.
