@@ -210,6 +210,16 @@ check "/spec runs the link checker in Validate" "grep -q 'scripts/check_specs.py
 check "/spec checks by hand when Python is missing" "grep -qi 'python' '$S/spec/SKILL.md' && grep -qi 'by hand' '$S/spec/SKILL.md'"
 check "/build runs the link checker before starting" "grep -q 'check_specs.py' '$S/build/SKILL.md'"
 check "/retro runs the link checker as a health check" "grep -q 'check_specs.py' '$S/retro/SKILL.md'"
+# Permission rules ship with the package, so a user isn't prompted for every
+# command the skills run and e2e tests the same rules a user gets.
+check "/bootstrap shows the permission rules and adds them to .claude/settings.json once the user agrees" \
+  "grep -q 'scripts/permissions.py' '$S/bootstrap/SKILL.md' && grep -q '.claude/settings.json' '$S/bootstrap/SKILL.md' && grep -q -- '--write' '$S/bootstrap/SKILL.md'"
+check "/bootstrap may write .claude/settings.json (Rules list)" \
+  "sed -n '/^## Rules/,\$p' '$S/bootstrap/SKILL.md' | grep -q 'settings.json'"
+check "/build ticks boxes with the issue helper" "grep -q 'scripts/issue.py tick' '$S/build/SKILL.md'"
+check "/build quotes tick text so the shell doesn't run backticks in it" \
+  "grep -qi 'single quotes' '$S/build/SKILL.md' && grep -qi 'backtick' '$S/build/SKILL.md'"
+check "README says the package adds permission rules" "grep -q 'settings.json' '$PKG/README.md'"
 # issue hygiene (from e2e run 2)
 check "/spec fills in the issue's Spec change commit" \
   "grep -q 'Spec change' '$S/spec/SKILL.md' && grep -qi 'fill in' '$S/spec/SKILL.md'"
@@ -352,11 +362,19 @@ check "/build never merges" "grep -qi 'never merge' '$S/build/SKILL.md'"
 check "/retro reads merged pull requests" "grep -qi 'merged' '$S/retro/SKILL.md'"
 check "README workflow diagram shows the pull request and your merge" \
   "sed -n '/^\`\`\`mermaid/,/^\`\`\`\$/p' '$PKG/README.md' | grep -qi 'pull request' && sed -n '/^\`\`\`mermaid/,/^\`\`\`\$/p' '$PKG/README.md' | grep -qi 'you merge'"
-check "e2e: allows the git commands the branch workflow needs" \
-  "grep -q 'Bash(git commit:\*)' '$E2E' && grep -q 'Bash(git push:\*)' '$E2E' && grep -q 'Bash(git checkout:\*)' '$E2E'"
+check "e2e: /bootstrap may run git; later steps get git from the shipped rules" \
+  "grep -q 'Bash(git:\*)' '$E2E' && grep -q '\"commit\", \"push\"' '$S/bootstrap/scripts/permissions.py'"
 check "e2e: allows timeout, for test runs that could hang" "grep -q 'Bash(timeout:\*)' '$E2E'"
 check "e2e: a later start removes the package's deployed files before reinstalling a changed skill" \
   "grep -q 'deployed_files' '$E2E'"
+check "e2e: after /bootstrap, git and gh come from the project's settings, not the test's allowlist" \
+  "grep -q 'SETUP_TOOLS' '$E2E' && ! grep -q 'Bash(gh:\*)' '$E2E' && ! grep -q 'Bash(python3:\*)' '$E2E'"
+check "e2e: checks that /bootstrap wrote the permission rules" "grep -q 'settings.json' '$E2E'"
+check "e2e: allows scripts in \$TMP with a glob (a :* prefix rule needs a whole word)" "grep -qF 'Bash(python3 \$TMP/*)' '$E2E'"
+check "e2e: passes the project's rules with --settings (a fresh clone isn't a trusted workspace)" \
+  "grep -q -- '--settings .claude/settings.json' '$E2E'"
+check "e2e: expands a possibly empty array safely (macOS bash 3.2 with set -u)" \
+  "grep -qF '\${settings[@]+' '$E2E'"
 check "e2e: names each step's session log and reports blocked calls and on-the-fly scripts" \
   "grep -q -- '--session-id' '$E2E' && grep -q -- 'e2e_timing.py\" --incidents' '$E2E'"
 check "e2e: appends each run to a history file" "grep -q 'e2e-history.tsv' '$E2E' && grep -q -- '--history' '$E2E'"
@@ -450,6 +468,8 @@ for s in bootstrap idea spec build retro; do
 done
 check "deploys skill assets" "[ -f .claude/skills/bootstrap/assets/constitution.md ]"
 check "deploys the link checker" "[ -f .claude/skills/spec/scripts/check_specs.py ]"
+check "deploys the issue helper and the permission rules" \
+  "[ -f .claude/skills/build/scripts/issue.py ] && [ -f .claude/skills/bootstrap/scripts/permissions.py ]"
 for a in spec-reviewer acceptance-reviewer; do
   check "deploys .claude/agents/$a.md" "[ -f .claude/agents/$a.md ]"
 done

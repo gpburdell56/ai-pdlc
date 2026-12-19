@@ -40,12 +40,14 @@ Prepare this repository so the `/idea`, `/spec`, `/build` and `/retro` skills ca
 
    If `CLAUDE.md` already contains that line, leave it. Do not change anything else in `CLAUDE.md`. Do not edit `AGENTS.md`.
 
-6. **Commit and open a pull request.** Commit the files on `pdlc/bootstrap`, push, and open a pull request with `gh pr create` (without pull requests, tell the user the branch to merge). Don't ask first, as **Branches and pull requests** in `.claude/rules/pdlc.md` says; never merge.
+6. **Allow the skills' commands.** So the user isn't asked to approve every git and tracker command the skills run, offer permission rules for the project's `.claude/settings.json`, which is committed and shared with the team. Run `python3 .claude/skills/bootstrap/scripts/permissions.py`, with `--github` if the tracker is GitHub Issues or pull requests go through `gh`, and `--command "<cmd>"` for each of the test, lint and typecheck commands from step 1. It prints the rules it would add and writes nothing. Show them to the user, and say that its deny rules stop Claude from merging pull requests and deleting issues. Once they agree, run it again with `--write`: it only adds rules and keeps any already there. If they decline, write nothing; they'll be asked for each command instead.
 
-7. **Report** in a short list: files created, files skipped because they existed, the detected test command, the issue tracker, the pull request, and next step: merge the pull request, then `/idea <one-line description>`.
+7. **Commit and open a pull request.** Commit the files on `pdlc/bootstrap`, push, and open a pull request with `gh pr create` (without pull requests, tell the user the branch to merge). Don't ask first, as **Branches and pull requests** in `.claude/rules/pdlc.md` says; never merge.
+
+8. **Report** in a short list: files created, files skipped because they existed, the detected test command, the issue tracker, the permission rules added (or declined), the pull request, and next step: merge the pull request, then `/idea <one-line description>`.
 
 ## Rules
 
-- Write only `specs/constitution.md` (create it, fill it from the grounding interview, or slim it when the user agrees), `specs/README.md`, `specs/glossary.md` and the one line in `CLAUDE.md`. `specs/components/` is created by `/spec` when the first shared component appears.
+- Write only `specs/constitution.md` (create it, fill it from the grounding interview, or slim it when the user agrees), `specs/README.md`, `specs/glossary.md`, the one line in `CLAUDE.md`, and `.claude/settings.json` only through the permissions script, once the user agrees (step 6). `specs/components/` is created by `/spec` when the first shared component appears.
 - Do not create capability folders; `/idea` does that.
 - Commit only on `pdlc/bootstrap`. Point the user to the assumed principles and glossary entries to review in the pull request.

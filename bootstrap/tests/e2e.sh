@@ -96,6 +96,12 @@ fi
 apm install "$PKG" --target claude >"$WORK/install.log" 2>&1 || { cat "$WORK/install.log"; exit 1; }
 cmp -s "$PKG/.apm/skills/spec/SKILL.md" .claude/skills/spec/SKILL.md \
   || { echo "installed skills don't match $PKG; see $WORK/install.log"; exit 1; }
+# A later start refreshes the permission rules as a user would by running
+# /bootstrap again: it only adds the rules the current package has and they lack.
+if [ "$FROM" -gt 1 ]; then
+  python3 .claude/skills/bootstrap/scripts/permissions.py --github --command "python3 -m unittest" --write \
+    >>"$WORK/install.log" || exit 1
+fi
 git add -A && git commit -qm "Install bootstrap package from $BASE" >/dev/null
 git push -q --force origin main || exit 1
 
@@ -105,6 +111,16 @@ git push -q --force origin main || exit 1
 TMP="$WORK/tmp"; mkdir -p "$TMP"
 export PYTHONDONTWRITEBYTECODE=1
 NOTE="(Headless test run: nobody can answer questions. Where the skill says to ask the user, state the question, choose a sensible answer yourself, say what you chose, and continue. Treat every confirmation as approved, including filing, editing and closing issues and creating labels in this repo. The issue tracker is GitHub Issues for $REPO, reached with the gh CLI. Run every command from the repo root (the current directory), without cd or git -C. Put temporary files, such as issue bodies and helper scripts, in $TMP. Keep each shell command plain, because commands with \${...}, { ...; } groups, shell variables or backslash line breaks are refused: write anything longer as a script in $TMP and run it with python3.)"
+# Every step gets plain shell tools, the reviewer agents and scripts in $TMP.
+# git, gh and the package's scripts come from the rules /bootstrap writes to
+# .claude/settings.json, as they would for a user, so a command those rules miss
+# shows up as blocked in the incident report. Only /bootstrap itself, which
+# writes them, gets the commands it needs from here.
+BASE_TOOLS=("Agent" "Bash(python3 $TMP/*)" "Bash(timeout:*)" "Bash(ls:*)" "Bash(find:*)" "Bash(cat:*)"
+  "Bash(grep:*)" "Bash(sed:*)" "Bash(cp:*)" "Bash(mv:*)" "Bash(mkdir:*)" "Bash(echo:*)" "Bash(printf:*)"
+  "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)" "Bash(sort:*)" "Bash(diff:*)")
+SETUP_TOOLS=("Bash(git:*)" "Bash(gh auth:*)" "Bash(gh api:*)" "Bash(gh repo:*)" "Bash(gh issue list:*)" "Bash(gh pr create:*)"
+  "Bash(gh pr list:*)" "Bash(python3 .claude/skills/bootstrap/scripts/permissions.py:*)" "Bash(python3 -m:*)")
 : >"$LOG"
 step() {
   local n="$1"; shift
@@ -115,15 +131,14 @@ step() {
   local main_before; main_before="$(git ls-remote origin refs/heads/main | cut -f1)"
   local sid; sid="$(uuidgen | tr '[:upper:]' '[:lower:]')"
   printf '%s\t%s\n' "$n" "$(dirname "$MEM")/$sid.jsonl" >>"$SESSIONS"
-  claude -p "$* $NOTE" --session-id "$sid" --permission-mode acceptEdits --add-dir "$TMP" \
-    --allowedTools "Bash(python3:*)" "Bash(gh:*)" "Bash(git log:*)" "Bash(git status:*)" "Bash(git diff:*)" \
-      "Bash(git show:*)" "Bash(git remote:*)" "Bash(git checkout:*)" "Bash(git switch:*)" "Bash(git branch:*)" \
-      "Bash(git add:*)" "Bash(git commit:*)" "Bash(git push:*)" "Bash(git fetch:*)" "Bash(git pull:*)" \
-      "Bash(git rev-parse:*)" "Bash(git rm:*)" "Bash(git mv:*)" "Bash(timeout:*)" "Bash(ls:*)" "Bash(find:*)" \
-      "Bash(cat:*)" "Bash(grep:*)" "Bash(sed:*)" "Bash(cp:*)" "Bash(mv:*)" "Bash(mkdir:*)" "Bash(echo:*)" \
-      "Bash(printf:*)" "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)" "Bash(sort:*)" "Bash(diff:*)" \
-      "Agent" \
-    >"$WORK/$n.out" 2>&1
+  local tools=("${BASE_TOOLS[@]}") settings=()
+  [ "$num" -eq 1 ] && tools+=("${SETUP_TOOLS[@]}")
+  # Claude Code ignores a project's allow rules until someone trusts the folder,
+  # as a user does the first time they open their repo. Each run's clone is new
+  # and untrusted, so pass the rules /bootstrap wrote explicitly.
+  [ -f .claude/settings.json ] && settings=(--settings .claude/settings.json)
+  claude -p "$* $NOTE" --session-id "$sid" --permission-mode acceptEdits --add-dir "$TMP" ${settings[@]+"${settings[@]}"} \
+    --allowedTools "${tools[@]}" >"$WORK/$n.out" 2>&1
   local rc=$?
   echo "   exit=$rc time=$(( (SECONDS - start) / 60 ))m$(( (SECONDS - start) % 60 ))s" | tee -a "$LOG"
   # The skills never merge, so main must not move while one runs.
@@ -183,6 +198,8 @@ pkg_rev="$(git -C "$PKG" rev-parse --short HEAD)"
 [ -n "$(git -C "$PKG" status --porcelain -- .)" ] && pkg_rev="$pkg_rev+changes"
 python3 "$PKG/tests/e2e_timing.py" --incidents "$SESSIONS" --history "$HISTORY" \
   --label "$pkg_rev steps $FROM..$TO" | tee "$WORK/incidents.txt"
+expect "/bootstrap wrote the permission rules to .claude/settings.json" \
+  "grep -q 'gh issue edit' .claude/settings.json 2>/dev/null && grep -q 'gh pr merge' .claude/settings.json"
 expect "main didn't move while a skill ran (no main-moved)" "[ ! -s '$WORK/main-moved' ]"
 expect "no step left uncommitted changes" "! ls '$WORK'/*.leftovers >/dev/null 2>&1"
 closed_by_merge() {
