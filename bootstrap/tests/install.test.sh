@@ -377,11 +377,30 @@ check "e2e: expands a possibly empty array safely (macOS bash 3.2 with set -u)" 
   "grep -qF '\${settings[@]+' '$E2E'"
 check "e2e: names each step's session log and reports blocked calls and on-the-fly scripts" \
   "grep -q -- '--session-id' '$E2E' && grep -q -- 'e2e_timing.py\" --incidents' '$E2E'"
+# The run is a chain of scenarios, one file each; e2e.md says what each check is
+# for and how to read a run. scenarios.py check keeps the three in step.
+EM="$PKG/tests/e2e.md"
+SD="$PKG/tests/scenarios"
+check "e2e.md lists the scenarios, the checks, the reader's questions, the gaps and a run log" \
+  "[ -f '$EM' ] && grep -q '^## Scenarios' '$EM' && grep -q '^## Checks' '$EM' && grep -q '^## Reading a run' '$EM' && grep -q '^## Not covered' '$EM' && grep -q '^## Run log' '$EM'"
+check "scenarios are valid, chain into one full run, and every check has a row in e2e.md" \
+  "python3 '$PKG/tests/scenarios.py' check '$E2E' '$EM'"
+check "e2e.md links every scenario file" \
+  "for f in '$SD'/[0-9]*.md; do grep -q \"(scenarios/\$(basename \$f))\" '$EM' || exit 1; done"
+check "e2e: refuses to run with invalid scenarios" "grep -q '\"\$SCN\" check' '$E2E'"
+check "e2e: checks each scenario's time budget, set by type of change" \
+  "grep -q -- '--budgets \"\$PKG/tests/scenarios\"' '$E2E' && grep -q 'budget:' '$SD/01-new-capability.md' && grep -q 'budget:' '$SD/03-wording.md' && grep -q 'budget:' '$SD/04-small.md' && grep -q 'budget:' '$SD/06-shared-component.md' && ! grep -q 'budget:' '$SD/05-retro-001.md'"
+check "e2e: checks the size /spec states in every scenario that sets one" "grep -q 'check_size' '$E2E'"
+check "e2e: runs isolated from the user's own plugins, skills, settings and MCP servers" \
+  "grep -q -- '--setting-sources project,local' '$E2E' && grep -q -- '--strict-mcp-config' '$E2E'"
+check "e2e: history records total minutes, checks passed and each step's minutes" \
+  "grep -q -- '--minutes' '$E2E' && grep -q -- '--checks' '$E2E'"
+check "CLAUDE.md points to e2e.md for judging a run" "grep -q 'e2e.md' '$PKG/../CLAUDE.md'"
 check "e2e: appends each run to a history file" "grep -q 'e2e-history.tsv' '$E2E' && grep -q -- '--history' '$E2E'"
 check "e2e: merges open pull requests after each step, as the user would" "grep -q 'gh pr merge' '$E2E'"
 check "e2e: --reset closes pull requests and deletes the skills' branches" \
   "grep -q 'gh pr close' '$E2E' && grep -q 'matching-refs/heads/' '$E2E' && grep -q 'spec/ pdlc/ retro/' '$E2E'"
-check "e2e: expects every closed issue to be closed by a merged pull request" "grep -q 'closed by a merged pull request' '$E2E'"
+check "e2e: expects every closed issue to be closed by a merged pull request" "grep -q 'check_closed_by_merge' '$E2E'"
 check "e2e: expects main not to move during a spec step" "grep -q 'main-moved' '$E2E'"
 
 # consistency review fixes
@@ -431,12 +450,12 @@ check "pdlc rule leaves interview depth to the grill rule" "! grep -qi 'intervie
 check "constitution template holds only spec-limit overrides" "grep -qi 'override' '$C' && ! grep -q '\*\*12\*\*' '$C'"
 check "/bootstrap doesn't restate the merge-method reasoning" "! grep -qi 'retargeted' '$S/bootstrap/SKILL.md'"
 
-# e2e script: run part of the cycle from a saved state, and time each step
+# e2e script: run some scenarios from a saved state, and time each step
 E2E="$PKG/tests/e2e.sh"
-check "e2e: FROM and TO choose a range of steps" "grep -q 'FROM=' '$E2E' && grep -q 'TO=' '$E2E'"
-check "e2e: tags the repo after each step" "grep -q 'e2e-after-' '$E2E'"
-check "e2e: a later start checks out the previous step's tag and reinstalls the package" \
-  "grep -q 'e2e-after-\$((FROM - 1))' '$E2E' && grep -qi 'reinstall' '$E2E'"
+check "e2e: SCENARIOS chooses which scenarios run" "grep -q 'SCENARIOS' '$E2E' && ! grep -q 'FROM=' '$E2E'"
+check "e2e: tags the repo after each scenario" "grep -q 'e2e-after-\$scenario' '$E2E'"
+check "e2e: a later start checks out the tag of the scenario it starts from and reinstalls the package" \
+  "grep -q 'e2e-after-\$START' '$E2E' && grep -qi 'reinstall' '$E2E'"
 check "e2e: logs how long each step took" "grep -q 'SECONDS' '$E2E'"
 check "e2e: script parses" "bash -n '$E2E'"
 check "e2e: clears the test clone's Claude memory before the steps" \
@@ -445,16 +464,15 @@ check "e2e: tells headless runs to work from the repo root, without cd or git -C
   "grep '^NOTE=' '$E2E' | grep -q 'git -C'"
 check "spec-reviewer: Spec change and Branch lines are filled in at filing, not a finding" \
   "grep -q 'Spec change' '$SA' && grep -q 'Branch' '$SA'"
-check "e2e: step 9 needs 001's text handling but can't call slugify as is" \
-  "grep '^step 12-idea' '$E2E' | grep -qi 'keep.*letter case' && grep '^step 12-idea' '$E2E' | grep -qi 'underscore'"
-check "e2e: a wording change and a small change to 001, before its retro" \
-  "grep -q '^step 8-spec-wording ' '$E2E' && grep -q '^step 9-spec-small ' '$E2E' && grep -q '^step 10-build ' '$E2E' && grep -q '^step 11-retro ' '$E2E'"
-check "e2e: step 2 fixes the empty-title error, so step 9 changes one criterion only" \
-  "grep '^step 2-idea' '$E2E' | grep -q 'raises ValueError'"
-check "e2e: runs 15 steps by default" "grep -q 'TO=\"\${TO:-15}\"' '$E2E'"
-check "e2e: records the issue count after each step" "grep -q '.issues\"' '$E2E'"
-check "e2e: expects the wording step to file no issue and the small step to measure small" \
-  "grep -q 'wording step filed no issue' '$E2E' && grep -q 'SIZE small' '$E2E'"
+check "e2e: shared-component needs 001's text handling but can't call slugify as is" \
+  "grep -qi 'keep.*letter case' '$PKG/tests/scenarios/06-shared-component.md' && grep -qi 'underscore' '$PKG/tests/scenarios/06-shared-component.md'"
+check "e2e: the full run is the eight scenarios, a wording and a small change to 001 before its retro" \
+  "[ \"\$(python3 '$PKG/tests/scenarios.py' order | tr '\n' ' ')\" = 'bootstrap new-capability full-change wording small retro-001 shared-component retro-002 ' ]"
+check "e2e: new-capability fixes the empty-title error, so the small change changes one criterion only" \
+  "grep -q 'raises ValueError' '$PKG/tests/scenarios/01-new-capability.md'"
+check "e2e: counts issues, capabilities and retros before each scenario" "grep -q 'snapshot \"\$scenario\"' '$E2E'"
+check "e2e: the wording change files no issue and the small change is sized small" \
+  "grep -q 'checks: no-new-issue' '$PKG/tests/scenarios/03-wording.md' && grep -q 'size: small' '$PKG/tests/scenarios/04-small.md'"
 check "e2e: reviewer check accepts 'spec reviewer' and 'independent review'" \
   "grep -q 'spec\[- \]reviewer' '$E2E' && grep -qi 'independent review' '$E2E'"
 

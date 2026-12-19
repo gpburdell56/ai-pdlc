@@ -102,7 +102,7 @@ Run `apm run test` (or `tests/install.test.sh`). It checks the skills' frontmatt
 
 Before adding or changing an agent, read [`.claude/rules/package-agents.md`](../.claude/rules/package-agents.md): when a check deserves its own agent, and the conventions every agent follows.
 
-Before tagging a release, run `apm run e2e` (`tests/e2e.sh --reset`). It runs headless Claude through the whole cycle, then a second capability that should share a component with the first, against a throwaway GitHub repo (default `gpburdell56/pdlc-e2e-test`, override with `E2E_REPO`), deleting that repo's issues and force-pushing its `main` back to the `e2e-baseline` tag first. Only point it at a private test repo.
+Before tagging a release, run `apm run e2e` (`tests/e2e.sh --reset`). It runs headless Claude through a chain of scenarios in `tests/scenarios/`, one change of each size and then a second capability that should share a component with the first, against a throwaway GitHub repo (default `gpburdell56/pdlc-e2e-test`, override with `E2E_REPO`), deleting that repo's issues and force-pushing its `main` back to the `e2e-baseline` tag first. Only point it at a private test repo.
 
 ## License
 

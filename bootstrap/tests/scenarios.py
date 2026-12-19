@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Read the e2e scenarios in tests/scenarios/*.md, for e2e.sh and e2e_timing.py.
+
+A scenario file is named NN-name.md. Its front matter holds what the run reads:
+
+    starts from: baseline | <scenario>   the state it starts in
+    in full run: yes | no                 part of the default run
+    size: wording | small | full          what /spec must state (optional)
+    budget: 8                             minutes, first request to last (optional)
+    checks: issue-filed, closed-by-merge  check functions in e2e.sh (optional)
+
+and its body has ## Why, ## Requests (a numbered list, one request per step) and
+## What to look for (questions for the person reading the run).
+
+Usage: tests/scenarios.py [--dir DIR] order [NAME...]   scenarios to run, in order
+       tests/scenarios.py [--dir DIR] get NAME FIELD     one field (checks: one per line)
+       tests/scenarios.py [--dir DIR] steps NAME         "<n>-<skill>\\t<request>" per step
+       tests/scenarios.py [--dir DIR] check E2E_SH E2E_MD  problems, exit 1 if any
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+DIR = Path(__file__).resolve().parent / "scenarios"
+SIZES = ("wording", "small", "full")
+SECTIONS = ("## Why", "## Requests", "## What to look for")
+
+
+def parse(path):
+    text = path.read_text()
+    s = {"name": re.sub(r"^\d+-", "", path.stem), "file": path.name, "checks": [], "requests": []}
+    m = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    for line in (m.group(1).splitlines() if m else []):
+        key, _, value = line.split("#", 1)[0].partition(":")
+        if key.strip():
+            s[key.strip()] = value.strip()
+    if isinstance(s.get("checks"), str):
+        s["checks"] = [c.strip() for c in s["checks"].split(",") if c.strip()]
+    s["sections"] = [h for h in SECTIONS if re.search("^" + re.escape(h) + "$", text, re.M)]
+    req = re.search(r"^## Requests\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    if req:
+        s["requests"] = re.findall(r"^\d+\.\s+(.+)$", req.group(1), re.M)
+    return s
+
+
+def load(folder=DIR):
+    return {s["name"]: s for s in (parse(p) for p in sorted(Path(folder).glob("[0-9]*.md")))}
+
+
+def steps(s):
+    """Step names: the request's number and its skill, e.g. 2-spec."""
+    return [f"{i}-{r.split()[0].lstrip('/')}" for i, r in enumerate(s["requests"], 1)]
+
+
+def order(folder=DIR, names=None):
+    all_ = load(folder)
+    if not names:
+        names = [n for n, s in all_.items() if s.get("in full run") == "yes"]
+    for n in names:
+        if n not in all_:
+            raise ValueError(f"no scenario named {n}")
+    for prev, n in zip(names, names[1:]):
+        if all_[n].get("starts from") != prev:
+            raise ValueError(f"{n} starts from {all_[n].get('starts from')}, not {prev}")
+    return names
+
+
+def problems(folder, e2e_sh, e2e_md):
+    all_, out = load(folder), []
+    defined = [n.replace("_", "-") for n in re.findall(r"^check_(\w+)\(\)", e2e_sh, re.M)]
+    for n, s in all_.items():
+        for h in SECTIONS:
+            if h not in s["sections"]:
+                out.append(f"{n}: no {h}")
+        if not s["requests"]:
+            out.append(f"{n}: no requests")
+        if s.get("in full run") not in ("yes", "no"):
+            out.append(f"{n}: in full run {s.get('in full run')}, not yes or no")
+        start = s.get("starts from")
+        if start != "baseline" and start not in all_:
+            out.append(f"{n}: starts from {start}, which isn't baseline or a scenario")
+        if "size" in s and s["size"] not in SIZES:
+            out.append(f"{n}: size {s['size']}, not one of {', '.join(SIZES)}")
+        if "budget" in s and not re.fullmatch(r"\d+(\.\d+)?", s["budget"]):
+            out.append(f"{n}: budget {s['budget']}, not a number of minutes")
+        for c in s["checks"]:
+            if c not in defined:
+                out.append(f"{n}: no check named {c} in e2e.sh")
+    full = [n for n, s in all_.items() if s.get("in full run") == "yes"]
+    for i, n in enumerate(full):
+        want = full[i - 1] if i else "baseline"
+        start = all_[n].get("starts from")
+        if start != want and not any(p.startswith(f"{n}: starts from {start}, which") for p in out):
+            out.append(f"{n}: starts from {start}, not {want} (the full run's scenario before it)")
+    for c in defined:
+        if f"`{c}`" not in e2e_md:
+            out.append(f"e2e.md has no row for check {c}")
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--dir", default=str(DIR))
+    ap.add_argument("command", choices=["order", "get", "steps", "check"])
+    ap.add_argument("args", nargs="*")
+    a = ap.parse_args(argv)
+    try:
+        if a.command == "order":
+            print("\n".join(order(a.dir, a.args)))
+        elif a.command == "get":
+            name, field = a.args
+            value = load(a.dir)[name].get(field, "")
+            print("\n".join(value) if isinstance(value, list) else value)
+        elif a.command == "steps":
+            s = load(a.dir)[a.args[0]]
+            for step, request in zip(steps(s), s["requests"]):
+                print(f"{step}\t{request}")
+        else:
+            found = problems(a.dir, Path(a.args[0]).read_text(), Path(a.args[1]).read_text())
+            for p in found:
+                print(p)
+            return 1 if found else 0
+    except (ValueError, KeyError) as e:
+        print(f"scenarios.py: {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

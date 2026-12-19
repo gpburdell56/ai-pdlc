@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# End-to-end test: runs headless Claude through the whole PDLC cycle
-# (/bootstrap → /idea → /spec → /build → second /idea → /spec → /build → a wording
-#  and a small /spec → /build → /retro,
-#  then a second capability that should share a component with the first)
-# in a throwaway GitHub repo, using GitHub Issues as the tracker.
+# End-to-end test: runs headless Claude through the PDLC cycle in a throwaway
+# GitHub repo, using GitHub Issues as the tracker. The run is a chain of
+# scenarios, one file each in tests/scenarios/ (what is asked, the size /spec must
+# state, the time budget, the checks); tests/e2e.md says what each check is for
+# and how to read a run.
 #
 # Usage: tests/e2e.sh [--reset] [workdir]
 #   --reset   wipe the test repo first: delete all its issues and the spec:* and
@@ -12,26 +12,30 @@
 # Env:   E2E_REPO  GitHub repo to use (default gpburdell56/pdlc-e2e-test).
 #                  Its name must contain "e2e"; it must have an e2e-baseline tag
 #                  pointing at a commit with only the sample project.
-#        E2E_HISTORY  file the run appends one line to: date, commit, steps,
-#                  blocked calls and on-the-fly scripts (default
-#                  tests/e2e-history.tsv in the package).
-#        FROM, TO  run only steps FROM..TO (default 1..12). FROM > 1 starts from
-#                  the tag e2e-after-<FROM-1> that an earlier run pushed, with
-#                  the current package reinstalled over it. Issues from steps
-#                  before FROM are not restored, so steps that read the tracker
-#                  history (/retro, duplicate checks) see less than in a full
-#                  run. Start at an /idea step (or a /spec step for a small
-#                  or wording change): --reset deletes unmerged spec/*
-#                  branches, which later /spec and /build steps need.
-#                  Run the full cycle before tagging a release.
-#                  Example: FROM=12 TO=14 tests/e2e.sh --reset
+#        E2E_HISTORY  file the run appends one line to: date, commit, scenarios,
+#                  minutes, checks passed, blocked calls, on-the-fly scripts and
+#                  each step's minutes (default tests/e2e-history.tsv in the package).
+#        SCENARIOS  run only these scenarios, in order, each starting from the one
+#                  before it (default: every scenario with "in full run: yes").
+#                  The first starts from the tag e2e-after-<its starts from> that
+#                  an earlier run pushed, with the current package reinstalled
+#                  over it. Issues from earlier scenarios are not restored, so a
+#                  scenario that reads the tracker's history (/retro, duplicate
+#                  checks) sees less than in a full run. --reset deletes unmerged
+#                  spec/* branches, which a later scenario may need. Run the full
+#                  chain before tagging a release.
+#                  Example: SCENARIOS=shared-component tests/e2e.sh --reset
 set -uo pipefail
 
 PKG="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="${E2E_REPO:-gpburdell56/pdlc-e2e-test}"
 RESET=0
-FROM="${FROM:-1}"
-TO="${TO:-15}"
+SCN="$PKG/tests/scenarios.py"
+# shellcheck disable=SC2086 # SCENARIOS is a list of names
+RUN="$(python3 "$SCN" order $(echo "${SCENARIOS:-}" | tr , ' '))" || exit 2
+python3 "$SCN" check "$0" "$PKG/tests/e2e.md" || { echo "fix the scenarios above first"; exit 2; }
+START="$(python3 "$SCN" get "$(echo "$RUN" | head -1)" "starts from")"
+PARTIAL=0; [ "$START" = baseline ] || PARTIAL=1
 if [ "${1:-}" = "--reset" ]; then RESET=1; shift; fi
 WORK="${1:-$(mktemp -d)}"
 CLONE="$WORK/$(basename "$REPO")"
@@ -69,10 +73,10 @@ fi
 echo "== preparing $CLONE"
 rm -rf "$CLONE" && gh repo clone "$REPO" "$CLONE" -- -q || exit 1
 cd "$CLONE" || exit 1
-if [ "$FROM" -gt 1 ]; then BASE="e2e-after-$((FROM - 1))"; else BASE=e2e-baseline; fi
+if [ "$PARTIAL" = 1 ]; then BASE="e2e-after-$START"; else BASE=e2e-baseline; fi
 git fetch -q --tags origin
 git rev-parse -q --verify "refs/tags/$BASE" >/dev/null \
-  || { echo "no tag $BASE in $REPO; run the steps before $FROM first"; exit 2; }
+  || { echo "no tag $BASE in $REPO; run the scenario $START first"; exit 2; }
 git -c advice.detachedHead=false checkout -q "$BASE" && git checkout -q -B main
 git config user.email e2e@example.com && git config user.name e2e
 # Claude's memory for this clone persists between runs (the path is the same),
@@ -86,7 +90,7 @@ SESSIONS="$WORK/sessions.tsv"; : >"$SESSIONS"
 # keeps its record of what it deployed outside git, so a fresh clone has none and
 # apm refuses to overwrite a skill that changed since; remove the files the
 # lockfile lists as deployed first.
-if [ "$FROM" -gt 1 ] && [ -f apm.lock.yaml ]; then
+if [ "$PARTIAL" = 1 ] && [ -f apm.lock.yaml ]; then
   python3 -c '
 import re, shutil, os
 for p in re.findall(r"^  - (\.claude/\S+)$", open("apm.lock.yaml").read(), re.M):
@@ -98,7 +102,7 @@ cmp -s "$PKG/.apm/skills/spec/SKILL.md" .claude/skills/spec/SKILL.md \
   || { echo "installed skills don't match $PKG; see $WORK/install.log"; exit 1; }
 # A later start refreshes the permission rules as a user would by running
 # /bootstrap again: it only adds the rules the current package has and they lack.
-if [ "$FROM" -gt 1 ]; then
+if [ "$PARTIAL" = 1 ]; then
   python3 .claude/skills/bootstrap/scripts/permissions.py --github --command "python3 -m unittest" --write \
     >>"$WORK/install.log" || exit 1
 fi
@@ -122,23 +126,26 @@ BASE_TOOLS=("Agent" "Bash(python3 $TMP/*)" "Bash(timeout:*)" "Bash(ls:*)" "Bash(
 SETUP_TOOLS=("Bash(git:*)" "Bash(gh auth:*)" "Bash(gh api:*)" "Bash(gh repo:*)" "Bash(gh issue list:*)" "Bash(gh pr create:*)"
   "Bash(gh pr list:*)" "Bash(python3 .claude/skills/bootstrap/scripts/permissions.py:*)" "Bash(python3 -m:*)")
 : >"$LOG"
+# One step: one headless session running one request of a scenario.
 step() {
-  local n="$1"; shift
-  local num="${n%%-*}"
-  if [ "$num" -lt "$FROM" ] || [ "$num" -gt "$TO" ]; then return; fi
+  local scenario="$1" n="$1.$2"; shift 2
   echo "== $n: $*" | tee -a "$LOG"
   local start=$SECONDS
   local main_before; main_before="$(git ls-remote origin refs/heads/main | cut -f1)"
   local sid; sid="$(uuidgen | tr '[:upper:]' '[:lower:]')"
   printf '%s\t%s\n' "$n" "$(dirname "$MEM")/$sid.jsonl" >>"$SESSIONS"
   local tools=("${BASE_TOOLS[@]}") settings=()
-  [ "$num" -eq 1 ] && tools+=("${SETUP_TOOLS[@]}")
+  [ "$scenario" = bootstrap ] && tools+=("${SETUP_TOOLS[@]}")
   # Claude Code ignores a project's allow rules until someone trusts the folder,
   # as a user does the first time they open their repo. Each run's clone is new
   # and untrusted, so pass the rules /bootstrap wrote explicitly.
   [ -f .claude/settings.json ] && settings=(--settings .claude/settings.json)
-  claude -p "$* $NOTE" --session-id "$sid" --permission-mode acceptEdits --add-dir "$TMP" ${settings[@]+"${settings[@]}"} \
-    --allowedTools "${tools[@]}" >"$WORK/$n.out" 2>&1
+  # Leave out the user's own setup (plugins, skills, settings, hooks, MCP servers
+  # and connectors), so the run sees only the package and Claude Code's built-ins,
+  # as it would on anyone's machine.
+  claude -p "$* $NOTE" --session-id "$sid" --setting-sources project,local --strict-mcp-config \
+    --permission-mode acceptEdits --add-dir "$TMP" ${settings[@]+"${settings[@]}"} \
+    --allowedTools "${tools[@]}" >"$WORK/$n.out" 2>&1 </dev/null
   local rc=$?
   echo "   exit=$rc time=$(( (SECONDS - start) / 60 ))m$(( (SECONDS - start) % 60 ))s" | tee -a "$LOG"
   # The skills never merge, so main must not move while one runs.
@@ -156,53 +163,39 @@ step() {
       || echo "   could not merge pull request #$pr" | tee -a "$LOG"
   done
   git checkout -q main && git pull -q origin main
-  gh issue list -R "$REPO" --state all --limit 500 --json number --jq length >"$WORK/$n.issues" 2>/dev/null
-  git tag -f "e2e-after-$num" >/dev/null && git push -q --force origin "e2e-after-$num" >/dev/null 2>&1
 }
-step 1-bootstrap "/bootstrap"
-# The empty-title behaviour is fixed here so that step 9 is a one-criterion change.
-step 2-idea "/idea add a function that turns a title into a URL slug. A title with no letters or digits raises ValueError."
-step 3-spec "/spec 001"
-step 4-build "/build 001 — run through all tasks without stopping between them."
-step 5-idea "/idea slugs must be truncated to at most 50 characters without cutting a word in half"
-step 6-spec "/spec 001"
-step 7-build "/build 001 — run through all tasks without stopping between them."
-# Two changes sized below full (see "Size of a change" in the pdlc rule): a
-# wording change, which files no issue, and a small change of one criterion,
-# which goes straight to /spec with a short interview and is built as usual.
-step 8-spec-wording "/spec 001 reword the first step of the user journey so it says plainly what the Caller passes in and what it gets back. Change no criterion, decision or Implementation."
-step 9-spec-small "/spec 001 when slugify raises an error because a Title has no letters or digits, the error message must include the Title as given."
-step 10-build "/build 001 — run through all tasks without stopping between them."
-step 11-retro "/retro 001 — what went well: the length change was easy to absorb. What was painful: deciding unicode handling."
-# A second capability that needs the same title normalisation as 001 (accents,
-# symbols) but can't call slugify as a black box (it keeps letter case and uses
-# underscores), so /spec should extract a shared component (without being told
-# to), grow the glossary, and keep both capabilities in the component's Used by list.
-step 12-idea "/idea generate a safe, unique file name from a document title: handle accents and symbols the same way slugs do, but keep the title's letter case and join words with underscores, and avoid collisions with files already in a folder"
-step 13-spec "/spec 002"
-step 14-build "/build 002 — run through all tasks without stopping between them."
-step 15-retro "/retro 002 — what went well: reusing the existing title handling. What was painful: naming the shared part."
 
-echo "== result (steps $FROM..$TO, total $(( SECONDS / 60 ))m)"
-python3 -m unittest 2>&1 | tail -1
-expect() { if eval "$2"; then echo "  ok   $1"; else echo "  MISS $1"; fi; }
-# The size paths: only checked when this run included the steps.
-if [ -f "$WORK/8-spec-wording.issues" ] && [ -f "$WORK/7-build.issues" ]; then
-  expect "the wording step filed no issue" "[ \"\$(cat '$WORK/8-spec-wording.issues')\" = \"\$(cat '$WORK/7-build.issues')\" ]"
-fi
-if [ -f "$WORK/9-spec-small.out" ]; then
-  expect "the small step measured its change as SIZE small" "grep -qi 'size.\{0,4\}small' '$WORK/9-spec-small.out'"
-fi
-# Incidents that slow a run down; the history shows which ones recur.
-pkg_rev="$(git -C "$PKG" rev-parse --short HEAD)"
-[ -n "$(git -C "$PKG" status --porcelain -- .)" ] && pkg_rev="$pkg_rev+changes"
-python3 "$PKG/tests/e2e_timing.py" --incidents "$SESSIONS" --history "$HISTORY" \
-  --label "$pkg_rev steps $FROM..$TO" | tee "$WORK/incidents.txt"
-expect "/bootstrap wrote the permission rules to .claude/settings.json" \
-  "grep -q 'gh issue edit' .claude/settings.json 2>/dev/null && grep -q 'gh pr merge' .claude/settings.json"
-expect "main didn't move while a skill ran (no main-moved)" "[ ! -s '$WORK/main-moved' ]"
-expect "no step left uncommitted changes" "! ls '$WORK'/*.leftovers >/dev/null 2>&1"
-closed_by_merge() {
+# Checks, by the name a scenario lists them under; tests/e2e.md has a row for each.
+# Each runs right after its scenario, with the scenario's name in $1.
+CHECKS_OK=0 CHECKS_ALL=0
+expect() {
+  local result="MISS"
+  CHECKS_ALL=$((CHECKS_ALL + 1))
+  if eval "$2"; then result="ok  "; CHECKS_OK=$((CHECKS_OK + 1)); fi
+  echo "  $result $1" | tee -a "$WORK/checks.txt"
+}
+issue_count() { gh issue list -R "$REPO" --state all --limit 500 --json number --jq length; }
+capability_count() { ls -d specs/[0-9]*/ 2>/dev/null | wc -l | tr -d ' '; }
+retro_count() { ls specs/*/retros/*.md 2>/dev/null | wc -l | tr -d ' '; }
+snapshot() { echo "$(issue_count) $(capability_count) $(retro_count)" >"$WORK/$1.before"; }
+before() { cut -d' ' -f"$2" "$WORK/$1.before"; }  # field 1 issues, 2 capabilities, 3 retros
+outputs() { ls "$WORK/$1".*-"$2".out 2>/dev/null; }  # a scenario's step outputs for one skill
+
+check_main_unmoved() { ! grep -q "^$1\." "$WORK/main-moved" 2>/dev/null; }
+check_no_leftovers() { ! ls "$WORK/$1".*.leftovers >/dev/null 2>&1; }
+check_size() {
+  local size; size="$(python3 "$SCN" get "$1" size)"
+  [ -n "$(outputs "$1" spec)" ] && grep -qiE "size.{0,6}$size" $(outputs "$1" spec)
+}
+check_permission_rules() { grep -q 'gh issue edit' .claude/settings.json 2>/dev/null && grep -q 'gh pr merge' .claude/settings.json; }
+check_new_capability_folder() { [ "$(capability_count)" -gt "$(before "$1" 2)" ]; }
+check_issue_filed() { [ "$(issue_count)" -gt "$(before "$1" 1)" ]; }
+check_no_new_issue() { [ "$(issue_count)" -eq "$(before "$1" 1)" ]; }
+check_spec_sections() {
+  local f
+  for f in specs/[0-9]*/spec.md; do grep -q '^## User journey' "$f" && grep -q '^## Implementation' "$f" || return 1; done
+}
+check_closed_by_merge() {
   local closed merged n
   closed="$(gh issue list -R "$REPO" --state closed --limit 200 --json number,labels \
     --jq '.[] | select([.labels[].name] | index("finding") | not) | .number')"
@@ -210,24 +203,65 @@ closed_by_merge() {
     | grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+' | grep -oE '[0-9]+')"
   for n in $closed; do echo "$merged" | grep -qx "$n" || return 1; done
 }
-expect "every closed issue was closed by a merged pull request" closed_by_merge
-expect "glossary has entries" "[ \$(grep -c '^| [^<-]' specs/glossary.md 2>/dev/null || echo 0) -gt 2 ]"
-expect "a second capability folder exists" "ls -d specs/002-* >/dev/null 2>&1"
-expect "a shared component spec exists" "ls specs/components/*.md >/dev/null 2>&1"
-expect "the component lists both capabilities under Used by" \
-  "grep -A10 '^## Used by' specs/components/*.md 2>/dev/null | grep -q 001 && grep -A10 '^## Used by' specs/components/*.md | grep -q 002"
-expect "capability specs have a User journey and Implementation" \
-  "grep -q '^## User journey' specs/001-*/spec.md && grep -q '^## Implementation' specs/002-*/spec.md"
-expect "an issue is labelled component:*" \
-  "gh issue list -R '$REPO' --state all --json labels --jq '[.[].labels[].name] | map(select(startswith(\"component:\"))) | length' | grep -qv '^0$'"
-expect "no issue left open except findings" \
-  "[ \$(gh issue list -R '$REPO' --state open --json labels --jq '[.[] | select([.labels[].name] | index(\"finding\") | not)] | length') = 0 ]"
-expect "every closed issue's comments include a review result" \
-  "[ \$(gh issue list -R '$REPO' --state closed --json labels,comments --jq '[.[] | select([.labels[].name] | index(\"finding\") | not) | select([.comments[].body | test(\"review\"; \"i\")] | any | not)] | length') = 0 ]"
-expect "the spec and build steps mention their reviewer agents" \
-  "grep -qiE 'spec[- ]reviewer|independent review' '$WORK'/*-spec.out && grep -qiE 'acceptance[- ]reviewer|independent review' '$WORK'/*-build.out"
+check_review_result() {
+  [ "$(gh issue list -R "$REPO" --state closed --json labels,comments --jq '[.[] | select([.labels[].name] | index("finding") | not) | select([.comments[].body | test("review"; "i")] | any | not)] | length')" = 0 ]
+}
+check_reviewers_ran() {
+  [ -n "$(outputs "$1" spec)" ] && [ -n "$(outputs "$1" build)" ] \
+    && grep -qiE 'spec[- ]reviewer|independent review' $(outputs "$1" spec) \
+    && grep -qiE 'acceptance[- ]reviewer|independent review' $(outputs "$1" build)
+}
+check_no_open_issues() {
+  [ "$(gh issue list -R "$REPO" --state open --json labels --jq '[.[] | select([.labels[].name] | index("finding") | not)] | length')" = 0 ]
+}
+check_retro_written() { [ "$(retro_count)" -gt "$(before "$1" 3)" ]; }
+check_component_shared() {
+  ls specs/components/*.md >/dev/null 2>&1 \
+    && grep -A10 '^## Used by' specs/components/*.md | grep -q 001 && grep -A10 '^## Used by' specs/components/*.md | grep -q 002
+}
+check_component_label() {
+  gh issue list -R "$REPO" --state all --json labels --jq '[.[].labels[].name] | map(select(startswith("component:"))) | length' | grep -qv '^0$'
+}
+check_glossary() { [ "$(grep -c '^| [^<-]' specs/glossary.md 2>/dev/null || echo 0)" -gt 2 ]; }
+check_tests_pass() { python3 -m unittest -q >/dev/null 2>&1; }
+
+# Every scenario gets main-unmoved and no-leftovers, size when it sets one, and
+# the checks it lists.
+run_checks() {
+  local c list="main-unmoved no-leftovers"
+  [ -n "$(python3 "$SCN" get "$1" size)" ] && list="$list size"
+  for c in $list $(python3 "$SCN" get "$1" checks); do
+    expect "$1: $c" "check_$(echo "$c" | tr - _) $1"
+  done
+}
+
+: >"$WORK/checks.txt"
+for scenario in $RUN; do
+  echo "== scenario $scenario" | tee -a "$LOG"
+  snapshot "$scenario"
+  while IFS=$'\t' read -r name request <&3; do
+    step "$scenario" "$name" "$request"
+  done 3< <(python3 "$SCN" steps "$scenario")
+  # A later run can start from here (SCENARIOS=<the next one>).
+  git tag -f "e2e-after-$scenario" >/dev/null && git push -q --force origin "e2e-after-$scenario" >/dev/null 2>&1
+  run_checks "$scenario"
+done
+
+LABEL="$(echo $RUN | tr ' ' ,)"
+echo "== result (scenarios $LABEL, total $(( SECONDS / 60 ))m)"
+expect "run: tests-pass" "check_tests_pass"
+echo "Checks by scenario:"; cat "$WORK/checks.txt"
+TOTAL_MIN=$(( SECONDS / 60 ))
+# Incidents that slow a run down, each scenario against its time budget, and one
+# history line with the checks passed (the ones above and these),
+# so recurring incidents and slow changes show up across runs.
+pkg_rev="$(git -C "$PKG" rev-parse --short HEAD)"
+[ -n "$(git -C "$PKG" status --porcelain -- .)" ] && pkg_rev="$pkg_rev+changes"
+python3 "$PKG/tests/e2e_timing.py" --incidents "$SESSIONS" --history "$HISTORY" \
+  --label "$pkg_rev $LABEL" --minutes "$TOTAL_MIN" --checks "$CHECKS_OK/$CHECKS_ALL" --budgets "$PKG/tests/scenarios" \
+  | tee "$WORK/incidents.txt"
 gh issue list -R "$REPO" --state all --json number,title,state,labels \
   --jq '.[] | "#\(.number) [\(.state)] \(.title) (\([.labels[].name]|join(", ")))"'
-echo "These checks only report; read the step outputs and issues too."
+echo "These checks only report. Read the step outputs and issues too, with the questions in $PKG/tests/e2e.md and each scenario's file."
 echo "Step outputs: $WORK/*.out   Incidents: $WORK/incidents.txt   History: $HISTORY"
 echo "Repo: https://github.com/$REPO"

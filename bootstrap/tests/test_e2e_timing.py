@@ -66,7 +66,8 @@ class Incidents(unittest.TestCase):
             sessions.write_text(f"13-spec\t{a}\n14-build\t{b}\n15-retro\t{d}/missing.jsonl\n")
             history = Path(d) / "history.tsv"
             out = subprocess.run([sys.executable, str(SCRIPT), "--incidents", str(sessions),
-                                  "--history", str(history), "--label", "abc1234 steps 13..15"],
+                                  "--history", str(history), "--label", "abc1234 steps 13..15",
+                                  "--minutes", "41", "--checks", "17/18"],
                                  capture_output=True, text=True, check=True).stdout
             self.assertIn("MISS no tool call was blocked (13-spec: 1)", out)
             self.assertIn("14-build: mutate.py, tick.py", out)
@@ -76,6 +77,12 @@ class Incidents(unittest.TestCase):
             self.assertIn("abc1234 steps 13..15", rows[1])
             self.assertIn("13-spec:1", rows[1])
             self.assertIn("tick.py x2", rows[1])
+            row = dict(zip(rows[0].split("\t"), rows[1].split("\t")))
+            self.assertEqual(row["minutes"], "41")
+            self.assertEqual(row["checks"], "17/19")  # plus this report's: a blocked call
+            # wall time of each step's session, first to last entry
+            self.assertEqual(row["step minutes"], "13-spec:1.0,14-build:1.0")
+            self.assertIn("13-spec 1.0m", out)
 
     def test_report_is_ok_with_no_blocked_call(self):
         with tempfile.TemporaryDirectory() as d:
@@ -86,6 +93,33 @@ class Incidents(unittest.TestCase):
                                  capture_output=True, text=True, check=True).stdout
             self.assertIn("ok   no tool call was blocked", out)
 
+    def scenarios(self, folder, **budgets):
+        d = Path(folder) / "scenarios"
+        d.mkdir()
+        for k, (name, budget) in enumerate(budgets.items()):
+            extra = f"budget: {budget}\n" if budget else ""
+            (d / f"0{k}-{name}.md").write_text(f"---\nstarts from: baseline\nin full run: no\n{extra}---\n## Requests\n1. /spec 001\n")
+        return d
+
+    def test_budgets_sum_each_scenario_and_count_in_the_history(self):
+        with tempfile.TemporaryDirectory() as d:
+            a = self.write(d, "a.jsonl", TICK, TICK)            # 10:00:00 to 10:01:02, 1.0m
+            b = self.write(d, "b.jsonl", TICK, FAILED, TICK)    # 10:00:00 to 10:02:02, 2.0m
+            sessions = Path(d) / "sessions.tsv"
+            sessions.write_text(f"new.1-idea\t{a}\nnew.2-spec\t{b}\nwording.1-spec\t{a}\nretro.1-retro\t{a}\n")
+            budgets = self.scenarios(d, new="2.5", wording="1.5", retro=None, skipped="1")
+            history = Path(d) / "history.tsv"
+            out = subprocess.run([sys.executable, str(SCRIPT), "--incidents", str(sessions), "--budgets", str(budgets),
+                                  "--history", str(history), "--checks", "10/10"],
+                                 capture_output=True, text=True, check=True).stdout
+            self.assertIn("MISS time budget: new (3.1m of 2.5m)", out)
+            self.assertIn("ok   time budget: wording (1.0m of 1.5m)", out)
+            self.assertNotIn("budget: retro", out)    # no budget set
+            self.assertNotIn("budget: skipped", out)  # didn't run
+            rows = history.read_text().splitlines()
+            row = dict(zip(rows[0].split("\t"), rows[1].split("\t")))
+            # the run's checks plus this report's: no blocked call (ok), two budgets (one MISS)
+            self.assertEqual(row["checks"], "12/13")
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,13 +7,19 @@ clone path share that folder, so --last picks the newest sessions.
 
 Usage: tests/e2e_timing.py FOLDER [--last 15]
        tests/e2e_timing.py --incidents SESSIONS [--history FILE] [--label TEXT]
+                           [--minutes N] [--checks OK/ALL] [--budgets SCENARIOS_DIR]
 
 --incidents reads SESSIONS, one "<step>\t<session log>" line per step (tests/e2e.sh
 writes it), and reports the incidents that slow a run down: tool calls the
 headless allowlist blocked, and scripts a step wrote on the fly (outside the
 project, or as a hidden file in it). A script that turns up in run after run is
-a candidate for a script the package ships. --history appends one line for the
-run to FILE, so patterns across runs show up.
+a candidate for a script the package ships. It also prints each step's wall time.
+--budgets reads each scenario's budget from tests/scenarios/*.md and checks the
+scenarios that ran: the sum of their steps' session minutes (steps are named
+<scenario>.<step> in SESSIONS).
+--history appends one line for the run to FILE: its total minutes and checks
+passed (as e2e.sh passes them), each step's minutes, and the incidents, so
+patterns across runs show up.
 """
 import argparse
 import glob
@@ -23,10 +29,12 @@ import re
 from collections import Counter, defaultdict
 from datetime import datetime
 
+import scenarios  # tests/scenarios.py, next to this file
+
 DENIED = re.compile(r"approval|permission|can.t be checked|general rule")
 SCRIPT_FILE = re.compile(r"\.(py|sh)$")
 REDIRECT = re.compile(r"(?:>|\btee\s+(?:-a\s+)?)\s*([^\s;|&<>]+\.(?:py|sh))\b")
-HISTORY_HEADER = "date\tlabel\tblocked\tscripts"
+HISTORY_HEADER = "date\tlabel\tminutes\tchecks\tblocked\tscripts\tstep minutes"
 
 
 def ts(s):
@@ -77,10 +85,24 @@ def incidents(path):
                 if DENIED.search(r):
                     name, label = calls.pop(b["tool_use_id"])
                     blocked.append(f"{name}: {label.splitlines()[0][:80] if label else ''}")
-    return {"blocked": blocked, "scripts": scripts}
+    times = [ts(d["timestamp"]) for d in events]
+    minutes = (max(times) - min(times)) / 60 if times else 0.0
+    return {"blocked": blocked, "scripts": scripts, "minutes": minutes}
 
 
-def report(sessions_file, history=None, label=""):
+def total_checks(checks, results):
+    """The run's checks (OK/ALL from e2e.sh) plus this report's own."""
+    ok, _, total = (checks or "0/0").partition("/")
+    ok, total = int(ok) + sum(results), int(total) + len(results)
+    return f"{ok}/{total}" if checks else "-"
+
+
+def budgets(folder):
+    """(scenario, minutes) for each scenario that sets a budget."""
+    return [(n, float(sc["budget"])) for n, sc in scenarios.load(folder).items() if sc.get("budget")]
+
+
+def report(sessions_file, history=None, label="", minutes="", checks="", budget_file=None):
     steps = []
     with open(sessions_file) as f:
         lines = f.readlines()
@@ -91,9 +113,19 @@ def report(sessions_file, history=None, label=""):
     blocked = {s: len(i["blocked"]) for s, _, i in steps if i and i["blocked"]}
     detail = ", ".join(f"{s}: {n}" for s, n in blocked.items())
     print(f"  {'MISS' if blocked else 'ok  '} no tool call was blocked" + (f" ({detail})" if blocked else ""))
+    results = [not blocked]
+    for name, limit in budgets(budget_file) if budget_file else []:
+        mins = [i["minutes"] for s, _, i in steps if i and s.split(".")[0] == name]
+        if not mins:
+            continue  # this scenario didn't run
+        took = sum(mins)
+        results.append(took <= limit)
+        print(f"  {'ok  ' if took <= limit else 'MISS'} time budget: {name} ({took:.1f}m of {limit:g}m)")
     for s, _, i in steps:
         for b in (i or {}).get("blocked", []):
             print(f"         {s} blocked {b}")
+    took = [(s, i["minutes"]) for s, _, i in steps if i]
+    print("  step minutes: " + ", ".join(f"{s} {m:.1f}m" for s, m in took))
     print("  scripts written on the fly (one that recurs across runs is a candidate for a packaged script):")
     for s, path, i in steps:
         if i is None:
@@ -105,8 +137,11 @@ def report(sessions_file, history=None, label=""):
         row = "\t".join([
             datetime.now().strftime("%Y-%m-%d %H:%M"),
             label,
+            minutes or "-",
+            total_checks(checks, results),
             ",".join(f"{s}:{n}" for s, n in blocked.items()) or "0",
             ", ".join(f"{n} x{c}" if c > 1 else n for n, c in sorted(counts.items())) or "-",
+            ",".join(f"{s}:{m:.1f}" for s, m in took) or "-",
         ])
         new = not os.path.exists(history) or os.path.getsize(history) == 0
         with open(history, "a") as f:
@@ -170,9 +205,12 @@ def main():
     ap.add_argument("--incidents", metavar="SESSIONS", help="report blocked calls and scripts for these sessions")
     ap.add_argument("--history", metavar="FILE", help="with --incidents: append one line for this run to FILE")
     ap.add_argument("--label", default="", help="with --history: what this run was (commit, steps)")
+    ap.add_argument("--minutes", default="", help="with --history: the run's total minutes")
+    ap.add_argument("--checks", default="", help="with --history: checks passed, as OK/ALL")
+    ap.add_argument("--budgets", metavar="E2E_MD", help="with --incidents: check each scenario's time budget")
     a = ap.parse_args()
     if a.incidents:
-        return report(a.incidents, a.history, a.label)
+        return report(a.incidents, a.history, a.label, a.minutes, a.checks, a.budgets)
     if not a.folder:
         ap.error("give a session log FOLDER, or --incidents SESSIONS")
     sessions = [p for p in glob.glob(os.path.join(a.folder, "*.jsonl")) if load(p)]
