@@ -1,0 +1,6 @@
+import re
+
+
+def slugify(title):
+    """The Slug of a Title: its lowercase words joined by hyphens (001 AC1, AC2)."""
+    return "-".join(re.findall(r"[a-z0-9]+", title.lower()))

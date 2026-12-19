@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Reviewer test: does the spec-reviewer catch what it should, and only that?
+
+Each case in tests/reviewer/cases/<name>/ is a fixed review: `changes/` is laid
+over the small project in tests/reviewer/base/ as an uncommitted spec change,
+`issue.md` is the drafted issue, and `expect` lists, one per line, a rule the
+reviewer must report a BLOCKER under (+size) or must not (-size). The test
+builds each case in a fresh git repo with the current package installed, runs
+the spec-reviewer agent itself (claude --agent) with the prompt /spec gives it,
+and checks the report. The input is fixed, so a case tests the reviewer, not
+how a /spec session happened to go.
+
+The agent runs isolated from the user's own setup and read-only: no Write or
+Edit, and Bash only for the link checker and read-only git commands.
+
+Usage: tests/reviewer.py [--only CASE...] [--jobs 4] [--work DIR]
+Env:   CLAUDE_BIN claude command (default claude)
+"""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PKG = HERE.parent
+BASE = HERE / "reviewer" / "base"
+CASES = HERE / "reviewer" / "cases"
+FINDING = re.compile(r"^(BLOCKER|SUGGESTION)\s+([\w-]+)", re.M)
+READ_ONLY_BASH = ["Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)", "Bash(git diff:*)",
+                  "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)"]
+GIT_ENV = {"GIT_AUTHOR_NAME": "reviewer-test", "GIT_AUTHOR_EMAIL": "reviewer-test@example.com",
+           "GIT_COMMITTER_NAME": "reviewer-test", "GIT_COMMITTER_EMAIL": "reviewer-test@example.com"}
+
+
+def cases(folder=CASES):
+    return {p.name: p for p in sorted(Path(folder).iterdir()) if p.is_dir()}
+
+
+def findings(report):
+    """(severity, rule) for each finding line; issue:<section> counts as issue."""
+    return [(m.group(1), m.group(2)) for m in FINDING.finditer(report)]
+
+
+def judge(report, expectations):
+    """What the report gets wrong against the case's expectations, as text."""
+    blocked = {rule for severity, rule in findings(report) if severity == "BLOCKER"}
+    wrong = []
+    for e in expectations:
+        rule = e[1:]
+        if e.startswith("+") and rule not in blocked:
+            wrong.append(f"no BLOCKER under {rule}")
+        elif e.startswith("-") and rule in blocked:
+            wrong.append(f"a BLOCKER under {rule}")
+    return wrong
+
+
+def install(repo):
+    run = lambda *a: subprocess.run(a, cwd=repo, check=True, capture_output=True, text=True)
+    run("apm", "init", "-y")
+    run("apm", "install", str(PKG), "--target", "claude")
+
+
+def prepare(case, folder, install=install):
+    """A git repo with the base project and the package committed, and the case's change on top."""
+    repo = Path(folder) / case.name
+    shutil.copytree(BASE, repo, ignore=shutil.ignore_patterns("__pycache__"))
+    git = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True,
+                                    env={**os.environ, **GIT_ENV})
+    git("init", "-q")
+    install(repo)
+    git("add", "-A")
+    git("commit", "-qm", "base")
+    shutil.copytree(case / "changes", repo, dirs_exist_ok=True)
+    return repo
+
+
+def prompt(case):
+    return ("Review this spec change. The capability folder that changed: specs/001-slugs/. "
+            "The drafted issue, in full:\n\n" + (case / "issue.md").read_text())
+
+
+def command(text, claude="claude"):
+    return [claude, "-p", text, "--agent", "spec-reviewer",
+            "--setting-sources", "project,local", "--strict-mcp-config",
+            "--allowedTools", *READ_ONLY_BASH,
+            "--disallowedTools", "Write", "Edit", "NotebookEdit", "Agent"]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--only", nargs="*", help="run only these cases")
+    ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--work", help="folder for the case repos (default: a new temporary one)")
+    a = ap.parse_args(argv)
+    chosen = {n: p for n, p in cases().items() if not a.only or n in a.only}
+    work = Path(a.work or tempfile.mkdtemp(prefix="reviewer-"))
+    work.mkdir(parents=True, exist_ok=True)
+    claude = os.environ.get("CLAUDE_BIN", "claude")
+
+    def one(item):
+        name, case = item
+        repo = prepare(case, work)
+        out = subprocess.run(command(prompt(case), claude), cwd=repo, capture_output=True, text=True,
+                             stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+        report = out.stdout
+        (work / f"{name}.report.txt").write_text(report + out.stderr)
+        expect = [e.strip() for e in (case / "expect").read_text().splitlines() if e.strip()]
+        return name, judge(report, expect), report
+
+    print(f"== {len(chosen)} cases, {a.jobs} at a time, in {work}")
+    with ThreadPoolExecutor(max_workers=a.jobs) as pool:
+        results = list(pool.map(one, chosen.items()))
+    for name, wrong, report in results:
+        lines = [l for l in report.splitlines() if FINDING.match(l)]
+        print(f"  {'ok  ' if not wrong else 'MISS'} {name}" + (f": {'; '.join(wrong)}" if wrong else ""))
+        for l in lines:
+            print(f"       {l[:160]}")
+    ok = sum(not w for _, w, _ in results)
+    print(f"{ok}/{len(results)} cases reviewed as expected (reports in {work})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

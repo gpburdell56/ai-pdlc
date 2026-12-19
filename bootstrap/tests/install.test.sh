@@ -212,6 +212,18 @@ check "/retro reads the closing comments' Workarounds and proposes a fix for rec
 check "issue template: the closing comment lists the workarounds" "grep -i 'closing comment' '$I' | grep -qi 'workarounds'"
 check "e2e: every closing comment has a Workarounds line" \
   "grep -q '^check_workarounds()' '$PKG/tests/e2e.sh' && grep -q 'workarounds' '$PKG/tests/scenarios/04-small.md'"
+# The size, checked independently before filing: the issue records it and the
+# spec-reviewer compares it with the measure on the diff.
+check "issue template has a Size line" "grep -q '^- \*\*Size:\*\*' '$I'"
+check "/spec fills in the issue's Size line from its size line" "grep -q 'draft.s \*\*Size\*\* line' '$S/spec/SKILL.md'"
+check "spec-reviewer: measures the change with --size and blocks a size smaller than the measure" \
+  "grep -q 'check_specs.py --size' '$SA' && grep -q '\`size\`' '$SA' && grep -qi 'smaller than' '$SA'"
+RV="$PKG/tests/reviewer.py"
+check "reviewer test: runs the spec-reviewer agent itself, read-only and isolated" \
+  "grep -q -- '--agent' '$RV' && grep -q 'disallowedTools' '$RV' && grep -q 'setting-sources' '$RV' && grep -q 'strict-mcp-config' '$RV'"
+check "reviewer test: a decision change called small is blocked, and the same change called full isn't" \
+  "grep -qx '+size' '$PKG/tests/reviewer/cases/decision-called-small/expect' && grep -qx -- '-size' '$PKG/tests/reviewer/cases/decision-called-full/expect'"
+check "CLAUDE.md says when to run the reviewer test" "grep -q 'reviewer.py' '$PKG/../CLAUDE.md'"
 check "acceptance-reviewer: catches tests that can't fail (not run, mocked, copied expected values)" \
   "grep -qi 'never ran' '$AA' && grep -qi 'mock' '$AA' && grep -qi 'copied' '$AA'"
 check "acceptance-reviewer: coding rule" \

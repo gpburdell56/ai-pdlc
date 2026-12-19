@@ -86,6 +86,7 @@ Each spec change becomes **one issue**, with its tasks as a checklist inside it.
    - A `finding` issue describes the problem this change fixes: link it, and close it from the new issue's work, not now.
    Tell the user what you found and what you'll do about each.
 2. **Draft the issue** from [assets/issue-template.md](assets/issue-template.md). The issue plans the work; the spec on its branch says what the behaviour is. A subagent with only the issue and the repo checked out on its branch must be able to do the work without asking anything. So:
+   - Fill in the draft's **Size** line with the size and reason from your size line (the latest one, if the change grew).
    - List every criterion (or guarantee) the change adds, changes or removes, by its id and short name, and say which. For a changed criterion, say in one line what has to change in code and tests; for a removed one, which tests go. Don't copy their text: the spec on its branch has the wording, and the **Spec change** commit shows what changed.
    - List the decisions that constrain the work, and the guarantees of any component it relies on, the same way: by id and a few words.
    - Fill **Where to work** from the implementation section and a read of the code: exact files, functions, existing tests to extend, patterns to follow.
