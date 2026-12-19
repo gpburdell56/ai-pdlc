@@ -13,6 +13,9 @@ Bash or Agent, so a session that isn't stopped in time can't change the repo or
 the tracker. The states come from the tags a full e2e run pushes
 (e2e-after-<scenario>); run that first.
 
+Reports and each case's session log go to a run folder in .ai-pdlc/runs/ (see
+tests/runs.py); the clones go to a temporary folder outside this repo.
+
 Usage: tests/selection.py [--only CASE...] [--jobs 4] [--timeout 240] [--work DIR]
 Env:   E2E_REPO   test repo to clone (default gpburdell56/pdlc-e2e-test)
        CLAUDE_BIN claude command (default claude)
@@ -27,8 +30,11 @@ import sys
 import tempfile
 import threading
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+import runs  # tests/runs.py: the run folder and session logs
 
 HERE = Path(__file__).resolve().parent
 PKG = HERE.parent
@@ -81,8 +87,9 @@ def last_text(event_json):
     return texts[-1] if texts else None
 
 
-def command(request, claude="claude"):
-    return [claude, "-p", f"{request} {NOTE}", "--output-format", "stream-json", "--verbose",
+def command(request, claude="claude", session_id=None):
+    sid = ["--session-id", session_id] if session_id else []
+    return [claude, "-p", f"{request} {NOTE}", *sid, "--output-format", "stream-json", "--verbose",
             "--setting-sources", "project,local", "--strict-mcp-config",
             "--disallowedTools", *DISALLOWED]
 
@@ -150,7 +157,7 @@ def main(argv=None):
     ap.add_argument("--only", nargs="*", help="run only these cases")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--timeout", type=int, default=240)
-    ap.add_argument("--work", help="folder for the clones (default: a new temporary one)")
+    ap.add_argument("--work", help="folder for the reports and session logs (default: a new run folder)")
     a = ap.parse_args(argv)
     repo = os.environ.get("E2E_REPO", "gpburdell56/pdlc-e2e-test")
     if "e2e" not in repo:
@@ -159,16 +166,20 @@ def main(argv=None):
     cases = parse_cases(Path(a.cases).read_text())
     if a.only:
         cases = [c for c in cases if c["case"] in a.only]
-    work = Path(a.work or tempfile.mkdtemp(prefix="selection-"))
+    work = Path(a.work) if a.work else runs.run_dir("selection")
     work.mkdir(parents=True, exist_ok=True)
+    clones = Path(tempfile.mkdtemp(prefix="selection-"))
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
-    bases = {s: prepare(repo, s, work) for s in sorted({c["starts from"] for c in cases})}
+    bases = {s: prepare(repo, s, clones) for s in sorted({c["starts from"] for c in cases})}
     claude = os.environ.get("CLAUDE_BIN", "claude")
 
     def one(c):
-        cwd = work / c["case"]
+        cwd = clones / c["case"]
         shutil.copytree(bases[c["starts from"]], cwd, symlinks=True)
-        r = run_case(command(c["request"], claude), cwd, a.timeout)
+        sid = str(uuid.uuid4())
+        r = run_case(command(c["request"], claude, sid), cwd, a.timeout)
+        runs.save(sid, cwd, work / "sessions" / c["case"])
+        runs.forget(cwd)
         print(f"   {c['case']}: {r['stated'] or 'no size line'} ({r['seconds']:.0f}s)", flush=True)
         return {**c, **r}
 

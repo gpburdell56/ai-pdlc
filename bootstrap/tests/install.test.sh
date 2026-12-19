@@ -449,6 +449,13 @@ check "CLAUDE.md says when to run the selection test" "grep -q 'selection.py' '$
 check "e2e: a stacked scenario outside the full run checks the second issue stacks on the first branch" \
   "grep -q '^in full run: no' '$PKG/tests/scenarios/08-stacked.md' && grep -q 'stacks-on' '$PKG/tests/scenarios/08-stacked.md' && grep -q '^check_stacks_on()' '$E2E'"
 check "e2e: checks the size /spec states in every scenario that sets one" "grep -q 'check_size' '$E2E'"
+# Each run keeps its outputs and a copy of its session logs in .ai-pdlc/runs/
+# (gitignored); the clones stay outside this repo so its CLAUDE.md stays out.
+check "the repo ignores .ai-pdlc/" "grep -qx '.ai-pdlc/' '$PKG/../.gitignore'"
+check "e2e: keeps outputs in a run folder, the clone in a temp folder, and copies each session's logs" \
+  "grep -q 'runs.py\" dir e2e' '$E2E' && grep -q 'mktemp -d' '$E2E' && grep -q 'runs.py\" save' '$E2E' && grep -q 'runs.py\" forget' '$E2E'"
+check "selection and reviewer tests keep their reports and session logs in a run folder" \
+  "grep -q 'runs.run_dir(\"selection\")' '$PKG/tests/selection.py' && grep -q 'runs.save' '$PKG/tests/selection.py' && grep -q 'runs.run_dir(\"reviewer\")' '$PKG/tests/reviewer.py' && grep -q 'runs.save' '$PKG/tests/reviewer.py'"
 check "e2e: runs isolated from the user's own plugins, skills, settings and MCP servers" \
   "grep -q -- '--setting-sources project,local' '$E2E' && grep -q -- '--strict-mcp-config' '$E2E'"
 check "e2e: history records total minutes, checks passed and each step's minutes" \

@@ -13,6 +13,9 @@ how a /spec session happened to go.
 The agent runs isolated from the user's own setup and read-only: no Write or
 Edit, and Bash only for the link checker and read-only git commands.
 
+Reports and each case's session log go to a run folder in .ai-pdlc/runs/ (see
+tests/runs.py); the case repos go to a temporary folder outside this repo.
+
 Usage: tests/reviewer.py [--only CASE...] [--jobs 4] [--work DIR]
 Env:   CLAUDE_BIN claude command (default claude)
 """
@@ -23,8 +26,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+import runs  # tests/runs.py: the run folder and session logs
 
 HERE = Path(__file__).resolve().parent
 PKG = HERE.parent
@@ -84,8 +90,9 @@ def prompt(case):
             "The drafted issue, in full:\n\n" + (case / "issue.md").read_text())
 
 
-def command(text, claude="claude"):
-    return [claude, "-p", text, "--agent", "spec-reviewer",
+def command(text, claude="claude", session_id=None):
+    sid = ["--session-id", session_id] if session_id else []
+    return [claude, "-p", text, *sid, "--agent", "spec-reviewer",
             "--setting-sources", "project,local", "--strict-mcp-config",
             "--allowedTools", *READ_ONLY_BASH,
             "--disallowedTools", "Write", "Edit", "NotebookEdit", "Agent"]
@@ -95,19 +102,23 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", nargs="*", help="run only these cases")
     ap.add_argument("--jobs", type=int, default=4)
-    ap.add_argument("--work", help="folder for the case repos (default: a new temporary one)")
+    ap.add_argument("--work", help="folder for the reports and session logs (default: a new run folder)")
     a = ap.parse_args(argv)
     chosen = {n: p for n, p in cases().items() if not a.only or n in a.only}
-    work = Path(a.work or tempfile.mkdtemp(prefix="reviewer-"))
+    work = Path(a.work) if a.work else runs.run_dir("reviewer")
     work.mkdir(parents=True, exist_ok=True)
+    repos = Path(tempfile.mkdtemp(prefix="reviewer-"))
     claude = os.environ.get("CLAUDE_BIN", "claude")
 
     def one(item):
         name, case = item
-        repo = prepare(case, work)
-        out = subprocess.run(command(prompt(case), claude), cwd=repo, capture_output=True, text=True,
+        repo = prepare(case, repos)
+        sid = str(uuid.uuid4())
+        out = subprocess.run(command(prompt(case), claude, sid), cwd=repo, capture_output=True, text=True,
                              stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
         report = out.stdout
+        runs.save(sid, repo, work / "sessions" / name)
+        runs.forget(repo)
         (work / f"{name}.report.txt").write_text(report + out.stderr)
         expect = [e.strip() for e in (case / "expect").read_text().splitlines() if e.strip()]
         return name, judge(report, expect), report

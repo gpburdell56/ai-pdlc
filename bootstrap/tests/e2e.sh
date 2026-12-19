@@ -6,6 +6,9 @@
 # and how to read a run.
 #
 # Usage: tests/e2e.sh [--reset] [workdir]
+#   workdir  where the run's outputs, checks and session logs go (default: a new
+#            folder in .ai-pdlc/runs/ at the repo root, see tests/runs.py). The
+#            clone always goes in a temporary folder outside this repo.
 #   --reset   wipe the test repo first: delete all its issues and the spec:* and
 #             finding labels, and force-push main back to the e2e-baseline tag.
 #             Needed whenever a previous run left issues behind.
@@ -37,8 +40,9 @@ python3 "$SCN" check "$0" "$PKG/tests/e2e.md" || { echo "fix the scenarios above
 START="$(python3 "$SCN" get "$(echo "$RUN" | head -1)" "starts from")"
 PARTIAL=0; [ "$START" = baseline ] || PARTIAL=1
 if [ "${1:-}" = "--reset" ]; then RESET=1; shift; fi
-WORK="${1:-$(mktemp -d)}"
-CLONE="$WORK/$(basename "$REPO")"
+WORK="${1:-$(python3 "$PKG/tests/runs.py" dir e2e)}"; mkdir -p "$WORK"
+# Outside this repo, so Claude Code doesn't load this repo's CLAUDE.md into the run.
+CLONE="$(mktemp -d)/$(basename "$REPO")"
 LOG="$WORK/e2e.log"
 HISTORY="${E2E_HISTORY:-$PKG/tests/e2e-history.tsv}"
 
@@ -112,7 +116,7 @@ git push -q --force origin main || exit 1
 # Scratch files go outside the clone, so a step can't commit them by mistake.
 # Every blocked tool call costs a retry and a workaround (see tests/e2e_timing.py),
 # so the run gets one folder it may write to, and no Python bytecode to clean up.
-TMP="$WORK/tmp"; mkdir -p "$TMP"
+TMP="$(dirname "$CLONE")/tmp"; mkdir -p "$TMP"
 export PYTHONDONTWRITEBYTECODE=1
 NOTE="(Headless test run: nobody can answer questions. Where the skill says to ask the user, state the question, choose a sensible answer yourself, say what you chose, and continue. Treat every confirmation as approved, including filing, editing and closing issues and creating labels in this repo. The issue tracker is GitHub Issues for $REPO, reached with the gh CLI. Run every command from the repo root (the current directory), without cd or git -C. Put temporary files, such as issue bodies and helper scripts, in $TMP. Keep each shell command plain, because commands with \${...}, { ...; } groups, shell variables or backslash line breaks are refused: write anything longer as a script in $TMP and run it with python3.)"
 # Every step gets plain shell tools, the reviewer agents and scripts in $TMP.
@@ -133,7 +137,6 @@ step() {
   local start=$SECONDS
   local main_before; main_before="$(git ls-remote origin refs/heads/main | cut -f1)"
   local sid; sid="$(uuidgen | tr '[:upper:]' '[:lower:]')"
-  printf '%s\t%s\n' "$n" "$(dirname "$MEM")/$sid.jsonl" >>"$SESSIONS"
   local tools=("${BASE_TOOLS[@]}") settings=()
   [ "$scenario" = bootstrap ] && tools+=("${SETUP_TOOLS[@]}")
   # Claude Code ignores a project's allow rules until someone trusts the folder,
@@ -147,6 +150,8 @@ step() {
     --permission-mode acceptEdits --add-dir "$TMP" ${settings[@]+"${settings[@]}"} \
     --allowedTools "${tools[@]}" >"$WORK/$n.out" 2>&1 </dev/null
   local rc=$?
+  # Keep the session's log (and its subagents') with the run's outputs.
+  printf '%s\t%s\n' "$n" "$(python3 "$PKG/tests/runs.py" save "$sid" "$CLONE" "$WORK/sessions")" >>"$SESSIONS"
   echo "   exit=$rc time=$(( (SECONDS - start) / 60 ))m$(( (SECONDS - start) % 60 ))s" | tee -a "$LOG"
   # The skills never merge, so main must not move while one runs.
   [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$main_before" ] || echo "$n" >>"$WORK/main-moved"
@@ -275,11 +280,13 @@ TOTAL_MIN=$(( SECONDS / 60 ))
 # so recurring incidents and slow changes show up across runs.
 pkg_rev="$(git -C "$PKG" rev-parse --short HEAD)"
 [ -n "$(git -C "$PKG" status --porcelain -- .)" ] && pkg_rev="$pkg_rev+changes"
+# The logs are copied into the run folder; drop Claude Code's own copy of this clone's folder.
+python3 "$PKG/tests/runs.py" forget "$CLONE"
 python3 "$PKG/tests/e2e_timing.py" --incidents "$SESSIONS" --history "$HISTORY" \
   --label "$pkg_rev $LABEL" --minutes "$TOTAL_MIN" --checks "$CHECKS_OK/$CHECKS_ALL" --budgets "$PKG/tests/scenarios" \
   | tee "$WORK/incidents.txt"
 gh issue list -R "$REPO" --state all --json number,title,state,labels \
   --jq '.[] | "#\(.number) [\(.state)] \(.title) (\([.labels[].name]|join(", ")))"'
 echo "These checks only report. Read the step outputs and issues too, with the questions in $PKG/tests/e2e.md and each scenario's file."
-echo "Step outputs: $WORK/*.out   Incidents: $WORK/incidents.txt   History: $HISTORY"
+echo "Run folder: $WORK (step outputs, checks.txt, incidents.txt, sessions/)   History: $HISTORY"
 echo "Repo: https://github.com/$REPO"
