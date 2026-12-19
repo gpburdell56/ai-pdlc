@@ -22,7 +22,7 @@ When two of these disagree, the higher one wins:
 - A lower layer never changes a higher one. Work at a lower layer that needs a higher one to change stops and says so: suggest `/spec` for specs and the glossary, and ask the user for the constitution. A capability spec never overrides a component spec.
 - Changes flow down: revise the spec first, then write a failing test, then change the code.
 - The constitution may add rules or tighten these, but never contradict them. A project that needs a package rule loosened changes the package; `/retro` proposes it.
-- Issues, `idea.md` and retros have no authority. An issue is a copy of the spec at one moment: when they differ, the spec wins and the issue is updated. Ideas and retros are inputs.
+- Issues, `idea.md` and retros have no authority. An issue points to a spec change (the criteria it adds, changes or removes, by id, and its commit) and plans the work; when they differ, the spec wins and the issue is updated. Ideas and retros are inputs.
 
 ## Principles
 

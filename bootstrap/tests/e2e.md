@@ -83,6 +83,7 @@ change, as for any other bug.
 - Can each acceptance criterion be tested as written, in plain language and the glossary's terms?
 - Does each Decision say why?
 - Is each issue enough to build from, together with the spec it points to?
+- Does each issue list criteria and decisions by id, without repeating the spec's text?
 - Did it act on the spec-reviewer's BLOCKERs, or say why not?
 
 **Every /build**

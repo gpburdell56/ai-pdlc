@@ -38,7 +38,7 @@ Issues, `idea.md` and retros have no authority: when an issue differs from the s
 | Step | Command | Output |
 | --- | --- | --- |
 | Capture an idea | `/idea <description>` | added to an existing capability's `idea.md`, or a new folder, on a `spec/NNN-<change>` branch |
-| Write or revise the spec (small changes start here) | `/spec [NNN] [change]` | `spec.md` (create or update) on that branch + one self-contained issue with a task checklist |
+| Write or revise the spec (small changes start here) | `/spec [NNN] [change]` | `spec.md` (create or update) on that branch + one issue that points to the spec change, with a task checklist |
 | Build it test-first | `/build [NNN]` | tests and code on the spec branch; checklist ticked; a pull request that closes the issue when you merge it |
 | Look back | `/retro [NNN]` | `retros/YYYY-MM-DD.md` + proposed edits, in a pull request |
 

@@ -1,37 +1,33 @@
 <!-- Title: NNN-slug: <what changes, in a few words>
      Labels: spec:NNN-slug (and component:<name> for a component change, with spec:NNN-slug for each affected capability)
-     This issue must be enough on its own: someone (or a subagent) with only this issue and
-     the repo checked out can do the work without asking anything. -->
+     This issue plans the work; the spec on its branch says what the behaviour is. Someone (or a
+     subagent) with this issue and the repo checked out on its branch can do the work without asking
+     anything. Refer to criteria, guarantees, decisions and terms by id and name; don't copy their
+     text, so the spec stays the one place each is written. -->
 
 ## Goal
 <!-- One or two sentences: the behaviour change and why it's wanted (the user's need, not the solution). -->
 
 ## Context
-- **Capability spec:** `specs/NNN-slug/spec.md` (the spec wins if it and this issue ever disagree)
+- **Capability spec:** `specs/NNN-slug/spec.md` on the branch below (the spec wins if it and this issue ever disagree)
 - **Component specs:** <`specs/components/<name>.md` for each component this work uses or changes, or "none">
+- **Glossary:** `specs/glossary.md`; use its names in code and tests
 - **Branch:** <`spec/NNN-<change>`: the branch that holds the spec change; build on it>
 - **Stacks on:** <the unmerged spec branch this one was cut from, or "none">
-- **Spec change:** <commit hash of the spec change on that branch>
+- **Spec change:** <commit hash of the spec change on that branch>; `git show <hash> -- specs/` shows what changed, old wording included
 - **Related issues:** <links, or "none found">
 
-## Terms
-<!-- Copied from specs/glossary.md: every domain term, actor and component this issue uses, with its definition. -->
-- **<Term>** (<type>): <definition>
-
 ## Acceptance criteria
-<!-- Copied verbatim from the spec, ids included (guarantees G1… for a component). Only the criteria this issue adds or changes.
-     Also copy the guarantees of any component this work relies on.
-     For a changed criterion, show the old wording too and what has to change in code and tests. -->
-
-### ACn — <short name>
-- **Given** …
-- **When** …
-- **Then** …
+<!-- Every criterion this change adds, changes or removes, by id and the short name it has in the spec
+     (guarantees G1… for a component). For a changed criterion, say in one line what has to change in
+     code and tests; for a removed one, which tests go. List the guarantees of any component this
+     work relies on too, marked (relied on). -->
+- **ACn — <short name>** (added|changed|removed): <for changed or removed: what has to change in code and tests>
 
 ## Decisions
-<!-- Copied verbatim from the spec: every decision that constrains this work, with its reason.
-     If this change replaces a decision, say what it replaced. -->
-- **Dn — <choice>.** Chosen over <alternatives> because <reason>.
+<!-- Each decision that constrains this work, by id and its choice in a few words. If this change
+     replaced a decision, say so: the Spec change commit shows the old one. -->
+- **Dn — <choice in a few words>**
 
 ## Where to work
 <!-- From the spec's Implementation section and a read of the code: files and functions to change, existing tests to
@@ -44,12 +40,7 @@
 ## How to work
 - **Run the tests:** `<test command from specs/constitution.md>`
 - **Lint / typecheck:** `<command, or "none configured">`
-- **Test first:** for each task write a failing test, watch it fail for the right reason, make the smallest change that passes, refactor with the suite green.
-- **Don't** weaken or delete tests to pass, change `specs/`, or work outside this issue's scope. If the spec looks wrong or a decision gets in the way, stop and comment here.
-- **Keep it simple:** the simplest working implementation; no features, abstractions or error handling for scenarios that can't happen.
-- **Boundaries:** treat external input (user input, files, network, external APIs) as untrusted and validate it once, where it enters the system.
-- **Secrets and access:** never commit secrets; read them from environment variables or a secret manager. Give any credential or tool the least privilege it needs.
-- **Problems found that this issue doesn't cover:** comment here and propose a new issue labelled `finding`; don't fix them in this change.
+- Test first, as `/build` and `.claude/rules/coding.md` say. Don't change `specs/` or work outside this issue's scope: if the spec looks wrong or a decision gets in the way, stop and comment here. A problem this issue doesn't cover becomes a proposed issue labelled `finding`, not a fix in this change.
 
 ## Tasks
 <!-- Ordered, small; each is one or a few red → green → refactor cycles and names its AC ids. -->

@@ -105,7 +105,15 @@ check "issue template exists and is linked from /spec" \
 for section in "Acceptance criteria" "Decisions" "Where to work" "How to work" "Tasks" "Definition of done" "Out of scope"; do
   check "issue template has a '$section' section" "grep -q '^## $section' '$I'"
 done
-check "issue is self-contained for a subagent" "grep -qi 'subagent' '$S/spec/SKILL.md' && grep -qi 'verbatim' '$S/spec/SKILL.md'"
+# An issue points to the spec change by criterion id and commit, instead of copying
+# the spec: the spec on the issue's branch is the one source of each criterion.
+check "issue is enough for a subagent, together with the spec on its branch" \
+  "grep -qi 'subagent' '$S/spec/SKILL.md' && grep -qi 'spec on its branch' '$S/spec/SKILL.md' && ! grep -qi 'verbatim' '$S/spec/SKILL.md'"
+check "issue template lists criteria and decisions by id, without copying their text" \
+  "grep -q '(added|changed|removed)' '$I' && ! grep -q 'Given' '$I' && ! grep -qi 'copied' '$I'"
+check "issue template: git show on the Spec change commit gives the old wording" "grep -q 'git show' '$I'"
+check "issue template points to the coding rule instead of repeating it" \
+  "grep -q 'coding.md' '$I' && ! grep -qi 'least privilege' '$I' && ! grep -qi 'untrusted' '$I'"
 check "/spec asks before filing issues" "grep -qi 'before filing' '$S/spec/SKILL.md'"
 check "/spec and /build prompt to configure a tracker when none is set" \
   "grep -qi 'no issue tracker' '$S/spec/SKILL.md' && grep -qi 'no issue tracker' '$S/build/SKILL.md'"
@@ -145,7 +153,8 @@ check "specs rule: use glossary terms, never define them in specs" \
   "grep -q 'glossary.md' '$SR' && grep -qi 'never define' '$SR'"
 check "specs rule: don't restate component behaviour" "grep -qi 'restate' '$SR'"
 check "pdlc rule: default line limit 400" "grep -q '\*\*400\*\* lines' '$P'"
-check "issue template copies the terms it uses" "grep -q '^## Terms' '$S/spec/assets/issue-template.md'"
+check "issue template sends the reader to the glossary instead of copying terms" \
+  "! grep -q '^## Terms' '$S/spec/assets/issue-template.md' && grep -q 'glossary.md' '$S/spec/assets/issue-template.md'"
 check "/build reads the component specs its issue links" "grep -qi 'component spec' '$S/build/SKILL.md'"
 check "/idea uses glossary terms" "grep -q 'glossary.md' '$S/idea/SKILL.md'"
 # plain language
@@ -189,6 +198,12 @@ check "spec-reviewer: criteria that read like test cases" "grep -qi 'test cases'
 check "spec-reviewer: language rules" "grep -qi 'plain language' '$SA' && grep -qi 'churn' '$SA' && grep -qi 'jargon' '$SA'"
 check "spec-reviewer: issue is self-contained, judged before reading the specs" "grep -qi 'self-contained' '$SA' && grep -qi 'before reading' '$SA'"
 check "acceptance-reviewer: tests prove each criterion" "grep -qi 'prove' '$AA' && grep -qi 'criterion' '$AA'"
+check "spec-reviewer: the issue lists every criterion the change adds, changes or removes, by its id" \
+  "grep -qi 'adds, changes or removes' '$SA' && ! grep -qi 'copied' '$SA'"
+check "acceptance-reviewer: reads each criterion's wording in the spec on the branch" "grep -qi 'spec on the branch' '$AA'"
+check "/build reads the criteria in the spec on the issue's branch" "grep -qi 'spec on its branch' '$S/build/SKILL.md'"
+check "pdlc rule: an issue points to a spec change, it isn't a copy" \
+  "! grep -qi 'copy of the spec' '$P' && grep -qi 'points to' '$P'"
 check "acceptance-reviewer: catches tests that can't fail (not run, mocked, copied expected values)" \
   "grep -qi 'never ran' '$AA' && grep -qi 'mock' '$AA' && grep -qi 'copied' '$AA'"
 check "acceptance-reviewer: coding rule" \
@@ -234,8 +249,8 @@ check "idea template asks for an assumed answer per open question" \
 # TDD and checks
 check "pdlc rule: on divergence, revise the spec first" \
   "grep -qi 'revise the spec first' '$P' && ! grep -qi 'fix one of them' '$P'"
-check "issue template carries the boundary, secrets and least-privilege rules" \
-  "grep -qi 'untrusted' '$S/spec/assets/issue-template.md' && grep -qi 'secrets' '$S/spec/assets/issue-template.md' && grep -qi 'least privilege' '$S/spec/assets/issue-template.md'"
+check "the coding rule carries the boundary, secrets and least-privilege rules the issue points to" \
+  "grep -qi 'untrusted' '$PKG/.apm/instructions/coding.instructions.md' && grep -qi 'secrets' '$PKG/.apm/instructions/coding.instructions.md' && grep -qi 'least privilege' '$PKG/.apm/instructions/coding.instructions.md'"
 check "definition of done: lint/typecheck only if configured" "grep -qi 'lint and typecheck pass, if configured' '$P'"
 check "/build: lint/typecheck only if configured" "grep -qi 'lint and typecheck, if configured' '$S/build/SKILL.md'"
 # decisions

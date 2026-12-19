@@ -13,7 +13,7 @@ The prompt gives you: the capability folder (or component spec) that changed, an
 
 ## 1. The issue, before reading the specs
 
-Read the drafted issue first, before reading any spec. The issue must be self-contained: an agent with only the issue and the repo must be able to do the work without asking anything. List every question you would have to ask: a term used but not defined under **Terms**, a criterion referred to but not copied, a file or command missing from **Where to work** or **How to work**, a task too vague to start. Each question is a BLOCKER.
+Read the drafted issue first, before reading the specs as a whole. The issue plans the work and points to the spec change by criterion id; the spec, component specs and glossary on its branch say what the behaviour is. Together with what it points to, it must be self-contained: an agent with the issue and the repo checked out on its branch must be able to do the work without asking anything. Read only what the issue points to, and list every question you would still have to ask: an id the spec doesn't have, a changed criterion without what has to change in code and tests, a file or command missing from **Where to work** or **How to work**, a task too vague to start. Each question is a BLOCKER.
 
 ## 2. The spec change
 
@@ -24,7 +24,7 @@ Now read `.claude/rules/pdlc.md`, `specs/constitution.md`, `specs/glossary.md`, 
 - **Components:** the capability spec doesn't restate or override a component's behaviour; it names the component and relies on its guarantees. Read the other capability specs too: behaviour this spec copies or re-implements from another capability instead of using a shared component, as the shared-components rule in `.claude/rules/specs.md` defines it, is a BLOCKER; the fix is to extract a component both specs use.
 - **Criteria:** each criterion states a behaviour someone had to decide (see "What a criterion covers" in `.claude/rules/specs.md`). Criteria that read like test cases, and criteria for internal errors that can't happen, as that section describes them, are SUGGESTIONs, with the merged or removed wording.
 - **Criteria are testable:** each can be proved by an automated test. One that can't is a BLOCKER.
-- **Consistency:** journey, criteria, decisions and Implementation agree with each other and with the issue's copied text.
+- **Consistency:** journey, criteria, decisions and Implementation agree with each other. The issue lists every criterion the change adds, changes or removes (`git diff -- specs/`), by its id and short name and with the right kind of change, and no other. A criterion or decision whose text the issue repeats is a SUGGESTION to replace it with its id: the spec is the one place it is written.
 - **Not a finding:** the spec change is not committed yet, and the draft's **Branch** and **Spec change** lines are still placeholders. `/spec` commits the spec and fills both in right before filing; don't report them.
 - **Language:** plain language, no churn narrative, no jargon, as the Writing rules in `.claude/rules/specs.md` say. Quote the sentence and give a rewrite. These are SUGGESTIONs unless the meaning is unclear.
 

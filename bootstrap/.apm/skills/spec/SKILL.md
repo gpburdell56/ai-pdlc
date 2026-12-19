@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Create or revise the living spec for a capability (specs/NNN-slug/spec.md) or a shared component (specs/components/<name>.md), covering the user journey, testable acceptance criteria, decisions and implementation, keep the glossary in step, validate the result, and file the work as one self-contained issue with a task checklist after checking for duplicates. Use when the user runs /spec or wants to change what a capability or component should do.
+description: Create or revise the living spec for a capability (specs/NNN-slug/spec.md) or a shared component (specs/components/<name>.md), covering the user journey, testable acceptance criteria, decisions and implementation, keep the glossary in step, validate the result, and file the work as one issue that points to the spec change, with a task checklist, after checking for duplicates. Use when the user runs /spec or wants to change what a capability or component should do.
 disable-model-invocation: true
 argument-hint: "[NNN | component name] [what changed]"
 ---
@@ -81,18 +81,18 @@ Then check the spec. Fix wording, ids and links yourself. When a check turns on 
 Each spec change becomes **one issue**, with its tasks as a checklist inside it. Work is fixed forward (principle 2 in `.claude/rules/pdlc.md`): a criterion that changes after its work is done gets a new issue that updates the code and tests.
 
 1. **Look for duplicates first.** Search the tracker for open and recently closed issues labelled `spec:NNN-slug` (or `component:<name>`), and for open issues with similar titles or keywords across the project. For each candidate, decide:
-   - It already covers this work: don't file a new issue. If it's open and its copied criteria, decisions or tasks are out of date, update the open issue (edit its body, comment on what changed), and move the spec change onto the existing issue's branch: commit it there instead of on a new branch, and delete the new branch if you made one.
+   - It already covers this work: don't file a new issue. If it's open and its criteria list, decisions, tasks or **Spec change** line are out of date, update the open issue (edit its body, comment on what changed), and move the spec change onto the existing issue's branch: commit it there instead of on a new branch, and delete the new branch if you made one.
    - It overlaps in part: file the new issue for the rest only, and link the two.
    - A `finding` issue describes the problem this change fixes: link it, and close it from the new issue's work, not now.
    Tell the user what you found and what you'll do about each.
-2. **Draft the issue** from [assets/issue-template.md](assets/issue-template.md). It must be self-contained: a subagent with only the issue and the repo must be able to do the work without asking anything. So:
-   - Copy the acceptance criteria (or guarantees) and decisions verbatim from the spec, with their ids. For a changed criterion, include the old wording and what has to change.
-   - Copy the glossary definitions of the terms the issue uses into **Terms**, and the guarantees of any component the work relies on.
+2. **Draft the issue** from [assets/issue-template.md](assets/issue-template.md). The issue plans the work; the spec on its branch says what the behaviour is. A subagent with only the issue and the repo checked out on its branch must be able to do the work without asking anything. So:
+   - List every criterion (or guarantee) the change adds, changes or removes, by its id and short name, and say which. For a changed criterion, say in one line what has to change in code and tests; for a removed one, which tests go. Don't copy their text: the spec on its branch has the wording, and the **Spec change** commit shows what changed.
+   - List the decisions that constrain the work, and the guarantees of any component it relies on, the same way: by id and a few words.
    - Fill **Where to work** from the implementation section and a read of the code: exact files, functions, existing tests to extend, patterns to follow.
-   - Include the test, lint and typecheck commands from the constitution, and the TDD rule.
+   - Include the test, lint and typecheck commands from the constitution.
    - Make tasks small and ordered, each naming its AC or G ids. Include tasks to change or remove tests for criteria that changed or were deleted.
    - State what's out of scope, including nearby criteria that belong to other issues.
-   - No links the reader must follow to understand the work, other than spec paths for reference.
+   - The reader needs only the issue, the specs and glossary on the branch, and the code: no other links to follow.
    - Write it in plain language, as for specs: short active sentences, glossary terms, no jargon. The issue describes a change, so "currently" and "will" are fine here.
 3. **Independent review.** Ask the `spec-reviewer` agent to review the change. Give it the capability folder (or component spec) and the full draft issue text, nothing else: don't pass on your reasoning, so its review isn't anchored on yours. Fix every BLOCKER in the spec or the draft and run **Validate** again for spec fixes. A BLOCKER that turns on a choice the interview didn't settle (e.g. a criterion that contradicts a decision, where either could be right) goes back to the interview as an open branch; don't pick the answer while fixing. For SUGGESTIONs, apply the ones you agree with and list the rest for the user. If the agent can't be started, do the review yourself using its checklist in `.claude/agents/spec-reviewer.md`, and tell the user it wasn't independent.
 4. Show the user the draft, the duplicate check and the review result, and ask before filing: filing is visible to others.

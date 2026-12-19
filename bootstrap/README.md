@@ -18,7 +18,7 @@ Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use 
 | --- | --- | --- |
 | Skill | `/bootstrap` | One-time setup of `specs/` and the constitution |
 | Skill | `/idea` | Interviews you about the problem and its domain (actors, inputs, outputs, edge cases, error states), then adds the idea to an existing capability or starts a new `specs/NNN-slug/` |
-| Skill | `/spec` | Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions, implementation) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate issues, and files one self-contained issue with a task checklist |
+| Skill | `/spec` | Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions, implementation) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate issues, and files one issue that points to the spec change, with a task checklist |
 | Skill | `/build` | Works the open issues against the current spec, red → green → refactor, on the issue's branch, ticking the checklist, then opens one pull request for the spec change, tests and code that closes the issue when you merge it |
 | Skill | `/retro` | Writes `retros/YYYY-MM-DD.md`, proposes edits to the constitution (this project) or the package (every project) |
 | Instruction | `pdlc` | Always-on PDLC rules (`.claude/rules/pdlc.md`), the same in every project: order of authority, principles, default spec limits and the base definition of done |
