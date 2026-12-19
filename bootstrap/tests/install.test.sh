@@ -549,6 +549,11 @@ check "README no longer says /build closes the issue" "! grep -qi 'before closin
 check "specs README: /build ends with a pull request; spec edits go through /spec" \
   "grep -qi 'pull request' '$SRM' && ! grep -qi 'by hand or with' '$SRM'"
 check "README: a small change has no decision changes, as in pdlc" "! grep -qi 'no new decision' '$PKG/README.md'"
+check "README names no removed script or issue workflow" "! grep -q 'issue\\.py\\|issue checklist\\|idea\\.md\\|closing comment' '$PKG/README.md'"
+check "README diagram: /retro files the findings" "sed -n '/^\`\`\`mermaid/,/^\`\`\`\$/p' '$PKG/README.md' | grep 'retro(' | grep -qi 'findings'"
+check "README lists the test tools: unit tests, reviewer and selection tests, e2e" \
+  "grep -q 'reviewer.py' '$PKG/README.md' && grep -q 'selection.py' '$PKG/README.md' && grep -q 'unittest discover' '$PKG/README.md'"
+check "README requires Python 3 for the scripts" "grep -A3 '^## Requirements' '$PKG/README.md' | grep -q 'Python 3'"
 check "README diagram: wording path measures --size" \
   "sed -n '/^\`\`\`mermaid/,/^\`\`\`\$/p' '$PKG/README.md' | grep -i 'wording' | grep -q -- '--size'"
 # one owner per rule

@@ -28,7 +28,7 @@ Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use 
 | Agent | `spec-reviewer` | Independent, read-only review of a spec change and its plan; `/spec` calls it before committing them (`.claude/agents/`) |
 | Agent | `acceptance-reviewer` | Independent, read-only review of finished work against its plan and the coding rules; `/build` calls it before its last commit |
 
-All skills are user-invoked only (`disable-model-invocation: true`). The agents only report; the skill that calls them acts on the findings. No MCP servers; one hook, for the trace (below), which you can turn off. Rules are installed to `.claude/rules/`; the package never writes `AGENTS.md` or changes `CLAUDE.md` (only `/bootstrap` adds one import line). `/bootstrap` also offers permission rules for `.claude/settings.json`, so you aren't asked to approve every git and tracker command the skills run: it shows them first, only adds, and its deny rules stop Claude from merging pull requests and deleting issues. `/build` ticks GitHub issue checklists with a small script it ships (`.claude/skills/build/scripts/issue.py`). Don't run `apm compile` for this package: it would generate `AGENTS.md` from the rules.
+All skills are user-invoked only (`disable-model-invocation: true`). The agents only report; the skill that calls them acts on the findings. No MCP servers; one hook, for the trace (below), which you can turn off. Rules are installed to `.claude/rules/`; the package never writes `AGENTS.md` or changes `CLAUDE.md` (only `/bootstrap` adds one import line). `/bootstrap` also offers permission rules for `.claude/settings.json`, so you aren't asked to approve every git, pull request and tracker command the skills run: it shows them first, only adds, and its deny rules stop Claude from merging pull requests and deleting issues. The package's scripts (`check_specs.py`, `trace.py` and two `/bootstrap` helpers) use the Python standard library only. Don't run `apm compile` for this package: it would generate `AGENTS.md` from the rules.
 
 ## Workflow
 
@@ -75,7 +75,7 @@ flowchart TD
     close --> merge{{"You merge the pull request:<br/>spec, tests and code together"}}
     close --> more{"More plans to build<br/>for the capability?"}
     more -- yes --> build
-    more -- "no, once merged" --> retro("/retro NNN<br/>propose changes to the constitution<br/>or the package; pull request on<br/>retro/NNN-date")
+    more -- "no, once merged" --> retro("/retro NNN<br/>reads the records in git; files the<br/>findings once you agree; proposes changes<br/>to the constitution or the package;<br/>pull request on retro/NNN-date")
 
     classDef agent fill:#eef,stroke:#447;
     classDef you fill:#efe,stroke:#474;
@@ -85,7 +85,7 @@ flowchart TD
 
 ## Requirements
 
-Git. An issue tracker is optional and holds only findings: GitHub Issues through the `gh` CLI, or Jira, Linear or another tracker through its MCP server. `/retro` shows you the round's findings before filing them; without a tracker it keeps them in the retro.
+Git, Claude Code and Python 3 for the scripts. Pull requests through the `gh` CLI are optional: without them the skills tell you which branch to merge. An issue tracker is optional and holds only findings: GitHub Issues through the `gh` CLI, or Jira, Linear or another tracker through its MCP server. `/retro` shows you the round's findings before filing them; without a tracker it keeps them in the retro.
 
 ## Principles
 
@@ -107,11 +107,19 @@ Git. An issue tracker is optional and holds only findings: GitHub Issues through
 
 ## Developing
 
-Run `apm run test` (or `tests/install.test.sh`). It checks the skills' frontmatter and links, installs the package into a throwaway repo, and confirms what gets deployed. Write a failing check here before changing the package. The link checker (`.apm/skills/spec/scripts/check_specs.py`) has its own unit tests in `tests/test_check_specs.py`, which the test script runs: each builds a small valid `specs/` folder and breaks one link.
+Run `apm run test` (or `tests/install.test.sh`) after every change. It checks the skills' frontmatter and links, installs the package into a throwaway repo, confirms what gets deployed, and runs the scripts' unit tests (`python3 -m unittest discover -s tests -p 'test_*.py'`: the link checker, the trace, permissions and the test tools). Write a failing check here before changing the package.
+
+Three slower tests run headless Claude:
+
+- `tests/reviewer.py`, after changing a reviewer agent or what it is given: runs the spec-reviewer on fixed cases in `tests/reviewer/cases/` (a spec change and its plan over a small project) and checks which BLOCKERs it reports. Runs locally.
+- `tests/selection.py`, after changing how a change is sized: runs each case in `tests/selection.md` read-only and stops at the size line.
+- `tests/e2e.sh`, before a release (below).
+
+Each saves its session logs to a run folder in `.ai-pdlc/runs/` at the repo root.
 
 Before adding or changing an agent, read [`.claude/rules/package-agents.md`](../.claude/rules/package-agents.md): when a check deserves its own agent, and the conventions every agent follows.
 
-Before tagging a release, run `apm run e2e` (`tests/e2e.sh --reset`). It runs headless Claude through a chain of scenarios in `tests/scenarios/`, one change of each size and then a second capability that should share a component with the first, against a throwaway GitHub repo (default `gpburdell56/pdlc-e2e-test`, override with `E2E_REPO`), deleting that repo's issues and force-pushing its `main` back to the `e2e-baseline` tag first. Only point it at a private test repo.
+Before tagging a release, run `apm run e2e` (`tests/e2e.sh --reset`). It runs headless Claude through a chain of scenarios in `tests/scenarios/`, one change of each size and then a second capability that should share a component with the first, against a throwaway GitHub repo (default `gpburdell56/pdlc-e2e-test`, override with `E2E_REPO`), deleting that repo's issues and force-pushing its `main` back to the `e2e-baseline` tag first. Only point it at a private test repo. Its checks say the run finished, not that the skills behaved well: read the run with the questions in `tests/e2e.md` and add an entry to its Run log.
 
 ## License
 
