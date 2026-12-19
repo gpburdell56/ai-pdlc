@@ -9,7 +9,7 @@ The rules shared by every project that uses the PDLC — order of authority, pri
 - **Stack:** <!-- e.g. TypeScript, Node 22 -->
 - **Test command:** <!-- e.g. npm test -->
 - **Lint / typecheck command:** <!-- e.g. npm run lint && npm run typecheck; "none configured" if there are none -->
-- **Issue tracker:** <!-- where (e.g. GitHub Issues owner/name, Jira project KEY, Linear team), how Claude reaches it (gh CLI, MCP server), labels: spec:NNN-slug on every issue, plus finding on open problems. "none configured" until chosen -->
+- **Issue tracker:** <!-- where (e.g. GitHub Issues owner/name, Jira project KEY, Linear team), how Claude reaches it (gh CLI, MCP server), for findings only: label finding, title '<NNN-slug>: …' or 'component <name>: …'. "none" is fine; "none configured" until chosen -->
 - **Pull requests:** <!-- e.g. "GitHub pull requests on owner/name, via gh", or "none" (see Branches and pull requests in .claude/rules/pdlc.md) -->
 - **Merge method:** <!-- e.g. "merge commits; head branches deleted on merge" -->
 - **Specs live in:** `specs/NNN-capability/`

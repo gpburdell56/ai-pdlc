@@ -1,23 +1,23 @@
-<!-- Title: NNN-slug: <what changes, in a few words>
-     Labels: spec:NNN-slug (and component:<name> for a component change, with spec:NNN-slug for each affected capability)
-     This issue plans the work; the spec on its branch says what the behaviour is. Someone (or a
-     subagent) with this issue and the repo checked out on its branch can do the work without asking
-     anything. Refer to criteria, guarantees, decisions and terms by id and name; don't copy their
-     text, so the spec stays the one place each is written. -->
+# NNN-<change>: <what changes, in a few words>
+
+<!-- specs/plans/NNN-<change>.md, on branch spec/NNN-<change>. This plan hands the work from /spec to
+     /build; the spec on the same branch says what the behaviour is. Someone (or a subagent) with this
+     plan and the repo checked out on its branch can do the work without asking anything. Refer to
+     criteria, guarantees, decisions and terms by id and name; don't copy their text, so the spec
+     stays the one place each is written. /build ticks the boxes as it goes and deletes this file in
+     its last commit. -->
 
 ## Goal
 <!-- One or two sentences: the behaviour change and why it's wanted (the user's need, not the solution). -->
 
 ## Context
 - **Size:** <small|full> — <why, as on the size line /spec wrote>
-- **Spec review:** <rounds> rounds, <verdict>; BLOCKERs: <rules, or none> (filled in after the review)
-- **Capability spec:** `specs/NNN-slug/spec.md` on the branch below (the spec wins if it and this issue ever disagree)
+- **Capability spec:** `specs/NNN-slug/spec.md` on this branch (the spec wins if it and this plan ever disagree)
 - **Component specs:** <`specs/components/<name>.md` for each component this work uses or changes, or "none">
 - **Glossary:** `specs/glossary.md`; use its names in code and tests
-- **Branch:** <`spec/NNN-<change>`: the branch that holds the spec change; build on it>
 - **Stacks on:** <the unmerged spec branch this one was cut from, or "none">
-- **Spec change:** <commit hash of the spec change on that branch>; `git show <hash> -- specs/` shows what changed, old wording included
-- **Related issues:** <links, or "none found">
+- **What changed:** the spec change is the commit that added this plan; `git log --diff-filter=A -1 --format=%h -- <this file>` finds it, and `git show <hash> -- specs/` shows what changed, old wording included
+- **Fixes findings:** <`#N — title` for each open `finding` issue this change fixes, or "none">
 
 ## Acceptance criteria
 <!-- Every criterion this change adds, changes or removes, by id and the short name it has in the spec
@@ -28,7 +28,7 @@
 
 ## Decisions
 <!-- Each decision that constrains this work, by id and its choice in a few words. If this change
-     replaced a decision, say so: the Spec change commit shows the old one. -->
+     replaced a decision, say so: the spec change commit shows the old one. -->
 - **Dn — <choice in a few words>**
 
 ## Where to work
@@ -42,7 +42,7 @@
 ## How to work
 - **Run the tests:** `<test command from specs/constitution.md>`
 - **Lint / typecheck:** `<command, or "none configured">`
-- Test first, as `/build` and `.claude/rules/coding.md` say. Don't change `specs/` or work outside this issue's scope: if the spec looks wrong or a decision gets in the way, stop and comment here. A problem this issue doesn't cover becomes a proposed issue labelled `finding`, not a fix in this change.
+- Test first, as `/build` and `.claude/rules/coding.md` say. Don't change the specs or work outside this plan's scope: if the spec looks wrong or a decision gets in the way, stop and tell the user. A problem this plan doesn't cover becomes a `Finding:` line for the record, not a fix in this change.
 
 ## Tasks
 <!-- Ordered, small; each is one or a few red → green → refactor cycles and names its AC ids. -->
@@ -52,10 +52,11 @@
 - [ ] Every task above is ticked
 - [ ] Each acceptance criterion above has a passing test
 - [ ] Full test suite passes; lint and typecheck pass, if configured
-- [ ] A closing comment lists the tests added, files changed, workarounds and the Process line
-- [ ] A pull request for the branch says `Closes #<this issue>` (the issue closes when it merges); skip this box without pull requests
+- [ ] The acceptance review is done and its BLOCKERs are fixed
 <!-- Add one box for each item in the constitution's "Definition of done: additions", if any. -->
 
+Then `/build`'s last commit deletes this file, with the record as its message: tests added, files changed, the review result, the Process line, workarounds, findings, and `Closes #N` for each finding above. The pull request `/spec` opened as a draft gets the record and is marked ready; without pull requests, the user is told which branch to merge.
+
 ## Out of scope
-<!-- What not to do here, including nearby criteria that belong to other issues. -->
+<!-- What not to do here, including nearby criteria that belong to other changes. -->
 -

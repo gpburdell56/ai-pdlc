@@ -6,7 +6,7 @@ Usage: python3 .claude/skills/bootstrap/scripts/permissions.py [--github] [--com
 Without --write it only prints the rules it would add. With --write it adds
 them to the project's .claude/settings.json (created if missing), keeping every
 rule and setting already there; a rule the user already denies is never allowed.
---github adds the gh commands for GitHub Issues and pull requests. --command adds
+--github adds the gh commands for finding issues and pull requests. --command adds
 a project command, such as the test, lint or typecheck command, once per flag.
 
 The deny rules keep the skills' promises: Claude never merges a pull request or
@@ -24,10 +24,11 @@ SETTINGS = Path(".claude/settings.json")
 
 GIT = ["status", "log", "diff", "show", "branch", "fetch", "pull", "switch", "checkout",
        "add", "commit", "push", "rm", "mv", "rev-parse", "merge-base", "ls-files", "remote"]
-SCRIPTS = [".claude/skills/spec/scripts/check_specs.py", ".claude/skills/build/scripts/issue.py",
-           ".claude/skills/retro/scripts/trace.py"]
-GH = ["auth status", "repo view", "issue view", "issue list", "issue create", "issue edit",
-      "issue comment", "label list", "label create", "search issues", "pr create", "pr list", "pr view"]
+SCRIPTS = [".claude/skills/spec/scripts/check_specs.py", ".claude/skills/retro/scripts/trace.py"]
+# The tracker holds only findings: /spec and /retro read them, /retro files them.
+# /spec opens draft pull requests; /build adds the record and marks them ready.
+GH = ["auth status", "repo view", "issue view", "issue list", "issue create", "label list",
+      "search issues", "pr create", "pr edit", "pr ready", "pr list", "pr view"]
 DENY = []
 GH_DENY = ["gh pr merge", "gh issue delete", "gh repo delete"]
 

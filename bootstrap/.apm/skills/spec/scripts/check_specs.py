@@ -27,7 +27,7 @@ per reason:
            removed; no decision changed; no glossary or constitution
            change; no component guarantee, decision or Implementation change
   full     anything more
-idea.md files, retros and specs/README.md are ignored.
+Plans (specs/plans/), retros and specs/README.md are ignored.
 """
 import re
 import subprocess
@@ -381,7 +381,7 @@ def size(root):
     for line in status.stdout.splitlines():
         path = line[3:].split(" -> ")[-1].strip('"')
         parts = Path(path).parts
-        if path.endswith("/idea.md") or "retros" in parts or path == "specs/README.md":
+        if "plans" in parts or "retros" in parts or path == "specs/README.md":
             continue
         if path == "specs/glossary.md":
             full = True

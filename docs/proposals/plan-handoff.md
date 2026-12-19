@@ -90,6 +90,13 @@ get a weaker process, and a build stops for approvals to file findings.
     description with the record and marks it ready (`gh pr ready`). A wording change still
     gets a ready pull request from `/spec`. e2e merges only pull requests that aren't
     drafts.
+14. **Decided: `idea.md` goes; `/idea` starts the plan.** `/idea` creates the branch and
+    commits `specs/plans/<branch>.md` with the idea (problem, domain, deferred questions);
+    `/spec` turns the same file into the plan. One temporary file per change; each pending
+    idea is its own branch and plan; no `git rm` of `idea.md`.
+15. **Decided: findings name their capability in the title,** such as `001-slugs:
+    slugify(None) raises TypeError` (or `component <name>: …`); `finding` is the only label
+    the project needs. No `spec:NNN-slug` or `component:<name>` labels.
 
 ## What changes
 

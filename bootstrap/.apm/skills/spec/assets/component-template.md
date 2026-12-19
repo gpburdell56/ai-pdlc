@@ -1,6 +1,6 @@
 # Component: <Name>
 
-> Shared component used by more than one capability. Its glossary entry is in `specs/glossary.md`. Capability specs reference this file and never restate its behaviour; change this spec first, then the capabilities under **Used by**. Current state only; history is in git and the tracker (label `component:<name>`).
+> Shared component used by more than one capability. Its glossary entry is in `specs/glossary.md`. Capability specs reference this file and never restate its behaviour; change this spec first, then the capabilities under **Used by**. Current state only; history is in git.
 
 ## Purpose
 <!-- One or two sentences: what it does and why it is shared. Use glossary terms. -->

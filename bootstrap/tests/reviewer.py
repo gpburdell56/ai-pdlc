@@ -2,8 +2,8 @@
 """Reviewer test: does the spec-reviewer catch what it should, and only that?
 
 Each case in tests/reviewer/cases/<name>/ is a fixed review: `changes/` is laid
-over the small project in tests/reviewer/base/ as an uncommitted spec change,
-`issue.md` is the drafted issue, and `expect` lists, one per line, a rule the
+over the small project in tests/reviewer/base/ as an uncommitted spec change
+with its plan (`changes/specs/plans/<name>.md`, on branch spec/<name>), and `expect` lists, one per line, a rule the
 reviewer must report a BLOCKER under (+size) or must not (-size). The test
 builds each case in a fresh git repo with the current package installed, runs
 the spec-reviewer agent itself (claude --agent) with the prompt /spec gives it,
@@ -81,13 +81,20 @@ def prepare(case, folder, install=install):
     install(repo)
     git("add", "-A")
     git("commit", "-qm", "base")
+    git("checkout", "-qb", "spec/" + plan(case).stem)  # /spec names the plan after its branch
     shutil.copytree(case / "changes", repo, dirs_exist_ok=True)
     return repo
 
 
+def plan(case):
+    (p,) = (case / "changes" / "specs" / "plans").glob("*.md")
+    return p
+
+
 def prompt(case):
-    return ("Review this spec change. The capability folder that changed: specs/001-slugs/. "
-            "The drafted issue, in full:\n\n" + (case / "issue.md").read_text())
+    """What /spec gives the spec-reviewer: the folder, the plan's path and the open findings."""
+    return ("Review this spec change and its plan. The capability folder that changed: specs/001-slugs/. "
+            f"The plan: specs/plans/{plan(case).name}. Open findings for this capability: none.")
 
 
 def command(text, claude="claude", session_id=None):

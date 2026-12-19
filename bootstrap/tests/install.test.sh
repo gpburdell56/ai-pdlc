@@ -60,10 +60,10 @@ check "pdlc rule: order of authority, highest first" \
   "[ \"\$(sed -n '/^## Order of authority/,/^## [^O]/p' '$P' | grep -oE '^[0-9]+\. \*\*[^*]+\*\*' | sed 's/^[0-9]*\. //' | tr -d '*' | paste -sd'|' -)\" = 'Package rules|Constitution|Glossary|Component specs|Capability specs|Tests|Code' ]"
 check "pdlc rule: the higher layer wins; a lower one never changes a higher one" \
   "grep -qi 'higher one wins' '$P' && grep -qi 'never changes a higher' '$P'"
-check "pdlc rule: issues, ideas and retros have no authority" "grep -qi 'no authority' '$P'"
+check "pdlc rule: plans, findings and retros have no authority" "grep -qi 'no authority' '$P' && grep -qi 'plans' '$P'"
 check "pdlc rule: constitution may add or tighten, never contradict" "grep -qi 'tighten' '$P' && grep -qi 'contradict' '$P'"
 check "pdlc rule: shared principles" \
-  "grep -qi 'fixed forward' '$P' && grep -qi 'one issue' '$P' && grep -q 'glossary.md' '$P' && grep -qi 'small steps' '$P' && grep -qi 'humans decide' '$P' && grep -qi '/retro' '$P'"
+  "grep -qi 'fixed forward' '$P' && grep -qi 'tracker holds findings' '$P' && grep -q 'glossary.md' '$P' && grep -qi 'small steps' '$P' && grep -qi 'humans decide' '$P' && grep -qi '/retro' '$P'"
 check "pdlc rule: base definition of done" "grep -q '^## Definition of done' '$P'"
 check "pdlc rule: default spec limits the constitution can override" "grep -qi 'spec limits' '$P'"
 check "constitution: no shared principles left in it" \
@@ -87,44 +87,51 @@ check "/bootstrap offers to slim a constitution that still has the shared princi
 check "README lists the pdlc rule" "grep -q '\`pdlc\`' '$PKG/README.md'"
 # issue tracker: the home of tasks, history and open problems
 check "constitution records an issue tracker" "grep -q '^- \*\*Issue tracker:\*\*' '$C'"
-check "/bootstrap asks the user to configure an issue tracker" "grep -qi 'issue tracker' '$S/bootstrap/SKILL.md'"
+check "/bootstrap asks for an issue tracker for findings only, and none is fine" \
+  "grep -qi 'issue tracker' '$S/bootstrap/SKILL.md' && grep -qi 'only for findings' '$S/bootstrap/SKILL.md'"
 check "spec template has no Tasks section" "! grep -q '^## Tasks' '$T'"
 check "spec template has no Changelog section" "! grep -q '^## Changelog' '$T'"
 check "spec template has no Open findings section" "! grep -q '^## Open findings' '$T'"
 check "no skill or rule refers to a Changelog section" "! grep -rq 'Changelog' '$PKG/.apm'"
 check "specs rule forbids tasks and changelog in specs" \
   "grep -qi 'no tasks, changelog' '$PKG/.apm/instructions/specs.instructions.md'"
-check "/spec files one issue per change, tasks as a checklist inside it" \
-  "grep -qi 'issue tracker' '$S/spec/SKILL.md' && grep -qi 'checklist' '$S/spec/SKILL.md' && ! grep -qiE 'sub-issue|child issue|task issue' '$S/spec/SKILL.md'"
-check "/spec searches existing issues for duplicates before filing" \
-  "grep -qi 'duplicate' '$S/spec/SKILL.md'"
-check "/spec keeps open issues in step with spec changes" "grep -qi 'update the open issue' '$S/spec/SKILL.md'"
-I="$S/spec/assets/issue-template.md"
-check "issue template exists and is linked from /spec" \
-  "[ -f '$I' ] && grep -q '](assets/issue-template.md)' '$S/spec/SKILL.md'"
-for section in "Acceptance criteria" "Decisions" "Where to work" "How to work" "Tasks" "Definition of done" "Out of scope"; do
-  check "issue template has a '$section' section" "grep -q '^## $section' '$I'"
+check "/spec writes one plan per change in specs/plans/, its tasks as a checklist" \
+  "grep -q 'specs/plans/' '$S/spec/SKILL.md' && grep -qi 'checklist' '$S/spec/SKILL.md' && ! grep -qi 'file the issue' '$S/spec/SKILL.md'"
+check "/spec looks for duplicates in unmerged plans and open findings" \
+  "grep -qi 'duplicate' '$S/spec/SKILL.md' && grep -qi 'unmerged' '$S/spec/SKILL.md' && grep -qi 'open .finding' '$S/spec/SKILL.md'"
+check "/spec amends the plan of an unmerged branch that already covers the change" "grep -qi 'amend' '$S/spec/SKILL.md'"
+I="$S/spec/assets/plan-template.md"
+check "plan template exists and is linked from /spec; the issue template is gone" \
+  "[ -f '$I' ] && grep -q '](assets/plan-template.md)' '$S/spec/SKILL.md' && [ ! -e '$S/spec/assets/issue-template.md' ]"
+for section in "Goal" "Acceptance criteria" "Decisions" "Where to work" "How to work" "Tasks" "Definition of done" "Out of scope"; do
+  check "plan template has a '$section' section" "grep -q '^## $section' '$I'"
 done
-# An issue points to the spec change by criterion id and commit, instead of copying
-# the spec: the spec on the issue's branch is the one source of each criterion.
-check "issue is enough for a subagent, together with the spec on its branch" \
+# A plan points to the spec change by criterion id, instead of copying the spec: the
+# spec on the plan's branch is the one source of each criterion.
+check "plan is enough for a subagent, together with the spec on its branch" \
   "grep -qi 'subagent' '$S/spec/SKILL.md' && grep -qi 'spec on its branch' '$S/spec/SKILL.md' && ! grep -qi 'verbatim' '$S/spec/SKILL.md'"
-check "issue template lists criteria and decisions by id, without copying their text" \
+check "plan template lists criteria and decisions by id, without copying their text" \
   "grep -q '(added|changed|removed)' '$I' && ! grep -q 'Given' '$I' && ! grep -qi 'copied' '$I'"
-check "issue template: git show on the Spec change commit gives the old wording" "grep -q 'git show' '$I'"
-check "issue template points to the coding rule instead of repeating it" \
+check "plan template: git show on the commit that added the plan gives the old wording" "grep -q 'git show' '$I'"
+check "plan template points to the coding rule instead of repeating it" \
   "grep -q 'coding.md' '$I' && ! grep -qi 'least privilege' '$I' && ! grep -qi 'untrusted' '$I'"
-check "/spec asks before filing issues" "grep -qi 'before filing' '$S/spec/SKILL.md'"
-check "/spec and /build prompt to configure a tracker when none is set" \
-  "grep -qi 'no issue tracker' '$S/spec/SKILL.md' && grep -qi 'no issue tracker' '$S/build/SKILL.md'"
-check "/build takes its work from open issues and ticks their checklists" \
-  "grep -qi 'open issues labelled' '$S/build/SKILL.md' && grep -qi 'checklist' '$S/build/SKILL.md'"
-check "/build files open problems as issues" "grep -qi 'open problems' '$S/build/SKILL.md'"
+check "/spec commits the plan and opens a draft pull request without asking first" \
+  "! grep -qi 'before filing' '$S/spec/SKILL.md' && grep -q 'gh pr create --draft' '$S/spec/SKILL.md'"
+check "/spec and /build need no tracker" "! grep -qi 'no issue tracker' '$S/spec/SKILL.md' '$S/build/SKILL.md'"
+check "/build takes its work from plans on unmerged spec branches and ticks their checklists" \
+  "grep -q 'specs/plans/' '$S/build/SKILL.md' && grep -qi 'checklist' '$S/build/SKILL.md' && ! grep -qi 'open issues labelled' '$S/build/SKILL.md'"
+check "/build notes open problems on Finding: lines and files no issue" \
+  "grep -q 'Finding: <' '$S/build/SKILL.md' && ! grep -qi 'file it once they agree' '$S/build/SKILL.md' && ! grep -q 'gh issue' '$S/build/SKILL.md'"
+check "/retro files the round's findings in one batch, after showing them, each titled with its capability" \
+  "grep -qi 'one batch' '$S/retro/SKILL.md' && grep -q 'Filed: <' '$S/retro/SKILL.md' && grep -q '<NNN-slug>: ' '$S/retro/SKILL.md' && grep -q 'component <name>: ' '$S/retro/SKILL.md'"
 check "fix forward: skills mention reopening only to forbid it" "! grep -rhi 'reopen' '$S' | grep -qvi 'never reopen'"
 check "fix forward: /spec files new work for changed criteria" "grep -qi 'fixed forward' '$S/spec/SKILL.md'"
-check "/build reports spec gaps no open issue covers" "grep -qi 'no open issue covers' '$S/build/SKILL.md'"
-check "/retro reviews issues closed since the last retro" "grep -qi 'closed since' '$S/retro/SKILL.md'"
-check "definition of done refers to the tracker" "grep -qi 'every task in the issue' '$P'"
+check "/build reports spec gaps no plan covers" "grep -qi 'no plan covers' '$S/build/SKILL.md'"
+check "/retro reads the work merged since the last retro from git" "grep -qi 'since the last retro' '$S/retro/SKILL.md' && grep -q 'git log' '$S/retro/SKILL.md' && ! grep -qi 'closed since' '$S/retro/SKILL.md'"
+check "definition of done: every task in the plan, and the record" "grep -qi 'every task in the plan' '$P' && grep -qi 'record' '$P'"
+check "specs rule: specs/plans/ is the one place for tasks" "grep -q 'specs/plans/' '$PKG/.apm/instructions/specs.instructions.md'"
+check "the link checker's --size ignores plans" "grep -q '\"plans\"' '$S/spec/scripts/check_specs.py'"
+check "nothing refers to idea.md or labels other than finding any more" "! grep -rq 'idea.md' '$PKG/.apm' && ! grep -rq 'spec:NNN-slug' '$PKG/.apm' && ! grep -rq 'component:<name>' '$PKG/.apm'"
 # glossary, user journey, implementation, shared components
 G="$S/bootstrap/assets/glossary.md"
 K="$S/spec/assets/component-template.md"
@@ -146,16 +153,15 @@ check "/spec proposes missing glossary entries" "grep -qi 'propose' '$S/spec/SKI
 check "/spec extracts a component only for a second capability" "grep -qi 'second capability' '$S/spec/SKILL.md'"
 check "/spec revises the component spec first and checks dependents" \
   "grep -qi 'component spec first' '$S/spec/SKILL.md' && grep -q 'Used by' '$S/spec/SKILL.md'"
-check "/spec labels component issues" "grep -q 'component:' '$S/spec/SKILL.md'"
 check "/spec validates after every edit" "grep -q '^## Validate' '$S/spec/SKILL.md'"
 check "/spec validates journey-to-criteria links" "grep -qi 'journey step' '$S/spec/SKILL.md'"
 check "specs rule: use glossary terms, never define them in specs" \
   "grep -q 'glossary.md' '$SR' && grep -qi 'never define' '$SR'"
 check "specs rule: don't restate component behaviour" "grep -qi 'restate' '$SR'"
 check "pdlc rule: default line limit 400" "grep -q '\*\*400\*\* lines' '$P'"
-check "issue template sends the reader to the glossary instead of copying terms" \
-  "! grep -q '^## Terms' '$S/spec/assets/issue-template.md' && grep -q 'glossary.md' '$S/spec/assets/issue-template.md'"
-check "/build reads the component specs its issue links" "grep -qi 'component spec' '$S/build/SKILL.md'"
+check "plan template sends the reader to the glossary instead of copying terms" \
+  "! grep -q '^## Terms' '$I' && grep -q 'glossary.md' '$I'"
+check "/build reads the component specs its plan names" "grep -qi 'component spec' '$S/build/SKILL.md'"
 check "/idea uses glossary terms" "grep -q 'glossary.md' '$S/idea/SKILL.md'"
 # plain language
 check "specs rule: plain language, active voice, one idea per sentence" \
@@ -166,7 +172,7 @@ check "specs rule: no jargon; needed terms go in the glossary" "grep -qi 'jargon
 check "specs rule: code names allowed in Implementation" "grep -qi 'code names' '$SR'"
 check "specs rule: Decisions may name rejected options" "grep -qi 'rejected options' '$SR'"
 check "/spec validates language" "grep -qE '^[0-9]+\. \*\*Language:\*\*' '$S/spec/SKILL.md'"
-check "/spec writes issues in plain language too" "grep -qi 'plain language' '$S/spec/SKILL.md'"
+check "/spec writes plans in plain language too" "grep -qi 'plain language' '$S/spec/SKILL.md'"
 # what a criterion covers: decisions in the spec, examples in tests
 check "specs rule: a human decision goes in the spec, its consequences only in tests" \
   "grep -qi 'human decision' '$SR' && grep -qi 'only in tests' '$SR'"
@@ -196,26 +202,26 @@ SA="$PKG/.apm/agents/spec-reviewer.agent.md"; AA="$PKG/.apm/agents/acceptance-re
 check "spec-reviewer: glossary meaning and restated components" "grep -qi 'glossary' '$SA' && grep -qi 'restate' '$SA'"
 check "spec-reviewer: criteria that read like test cases" "grep -qi 'test cases' '$SA'"
 check "spec-reviewer: language rules" "grep -qi 'plain language' '$SA' && grep -qi 'churn' '$SA' && grep -qi 'jargon' '$SA'"
-check "spec-reviewer: issue is self-contained, judged before reading the specs" "grep -qi 'self-contained' '$SA' && grep -qi 'before reading' '$SA'"
+check "spec-reviewer: the plan is self-contained, judged before reading the specs" "grep -qi 'self-contained' '$SA' && grep -qi 'before reading' '$SA'"
 check "acceptance-reviewer: tests prove each criterion" "grep -qi 'prove' '$AA' && grep -qi 'criterion' '$AA'"
-check "spec-reviewer: the issue lists every criterion the change adds, changes or removes, by its id" \
+check "spec-reviewer: the plan lists every criterion the change adds, changes or removes, by its id" \
   "grep -qi 'adds, changes or removes' '$SA' && ! grep -qi 'copied' '$SA'"
 check "acceptance-reviewer: reads each criterion's wording in the spec on the branch" "grep -qi 'spec on the branch' '$AA'"
-check "/build reads the criteria in the spec on the issue's branch" "grep -qi 'spec on its branch' '$S/build/SKILL.md'"
-check "pdlc rule: an issue points to a spec change, it isn't a copy" \
+check "/build reads the criteria in the spec on its branch" "grep -qi 'spec on its branch' '$S/build/SKILL.md'"
+check "pdlc rule: a plan points to a spec change, it isn't a copy" \
   "! grep -qi 'copy of the spec' '$P' && grep -qi 'points to' '$P'"
 # Workarounds: what /build had to get around is written down where /retro reads it.
-check "/build notes each workaround when it happens and lists them in the closing comment" \
+check "/build notes each workaround when it happens and lists them in the record" \
   "grep -qi 'workaround' '$S/build/SKILL.md' && grep -qi 'when it happens' '$S/build/SKILL.md' && grep -q 'Workarounds' '$S/build/SKILL.md'"
-check "/retro reads the closing comments' Workarounds and proposes a fix for recurring ones" \
-  "grep -q 'Workarounds' '$S/retro/SKILL.md' && grep -qi 'more than one issue' '$S/retro/SKILL.md' && grep -q '^## Workarounds' '$S/retro/assets/retro-template.md'"
-check "issue template: the closing comment lists the workarounds" "grep -i 'closing comment' '$I' | grep -qi 'workarounds'"
+check "/retro reads the records' Workarounds and proposes a fix for recurring ones" \
+  "grep -q 'Workarounds' '$S/retro/SKILL.md' && grep -qi 'more than one change' '$S/retro/SKILL.md' && grep -q '^## Workarounds' '$S/retro/assets/retro-template.md'"
+check "plan template: the record lists the workarounds" "grep -i 'record' '$I' | grep -qi 'workarounds'"
 check "e2e: every closing comment has a Workarounds line" \
   "grep -q '^check_workarounds()' '$PKG/tests/e2e.sh' && grep -q 'workarounds' '$PKG/tests/scenarios/04-small.md'"
-# The size, checked independently before filing: the issue records it and the
+# The size, checked independently before committing: the plan records it and the
 # spec-reviewer compares it with the measure on the diff.
-check "issue template has a Size line" "grep -q '^- \*\*Size:\*\*' '$I'"
-check "/spec fills in the issue's Size line from its size line" "grep -q 'draft.s \*\*Size\*\* line' '$S/spec/SKILL.md'"
+check "plan template has a Size line" "grep -q '^- \*\*Size:\*\*' '$I'"
+check "/spec fills in the plan's Size line from its size line" "grep -q 'plan.s \*\*Size\*\* line' '$S/spec/SKILL.md'"
 check "spec-reviewer: measures the change with --size and blocks a size smaller than the measure" \
   "grep -q 'check_specs.py --size' '$SA' && grep -q '\`size\`' '$SA' && grep -qi 'smaller than' '$SA'"
 RV="$PKG/tests/reviewer.py"
@@ -228,13 +234,16 @@ check "acceptance-reviewer: catches tests that can't fail (not run, mocked, copi
   "grep -qi 'never ran' '$AA' && grep -qi 'mock' '$AA' && grep -qi 'copied' '$AA'"
 check "acceptance-reviewer: coding rule" \
   "grep -qi 'simplest' '$AA' && grep -qi \"can't happen\" '$AA' && grep -qi 'untrusted' '$AA' && grep -qi 'secrets' '$AA' && grep -qi 'least privilege' '$AA'"
-check "reviewers handle a direct request with no issue" "grep -qi 'no issue' '$SA' && grep -qi 'no issue' '$AA'"
+check "reviewers handle a direct request with no plan" "grep -qi 'no plan' '$SA' && grep -qi 'no plan' '$AA'"
+check "spec-reviewer reads the plan from the branch, not from its prompt, under the rule plan" \
+  "grep -q 'git diff -- specs/' '$SA' && ! grep -qi 'full text of the drafted issue' '$SA' && grep -q '\`plan\`' '$SA' && ! grep -q '\`issue\`' '$SA'"
+check "acceptance-reviewer checks the work against the plan" "grep -q 'specs/plans/' '$AA' && ! grep -qi 'issue text' '$AA'"
 check "acceptance-reviewer: definition of done" "grep -qi 'definition of done' '$AA'"
 check "/spec asks spec-reviewer before showing the draft" "grep -q 'spec-reviewer' '$S/spec/SKILL.md'"
 check "/build asks acceptance-reviewer before closing" "grep -q 'acceptance-reviewer' '$S/build/SKILL.md'"
 check "skills review by hand when the agent can't start" \
   "grep -qi 'do the review yourself' '$S/spec/SKILL.md' && grep -qi 'do the review yourself' '$S/build/SKILL.md'"
-check "/build puts the review result in the closing comment" "grep -qi 'review result' '$S/build/SKILL.md'"
+check "/build puts the review result in the record" "grep -qi 'review result' '$S/build/SKILL.md'"
 check "/retro reads review results" "grep -qi 'review result' '$S/retro/SKILL.md'"
 check "README lists the agents" "grep -q 'spec-reviewer' '$PKG/README.md' && grep -q 'acceptance-reviewer' '$PKG/README.md'"
 # cross-spec link checker
@@ -251,15 +260,17 @@ check "/bootstrap shows the permission rules and adds them to .claude/settings.j
   "grep -q 'scripts/permissions.py' '$S/bootstrap/SKILL.md' && grep -q '.claude/settings.json' '$S/bootstrap/SKILL.md' && grep -q -- '--write' '$S/bootstrap/SKILL.md'"
 check "/bootstrap may write .claude/settings.json (Rules list)" \
   "sed -n '/^## Rules/,\$p' '$S/bootstrap/SKILL.md' | grep -q 'settings.json'"
-check "/build ticks boxes with the issue helper" "grep -q 'scripts/issue.py tick' '$S/build/SKILL.md'"
-check "/build quotes tick text so the shell doesn't run backticks in it" \
-  "grep -qi 'single quotes' '$S/build/SKILL.md' && grep -qi 'backtick' '$S/build/SKILL.md'"
+check "/build ticks the plan's boxes and commits them; the issue helper is gone" \
+  "grep -qi 'tick' '$S/build/SKILL.md' && ! grep -q 'issue.py' '$S/build/SKILL.md' && [ ! -e '$S/build/scripts/issue.py' ]"
 check "README says the package adds permission rules" "grep -q 'settings.json' '$PKG/README.md'"
-# issue hygiene (from e2e run 2)
-check "/spec fills in the issue's Spec change commit" \
-  "grep -q 'Spec change' '$S/spec/SKILL.md' && grep -qi 'fill in' '$S/spec/SKILL.md'"
-check "/build fills in Spec change if still empty" "grep -q 'Spec change' '$S/build/SKILL.md'"
-check "/build closes only when every box is ticked" "grep -qi 'every box' '$S/build/SKILL.md'"
+# the records in git
+check "/spec's commit message has Size, Spec review and Plan lines" \
+  "grep -q 'Spec review: <' '$S/spec/SKILL.md' && grep -q 'Plan: specs/plans/' '$S/spec/SKILL.md'"
+check "/build finds the spec change as the commit that added its plan" "grep -qi 'commit that added the plan' '$S/build/SKILL.md'"
+check "/build makes its record only when every box is ticked" "grep -qi 'every box' '$S/build/SKILL.md'"
+check "/build's last commit deletes the plan and carries the record" \
+  "grep -qi 'deletes the plan' '$S/build/SKILL.md' && grep -q 'Review: <' '$S/build/SKILL.md' && grep -q 'Findings:' '$S/build/SKILL.md'"
+check "pdlc rule: the record of a change is /build's last commit" "grep -qi 'last commit' '$P' && grep -qi 'record' '$P'"
 # A test that passes at once is kept, not proved by breaking the code: the
 # acceptance reviewer checks that every test would fail without its behaviour.
 check "/build keeps a test that passes at once without breaking the code" \
@@ -283,7 +294,7 @@ check "pdlc rule: specs describe a capability's current state, indefinitely" \
 check "constitution sets spec size limits" "grep -q '^## Spec limits' '$C'"
 check "/spec checks limits and proposes a split" \
   "grep -q 'Spec limits' '$S/spec/SKILL.md' && grep -qi 'propose splitting' '$S/spec/SKILL.md'"
-check "/spec moves ideas out of idea.md once specced" "grep -qi 'remove it from .idea.md.' '$S/spec/SKILL.md'"
+check "/idea starts the plan and /spec turns it into the plan" "grep -q 'specs/plans/' '$S/idea/SKILL.md' && grep -qi 'idea. started' '$S/spec/SKILL.md'"
 check "/idea adds to an existing capability before creating a folder" "grep -qi 'existing capability' '$S/idea/SKILL.md'"
 check "/retro writes dated files under retros/" "grep -q 'retros/YYYY-MM-DD' '$S/retro/SKILL.md'"
 check "/retro promotes cross-capability decisions to the constitution" "grep -qi 'promote' '$S/retro/SKILL.md'"
@@ -354,7 +365,7 @@ check "pdlc rule: a component spec is sized like a capability: wording only is w
 check "pdlc rule: the size is checked on the actual diff" "grep -q 'check_specs.py --size' '$P'"
 check "/spec states the size first, checks it with --size, and switches to full if it grew" \
   "grep -q 'check_specs.py --size' '$S/spec/SKILL.md' && grep -qi 'state the size' '$S/spec/SKILL.md' && grep -qi 'switch to the full' '$S/spec/SKILL.md'"
-check "/spec files no issue for a wording change" "grep -qi 'wording change.*no issue' '$S/spec/SKILL.md'"
+check "/spec writes no plan for a wording change" "grep -qi 'wording change.*no plan' '$S/spec/SKILL.md'"
 check "/idea sends a small change straight to /spec" "grep -qi 'small' '$S/idea/SKILL.md' && grep -q '/spec NNN <change>' '$S/idea/SKILL.md'"
 # The size is stated on a fixed line first, so a test can read it and stop there.
 check "pdlc rule: the size is stated first, on a line of its own: Size: <size> — <why>" \
@@ -378,7 +389,7 @@ for f in "$S/spec/SKILL.md" "$SA"; do
 done
 
 # one branch per spec change: spec and code land together, the user merges
-IT2="$S/spec/assets/issue-template.md"
+IT2="$S/spec/assets/plan-template.md"
 E2E="$PKG/tests/e2e.sh"
 check "pdlc rule: the spec on the default branch describes built behaviour" "grep -qi 'default branch describes' '$P'"
 check "pdlc rule: a spec change lives on its own spec/NNN- branch until its code merges" "grep -q 'spec/NNN-' '$P'"
@@ -386,7 +397,7 @@ check "pdlc rule: the skills never merge; the user does" "grep -qi 'never merge'
 check "pdlc rule: a second change to a capability stacks on its open branch" "grep -qi 'stack' '$P'"
 check "pdlc rule: branch, commit, push and pull request without asking; the constitution may require asking" \
   "grep -qi 'without asking' '$P' && grep -qi 'constitution may require' '$P'"
-check "pdlc rule: an issue closes when its pull request merges" "grep -qi 'closes when its pull request merges' '$P'"
+check "pdlc rule: /spec opens a draft pull request that /build marks ready" "grep -qi 'draft pull request' '$P' && grep -qi 'ready' '$P'"
 check "pdlc rule: stacked pull requests merge in order; squash-merge breaks a stack" \
   "grep -qi 'merge them in order' '$P' && grep -qi 'squash' '$P'"
 check "constitution records the merge method" "grep -qi 'merge method' '$C'"
@@ -401,10 +412,10 @@ check "/spec branches from the default branch, or stacks on an open branch for t
 check "/spec commits the spec and pushes before filing" "grep -qi 'commit the spec' '$S/spec/SKILL.md' && grep -qi 'push' '$S/spec/SKILL.md'"
 check "/spec opens the pull request for a wording change" "grep -qi 'wording change.*pull request' '$S/spec/SKILL.md'"
 check "no pending Spec change line any more" "! grep -rq 'not yet committed' '$PKG/.apm'"
-check "issue template has a Branch line" "grep -q '^- \*\*Branch:\*\*' '$IT2'"
-check "/build works on the issue's branch" "grep -qi \"issue's branch\" '$S/build/SKILL.md'"
-check "/build opens a pull request that closes the issue on merge" "grep -q 'Closes #' '$S/build/SKILL.md'"
-check "/build closes the issue itself only without pull requests" "grep -qi 'without pull requests' '$S/build/SKILL.md'"
+check "plan template has no Branch, Spec change or Spec review line" "! grep -qE '^- \*\*(Branch|Spec change|Spec review):' '$IT2'"
+check "/build works on the plan's branch" "grep -qi \"plan's branch\" '$S/build/SKILL.md'"
+check "/build updates /spec's draft pull request with the record and marks it ready" "grep -q 'gh pr ready' '$S/build/SKILL.md' && grep -q 'Pull request: <' '$S/build/SKILL.md'"
+check "/build without pull requests tells the user which branch to merge" "grep -i 'without pull requests' '$S/build/SKILL.md' | grep -qi 'merge'"
 check "/build never merges" "grep -qi 'never merge' '$S/build/SKILL.md'"
 check "/retro reads merged pull requests" "grep -qi 'merged' '$S/retro/SKILL.md'"
 check "README workflow diagram shows the pull request and your merge" \
@@ -466,9 +477,7 @@ check "trace: the extractor reads events.md's Required events for every skill" \
 B="$S/build/SKILL.md"; R="$S/retro/SKILL.md"
 check "/build states each test's red and green, and each workaround, on fixed lines the trace reads" \
   "grep -q 'Red: (AC' '$B' && grep -q 'passed at once —' '$B' && grep -q 'Green: (AC' '$B' && grep -q 'Workaround: <' '$B'"
-check "/build's closing comment has a Process line" "grep -q 'Process:' '$B' && grep -q 'Process' '$S/spec/assets/issue-template.md'"
-check "/spec fills in the issue's Spec review line after the review" \
-  "grep -q '^- \*\*Spec review:\*\*' '$S/spec/assets/issue-template.md' && grep -q 'Spec review' '$S/spec/SKILL.md'"
+check "/build's record has a Process line" "grep -q 'Process:' '$B' && grep -q 'Process' '$S/spec/assets/plan-template.md'"
 check "/retro reads the trace summary and the Process lines, and says which it used" \
   "grep -q 'trace.py summary' '$R' && grep -q 'Process' '$R' && grep -qi 'which sources' '$R' && grep -q '^## Process' '$S/retro/assets/retro-template.md'"
 check "/bootstrap turns the trace on by default, says what it holds, and how to opt out" \
@@ -501,7 +510,7 @@ SRM="$S/bootstrap/assets/specs-readme.md"
 check "pdlc rule: nothing reaches the default branch without the user's merge" "grep -qi \"without the user's merge\" '$P'"
 check "/bootstrap commits on pdlc/bootstrap and opens a pull request" \
   "grep -q 'pdlc/bootstrap' '$S/bootstrap/SKILL.md' && grep -q 'gh pr create' '$S/bootstrap/SKILL.md' && ! grep -qi 'do not commit' '$S/bootstrap/SKILL.md'"
-check "/idea commits idea.md on a spec/NNN- branch" "grep -q 'spec/NNN-' '$S/idea/SKILL.md' && grep -qi 'commit' '$S/idea/SKILL.md'"
+check "/idea commits the start of the plan on a spec/NNN- branch" "grep -q 'spec/NNN-' '$S/idea/SKILL.md' && grep -qi 'commit' '$S/idea/SKILL.md' && grep -q 'specs/plans/' '$S/idea/SKILL.md'"
 check "/spec continues on a branch /idea started" "grep -qi 'continue on it' '$S/spec/SKILL.md'"
 check "/retro commits on retro/NNN- and opens a pull request" "grep -q 'retro/NNN-' '$S/retro/SKILL.md' && grep -q 'gh pr create' '$S/retro/SKILL.md'"
 check "e2e: no step is expected to leave files uncommitted" "! grep -q 'bootstrap|\*idea' '$E2E'"
@@ -510,25 +519,26 @@ check "acceptance-reviewer: the pull-request box isn't ticked yet; not a finding
   "grep -qi 'pull request' '$AR' && ! grep -qi 'closing the issue' '$AR'"
 check "acceptance-reviewer: runs before the pull request, not before closing" \
   "! grep -qi 'ready to close' '$AR' && ! grep -qi 'about to be closed' '$AR' && ! grep -qi 'before the issue is closed' '$AR'"
-check "/build ticks the pull-request box after opening it" "grep -qi 'tick the pull-request box' '$S/build/SKILL.md'"
+check "/build marks the pull request ready only after the record commit" "grep -qi 'mark it ready' '$S/build/SKILL.md'"
 check "pdlc rule: done needs a pull request only when pull requests are used" "grep -qi 'with pull requests' '$P'"
-check "issue template: the pull-request box is skipped without pull requests" "grep -i 'Closes #' '$IT2' | grep -qi 'without pull requests'"
+check "plan template: the pull-request box is skipped without pull requests" "grep -i 'pull request' '$IT2' | grep -qi 'without pull requests'"
 check "pdlc rule: review before the pull request is opened" "grep -qi 'before its pull request is opened' '$P'"
 # /build
-check "/build skips issues that already have an open pull request" "grep -qi 'already has an open pull request' '$S/build/SKILL.md'"
-check "/build stops when the issue's branch is missing or lacks the spec commit" "grep -qi 'no longer exists' '$S/build/SKILL.md'"
-check "issue template has a Stacks on line" "grep -q '^- \*\*Stacks on:\*\*' '$IT2'"
+check "/build skips branches without a plan (already built, or a wording change)" "grep -qi 'without a plan' '$S/build/SKILL.md'"
+check "/build stops when there is no plan to build" "grep -qi 'no plan to build' '$S/build/SKILL.md'"
+check "plan template has a Stacks on line" "grep -q '^- \*\*Stacks on:\*\*' '$IT2'"
 check "/build rebases a stacked branch onto its base before building" "grep -qi 'rebase' '$S/build/SKILL.md' && grep -q 'Stacks on' '$S/build/SKILL.md'"
-check "/build closes linked findings through the pull request" "grep -q 'Closes #<finding>' '$S/build/SKILL.md'"
+check "/build's record closes the findings the plan fixes" "grep -q 'Closes #<finding>' '$S/build/SKILL.md'"
 check "/build description and OK no longer say it closes issues" "! sed -n '1,5p' '$S/build/SKILL.md' | grep -qi 'closing the issue'"
 check "/build commits in the no-pull-request path too" "grep -i 'without pull requests' '$S/build/SKILL.md' | grep -qi 'commit'"
 # /spec
 check "/spec measures a wording change with --size before committing it" "grep '^- \*\*Wording:\*\*' '$S/spec/SKILL.md' | grep -q -- '--size'"
 check "pdlc rule: the size is measured before committing" "grep -qi 'before committing' '$P'"
-check "/spec commits onto an existing open issue's branch when it updates that issue" "grep -qi \"existing issue's branch\" '$S/spec/SKILL.md'"
 check "pdlc rule: unmerged branches found with fetch --prune and --no-merged" "grep -q 'fetch --prune' '$P' && grep -q 'no-merged' '$P'"
-check "/spec sends a missing tracker to /bootstrap instead of editing the constitution" \
-  "grep -i 'no issue tracker' '$S/spec/SKILL.md' | grep -q '/bootstrap' && grep -i 'no issue tracker' '$S/build/SKILL.md' | grep -q '/bootstrap' && ! grep -qi 'record it in the constitution' '$S/spec/SKILL.md' '$S/build/SKILL.md'"
+check "/retro lists the findings in the retro file when there's no tracker" "grep -qi 'no tracker' '$S/retro/SKILL.md'"
+check "/bootstrap warns when squash merges keep only the pull request title" "grep -qi 'squash' '$S/bootstrap/SKILL.md' && grep -qi 'title' '$S/bootstrap/SKILL.md' && grep -q 'squash_merge_commit_message' '$S/bootstrap/SKILL.md'"
+check "permission rules: /build no longer edits or comments on issues; /retro may file, /build may mark ready" \
+  "! grep -q '\"issue edit\"' '$S/bootstrap/scripts/permissions.py' && ! grep -q '\"issue comment\"' '$S/bootstrap/scripts/permissions.py' && grep -q '\"issue create\"' '$S/bootstrap/scripts/permissions.py' && grep -q '\"pr ready\"' '$S/bootstrap/scripts/permissions.py'"
 # README and specs README
 check "README no longer says /build closes the issue" "! grep -qi 'before closing the issue' '$PKG/README.md' && ! grep -qi 'closing the issue' '$PKG/README.md'"
 check "specs README: /build ends with a pull request; spec edits go through /spec" \
@@ -553,8 +563,7 @@ check "e2e: clears the test clone's Claude memory before the steps" \
   "grep -q '.claude/projects/' '$E2E' && grep -q '/memory' '$E2E'"
 check "e2e: tells headless runs to work from the repo root, without cd or git -C" \
   "grep '^NOTE=' '$E2E' | grep -q 'git -C'"
-check "spec-reviewer: Spec change and Branch lines are filled in at filing, not a finding" \
-  "grep -q 'Spec change' '$SA' && grep -q 'Branch' '$SA'"
+check "spec-reviewer: the plan's file name matches its branch" "grep -qi 'file name' '$SA' && grep -q 'specs/plans/' '$SA'"
 check "e2e: shared-component needs 001's text handling but can't call slugify as is" \
   "grep -qi 'keep.*letter case' '$PKG/tests/scenarios/06-shared-component.md' && grep -qi 'underscore' '$PKG/tests/scenarios/06-shared-component.md'"
 check "e2e: the full run is the eight scenarios, a wording and a small change to 001 before its retro" \
@@ -579,8 +588,8 @@ check "deploys skill assets" "[ -f .claude/skills/bootstrap/assets/constitution.
 check "deploys the link checker" "[ -f .claude/skills/spec/scripts/check_specs.py ]"
 check "deploys the trace extractor and its events with /retro" \
   "[ -f .claude/skills/retro/scripts/trace.py ] && [ -f .claude/skills/retro/events.md ] && python3 .claude/skills/retro/scripts/trace.py check --trace /nonexistent >/dev/null"
-check "deploys the issue helper and the permission rules" \
-  "[ -f .claude/skills/build/scripts/issue.py ] && [ -f .claude/skills/bootstrap/scripts/permissions.py ]"
+check "deploys the permission rules, and no issue helper" \
+  "[ ! -e .claude/skills/build/scripts/issue.py ] && [ -f .claude/skills/bootstrap/scripts/permissions.py ]"
 for a in spec-reviewer acceptance-reviewer; do
   check "deploys .claude/agents/$a.md" "[ -f .claude/agents/$a.md ]"
 done

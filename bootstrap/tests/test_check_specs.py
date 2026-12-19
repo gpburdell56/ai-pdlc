@@ -312,8 +312,8 @@ class SizeTest(SpecTree):
         self.edit("specs/001-slugs/spec.md", "types a title and gets", "enters a title and receives")
         self.assertSize("wording")
 
-    def test_idea_and_retro_files_are_ignored(self):
-        self.write("specs/001-slugs/idea.md", "## 2026-01-01 — an idea\n")
+    def test_plans_and_retro_files_are_ignored(self):
+        self.write("specs/plans/001-cap-length.md", "# Plan\n\n## Tasks\n- [ ] (AC3) x\n")
         self.write("specs/001-slugs/retros/2026-01-01.md", "# Retro\n")
         self.assertSize("wording")
 

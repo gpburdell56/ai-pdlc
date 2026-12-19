@@ -1,4 +1,12 @@
-## YYYY-MM-DD — <Title>
+# NNN-<change>: <Title>
+
+<!-- The start of this change's plan, on branch spec/NNN-<change>. /spec turns this file into the
+     plan once the idea is in the spec; /build deletes it when the work is built. -->
+
+**Capability:** `specs/NNN-slug/spec.md` <!-- (new) if /spec is to create it -->
+**Idea captured:** YYYY-MM-DD
+
+## Idea
 
 ### Problem
 <!-- What hurts today, for whom. One paragraph. -->

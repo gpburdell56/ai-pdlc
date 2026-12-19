@@ -20,14 +20,18 @@ class Rules(unittest.TestCase):
         allow, _ = permissions.rules(github=False, commands=[])
         for rule in ("Bash(git commit:*)", "Bash(git push:*)", "Bash(git rm:*)",
                      "Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)",
-                     "Bash(python3 .claude/skills/build/scripts/issue.py:*)"):
+                     "Bash(python3 .claude/skills/retro/scripts/trace.py:*)"):
             self.assertIn(rule, allow)
+        self.assertFalse(any("issue.py" in r for r in allow))
         self.assertFalse(any(r.startswith("Bash(gh ") for r in allow))
 
-    def test_github_adds_the_tracker_and_pull_request_commands(self):
+    def test_github_adds_the_finding_and_pull_request_commands(self):
         allow, deny = permissions.rules(github=True, commands=[])
-        self.assertIn("Bash(gh issue edit:*)", allow)
-        self.assertIn("Bash(gh pr create:*)", allow)
+        for rule in ("Bash(gh issue create:*)", "Bash(gh issue list:*)", "Bash(gh pr create:*)",
+                     "Bash(gh pr edit:*)", "Bash(gh pr ready:*)"):
+            self.assertIn(rule, allow)
+        for rule in ("Bash(gh issue edit:*)", "Bash(gh issue comment:*)", "Bash(gh label create:*)"):
+            self.assertNotIn(rule, allow)  # /build no longer touches the tracker; finding is the only label
         self.assertIn("Bash(gh pr merge:*)", deny)
         self.assertIn("Bash(gh issue delete:*)", deny)
 
@@ -73,7 +77,7 @@ class Command(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             r = self.run_script(d, "--github", "--command", "python3 -m unittest")
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn("+ allow Bash(gh issue edit:*)", r.stdout)
+            self.assertIn("+ allow Bash(gh pr ready:*)", r.stdout)
             self.assertIn("+ deny  Bash(gh pr merge:*)", r.stdout)
             self.assertFalse((Path(d) / ".claude/settings.json").exists())
 

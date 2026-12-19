@@ -37,7 +37,8 @@ class Reviewer(unittest.TestCase):
         cases = reviewer.cases()
         self.assertIn("decision-called-small", cases)
         for c in cases.values():
-            self.assertTrue((c / "issue.md").is_file() and (c / "expect").is_file())
+            self.assertTrue((c / "expect").is_file() and len(list((c / "changes/specs/plans").glob("*.md"))) == 1, c)
+            self.assertFalse((c / "issue.md").exists())
 
     def test_prepare_commits_the_base_and_leaves_the_change_uncommitted(self):
         with tempfile.TemporaryDirectory() as d:
@@ -45,8 +46,17 @@ class Reviewer(unittest.TestCase):
             repo = reviewer.prepare(reviewer.cases()["decision-called-small"], Path(d), installed.append)
             self.assertEqual(installed, [repo])
             status = subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True).stdout
-            self.assertEqual(status.strip(), "M specs/001-slugs/spec.md")
+            self.assertEqual(sorted(status.split("\n")[:2]), [" M specs/001-slugs/spec.md", "?? specs/plans/"])
             self.assertIn("D2", (repo / "specs/001-slugs/spec.md").read_text())
+            branch = subprocess.run(["git", "branch", "--show-current"], cwd=repo, capture_output=True, text=True).stdout
+            self.assertEqual(branch.strip(), "spec/001-empty-title-error")  # the plan's name
+
+    def test_prompt_names_the_folder_the_plan_and_the_open_findings_only(self):
+        text = reviewer.prompt(reviewer.cases()["decision-called-small"])
+        self.assertIn("specs/001-slugs/", text)
+        self.assertIn("specs/plans/001-empty-title-error.md", text)
+        self.assertIn("Open findings", text)
+        self.assertNotIn("## Tasks", text)  # the plan is read from the repo, not pasted
 
     def test_command_runs_the_agent_read_only_and_isolated(self):
         cmd = reviewer.command("Review this.")
