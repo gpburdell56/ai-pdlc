@@ -10,6 +10,7 @@ The rules shared by every project that uses the PDLC — order of authority, pri
 - **Test command:** <!-- e.g. npm test -->
 - **Lint / typecheck command:** <!-- e.g. npm run lint && npm run typecheck; "none configured" if there are none -->
 - **Issue tracker:** <!-- where (e.g. GitHub Issues owner/name, Jira project KEY, Linear team), how Claude reaches it (gh CLI, MCP server), labels: spec:NNN-slug on every issue, plus finding on open problems. "none configured" until chosen -->
+- **Pull requests:** <!-- e.g. "GitHub pull requests on owner/name, via gh"; or "none": the user merges spec/* branches their own way and /build closes issues itself -->
 - **Specs live in:** `specs/NNN-capability/`
 
 ## Project principles

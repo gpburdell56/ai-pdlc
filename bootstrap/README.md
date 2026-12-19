@@ -32,7 +32,7 @@ All skills are user-invoked only (`disable-model-invocation: true`). The agents 
 
 ## Workflow
 
-Diamonds are decisions, rounded boxes are skills you run, and double-edged boxes are subagents. The reviewer subagents are read-only and get only the files and the issue, never the author's reasoning. Each interview follows the `grill` rule: one question at a time with a recommended answer, until no question is open.
+Diamonds are decisions, rounded boxes are skills you run, double-edged boxes are subagents, and the green hexagon is your merge: the skills create branches, commit, push and open pull requests, but never merge. The reviewer subagents are read-only and get only the files and the issue, never the author's reasoning. Each interview follows the `grill` rule: one question at a time with a recommended answer, until no question is open.
 
 ```mermaid
 flowchart TD
@@ -42,10 +42,15 @@ flowchart TD
     setup -- yes --> size{"Size of the change?<br/>Claude states it;<br/>when unsure, full"}
 
     size -- full --> idea("/idea<br/>domain interview: actors, inputs,<br/>outputs, edge cases, error states")
-    idea --> interview
-    size -- small --> interview("/spec NNN<br/>build interview: components,<br/>architecture, testability")
-    size -- wording --> wording("/spec NNN<br/>edit and validate")
-    wording --> commit(["Commit: no issue, no review"])
+    idea --> branch
+    size -- small --> branch{"/spec NNN<br/>unmerged spec branch<br/>for this capability?"}
+    size -- wording --> wording("/spec NNN<br/>branch, edit, validate")
+    wording --> wordpr["Commit, push, open a pull request:<br/>no issue, no review"]
+    wordpr --> merge
+    branch -- yes --> stack["Stack: branch from it"]
+    branch -- no --> fresh["Branch spec/NNN-change<br/>from the default branch"]
+    stack --> interview
+    fresh --> interview("build interview: components,<br/>architecture, testability")
 
     interview --> shared{"Does a second capability need<br/>behaviour another one has?"}
     shared -- yes --> component["Extract a shared component;<br/>update the specs under Used by"]
@@ -60,19 +65,22 @@ flowchart TD
     specrev --> blockers{"BLOCKERs?"}
     blockers -- "unsettled choice" --> interview
     blockers -- "wording, ids, links" --> validate
-    blockers -- none --> file["File one issue<br/>after you approve"]
+    blockers -- none --> file["Commit the spec on the branch, push,<br/>file one issue after you approve"]
 
-    file --> build("/build NNN<br/>red, green, refactor<br/>for each task")
+    file --> build("/build NNN<br/>on the issue's branch:<br/>red, green, refactor for each task")
     build -. "problem outside the issue" .-> finding["File a finding issue<br/>after you approve"]
     build --> accrev[["acceptance-reviewer"]]
     accrev -- "BLOCKER, up to 2 rounds" --> build
-    accrev -- ready --> close["Closing comment, close the issue"]
-    close --> more{"More open issues<br/>for the capability?"}
+    accrev -- ready --> close["Closing comment; commit, push,<br/>open a pull request: Closes #N"]
+    close --> merge{{"You merge the pull request:<br/>spec, tests and code together;<br/>the issue closes"}}
+    merge --> more{"More open issues<br/>for the capability?"}
     more -- yes --> build
     more -- no --> retro("/retro NNN<br/>propose changes to the<br/>constitution or the package")
 
     classDef agent fill:#eef,stroke:#447;
+    classDef you fill:#efe,stroke:#474;
     class specrev,accrev agent;
+    class merge you;
 ```
 
 ## Requirements

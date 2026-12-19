@@ -25,7 +25,7 @@ Now read `.claude/rules/pdlc.md`, `specs/constitution.md`, `specs/glossary.md`, 
 - **Criteria:** each criterion states a behaviour someone had to decide (see "What a criterion covers" in `.claude/rules/specs.md`). Criteria that read like test cases, and criteria for internal errors that can't happen, as that section describes them, are SUGGESTIONs, with the merged or removed wording.
 - **Criteria are testable:** each can be proved by an automated test. One that can't is a BLOCKER.
 - **Consistency:** journey, criteria, decisions and Implementation agree with each other and with the issue's copied text.
-- **Not a finding:** an uncommitted spec change is expected: `/spec` doesn't commit unless the user asks, and the issue's **Spec change** line reads `pending: spec.md not yet committed` until `/build` fills it in. Don't report either; the issue copies everything the work needs.
+- **Not a finding:** the spec change is not committed yet, and the draft's **Branch** and **Spec change** lines are still placeholders. `/spec` commits the spec and fills both in right before filing; don't report them.
 - **Language:** plain language, no churn narrative, no jargon, as the Writing rules in `.claude/rules/specs.md` say. Quote the sentence and give a rewrite. These are SUGGESTIONs unless the meaning is unclear.
 
 ## Report

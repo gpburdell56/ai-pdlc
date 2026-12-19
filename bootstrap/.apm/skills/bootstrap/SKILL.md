@@ -16,6 +16,7 @@ Prepare this repository so the `/idea`, `/spec`, `/build` and `/retro` skills ca
    - the tracker and where (repo, project key, team);
    - how Claude reaches it (e.g. `gh` CLI, a Jira or Linear MCP server). Check that access works with a read-only call (e.g. `gh auth status`, listing one issue) and tell the user if it doesn't;
    - the label convention: `spec:NNN-slug` on every issue for a capability, plus `finding` on open problems.
+   Also record the **Pull requests** line: GitHub pull requests through `gh` when the remote is on GitHub and `gh` works, otherwise ask; "none" means the user merges `spec/*` branches their own way and `/build` closes issues itself.
    If they don't want to choose now, write "none configured"; `/spec` and `/build` will ask again before they need it.
 
 3. **Create `specs/`** at the repo root with:

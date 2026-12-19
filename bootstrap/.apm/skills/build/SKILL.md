@@ -12,7 +12,7 @@ argument-hint: "[NNN] [issue]"
 - Capability: `specs/NNN-*/` if $ARGUMENTS starts with a number, otherwise the most recently changed capability folder (say which).
 - Read `specs/constitution.md` for the test, lint and typecheck commands and the **Issue tracker**. If there is no issue tracker configured, prompt the user to choose one (as `/bootstrap` does) and record it in the constitution once they answer; there is no work to build until `/spec` has filed an issue.
 - List the open issues labelled `spec:NNN-slug` (or `component:<name>`), oldest first (or the one given in $ARGUMENTS), skipping those labelled `finding`. Each issue is self-contained: its acceptance criteria, decisions, where to work, commands and a task checklist.
-- If the issue's **Spec change** line is still pending, find the commit that brought `spec.md` to its current state (`git log -1 -- specs/NNN-*/spec.md`) and fill it in. If `spec.md` has uncommitted changes, tell the user to commit them first.
+- Work on the issue's branch (its **Branch** line), as **Branches and pull requests** in `.claude/rules/pdlc.md` says: fetch and check it out, without asking. Its **Spec change** commit must be on it. If the issue has no branch (filed before branches were used), create `spec/NNN-<change>` from the default branch. If the working tree has uncommitted changes, stop and tell the user.
 - Read the component spec of each component the issue uses or changes (`specs/components/<name>.md`) and rely on its guarantees; use glossary terms from `specs/glossary.md` for names in code and tests.
 - **Read `spec.md` fresh before each issue.** It is a living document and may have changed since the issue was written. If the issue and the spec disagree, the spec wins: tell the user and suggest `/spec NNN` to update the issue before you start it.
 - Before changing anything in the tracker, tell the user what you'll do (tick checklist items, comment on and close issues, file `finding` issues once they agree) and get one OK for this session.
@@ -43,12 +43,13 @@ When every task is ticked and the issue's Definition of done holds:
 2. Post the closing comment: tests added, files changed, the review result (the verdict, what was fixed and the suggestions left open), and anything the issue asks the comment to say.
 3. Tick the remaining Definition-of-done boxes, including the one for the closing comment.
 4. Re-read the issue body and check that every box is ticked. If any isn't, fix that first or tell the user why it can't be.
-5. Close the issue.
+5. Commit the tests and code on the branch and push it. Open one pull request for the branch with `gh pr create`: the title of the issue, a body with `Closes #N` and the closing comment's summary. For a stacked branch, base the pull request on the branch it stacks on. Leave the issue open: it closes when the user merges the pull request. Never merge.
+6. Without pull requests (the constitution's **Pull requests** line says none): push the branch, close the issue yourself, and tell the user which branch to merge.
 
 ## Rules
 
 - No production code without a failing test that requires it.
 - Never weaken or delete a test to make it pass. If a test is wrong, say why and fix it as its own red step.
 - If the suite was already failing before you started, stop and report it.
-- Don't edit `spec.md`. Don't commit unless the user asks.
-- When the open issues for the capability are done and the definition of done holds (the base list in `.claude/rules/pdlc.md` plus the additions in the constitution), suggest `/retro NNN`.
+- Don't edit `spec.md`. Commit only on the issue's branch; never merge it.
+- When the open issues for the capability are done and the definition of done holds (the base list in `.claude/rules/pdlc.md` plus the additions in the constitution), suggest `/retro NNN` once their pull requests are merged.

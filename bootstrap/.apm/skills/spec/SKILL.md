@@ -21,11 +21,18 @@ The glossary, capability specs and component specs work together as `.claude/rul
 ## Size the change
 
 Before anything else, state the size of the change and why, as **Size of a change** in `.claude/rules/pdlc.md` defines it: wording, small or full. Judge from the request and the current spec; when unsure, it is full. Then follow the matching path:
-- **Wording:** edit the spec and run **Validate**. A wording change files no issue and needs no interview or review; suggest a commit message and stop.
+- **Wording:** edit the spec and run **Validate**. A wording change files no issue and needs no interview or review: commit the spec on its branch, push, and open a pull request with `gh pr create` (or, without pull requests, tell the user the branch to merge). Then stop.
 - **Small:** interview only the questions the change opens, then revise the spec, validate and file the work as usual.
 - **Full:** everything below, starting from the build interview.
 
-Before filing, measure the change itself: `python3 .claude/skills/spec/scripts/check_specs.py --size`. If it reports a larger size than you stated, say so and switch to the full path for what is left: interview the questions you skipped, update the spec, validate again, then file.
+Before committing, measure the change itself: `python3 .claude/skills/spec/scripts/check_specs.py --size`. If it reports a larger size than you stated, say so and switch to the full path for what is left: interview the questions you skipped, update the spec, validate again, then file.
+
+## Work on a branch
+
+Spec changes are made on a branch, as **Branches and pull requests** in `.claude/rules/pdlc.md` says; don't ask before branching, committing or pushing. Before editing anything:
+- Look for an unmerged spec branch for this capability (`git branch -a --list '*spec/NNN-*'`) and open issues labelled `spec:NNN-slug`. If there is one, stack on it: create the new branch from that one and say so.
+- Otherwise create `spec/NNN-<change>` (a few words in kebab case, e.g. `spec/001-length-cap`) from the up-to-date default branch.
+- For a component change, name the branch after the first capability it affects.
 
 ## Use the glossary
 
@@ -90,12 +97,12 @@ Each spec change becomes **one issue**, with its tasks as a checklist inside it.
    - No links the reader must follow to understand the work, other than spec paths for reference.
    - Write it in plain language, as for specs: short active sentences, glossary terms, no jargon. The issue describes a change, so "currently" and "will" are fine here.
 3. **Independent review.** Ask the `spec-reviewer` agent to review the change. Give it the capability folder (or component spec) and the full draft issue text, nothing else: don't pass on your reasoning, so its review isn't anchored on yours. Fix every BLOCKER in the spec or the draft and run **Validate** again for spec fixes. A BLOCKER that turns on a choice the interview didn't settle (e.g. a criterion that contradicts a decision, where either could be right) goes back to the interview as an open branch; don't pick the answer while fixing. For SUGGESTIONs, apply the ones you agree with and list the rest for the user. If the agent can't be started, do the review yourself using its checklist in `.claude/agents/spec-reviewer.md`, and tell the user it wasn't independent.
-4. Show the user the draft, the duplicate check and the review result, and ask before filing: filing is visible to others. Then file it with its labels and report the link.
-5. Suggest a commit message for the spec files that says what changed and references the issue. Don't commit unless the user asks.
-6. Once the spec change is committed (now, if the user asks you to commit, or later), fill in the issue's **Spec change** line with the commit hash. If it isn't committed by the end of this run, leave the line as `pending: spec.md not yet committed` and say so; `/build` fills it in.
+4. Show the user the draft, the duplicate check and the review result, and ask before filing: filing is visible to others.
+5. Once the user agrees, commit the spec change on the branch (a message that says what changed), and push the branch. Fill in the draft's **Branch** line with the branch name and its **Spec change** line with the commit hash, then file the issue with its labels and report the link. `/build` opens the pull request once the work is built.
 
 ## Rules
 
 - Edit only `specs/glossary.md` (after the user confirms an entry), the capability folder, the component specs the change needs, the other capability specs listed under **Used by** of a component you create or change (to replace moved text with a reference, or keep their criteria in step), and a new folder when the user agrees to a split.
 - No tasks, changelog or open-problem list in any spec.
 - No production code or tests here; that's `/build`.
+- Never merge. Commit only spec files (the ones listed above) on the spec branch.

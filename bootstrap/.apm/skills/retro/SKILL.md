@@ -11,8 +11,8 @@ argument-hint: "[NNN]"
 
 - Capability: `specs/NNN-*/` if given, otherwise the most recently changed folder (say which).
 - Find the date of the most recent file in `retros/`, if any, and read only that one (to see whether earlier proposals were acted on). Don't read older retros.
-- From the **Issue tracker** in `specs/constitution.md`: the issues labelled `spec:NNN-slug` closed since the last retro (with their task checklists and comments, including the review result in each closing comment: BLOCKERs that keep recurring point to a rule or skill to improve), and the open ones labelled `finding`.
-- From git, since the last retro: `git log -p -- specs/NNN-*/spec.md` (how the spec changed) and `git log --oneline -- <the capability's code paths>`.
+- From the **Issue tracker** in `specs/constitution.md`: the issues labelled `spec:NNN-slug` closed since the last retro, which close when their pull requests are merged, (with their task checklists and comments, including the review result in each closing comment: BLOCKERs that keep recurring point to a rule or skill to improve), and the open ones labelled `finding`.
+- From git on the default branch (only merged work), since the last retro: `git log -p -- specs/NNN-*/spec.md` (how the spec changed) and `git log --oneline -- <the capability's code paths>`.
 - Read `spec.md` (especially Decisions) and `specs/constitution.md`.
 - Run the link checker (`python3 .claude/skills/spec/scripts/check_specs.py`) as a health check of all specs, and include its errors in the retro under **Open findings**.
 - Ask the user two questions: what went well, and what was painful. Keep their words.

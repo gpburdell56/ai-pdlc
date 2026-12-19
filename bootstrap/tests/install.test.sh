@@ -315,6 +315,38 @@ for f in "$S/spec/SKILL.md" "$SA"; do
   check "$n points to .claude/rules/specs.md for the rules" "grep -q '.claude/rules/specs.md' '$f'"
 done
 
+# one branch per spec change: spec and code land together, the user merges
+IT2="$S/spec/assets/issue-template.md"
+E2E="$PKG/tests/e2e.sh"
+check "pdlc rule: the spec on the default branch describes built behaviour" "grep -qi 'default branch describes' '$P'"
+check "pdlc rule: a spec change lives on its own spec/NNN- branch until its code merges" "grep -q 'spec/NNN-' '$P'"
+check "pdlc rule: the skills never merge; the user does" "grep -qi 'never merge' '$P'"
+check "pdlc rule: a second change to a capability stacks on its open branch" "grep -qi 'stack' '$P'"
+check "pdlc rule: branch, commit, push and pull request without asking; the constitution may require asking" \
+  "grep -qi 'without asking' '$P' && grep -qi 'constitution may require' '$P'"
+check "pdlc rule: an issue closes when its pull request merges" "grep -qi 'closes when its pull request merges' '$P'"
+check "constitution records whether pull requests are used" "grep -q '^- \*\*Pull requests:\*\*' '$C'"
+check "/bootstrap records whether pull requests are used" "grep -q 'Pull requests' '$S/bootstrap/SKILL.md'"
+check "/spec branches from the default branch, or stacks on an open branch for the capability" \
+  "grep -q 'spec/NNN-' '$S/spec/SKILL.md' && grep -qi 'stack' '$S/spec/SKILL.md'"
+check "/spec commits the spec and pushes before filing" "grep -qi 'commit the spec' '$S/spec/SKILL.md' && grep -qi 'push' '$S/spec/SKILL.md'"
+check "/spec opens the pull request for a wording change" "grep -qi 'wording change.*pull request' '$S/spec/SKILL.md'"
+check "no pending Spec change line any more" "! grep -rq 'not yet committed' '$PKG/.apm'"
+check "issue template has a Branch line" "grep -q '^- \*\*Branch:\*\*' '$IT2'"
+check "/build works on the issue's branch" "grep -qi \"issue's branch\" '$S/build/SKILL.md'"
+check "/build opens a pull request that closes the issue on merge" "grep -q 'Closes #' '$S/build/SKILL.md'"
+check "/build closes the issue itself only without pull requests" "grep -qi 'without pull requests' '$S/build/SKILL.md'"
+check "/build never merges" "grep -qi 'never merge' '$S/build/SKILL.md'"
+check "/retro reads merged pull requests" "grep -qi 'merged' '$S/retro/SKILL.md'"
+check "README workflow diagram shows the pull request and your merge" \
+  "sed -n '/^\`\`\`mermaid/,/^\`\`\`\$/p' '$PKG/README.md' | grep -qi 'pull request' && sed -n '/^\`\`\`mermaid/,/^\`\`\`\$/p' '$PKG/README.md' | grep -qi 'you merge'"
+check "e2e: allows the git commands the branch workflow needs" \
+  "grep -q 'Bash(git commit:\*)' '$E2E' && grep -q 'Bash(git push:\*)' '$E2E' && grep -q 'Bash(git checkout:\*)' '$E2E'"
+check "e2e: merges open pull requests after each step, as the user would" "grep -q 'gh pr merge' '$E2E'"
+check "e2e: --reset closes pull requests and deletes spec/ branches" "grep -q 'gh pr close' '$E2E' && grep -q 'heads/spec/' '$E2E'"
+check "e2e: expects every closed issue to be closed by a merged pull request" "grep -q 'closed by a merged pull request' '$E2E'"
+check "e2e: expects main not to move during a spec step" "grep -q 'main-moved' '$E2E'"
+
 # e2e script: run part of the cycle from a saved state, and time each step
 E2E="$PKG/tests/e2e.sh"
 check "e2e: FROM and TO choose a range of steps" "grep -q 'FROM=' '$E2E' && grep -q 'TO=' '$E2E'"
@@ -327,8 +359,8 @@ check "e2e: clears the test clone's Claude memory before the steps" \
   "grep -q '.claude/projects/' '$E2E' && grep -q '/memory' '$E2E'"
 check "e2e: tells headless runs to work from the repo root, without cd or git -C" \
   "grep '^NOTE=' '$E2E' | grep -q 'git -C'"
-check "spec-reviewer: an uncommitted spec and a pending Spec change line are expected" \
-  "grep -qi 'uncommitted' '$SA' && grep -q 'pending' '$SA'"
+check "spec-reviewer: Spec change and Branch lines are filled in at filing, not a finding" \
+  "grep -q 'Spec change' '$SA' && grep -q 'Branch' '$SA'"
 check "e2e: step 9 needs 001's text handling but can't call slugify as is" \
   "grep '^step 12-idea' '$E2E' | grep -qi 'keep.*letter case' && grep '^step 12-idea' '$E2E' | grep -qi 'underscore'"
 check "e2e: a wording change and a small change to 001, before its retro" \
