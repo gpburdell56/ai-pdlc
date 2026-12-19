@@ -299,8 +299,9 @@ class SkillLines(unittest.TestCase):
             log.say(line)
         ev = tr.extract(log.write(tempfile.mkdtemp()))
         self.assertEqual([e["event"] for e in ev[1:]],
-                         ["test.red", "test.passed-at-once", "test.green", "finding", "workaround"], lines)
+                         ["test.red", "test.red", "test.passed-at-once", "test.green", "finding", "workaround"], lines)
         self.assertEqual((ev[1]["criterion"], ev[1]["test"]), ("AC3", "test_ac3_rejects_empty_title"))
+        self.assertEqual((ev[2]["criterion"], ev[2]["test"]), ("AC3", "3 test_ac3_* tests"))
 
 
     def test_a_red_line_for_several_tests_at_once(self):

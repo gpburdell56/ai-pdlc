@@ -589,6 +589,11 @@ check "e2e: new-capability fixes the empty-title error, so the small change chan
 check "e2e: notes main, capabilities and retros before each scenario" "grep -q 'snapshot \"\$scenario\"' '$E2E' && grep -q 'rev-parse' '$E2E'"
 check "e2e: the wording change commits no plan and the small change is sized small" \
   "grep -q 'checks: no-plan' '$PKG/tests/scenarios/03-wording.md' && grep -q 'size: small' '$PKG/tests/scenarios/04-small.md'"
+check "/build writes the Red line before touching production code, also when running through all tasks" \
+  "grep -q 'before you change production code' '$S/build/SKILL.md' && grep -q 'also when running through all tasks' '$S/build/SKILL.md'"
+check "/build: several tests of one criterion can share one red step and one Red line" "grep -q 'one \`Red:\` line for them' '$S/build/SKILL.md'"
+check "/build: a task with no behaviour to test gets no Red or Green line" "grep -q 'no \`Red:\` or \`Green:\` line' '$S/build/SKILL.md'"
+check "/build checks every Green has its Red before the review" "grep -q 'every \`Green:\` line has a \`Red:\` line' '$S/build/SKILL.md'"
 check "/build ticks the plan's boxes with the Edit tool, not a script" \
   "grep -q 'with the Edit tool' '$S/build/SKILL.md'"
 check "/retro creates the finding label before filing, if the repo has none" \
