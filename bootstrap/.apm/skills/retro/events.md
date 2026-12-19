@@ -8,8 +8,8 @@ the user sees too; a `log` event from what the session log records anyway. The
 trace holds only the fields below, never file contents or command output.
 
 `/retro` reads the trace's summary; `trace.py check` checks a trace against the
-**Required events** of the path each change took. A wording change without pull
-requests has no `pr.opened`, so it shows as *not checked*.
+**Required events** of the path each change took. No path requires `pr.opened`, so a
+project without pull requests is checked the same way.
 
 ## Events
 
@@ -40,7 +40,7 @@ checked*, never as passed.
 
 | Path | Skill | Events, in order |
 |---|---|---|
-| wording | /spec | `skill.run` → `size.stated` → `size.measured` → `pr.opened` |
+| wording | /spec | `skill.run` → `size.stated` → `size.measured` |
 | small | /spec | `skill.run` → `size.stated` → `size.measured` → `review` → `plan.committed` |
 | full | /spec | `skill.run` → `size.stated` → `size.measured` → `review` → `plan.committed` |
 | any | /idea | `skill.run` → `size.stated` |

@@ -161,6 +161,21 @@ confirmation approved, and the script merges each pull request unread.
 Newest first. One entry per run that was read: the history label, the result, what
 reading found and what was done about it.
 
+- **2026-12-19, `02c3219 local jobs2`** (first local run, two lanes): 26m against 34m
+  for the GitHub run before it, 74/79 checks, 3 blocked calls (none for gh: the
+  local rules have no gh rules). Both lanes ran start to finish; shared-component
+  forked from full-change as soon as it was tagged. Every merge, plan, record and
+  `all-merged` check passed without GitHub, so the no-pull-requests,
+  no-tracker path works. Misses, all `trace-complete`:
+  - The wording path required `pr.opened`, which a project without pull requests
+    never has. Fixed: no path requires it.
+  - /spec for wording and small still wrote the size line only in the final
+    message, after editing (full-size changes stated it first). Now asked for in
+    the reading step and at the start of each path.
+  - /build 001 AC1: a green with no red. Fixed in ad455be (after this run started).
+  Selection after the /spec change: 8/9, then `unsure` 2/2 on rerun (once it
+  stopped without a size line, saying the read-only session couldn't edit).
+
 - **2026-12-19, `5230587`** (confirms the fixes from the run below): 34m, 73/78
   checks, 10 blocked calls. Confirmed: `reviewers-ran` ok in every scenario; the
   trace counts every review round (spec-reviewer 8 rounds over 4 runs, BLOCKERs plan

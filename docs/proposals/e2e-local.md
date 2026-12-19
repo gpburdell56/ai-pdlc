@@ -1,6 +1,6 @@
 # Proposal: run the e2e test locally, and its scenarios in parallel
 
-Status: draft, 2026-12-19. Nothing here is built yet.
+Status: built, 2026-12-19 (02c3219); first local run 26 minutes, see the Run log in `bootstrap/tests/e2e.md`.
 
 ## Problem
 

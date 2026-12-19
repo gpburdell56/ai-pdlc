@@ -386,6 +386,13 @@ class Check(unittest.TestCase):
         (r,) = self.check(log)
         self.assertEqual(r["missing"], [])
 
+    def test_a_wording_change_without_pull_requests_needs_none(self):
+        log = (Log().command("spec", "001 typo").say("Size: wording — a typo")
+               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE wording")
+               .say("Pushed spec/001-typo for you to merge."))
+        (r,) = self.check(log)
+        self.assertEqual(r["missing"], [])
+
     def test_idea_at_any_size(self):
         (r,) = self.check(Log().command("idea", "x").say("Size: small — one criterion; use /spec 001"))
         self.assertEqual(r["missing"], [])

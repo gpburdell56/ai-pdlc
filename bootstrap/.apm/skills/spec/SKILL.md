@@ -15,15 +15,15 @@ The glossary, capability specs and component specs work together as `.claude/rul
 
 - If $ARGUMENTS starts with a number, use `specs/NNN-*/`. If it names a component, use `specs/components/<name>.md`.
 - Otherwise use the most recently changed capability folder, and say which one you picked.
-- Do **Work on a branch** (below) first, then read, as they are on that branch: `specs/constitution.md`, `specs/glossary.md`, the plan `/idea` started on this branch, if any (`specs/plans/<branch without spec/>.md`), `spec.md` if it exists, and the component specs it references.
+- Do **Work on a branch** (below) first, then read, as they are on that branch: `specs/constitution.md`, `specs/glossary.md`, the plan `/idea` started on this branch, if any (`specs/plans/<branch without spec/>.md`), `spec.md` if it exists, and the component specs it references; then write the size line (**Size the change**, below) before anything else.
 - If the constitution names an **Issue tracker**, list the open `finding` issues whose title starts with this capability's folder name (or `component <name>:`): the change may fix one. Without a tracker, skip this.
 
 ## Size the change
 
 Before anything else, state the size of the change and why on the size line, as **Size of a change** in `.claude/rules/pdlc.md` defines them: wording, small or full. Judge from the request and the current spec; when unsure, it is full. Write the size line as a message of its own as soon as you have read them, before any interview question, edit or measure: the size picks the path you take, so state it before taking it, not only in your final summary. Then follow the matching path:
-- **Wording:** edit the spec, run **Validate** and measure the change with `check_specs.py --size` (below). A wording change writes no plan and needs no interview or review: commit the spec on its branch, push, and open a ready (not draft) pull request with `gh pr create`, writing the link on its own line, `Pull request: <link>`, following the stacked pull request rule in `.claude/rules/pdlc.md` if the branch stacks (without pull requests, tell the user the branch to merge). Then stop.
-- **Small:** interview only the questions the change opens, then revise the spec, validate and write the plan as usual.
-- **Full:** everything below, starting from the build interview.
+- **Wording:** after the size line, edit the spec, run **Validate** and measure the change with `check_specs.py --size` (below). A wording change writes no plan and needs no interview or review: commit the spec on its branch, push, and open a ready (not draft) pull request with `gh pr create`, writing the link on its own line, `Pull request: <link>`, following the stacked pull request rule in `.claude/rules/pdlc.md` if the branch stacks (without pull requests, tell the user the branch to merge). Then stop.
+- **Small:** after the size line, interview only the questions the change opens, then revise the spec, validate and write the plan as usual.
+- **Full:** after the size line, everything below, starting from the build interview.
 
 Before committing, measure the change itself: `python3 .claude/skills/spec/scripts/check_specs.py --size`. If it reports a larger size than you stated, say so on a new size line, such as `Size: full (was small) — <what grew>`, and switch to the full path for what is left: interview the questions you skipped, update the spec, validate again, then write the plan.
 

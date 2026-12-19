@@ -377,6 +377,8 @@ check "pdlc rule: the size is stated first, on a line of its own: Size: <size> â
 check "/spec and /idea start with the size line" "grep -qi 'size line' '$S/spec/SKILL.md' && grep -qi 'size line' '$S/idea/SKILL.md'"
 check "/spec writes the size line as a message of its own before any other step, not only in its summary" \
   "grep -q 'message of its own' '$S/spec/SKILL.md' && grep -qi 'final summary' '$S/spec/SKILL.md'"
+check "/spec asks for the size line in the reading step and at the start of each path" \
+  "grep -q 'then write the size line' '$S/spec/SKILL.md' && [ \"\$(grep -c '^- \*\*[A-Z][a-z]*:\*\* after the size line' '$S/spec/SKILL.md')\" = 3 ]"
 check "/idea states the size line for a new capability too" "grep -qF 'Size: full â€” new capability' '$S/idea/SKILL.md'"
 check "/spec states a new size line when --size measures larger" "grep -qF 'Size: full (was small)' '$S/spec/SKILL.md'"
 check "e2e: the size checks read the /spec sessions' logs, not the final message" \
