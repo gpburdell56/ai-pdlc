@@ -161,6 +161,20 @@ confirmation approved, and the script merges each pull request unread.
 Newest first. One entry per run that was read: the history label, the result, what
 reading found and what was done about it.
 
+- **2026-12-19, `72a5372 local jobs2`** (confirms ad455be and 72a5372): 25m, 75/79
+  checks, 2 blocked calls. Every /spec stated its size before measuring (wording and
+  small too); test first improved from 5 of 11 to 9 of 13 criteria seen failing.
+  Misses:
+  - `plan-removed` (shared-component) was a harness flake, not the skills: the
+    record was there. Under `pipefail`, `git log … | grep -q` fails when grep exits
+    before git has written everything (85 of 200 tries on that state). Fixed: no
+    check pipes into `grep -q` (an install check keeps it so), and
+    `install.test.sh` runs its checks without pipefail.
+  - /build still has greens with no red: 001 AC2, 002 G1, AC1/AC6, AC3. In 001 it
+    then wrote "Every Green line has a Red line … before it", which wasn't true, so
+    the self-check alone doesn't hold. Left for now; the record's Process line
+    ("31 of 37 tests seen failing first") claims more than the trace shows.
+
 - **2026-12-19, `02c3219 local jobs2`** (first local run, two lanes): 26m against 34m
   for the GitHub run before it, 74/79 checks, 3 blocked calls (none for gh: the
   local rules have no gh rules). Both lanes ran start to finish; shared-component

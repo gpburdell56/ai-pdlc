@@ -287,7 +287,7 @@ unmerged() {
 merge_local() {
   local b ready
   ready="$(unmerged | while read -r b; do
-    git ls-tree -r --name-only "origin/$b" -- specs/plans/ | grep -q '\.md$' && continue
+    grep -q '\.md$' <<<"$(git ls-tree -r --name-only "origin/$b" -- specs/plans/)" && continue
     echo "$(git log --reverse --format=%ct "origin/main..origin/$b" | head -1) $b"
   done | sort -n | cut -d' ' -f2)"
   git checkout -q main && git pull -q origin main
@@ -364,7 +364,8 @@ check_plan_committed() {
   local h n=0
   for h in $(plan_commits "$1"); do
     n=$((n + 1))
-    git log -1 --format=%B "$h" | grep -q '^Size: ' && git log -1 --format=%B "$h" | grep -qE '^Spec review: *[0-9]' || return 1
+    m="$(git log -1 --format=%B "$h")"
+    grep -q '^Size: ' <<<"$m" && grep -qE '^Spec review: *[0-9]' <<<"$m" || return 1
   done
   [ "$n" -gt 0 ]
 }
@@ -378,7 +379,7 @@ check_plan_removed() {
   local p
   ls specs/plans/*.md >/dev/null 2>&1 && return 1
   for p in $(merged "$1" --format=%B | sed -n 's|^Plan: \(specs/plans/[^ ]*\.md\)$|\1|p'); do
-    merged "$1" --format=%B | grep -qx "Plan: removed $p" || return 1
+    grep -qx "Plan: removed $p" <<<"$(merged "$1" --format=%B)" || return 1
   done
 }
 # Every build record has the review result, the Process line and the workarounds
@@ -387,7 +388,7 @@ check_build_record() {
   local h m n=0
   for h in $(record_commits "$1"); do
     n=$((n + 1)); m="$(git log -1 --format=%B "$h")"
-    echo "$m" | grep -q '^Review: ' && echo "$m" | grep -qE '^Process: *[0-9]' && echo "$m" | grep -q '^Workarounds:' || return 1
+    grep -q '^Review: ' <<<"$m" && grep -qE '^Process: *[0-9]' <<<"$m" && grep -q '^Workarounds:' <<<"$m" || return 1
   done
   [ "$n" -gt 0 ]
 }
@@ -403,13 +404,13 @@ check_stacks_on() {
   h="$(merged "$1" --diff-filter=A --format=%H -1 -- specs/plans/)"
   [ -n "$h" ] || return 1
   p="$(git show --diff-filter=A --name-only --format= "$h" -- specs/plans/ | head -1)"
-  [ -n "$p" ] && git show "$h:$p" | grep -qE 'Stacks on:\*\* *`?spec/'
+  [ -n "$p" ] && grep -qE 'Stacks on:\*\* *`?spec/' <<<"$(git show "$h:$p")"
 }
 # A scenario's sessions have a review event from the given reviewer in the trace.
 reviewed() {
   local s
   for s in $(scenario_sessions "$1"); do
-    grep "\"session\": \"$s\"" "$TRACE" | grep '"event": "review"' | grep -q "\"agent\": \"$2\"" && return 0
+    grep -q "\"agent\": \"$2\"" <<<"$(grep "\"session\": \"$s\"" "$TRACE" | grep '"event": "review"')" && return 0
   done
   return 1
 }
@@ -419,7 +420,7 @@ check_reviewers_ran() {
 check_retro_written() { [ "$(retro_count)" -gt "$(before "$1" 3)" ]; }
 check_component_shared() {
   ls specs/components/*.md >/dev/null 2>&1 \
-    && grep -A10 '^## Used by' specs/components/*.md | grep -q 001 && grep -A10 '^## Used by' specs/components/*.md | grep -q 002
+    && grep -q 001 <<<"$(grep -A10 '^## Used by' specs/components/*.md)" && grep -q 002 <<<"$(grep -A10 '^## Used by' specs/components/*.md)"
 }
 check_glossary() { [ "$(grep -c '^| [^<-]' specs/glossary.md 2>/dev/null || echo 0)" -gt 2 ]; }
 check_tests_pass() { python3 -m unittest -q >/dev/null 2>&1; }

@@ -8,7 +8,10 @@ WORK="${1:-$(mktemp -d)}/consumer"
 fails=0
 pass() { printf '  ok   %s\n' "$1"; }
 fail() { printf '  FAIL %s\n' "$1"; fails=$((fails + 1)); }
-check() { if eval "$2"; then pass "$1"; else fail "$1"; fi; }
+# Checks pipe into grep -q, which under pipefail fails at random when grep exits
+# before the command feeding it has written everything (SIGPIPE): run them without it.
+# A check may read $? from the command before it, so pass that on.
+check() { local rc=$?; if (set +o pipefail; (exit "$rc"); eval "$2"); then pass "$1"; else fail "$1"; fi; }
 
 echo "== package lint ($PKG)"
 for dir in "$PKG"/.apm/skills/*/; do
@@ -495,7 +498,7 @@ check "README explains the trace and how to opt out" "grep -q '.ai-pdlc/trace.js
 check "e2e: keeps the run's trace and checks each scenario's against the events its path requires" \
   "grep -q 'TRACE_PY=\"\$PKG/.apm/skills/retro/scripts/trace.py\"' '$E2E' && grep -q 'TRACE_PY\" extract' '$E2E' && grep -q 'check_trace_complete' '$E2E' && grep -q 'check_trace_recorded' '$E2E' && grep -q '| \`trace-complete\`' '$PKG/tests/e2e.md' && grep -q '| \`trace-recorded\`' '$PKG/tests/e2e.md'"
 check "e2e: every build scenario checks the spec and build records, and a reader compares them with the trace" \
-  "grep -A4 '^check_plan_committed()' '$E2E' | grep -q 'Spec review:' && grep -q '| \`build-record\`' '$PKG/tests/e2e.md' && grep -qi 'Process line agree with' '$PKG/tests/e2e.md' && ! grep -L 'plan-committed' \$(grep -l 'build-record' '$PKG'/tests/scenarios/*.md) | grep -q ."
+  "grep -A6 '^check_plan_committed()' '$E2E' | grep -q 'Spec review:' && grep -q '| \`build-record\`' '$PKG/tests/e2e.md' && grep -qi 'Process line agree with' '$PKG/tests/e2e.md' && ! grep -L 'plan-committed' \$(grep -l 'build-record' '$PKG'/tests/scenarios/*.md) | grep -q ."
 check "trace: skill runs and reviews carry their tokens, /retro reports them, the e2e history keeps them" \
   "grep '^| .skill.run.' '$S/retro/events.md' | grep -q 'tokens' && grep '^| .review.' '$S/retro/events.md' | grep -q 'tokens' && grep -qi 'tokens' '$S/retro/SKILL.md' && grep -A4 '^## Process' '$S/retro/assets/retro-template.md' | grep -qi 'tokens' && grep -q 'step tokens' '$PKG/tests/e2e_timing.py' && grep -qi 'tokens' '$PKG/tests/e2e.md'"
 check "trace coverage has no gaps" "python3 '$PKG/tests/trace_coverage.py' --strict >/dev/null"
@@ -600,6 +603,9 @@ check "/build ticks the plan's boxes with the Edit tool, not a script" \
   "grep -q 'with the Edit tool' '$S/build/SKILL.md'"
 check "/retro creates the finding label before filing, if the repo has none" \
   "grep -q 'gh label create finding' '$S/retro/SKILL.md'"
+# Under pipefail, "cmd | grep -q" fails whenever grep exits before cmd has written
+# everything (SIGPIPE): plan-removed failed 85 of 200 times on a passing state.
+check "e2e: no check pipes into grep -q, which is flaky under pipefail" "! grep -qE '\\| *grep -[a-zA-Z]*q' '$E2E'"
 check "e2e: local mode clones a bare repo kept in .ai-pdlc and needs no gh" \
   "grep -q 'E2E_REMOTE' '$E2E' && grep -q 'clone -q --bare' '$E2E' && grep -q 'e2e-remote.git' '$E2E'"
 check "e2e: local mode tells /bootstrap there are no pull requests and no tracker" \
