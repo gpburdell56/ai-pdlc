@@ -477,6 +477,8 @@ check "permission rules let /retro run the trace summary" "grep -q 'retro/script
 check "README explains the trace and how to opt out" "grep -q '.ai-pdlc/trace.jsonl' '$PKG/README.md' && grep -q 'AI_PDLC_TRACE' '$PKG/README.md'"
 check "e2e: keeps the run's trace and checks each scenario's against the events its path requires" \
   "grep -q 'TRACE_PY=\"\$PKG/.apm/skills/retro/scripts/trace.py\"' '$E2E' && grep -q 'TRACE_PY\" extract' '$E2E' && grep -q 'check_trace_complete' '$E2E' && grep -q 'check_trace_recorded' '$E2E' && grep -q '| \`trace-complete\`' '$PKG/tests/e2e.md' && grep -q '| \`trace-recorded\`' '$PKG/tests/e2e.md'"
+check "e2e: every build scenario checks the Process and Spec review lines, and a reader compares them with the trace" \
+  "grep -q '^check_process_lines()' '$E2E' && grep -q '| \`process-lines\`' '$PKG/tests/e2e.md' && grep -qi 'Process line agree with' '$PKG/tests/e2e.md' && ! grep -L 'process-lines' \$(grep -l 'workarounds' '$PKG'/tests/scenarios/*.md) | grep -q ."
 check "trace coverage has no gaps" "python3 '$PKG/tests/trace_coverage.py' --strict >/dev/null"
 check "trace coverage: every rule's evidence is a known event, or says what else it reads" \
   "python3 '$PKG/tests/trace_coverage.py' >/dev/null"

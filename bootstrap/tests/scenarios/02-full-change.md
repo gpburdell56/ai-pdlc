@@ -3,7 +3,7 @@ starts from: new-capability
 in full run: yes
 size: full
 budget: 8
-checks: issue-filed, closed-by-merge, review-result, workarounds, reviewers-ran, no-open-issues
+checks: issue-filed, closed-by-merge, review-result, workarounds, process-lines, reviewers-ran, no-open-issues
 ---
 # Full change: cap slugs at 50 characters
 

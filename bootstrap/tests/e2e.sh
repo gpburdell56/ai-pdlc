@@ -245,6 +245,11 @@ check_closed_by_merge() {
 check_review_result() {
   [ "$(gh issue list -R "$REPO" --state closed --json labels,comments --jq '[.[] | select([.labels[].name] | index("finding") | not) | select([.comments[].body | test("review"; "i")] | any | not)] | length')" = 0 ]
 }
+# Every closed issue (not a finding) has a filled-in Spec review line in its body and a
+# Process line in a comment: the shared record /retro reads on any machine.
+check_process_lines() {
+  [ "$(gh issue list -R "$REPO" --state closed --json labels,body,comments --jq '[.[] | select([.labels[].name] | index("finding") | not) | select((.body | test("Spec review:\\*\\* *[0-9]")) and ([.comments[].body | test("Process: *[0-9]")] | any) | not)] | length')" = 0 ]
+}
 check_workarounds() {
   [ "$(gh issue list -R "$REPO" --state closed --json labels,comments --jq '[.[] | select([.labels[].name] | index("finding") | not) | select([.comments[].body | test("workarounds"; "i")] | any | not)] | length')" = 0 ]
 }

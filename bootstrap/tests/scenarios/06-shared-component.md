@@ -3,7 +3,7 @@ starts from: retro-001
 in full run: yes
 size: full
 budget: 12
-checks: new-capability-folder, issue-filed, spec-sections, component-shared, component-label, glossary, closed-by-merge, review-result, workarounds, reviewers-ran, no-open-issues
+checks: new-capability-folder, issue-filed, spec-sections, component-shared, component-label, glossary, closed-by-merge, review-result, workarounds, process-lines, reviewers-ran, no-open-issues
 ---
 # Shared component: a second capability that overlaps the first
 

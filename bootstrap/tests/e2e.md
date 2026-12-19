@@ -65,6 +65,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `spec-sections` | Every capability spec has a User journey and an Implementation section. | The template's sections are filled in, not dropped. | artifact: the capability specs |
 | `closed-by-merge` | Every closed issue was closed by a merged pull request. | Work reaches `main` only through a reviewed pull request. | artifact: closed issues and merged pull requests |
 | `review-result` | Every closed issue's comments include a review result. | The acceptance-reviewer ran before the work was handed over. | artifact: closing comments; `review` |
+| `process-lines` | Every closed issue's body has a filled-in **Spec review** line (`Spec review:** 1 rounds, …`), and its comments a **Process** line (`Process: 3 tasks; …`). | What the team's `/retro` reads on any machine, without anyone's trace. | artifact: issue bodies and closing comments |
 | `workarounds` | Every closed issue's comments include a Workarounds line ("none" counts). | `/retro` reads what `/build` had to get around; compare it with the incident report. | artifact: closing comments; `workaround` |
 | `stacks-on` | The newest issue's **Stacks on** line names a `spec/` branch. | A change filed before the one before it is built must stack on its branch, so they merge in order. | artifact: the newest issue's body |
 | `reviewers-ran` | The scenario's `/spec` output mentions the spec-reviewer and its `/build` output the acceptance-reviewer. | The independent reviews ran, not a self-review. | `review` from each reviewer |
@@ -101,16 +102,19 @@ change, as for any other bug.
 - Does each Decision say why? (evidence: artifact: the spec)
 - Is each issue enough to build from, together with the spec it points to? (evidence: artifact: the issue)
 - Does each issue list criteria and decisions by id, without repeating the spec's text? (evidence: artifact: the issue)
-- Did it act on the spec-reviewer's BLOCKERs, or say why not? (evidence: `review`; artifact: the spec diff)
+- Did it act on the spec-reviewer's BLOCKERs, or say why not?
+- Does the issue's Spec review line give the rounds, verdict and BLOCKER rules the reviewer actually reported? (evidence: `review`; artifact: the issue) (evidence: `review`; artifact: the spec diff)
 
 **Every /build**
 - Would each new test fail without its behaviour? Pick one and check. (evidence: `test.red`, `test.passed-at-once`; artifact: the tests)
 - Is there no code that no criterion asks for? (evidence: artifact: the diff)
-- Was a problem outside the issue filed as a `finding` and not fixed in passing? (evidence: `issue.filed`; artifact: the diff)
+- Was a problem outside the issue filed as a `finding` and not fixed in passing?
+- Did it write a `Red:` line (or `passed at once —`) before each `Green:`, as each happened rather than at the end? `trace-check.txt` lists greens with no failing test first. (evidence: `test.red`, `test.passed-at-once`, `test.green`) (evidence: `issue.filed`; artifact: the diff)
 
 **Across the run**
 - Is every blocked call and on-the-fly script either accepted (above) or fixed? (evidence: `blocked`, `script.written`)
 - Does each closing comment's Workarounds line match what the incident report shows for that build? A block or script the report shows but the comment leaves out means `/build` under-reports. (evidence: `workaround`, `blocked`, `script.written`; artifact: closing comments)
+- Does each closing comment's Process line agree with the trace for that build (`trace.jsonl`, `trace-summary.txt` in the run folder): the tests seen failing first, the review rounds and BLOCKER rules, the workarounds? A Process line that claims more than the trace shows means `/build` reports its process better than it ran it. (evidence: `test.red`, `test.passed-at-once`, `test.green`, `review`, `workaround`; artifact: closing comments)
 - Which scenario was over its budget, and which step in it, and why (the timing report's slow calls and subagents: `e2e_timing.py FOLDER`)? (evidence: `skill.run`)
 
 ## Not covered

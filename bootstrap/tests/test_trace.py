@@ -241,7 +241,7 @@ class Check(unittest.TestCase):
                .say("Size: full (was small) — grew"))
         (r,) = self.check(log)
         self.assertEqual(r["path"], "full")
-        self.assertEqual(r["missing"], ["review", "issue.filed"])
+        self.assertEqual(r["missing"], ["review", "issue.filed or issue.updated"])
 
     def test_a_late_step_is_reported_once(self):
         log = (Log().command("spec", "001 x")
@@ -250,6 +250,20 @@ class Check(unittest.TestCase):
                .bash("gh issue create", "https://github.com/o/r/issues/3").say("Size: small — one"))
         (r,) = self.check(log)
         self.assertEqual(r["missing"], ["out of order: size.measured before size.stated"])
+
+    def test_updating_an_existing_issue_counts_as_filing(self):
+        log = (Log().command("spec", "001 x").say("Size: small — AC2")
+               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE small")
+               .tool("Agent", {"subagent_type": "spec-reviewer"}, "VERDICT: ready")
+               .bash("gh issue edit 7 --body-file /tmp/b.md", "https://github.com/o/r/issues/7"))
+        ev = tr.extract(log.write(self.tmp))
+        self.assertEqual((ev[-1]["event"], ev[-1]["number"]), ("issue.updated", 7))
+        (r,) = tr.check(ev)
+        self.assertEqual(r["missing"], [])
+
+    def test_idea_at_any_size(self):
+        (r,) = self.check(Log().command("idea", "x").say("Size: small — one criterion; use /spec 001"))
+        self.assertEqual(r["missing"], [])
 
     def test_without_a_size_line_the_path_is_unknown(self):
         log = Log().command("spec", "001 x").bash("gh issue create", "https://github.com/o/r/issues/3")
@@ -282,7 +296,7 @@ class Check(unittest.TestCase):
     def test_required_events_come_from_events_md(self):
         req = tr.required()
         self.assertEqual(req[("small", "spec")]["steps"],
-                         [["skill.run"], ["size.stated"], ["size.measured"], ["review"], ["issue.filed"]])
+                         [["skill.run"], ["size.stated"], ["size.measured"], ["review"], ["issue.filed", "issue.updated"]])
         self.assertEqual(req[("any", "build")]["per task"],
                          [["test.red", "test.passed-at-once"], ["test.green"], ["task.ticked"]])
 

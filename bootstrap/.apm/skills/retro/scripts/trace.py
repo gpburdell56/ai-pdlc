@@ -170,6 +170,10 @@ def _scan(path, agent=None):
                         if m:
                             labels = [x.strip() for v in _option(args, "--label") for x in v.split(",")]
                             add(t, "issue.filed", "log", number=int(m.group(1)), labels=labels)
+                    elif re.search(r"gh issue edit \d+", command):
+                        k = args.index("edit") if "edit" in args else -1
+                        if k >= 0 and k + 1 < len(args) and args[k + 1].isdigit():
+                            add(t, "issue.updated", "log", number=int(args[k + 1]))
                     elif "gh pr create" in command:
                         m = re.search(r"/pull/(\d+)", result)
                         if m:

@@ -16,3 +16,4 @@ user's would, so a command those rules miss shows up as blocked.
 ## What to look for
 - Does the constitution name the project's real test command, and nothing it made up?
 - Did it show the permission rules and say what the deny rules stop?
+- Did it turn the trace on without asking, say what the trace holds (and that it holds no file contents), and give both ways to opt out? Is `.ai-pdlc/` in `.gitignore`?

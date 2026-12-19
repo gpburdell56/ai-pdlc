@@ -20,6 +20,7 @@ trace holds only the fields below, never file contents or command output.
 | `size.switched` | line: `(was ` (a new size line after the measure grew) | size, was, why | /spec |
 | `review` | log: a reviewer agent's report (`BLOCKER <rule>` lines and `VERDICT:`) | agent, round, verdict, BLOCKERs by rule | /spec, /build |
 | `issue.filed` | log: `gh issue create` and the URL it prints | number, labels | /spec, /build |
+| `issue.updated` | log: `gh issue edit <number>` (an open issue that already covers the change) | number | /spec |
 | `test.red` | line: `Red: (` (the criterion id, the test, why it fails) | criterion, test | /build |
 | `test.passed-at-once` | line: `passed at once —` (and the earlier work that covers it) | criterion, test | /build |
 | `test.green` | line: `Green: (` (the criterion id and the test) | criterion, test | /build |
@@ -37,9 +38,9 @@ checked*, never as passed.
 | Path | Skill | Events, in order |
 |---|---|---|
 | wording | /spec | `skill.run` → `size.stated` → `size.measured` → `pr.opened` |
-| small | /spec | `skill.run` → `size.stated` → `size.measured` → `review` → `issue.filed` |
-| full | /idea | `skill.run` → `size.stated` |
-| full | /spec | `skill.run` → `size.stated` → `size.measured` → `review` → `issue.filed` |
+| small | /spec | `skill.run` → `size.stated` → `size.measured` → `review` → `issue.filed` or `issue.updated` |
+| full | /spec | `skill.run` → `size.stated` → `size.measured` → `review` → `issue.filed` or `issue.updated` |
+| any | /idea | `skill.run` → `size.stated` |
 | any | /build | `skill.run`, then per task: `test.red` or `test.passed-at-once` → `test.green` → `task.ticked`; then `review` → `pr.opened` |
 | any | /retro | `skill.run` |
 | any | /bootstrap | `skill.run` |
