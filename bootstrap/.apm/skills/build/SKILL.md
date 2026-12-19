@@ -35,13 +35,13 @@ Then compare the current spec with the code and tests:
 2. **Green.** Write the smallest production change that makes it pass. Run the test, then the full suite, and say so on its own line, such as `Green: (AC3) test_ac3_rejects_empty_title`.
 3. **Refactor.** Clean up code and tests with the suite green. Run the suite again.
 4. Run lint and typecheck, if configured in the constitution.
-5. Tick the task in the plan's checklist (`- [ ]` to `- [x]`) and commit it with the tests and code, so a later session picks up from the ticked boxes. If you learned something that changes the spec, or you'd have to go against one of its **Decisions**, don't edit the spec yourself: stop, tell the user, and suggest `/spec NNN <change>`.
+5. Tick the task in the plan's checklist (`- [ ]` to `- [x]`) with the Edit tool, not a script, and commit it with the tests and code, so a later session picks up from the ticked boxes. If you learned something that changes the spec, or you'd have to go against one of its **Decisions**, don't edit the spec yourself: stop, tell the user, and suggest `/spec NNN <change>`.
 6. **Open problems.** If you find a problem the plan doesn't cover (a bug, an edge case, a follow-up), don't fix it and don't drop it. Say so on its own line, `Finding: <what you saw> — <how to reproduce>`, and keep it for the record. `/retro` files the round's findings.
 7. Tell the user the task is done and ask before starting the next one, unless they asked you to run through all tasks.
 
 When every task is ticked and the plan's Definition of done holds:
 1. **Independent review.** Ask the `acceptance-reviewer` agent to review the work. Give it the plan's path and the list of changed files, nothing else: don't pass on your reasoning, so its review isn't anchored on yours. For each BLOCKER, fix it with its own red–green–refactor step; if it is outside the plan's scope, write a `Finding:` line instead (as in step 6 above). Then ask the agent again. After two rounds, stop and tell the user what is still open. Apply the SUGGESTIONs you agree with and list the rest for the user. If the agent can't be started, do the review yourself using its checklist in `.claude/agents/acceptance-reviewer.md`, and say in the record that it wasn't independent.
-2. Tick the remaining Definition-of-done boxes. Check that every box in the plan is ticked; if one isn't, fix that first or tell the user why it can't be.
+2. Tick the remaining Definition-of-done boxes, with the Edit tool as for the tasks. Check that every box in the plan is ticked; if one isn't, fix that first or tell the user why it can't be.
 3. **The record.** Make the last commit: it deletes the plan (`git rm specs/plans/NNN-<change>.md`) and its message is the record of the change, with the review result, which `/retro` reads from `git log`:
 
    ```

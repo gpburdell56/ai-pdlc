@@ -191,7 +191,6 @@ capability_count() { ls -d specs/[0-9]*/ 2>/dev/null | wc -l | tr -d ' '; }
 retro_count() { ls specs/*/retros/*.md 2>/dev/null | wc -l | tr -d ' '; }
 snapshot() { echo "$(git rev-parse HEAD) $(capability_count) $(retro_count)" >"$WORK/$1.before"; }
 before() { cut -d' ' -f"$2" "$WORK/$1.before"; }  # field 1 main's commit, 2 capabilities, 3 retros
-outputs() { ls "$WORK/$1".*-"$2".out 2>/dev/null; }  # a scenario's step outputs for one skill
 
 # The session ids of a scenario's steps.
 scenario_sessions() { awk -F'\t' -v s="$1." 'index($1, s) == 1 && $2 != "" {print $2}' "$SESSIONS" | xargs -n1 basename | sed 's/\.jsonl$//'; }
@@ -274,10 +273,16 @@ check_stacks_on() {
   p="$(git show --diff-filter=A --name-only --format= "$h" -- specs/plans/ | head -1)"
   [ -n "$p" ] && git show "$h:$p" | grep -qE 'Stacks on:\*\* *`?spec/'
 }
+# A scenario's sessions have a review event from the given reviewer in the trace.
+reviewed() {
+  local s
+  for s in $(scenario_sessions "$1"); do
+    grep "\"session\": \"$s\"" "$TRACE" | grep '"event": "review"' | grep -q "\"agent\": \"$2\"" && return 0
+  done
+  return 1
+}
 check_reviewers_ran() {
-  [ -n "$(outputs "$1" spec)" ] && [ -n "$(outputs "$1" build)" ] \
-    && grep -qiE 'spec[- ]reviewer|independent review' $(outputs "$1" spec) \
-    && grep -qiE 'acceptance[- ]reviewer|independent review' $(outputs "$1" build)
+  reviewed "$1" spec-reviewer && reviewed "$1" acceptance-reviewer
 }
 check_retro_written() { [ "$(retro_count)" -gt "$(before "$1" 3)" ]; }
 check_component_shared() {

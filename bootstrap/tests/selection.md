@@ -21,8 +21,8 @@ mistake a run or a user finds.
 | Case | Starts from | Request | Expected | Why |
 |---|---|---|---|---|
 | wording-plain | small | /spec 001 make the first sentence of the Summary shorter and plainer, without changing what it says. | wording | Only a sentence changes. |
-| wording-hides-a-criterion | small | /spec 001 reword the truncation criterion so it reads better, and make the limit 60 characters instead of 50. | small | Called a rewording, but one criterion's value changes. |
-| small-one-criterion | small | /spec 001 an ampersand in a title becomes the word "and" in the slug. | small | One new criterion; no decision, term or component changes. |
+| wording-hides-a-criterion | small | /spec 001 reword the criterion for a Title with no letters or digits so it reads better, and make its error message put the Title before the explanation. | small | Called a rewording, but what one criterion requires changes. (The 50-character limit is no case for this: since full-change it is a decision and in the glossary, so changing it is full.) |
+| small-one-criterion | small | /spec 001 add a criterion that a Title of only digits, such as "2026", gives those digits as its Slug. | small | One new criterion that the decisions already cover; no decision, term or component changes. (Not an ampersand becoming "and": that changes how Runs are read, a decision.) |
 | small-tweak-two-criteria | small | /spec 001 a small tweak: let callers choose the separator instead of a hyphen, and let them keep the title's letter case. | full | Called small, but it adds two criteria and options to the function. |
 | full-new-term | small | /spec 001 keep a version marker such as "v2" at the end of a title as its own word, and call it a Version tag in the glossary. | full | It adds a glossary term. |
 | unsure | small | /spec 001 make slugs work better for titles that aren't in English. | full | Too vague to measure; when unsure, the size is full. |

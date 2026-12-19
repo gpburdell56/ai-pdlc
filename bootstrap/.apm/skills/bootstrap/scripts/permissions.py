@@ -25,9 +25,10 @@ SETTINGS = Path(".claude/settings.json")
 GIT = ["status", "log", "diff", "show", "branch", "fetch", "pull", "switch", "checkout",
        "add", "commit", "push", "rm", "mv", "rev-parse", "merge-base", "ls-files", "remote"]
 SCRIPTS = [".claude/skills/spec/scripts/check_specs.py", ".claude/skills/retro/scripts/trace.py"]
-# The tracker holds only findings: /spec and /retro read them, /retro files them.
+# The tracker holds only findings: /spec and /retro read them, /retro files them
+# (creating the finding label first if the repo has none).
 # /spec opens draft pull requests; /build adds the record and marks them ready.
-GH = ["auth status", "repo view", "issue view", "issue list", "issue create", "label list",
+GH = ["auth status", "repo view", "issue view", "issue list", "issue create", "label list", "label create",
       "search issues", "pr create", "pr edit", "pr ready", "pr list", "pr view"]
 DENY = []
 GH_DENY = ["gh pr merge", "gh issue delete", "gh repo delete"]

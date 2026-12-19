@@ -66,7 +66,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `plan-removed` | Every plan the scenario committed has a `Plan: removed <the same path>` record on main, and main has no `specs/plans/*.md`. | Work reaches `main` only through a reviewed pull request, and a plan never outlives its build. | `build.recorded`; artifact: `git log` on main |
 | `build-record` | Every build record (`Plan: removed …`) the scenario merged has a **Review** line, a **Process** line (`Process: 3 tasks; …`) and a **Workarounds** line ("none" counts). | The acceptance-reviewer ran before the work was handed over, and `/retro` reads what `/build` did and had to get around on any machine, without anyone's trace. | `build.recorded`, `review`, `workaround`; artifact: the record commits |
 | `stacks-on` | The newest plan the scenario committed has a **Stacks on** line that names a `spec/` branch. | A change planned before the one before it is built must stack on its branch, so they merge in order. | artifact: the newest plan, at the commit that added it |
-| `reviewers-ran` | The scenario's `/spec` output mentions the spec-reviewer and its `/build` output the acceptance-reviewer. | The independent reviews ran, not a self-review. | `review` from each reviewer |
+| `reviewers-ran` | The trace has a review from the spec-reviewer and one from the acceptance-reviewer in the scenario's sessions. | The independent reviews ran, not a self-review. | `review` from each reviewer |
 | `all-merged` | No pull request is left open. The script merges only ready ones, so a draft left means `/build` never marked it ready. | Every plan was built, recorded and handed to the user. | `pr.opened`; artifact: open pull requests |
 | `retro-written` | A new retro file appeared under `specs/*/retros/`. | /retro writes its lessons down for a human to review. | artifact: the retro files |
 | `component-shared` | A component spec lists 001 and 002 under Used by. | `/spec` extracted the shared part, unprompted, and it knows who depends on it. | artifact: the component specs |
@@ -142,6 +142,42 @@ confirmation approved, and the script merges each pull request unread.
 
 Newest first. One entry per run that was read: the history label, the result, what
 reading found and what was done about it.
+
+- **2026-12-19, `e2a790a`** (first run of the plan hand-off, the trace and token
+  counts): 31m, 71/78 checks, 12 blocked calls, every scenario within budget. Every
+  plan was committed, built, recorded and removed; every PR merged; acceptance
+  `done` BLOCKERs gone (one `proof`). Tokens per run fell against the e2e4 baseline:
+  /spec 15k out/63k in/0.6M cache reads (was 27k/83k/1.3M), /build 18k/72k/1.9M
+  (was 21k/97k/3M); shared-component is the costliest (build 35k/109k/4M, two
+  review rounds each). Claude Code 2.1.353 now prints that the clone's allow rules
+  are ignored as untrusted; `--settings` still applies them, so harmless. Found:
+  - Harness: `reviewers-ran` greps the step output, which named no reviewer in
+    full-change and small, though the trace has a `review` from each. Should read
+    the trace.
+  - Trace: a command chaining `check_specs.py --size` and `git commit` records only
+    the measure (small: no `plan.committed`), and its reasons pick up later output
+    (gh's help text). A second review round sent with SendMessage to the same
+    reviewer isn't counted (002: trace 1 round each, records 2) — /retro 002 noticed.
+  - /spec: every /spec still writes its size line only in the final message, after
+    the measure (`out of order` in all four). The "before anything else" wording
+    hasn't worked in two runs.
+  - /build: greens without a red first: 001 AC1, AC2 (new-capability), 002 AC5;
+    small's build wrote a `Red:` but no `Green:`.
+  - Permissions: the package doesn't allow `gh label create` or `gh issue edit`, so
+    /retro 002 filed #72 without the `finding` label. `python3 -c` blocked 6 times
+    (ticking plan boxes, Unicode checks); /retro 002 proposes Edit and scripts instead.
+  - selection.py 7/9: wording-hides-a-criterion and small-one-criterion stated
+    full, with reasons that hold on the state this run leaves (the 50 limit is now
+    in D3, the journey and the glossary's Slug). The cases need new requests.
+
+  Done, not yet confirmed by a run: `reviewers-ran` reads the trace; the trace
+  reads a measure and a commit in one command, keeps only the SIZE block's
+  reasons, and counts a round resumed with SendMessage (its verdict comes in a task
+  notification), with its own tokens; /spec writes the size line as a message of
+  its own before any other step; /build ticks boxes with the Edit tool; the gh
+  rules allow `gh label create` and /retro creates the `finding` label if missing;
+  two new selection requests (9/9 after). Left as is: /build's missing reds and
+  greens (watch the next run), ad hoc `python3 -c` checks (a user gets a prompt).
 
 - **2026-12-19, `de7e8a7+changes steps 1..15`** (before scenarios; steps 1..15 are
   the eight scenarios in order): 41m, 15/15 checks, 26 blocked calls. Read for

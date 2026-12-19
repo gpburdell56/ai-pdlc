@@ -47,7 +47,11 @@ MSG_FILE = re.compile(r"(?:\s-F|--file)[ =]['\"]?([^\s'\";&|]+)")
 # What the log records anyway.
 COMMAND = re.compile(r"<command-name>/([\w-]+)</command-name>(?:.*?<command-args>(.*?)</command-args>)?", re.S)
 MEASURED = re.compile(r"^SIZE (wording|small|full)$", re.M)
+# The reasons are the indented list right under the SIZE line, not later output of a chained command.
+REASONS = re.compile(r"^SIZE (?:wording|small|full)\n((?:[ \t]+- .+\n?)*)", re.M)
 REASON = re.compile(r"^\s+- (.+)$", re.M)
+# A resumed subagent (SendMessage) reports back in a task notification, not a tool result.
+NOTIFICATION = re.compile(r"<task-notification>.*?<task-id>([^<]+)</task-id>.*?<result>(.*?)</result>", re.S)
 BLOCKER = re.compile(r"^\s*BLOCKER (\S+)", re.M)
 VERDICT = re.compile(r"VERDICT: (.+)")
 # Claude Code's own wording when it refuses a tool call (not a command's own errors).
@@ -116,11 +120,17 @@ def _scan(path, agent=None):
     """(time, event) pairs from one log, in order; skill.run carries no minutes yet.
     Each message's token usage is an internal _usage event, counted once: Claude Code
     repeats a message's usage on every entry it writes for it."""
-    events, calls, written, seen = [], {}, {}, set()
+    events, calls, written, seen, reviewers = [], {}, {}, set(), {}
     cwd = ""
 
     def add(t, event, source, **fields):
         events.append((t, dict(event=event, source=source, **fields, **({"agent": agent} if agent else {}))))
+
+    def review(t, name, result, tid):
+        v = VERDICT.findall(result)
+        verdict = ("ready" if v[-1].strip().lower().startswith("ready") else "changes needed") if v else None
+        add(t, "review", "log", agent_name=name, verdict=verdict, _tid=tid, _time=t,
+            blockers=dict(Counter(r.split(":")[0] for r in BLOCKER.findall(result))))
 
     def script(t, p):
         inside = not p.startswith("/") or (cwd and p.startswith(cwd.rstrip("/") + "/"))
@@ -143,6 +153,11 @@ def _scan(path, agent=None):
             if m and m.group(1) in SKILLS:
                 add(t, "skill.run", "log", skill=m.group(1), arguments=(m.group(2) or "").strip()[:60],
                     branch=d.get("gitBranch") or None)
+        if d["type"] == "user" and agent is None and isinstance(content, str):
+            for m in NOTIFICATION.finditer(content):
+                if m.group(1).strip() in reviewers:
+                    name, tid = reviewers[m.group(1).strip()]
+                    review(t, name, m.group(2), tid)
         if not isinstance(content, list):
             continue
         for b in content:
@@ -188,11 +203,14 @@ def _scan(path, agent=None):
                 if agent is not None:
                     continue
                 if name == "Bash":
+                    # One command may both measure and commit: each is read on its own.
                     if "check_specs.py" in command and "--size" in command:
                         found = MEASURED.findall(result)
                         if found:
-                            add(t, "size.measured", "log", size=found[-1], reasons=REASON.findall(result))
-                    elif re.search(r"\bgit commit\b", command):
+                            block = REASONS.findall(result)
+                            add(t, "size.measured", "log", size=found[-1],
+                                reasons=REASON.findall(block[-1]) if block else [])
+                    if re.search(r"\bgit commit\b", command):
                         f = MSG_FILE.search(command)
                         message = command + "\n" + (written.get(f.group(1), "") if f else "")
                         m = PLAN.search(message)
@@ -208,10 +226,11 @@ def _scan(path, agent=None):
                         plan = "specs/plans/" + plan.split("/specs/plans/", 1)[-1] if "/specs/plans/" in plan else plan
                         add(t, "task.ticked", "log", plan=plan, boxes=boxes)
                 elif name in ("Agent", "Task") and str(i.get("subagent_type", "")).endswith("-reviewer"):
-                    v = VERDICT.findall(result)
-                    verdict = ("ready" if v[-1].strip().lower().startswith("ready") else "changes needed") if v else None
-                    add(t, "review", "log", agent_name=i["subagent_type"], verdict=verdict, _tid=b["tool_use_id"],
-                        blockers=dict(Counter(r.split(":")[0] for r in BLOCKER.findall(result))))
+                    review(t, i["subagent_type"], result, b["tool_use_id"])
+                    agent_id = (d.get("toolUseResult") or {}).get("agentId") if isinstance(
+                        d.get("toolUseResult"), dict) else None
+                    if agent_id:
+                        reviewers[agent_id] = (i["subagent_type"], b["tool_use_id"])
     return events
 
 
@@ -246,14 +265,14 @@ def extract(log):
         return []
     times = [_ts(d["timestamp"]) for d in _load(log)]
     end = max([t for t, _ in found] + times)
-    out, skill, run, rounds, size, subs = [], None, None, Counter(), None, defaultdict(lambda: None)
+    out, skill, run, rounds, size, usage = [], None, None, Counter(), None, []
     for t, e in found:
         if e["event"] == "_usage":
             # A subagent's tokens count for the run it ran in, and for its review below.
             if run:
                 run["tokens"] = _add_tokens(run.get("tokens"), e["_u"])
             if e.get("_sub"):
-                subs[e["_sub"]] = _add_tokens(subs[e["_sub"]], e["_u"])
+                usage.append((t, e["_sub"], e["_u"]))
             continue
         if e["event"] == "skill.run":
             if run:
@@ -283,11 +302,19 @@ def extract(log):
         out.append(e)
     if run:
         run["minutes"] = round((end - run["_t"]) / 60, 1)
+    # A reviewer's tokens go to the round they were spent in: those after its previous round's report.
+    last = {}
     for e in out:
         e.pop("_t", None)
-        tid = e.pop("_tid", None)
-        if e["event"] == "review" and subs[tid]:
-            e["tokens"] = subs[tid]
+        tid, when = e.pop("_tid", None), e.pop("_time", None)
+        if e["event"] == "review" and tid:
+            spent = None
+            for ut, sub, u in usage:
+                if sub == tid and last.get(tid, float("-inf")) < ut <= when:
+                    spent = _add_tokens(spent, u)
+            last[tid] = when
+            if spent:
+                e["tokens"] = spent
     keys = ["ts", "session", "skill", "event"]
     return [{**{k: e[k] for k in keys}, **{k: v for k, v in e.items() if k not in keys}} for e in out]
 

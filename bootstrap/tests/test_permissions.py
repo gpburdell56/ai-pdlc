@@ -28,10 +28,10 @@ class Rules(unittest.TestCase):
     def test_github_adds_the_finding_and_pull_request_commands(self):
         allow, deny = permissions.rules(github=True, commands=[])
         for rule in ("Bash(gh issue create:*)", "Bash(gh issue list:*)", "Bash(gh pr create:*)",
-                     "Bash(gh pr edit:*)", "Bash(gh pr ready:*)"):
-            self.assertIn(rule, allow)
-        for rule in ("Bash(gh issue edit:*)", "Bash(gh issue comment:*)", "Bash(gh label create:*)"):
-            self.assertNotIn(rule, allow)  # /build no longer touches the tracker; finding is the only label
+                     "Bash(gh pr edit:*)", "Bash(gh pr ready:*)", "Bash(gh label create:*)"):
+            self.assertIn(rule, allow)  # /retro creates the finding label when the repo has none
+        for rule in ("Bash(gh issue edit:*)", "Bash(gh issue comment:*)"):
+            self.assertNotIn(rule, allow)  # /build no longer touches the tracker; /retro only files
         self.assertIn("Bash(gh pr merge:*)", deny)
         self.assertIn("Bash(gh issue delete:*)", deny)
 

@@ -42,12 +42,20 @@ class Log:
     def say(self, text):
         return self._add("assistant", [{"type": "text", "text": text}])
 
-    def tool(self, name, inp, result, error=False):
+    def tool(self, name, inp, result, error=False, extra=None):
         self.n += 1
         tid = f"t{self.n}"
         self._add("assistant", [{"type": "tool_use", "id": tid, "name": name, "input": inp}])
-        return self._add("user", [{"type": "tool_result", "tool_use_id": tid, "is_error": error,
-                                   "content": result if name != "Agent" else [{"type": "text", "text": result}]}])
+        self._add("user", [{"type": "tool_result", "tool_use_id": tid, "is_error": error,
+                            "content": result if name != "Agent" else [{"type": "text", "text": result}]}])
+        if extra:
+            self.lines[-1]["toolUseResult"] = extra
+        return self
+
+    def notify(self, agent_id, tid, result):
+        """A resumed subagent's report, delivered to the main session as a task notification."""
+        return self._add("user", f"<task-notification>\n<task-id>{agent_id}</task-id>\n<tool-use-id>{tid}</tool-use-id>\n"
+                                 f"<status>completed</status>\n<result>{result}</result>\n</task-notification>")
 
     def spend(self, mid, inp, cache_write, cache_read, out):
         """An assistant message with token usage; Claude Code repeats a message's usage on each of its entries."""
@@ -179,6 +187,35 @@ class Extract(unittest.TestCase):
         ev = self.events(log)
         sw = [e for e in ev if e["event"] == "size.switched"]
         self.assertEqual([(e["size"], e["was"], e["why"]) for e in sw], [("full", "small", "D2 changes too")])
+
+    def test_a_measure_chained_with_a_commit_records_both_and_only_the_measures_reasons(self):
+        log = (Log().command("spec", "001 x").say("Size: small — one criterion")
+               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size && git add specs && "
+                     "git commit -qm 'Spec 001: x' -m 'Plan: specs/plans/001-x.md' && gh pr create --draft",
+                     "SIZE small\n  - criteria added, changed or removed: AC4\nhttps://github.com/o/r/pull/9\n"
+                     "Events carry no details:\n  - see gh event listen --help"))
+        ev = self.events(log)
+        self.assertEqual([e["event"] for e in ev], ["skill.run", "size.stated", "size.measured", "plan.committed"])
+        self.assertEqual(ev[2]["reasons"], ["criteria added, changed or removed: AC4"])
+
+    def test_a_review_round_resumed_with_sendmessage_is_a_round(self):
+        main = (Log().command("spec", "002")
+                .tool("Agent", {"subagent_type": "spec-reviewer"}, "BLOCKER plan x\nVERDICT: changes needed",
+                      extra={"agentId": "a1"})
+                .tool("SendMessage", {"to": "a1", "message": "Round 2"}, '{"success":true}')
+                .notify("a1", "t2", "All fixed.\nVERDICT: ready")
+                .notify("zz", "t9", "VERDICT: ready")).write(self.tmp)
+        sub = Log()
+        sub.t = 120  # its messages start at minute 3, with the first report
+        sub = (sub.spend("x1", 1, 10, 100, 5)   # round 1, by its first report
+               .spend("x2", 2, 20, 200, 7).spend("x3", 2, 20, 200, 7))  # round 2, after it
+        (self.tmp / "s1" / "subagents").mkdir(parents=True)
+        p = sub.write(self.tmp / "s1" / "subagents").rename(self.tmp / "s1" / "subagents" / "agent-a1.jsonl")
+        p.with_name("agent-a1.meta.json").write_text('{"agentType": "spec-reviewer", "toolUseId": "t1"}')
+        reviews = [e for e in tr.extract(main) if e["event"] == "review"]
+        self.assertEqual([(e["agent"], e["round"], e["verdict"], e["blockers"]) for e in reviews],
+                         [("spec-reviewer", 1, "changes needed", {"plan": 1}), ("spec-reviewer", 2, "ready", {})])
+        self.assertEqual([e["tokens"]["output"] for e in reviews], [5, 14])
 
     def test_quoted_and_failed_commands_are_not_events(self):
         log = (Log().command("build", "7")

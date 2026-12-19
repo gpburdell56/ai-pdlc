@@ -375,6 +375,8 @@ check "/idea sends a small change straight to /spec" "grep -qi 'small' '$S/idea/
 check "pdlc rule: the size is stated first, on a line of its own: Size: <size> — <why>" \
   "grep -qF '\`Size: <wording|small|full> — <why>\`' '$P' && grep -qi 'before any interview question' '$P'"
 check "/spec and /idea start with the size line" "grep -qi 'size line' '$S/spec/SKILL.md' && grep -qi 'size line' '$S/idea/SKILL.md'"
+check "/spec writes the size line as a message of its own before any other step, not only in its summary" \
+  "grep -q 'message of its own' '$S/spec/SKILL.md' && grep -qi 'final summary' '$S/spec/SKILL.md'"
 check "/idea states the size line for a new capability too" "grep -qF 'Size: full — new capability' '$S/idea/SKILL.md'"
 check "/spec states a new size line when --size measures larger" "grep -qF 'Size: full (was small)' '$S/spec/SKILL.md'"
 check "e2e: the size checks read the /spec sessions' logs, not the final message" \
@@ -587,8 +589,12 @@ check "e2e: new-capability fixes the empty-title error, so the small change chan
 check "e2e: notes main, capabilities and retros before each scenario" "grep -q 'snapshot \"\$scenario\"' '$E2E' && grep -q 'rev-parse' '$E2E'"
 check "e2e: the wording change commits no plan and the small change is sized small" \
   "grep -q 'checks: no-plan' '$PKG/tests/scenarios/03-wording.md' && grep -q 'size: small' '$PKG/tests/scenarios/04-small.md'"
-check "e2e: reviewer check accepts 'spec reviewer' and 'independent review'" \
-  "grep -q 'spec\[- \]reviewer' '$E2E' && grep -qi 'independent review' '$E2E'"
+check "/build ticks the plan's boxes with the Edit tool, not a script" \
+  "grep -q 'with the Edit tool' '$S/build/SKILL.md'"
+check "/retro creates the finding label before filing, if the repo has none" \
+  "grep -q 'gh label create finding' '$S/retro/SKILL.md'"
+check "e2e: reviewers-ran reads each reviewer's review from the trace, not the step output" \
+  "grep -A2 '^check_reviewers_ran' '$E2E' | grep -q 'reviewed .* spec-reviewer && reviewed .* acceptance-reviewer' && grep -A6 '^reviewed()' '$E2E' | grep -q TRACE"
 
 echo "== install into $WORK"
 rm -rf "$WORK" && mkdir -p "$WORK" && cd "$WORK" || exit 1
