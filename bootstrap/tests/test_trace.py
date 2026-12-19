@@ -6,6 +6,7 @@ Run: python3 -m unittest discover -s tests -p 'test_*.py'
 import importlib.util
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -168,6 +169,19 @@ class Extract(unittest.TestCase):
         (p.with_name("agent-a1.meta.json")).write_text('{"agentType": "spec-reviewer"}')
         ev = tr.extract(main)
         self.assertEqual([(e["event"], e.get("agent")) for e in ev], [("skill.run", None), ("blocked", "spec-reviewer")])
+
+
+class SkillLines(unittest.TestCase):
+    def test_builds_example_lines_are_read_as_their_events(self):
+        text = (SCRIPT.parents[2] / "build" / "SKILL.md").read_text()
+        lines = re.findall(r"`((?:Red|Green|Workaround): [^`]+)`", text)
+        log = Log().command("build", "7")
+        for line in lines:
+            log.say(line)
+        ev = tr.extract(log.write(tempfile.mkdtemp()))
+        self.assertEqual([e["event"] for e in ev[1:]],
+                         ["test.red", "test.passed-at-once", "test.green", "workaround"], lines)
+        self.assertEqual((ev[1]["criterion"], ev[1]["test"]), ("AC3", "test_ac3_rejects_empty_title"))
 
 
 class TraceFile(unittest.TestCase):

@@ -463,6 +463,15 @@ check "retro: events.md lists the trace's events and the events each path requir
 check "e2e.md: every check names its evidence" "grep -q '^| Check | What must hold | Why | Evidence |' '$PKG/tests/e2e.md'"
 check "trace: the extractor reads events.md's Required events for every skill" \
   "python3 -c \"import importlib.util as u; s=u.spec_from_file_location('t','$S/retro/scripts/trace.py'); m=u.module_from_spec(s); s.loader.exec_module(m); r=m.required(); assert {k for _, k in r} == {'bootstrap','idea','spec','build','retro'}, r\""
+B="$S/build/SKILL.md"; R="$S/retro/SKILL.md"
+check "/build states each test's red and green, and each workaround, on fixed lines the trace reads" \
+  "grep -q 'Red: (AC' '$B' && grep -q 'passed at once —' '$B' && grep -q 'Green: (AC' '$B' && grep -q 'Workaround: <' '$B'"
+check "/build's closing comment has a Process line" "grep -q 'Process:' '$B' && grep -q 'Process' '$S/spec/assets/issue-template.md'"
+check "/spec fills in the issue's Spec review line after the review" \
+  "grep -q '^- \*\*Spec review:\*\*' '$S/spec/assets/issue-template.md' && grep -q 'Spec review' '$S/spec/SKILL.md'"
+check "/retro reads the trace summary and the Process lines, and says which it used" \
+  "grep -q 'trace.py summary' '$R' && grep -q 'Process' '$R' && grep -qi 'which sources' '$R' && grep -q '^## Process' '$S/retro/assets/retro-template.md'"
+check "trace coverage has no gaps" "python3 '$PKG/tests/trace_coverage.py' --strict >/dev/null"
 check "trace coverage: every rule's evidence is a known event, or says what else it reads" \
   "python3 '$PKG/tests/trace_coverage.py' >/dev/null"
 check "e2e: runs isolated from the user's own plugins, skills, settings and MCP servers" \

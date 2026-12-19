@@ -17,6 +17,12 @@
 ## TDD
 <!-- Where test-first helped, where it was hard, work fixed forward in a later issue, gaps in coverage. -->
 
+## Process
+<!-- From the issues' Spec review lines, the closing comments' Process lines and, if kept, the trace
+     summary: sizes stated against measured, review rounds and recurring BLOCKER rules, tests seen
+     failing first, refused calls and scripts written on the fly, steps not checked. Say which sources,
+     for how many issues. -->
+
 ## Workarounds
 <!-- From the closing comments' Workarounds lines: what /build had to get around, grouped, with the issues. Ones that recur get a proposed change below. -->
 

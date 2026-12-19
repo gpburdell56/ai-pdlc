@@ -10,6 +10,7 @@
 
 ## Context
 - **Size:** <small|full> — <why, as on the size line /spec wrote>
+- **Spec review:** <rounds> rounds, <verdict>; BLOCKERs: <rules, or none> (filled in after the review)
 - **Capability spec:** `specs/NNN-slug/spec.md` on the branch below (the spec wins if it and this issue ever disagree)
 - **Component specs:** <`specs/components/<name>.md` for each component this work uses or changes, or "none">
 - **Glossary:** `specs/glossary.md`; use its names in code and tests
@@ -51,7 +52,7 @@
 - [ ] Every task above is ticked
 - [ ] Each acceptance criterion above has a passing test
 - [ ] Full test suite passes; lint and typecheck pass, if configured
-- [ ] A closing comment lists the tests added, files changed and workarounds
+- [ ] A closing comment lists the tests added, files changed, workarounds and the Process line
 - [ ] A pull request for the branch says `Closes #<this issue>` (the issue closes when it merges); skip this box without pull requests
 <!-- Add one box for each item in the constitution's "Definition of done: additions", if any. -->
 
