@@ -461,6 +461,8 @@ EV="$S/retro/events.md"
 check "retro: events.md lists the trace's events and the events each path requires" \
   "grep -q '^## Events' '$EV' && grep -q '^## Required events' '$EV' && grep -q '^| Event | Source | Fields | Written by |' '$EV'"
 check "e2e.md: every check names its evidence" "grep -q '^| Check | What must hold | Why | Evidence |' '$PKG/tests/e2e.md'"
+check "trace: the extractor reads events.md's Required events for every skill" \
+  "python3 -c \"import importlib.util as u; s=u.spec_from_file_location('t','$S/retro/scripts/trace.py'); m=u.module_from_spec(s); s.loader.exec_module(m); r=m.required(); assert {k for _, k in r} == {'bootstrap','idea','spec','build','retro'}, r\""
 check "trace coverage: every rule's evidence is a known event, or says what else it reads" \
   "python3 '$PKG/tests/trace_coverage.py' >/dev/null"
 check "e2e: runs isolated from the user's own plugins, skills, settings and MCP servers" \
@@ -558,6 +560,8 @@ for s in bootstrap idea spec build retro; do
 done
 check "deploys skill assets" "[ -f .claude/skills/bootstrap/assets/constitution.md ]"
 check "deploys the link checker" "[ -f .claude/skills/spec/scripts/check_specs.py ]"
+check "deploys the trace extractor and its events with /retro" \
+  "[ -f .claude/skills/retro/scripts/trace.py ] && [ -f .claude/skills/retro/events.md ] && python3 .claude/skills/retro/scripts/trace.py check --trace /nonexistent >/dev/null"
 check "deploys the issue helper and the permission rules" \
   "[ -f .claude/skills/build/scripts/issue.py ] && [ -f .claude/skills/bootstrap/scripts/permissions.py ]"
 for a in spec-reviewer acceptance-reviewer; do

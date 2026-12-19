@@ -1,0 +1,284 @@
+"""Tests for .apm/skills/retro/scripts/trace.py: deriving the PDLC trace from
+Claude Code's session logs, and checking and summarising it.
+
+Run: python3 -m unittest discover -s tests -p 'test_*.py'
+"""
+import importlib.util
+import io
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parent.parent / ".apm/skills/retro/scripts/trace.py"
+# Loaded under its own name: "trace" is also a module of the standard library.
+_spec = importlib.util.spec_from_file_location("pdlc_trace", SCRIPT)
+tr = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(tr)
+
+
+class Log:
+    """Writes a session log in Claude Code's format: one JSON object per line."""
+
+    def __init__(self, sid="s1", cwd="/p"):
+        self.sid, self.cwd, self.lines, self.t, self.n = sid, cwd, [], 0, 0
+
+    def _add(self, kind, content):
+        self.t += 60
+        self.lines.append({"type": kind, "sessionId": self.sid, "cwd": self.cwd,
+                           "timestamp": f"2026-12-19T10:{self.t // 60:02d}:00.000Z",
+                           "message": {"role": kind, "content": content}})
+        return self
+
+    def command(self, name, args=""):
+        return self._add("user", f"<command-message>{name}</command-message>\n"
+                                 f"<command-name>/{name}</command-name>\n<command-args>{args}</command-args>")
+
+    def say(self, text):
+        return self._add("assistant", [{"type": "text", "text": text}])
+
+    def tool(self, name, inp, result, error=False):
+        self.n += 1
+        tid = f"t{self.n}"
+        self._add("assistant", [{"type": "tool_use", "id": tid, "name": name, "input": inp}])
+        return self._add("user", [{"type": "tool_result", "tool_use_id": tid, "is_error": error,
+                                   "content": result if name != "Agent" else [{"type": "text", "text": result}]}])
+
+    def bash(self, command, result, error=False):
+        return self.tool("Bash", {"command": command}, result, error)
+
+    def write(self, folder):
+        p = Path(folder) / f"{self.sid}.jsonl"
+        p.write_text("".join(json.dumps(x) + "\n" for x in self.lines))
+        return p
+
+
+def spec_small(log):
+    return (log.command("spec", "001 empty titles raise")
+            .say("Size: small — only AC2 changes.\n\nI'll draft the change.")
+            .bash("python3 .claude/skills/spec/scripts/check_specs.py --size",
+                  "SIZE small\n  - criteria added, changed or removed: AC2")
+            .tool("Agent", {"subagent_type": "spec-reviewer", "prompt": "Review"},
+                  "BLOCKER size issue:Context says small → full\nSUGGESTION language spec.md:3 x → y\nVERDICT: changes needed")
+            .tool("Agent", {"subagent_type": "spec-reviewer", "prompt": "Review again"}, "VERDICT: ready")
+            .bash("gh issue create --title 'x' --label spec:001-slugs --label build --body-file /tmp/b.md",
+                  "https://github.com/o/r/issues/7"))
+
+
+def build(log):
+    return (log.command("build", "7")
+            .say("Red: (AC2) `test_ac2_empty_title` fails: no ValueError raised")
+            .say("Green: (AC2) `test_ac2_empty_title`")
+            .bash("python3 .claude/skills/build/scripts/issue.py tick 7 '(AC2)' 'Add'", "ticked 2")
+            .say("Red: (AC3) test_ac3 passed at once — AC2's check covers it")
+            .say("Green: (AC3) test_ac3")
+            .say("Green: (AC4) test_ac4")
+            .say("Workaround: gh pr edit was refused → edited the body with gh api")
+            .bash("gh pr edit 9 --body x", "This command requires approval", error=True)
+            .tool("Write", {"file_path": "/tmp/fix.py", "content": "x"}, "ok")
+            .tool("Agent", {"subagent_type": "acceptance-reviewer", "prompt": "Review"}, "VERDICT: ready for a pull request")
+            .bash("gh pr create --base main --title x --body y", "https://github.com/o/r/pull/9"))
+
+
+class Extract(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def events(self, log):
+        return tr.extract(log.write(self.tmp))
+
+    def test_spec_session(self):
+        ev = self.events(spec_small(Log()))
+        self.assertEqual([e["event"] for e in ev],
+                         ["skill.run", "size.stated", "size.measured", "review", "review", "issue.filed"])
+        run, stated, measured, r1, r2, filed = ev
+        self.assertEqual((run["skill"], run["arguments"], run["minutes"]), ("spec", "001 empty titles raise", 9.0))
+        self.assertEqual((stated["size"], stated["why"], stated["source"]), ("small", "only AC2 changes.", "line"))
+        self.assertEqual((measured["size"], measured["reasons"], measured["source"]),
+                         ("small", ["criteria added, changed or removed: AC2"], "log"))
+        self.assertEqual((r1["agent"], r1["round"], r1["verdict"], r1["blockers"]),
+                         ("spec-reviewer", 1, "changes needed", {"size": 1}))
+        self.assertEqual((r2["round"], r2["verdict"], r2["blockers"]), (2, "ready", {}))
+        self.assertEqual((filed["number"], filed["labels"]), (7, ["spec:001-slugs", "build"]))
+        self.assertTrue(all(e["session"] == "s1" and e["skill"] == "spec" for e in ev))
+
+    def test_build_session(self):
+        ev = self.events(build(Log()))
+        names = [e["event"] for e in ev]
+        self.assertEqual(names, ["skill.run", "test.red", "test.green", "task.ticked", "test.passed-at-once",
+                                 "test.green", "test.green", "workaround", "blocked", "script.written",
+                                 "review", "pr.opened"])
+        red = ev[1]
+        self.assertEqual((red["criterion"], red["test"], red["reason"]), ("AC2", "test_ac2_empty_title", "no ValueError raised"))
+        self.assertEqual((ev[3]["issue"], ev[3]["boxes"]), (7, 2))
+        self.assertEqual(ev[4]["criterion"], "AC3")
+        self.assertEqual(ev[7]["text"], "gh pr edit was refused → edited the body with gh api")
+        self.assertEqual((ev[8]["tool"], ev[8]["command"]), ("Bash", "gh pr edit 9 --body x"))
+        self.assertEqual(ev[9]["file"], "fix.py")
+        self.assertEqual((ev[10]["agent"], ev[10]["verdict"]), ("acceptance-reviewer", "ready"))
+        self.assertEqual((ev[11]["number"], ev[11]["base"]), (9, "main"))
+
+    def test_a_blocker_rule_with_a_location_counts_as_its_rule(self):
+        log = Log().command("spec", "001").tool("Agent", {"subagent_type": "spec-reviewer"},
+                                               "BLOCKER issue:Tasks no task for AC2\nVERDICT: changes needed")
+        self.assertEqual(self.events(log)[1]["blockers"], {"issue": 1})
+
+    def test_a_later_size_line_is_a_switch(self):
+        log = (Log().command("spec", "001 x").say("Size: small — one criterion")
+               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE full\n  - decisions changed: D2")
+               .say("Size: full (was small) — D2 changes too").say("Size: full — still"))
+        ev = self.events(log)
+        sw = [e for e in ev if e["event"] == "size.switched"]
+        self.assertEqual([(e["size"], e["was"], e["why"]) for e in sw], [("full", "small", "D2 changes too")])
+
+    def test_quoted_and_failed_commands_are_not_events(self):
+        log = (Log().command("build", "7")
+               .say("The issue's Context has a line like **Size:** small — x, and I'll write Red: lines later.")
+               .bash("gh issue create --title x", "error: no permission to create", error=True)
+               .bash("python3 .claude/skills/build/scripts/issue.py tick 7 '(AC1)'", "no box matched", error=True))
+        self.assertEqual([e["event"] for e in self.events(log)], ["skill.run"])
+
+    def test_claude_codes_refusals(self):
+        for text in ["This command requires approval",
+                     "This Bash command contains multiple operations. The following parts require approval: a, b",
+                     "A variable in this command can't be checked before it runs",
+                     "Permission to use Bash has been denied. IMPORTANT: ..."]:
+            self.assertTrue(tr.DENIED.search(text), text)
+        self.assertFalse(tr.DENIED.search("HTTP 403: Resource not accessible (no permission)"))
+
+    def test_a_session_without_a_pdlc_skill_has_no_events(self):
+        log = Log().say("Size: small — chat").bash("ls", "x", error=True)
+        self.assertEqual(self.events(log), [])
+
+    def test_several_skills_in_one_session(self):
+        ev = self.events(build(spec_small(Log())))
+        runs = [(e["skill"], e["minutes"]) for e in ev if e["event"] == "skill.run"]
+        self.assertEqual(runs, [("spec", 10.0), ("build", 16.0)])
+        self.assertEqual({e["skill"] for e in ev if e["event"] == "pr.opened"}, {"build"})
+
+    def test_subagents_blocked_calls_and_scripts(self):
+        main = Log().command("spec", "001 x").write(self.tmp)
+        sub = Log(sid="s1").bash("rm -rf x", "Permission to use Bash has been denied", error=True)
+        (self.tmp / "s1" / "subagents").mkdir(parents=True)
+        p = sub.write(self.tmp / "s1" / "subagents")
+        p.rename(p.with_name("agent-a1.jsonl"))
+        (p.with_name("agent-a1.meta.json")).write_text('{"agentType": "spec-reviewer"}')
+        ev = tr.extract(main)
+        self.assertEqual([(e["event"], e.get("agent")) for e in ev], [("skill.run", None), ("blocked", "spec-reviewer")])
+
+
+class TraceFile(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.trace = self.tmp / ".ai-pdlc" / "trace.jsonl"
+
+    def test_record_replaces_a_sessions_events(self):
+        log = spec_small(Log()).write(self.tmp)
+        self.assertEqual(tr.record(log, self.trace), 6)
+        tr.record(Log(sid="s2").command("retro").write(self.tmp), self.trace)
+        self.assertEqual(tr.record(log, self.trace), 6)
+        self.assertEqual(len(tr.read(self.trace)), 7)
+
+    def test_hook_writes_to_the_projects_trace_and_never_fails(self):
+        log = spec_small(Log(cwd=str(self.tmp))).write(self.tmp)
+        hook = json.dumps({"session_id": "s1", "transcript_path": str(log), "cwd": str(self.tmp)})
+        r = subprocess.run([sys.executable, str(SCRIPT), "hook"], input=hook, text=True, capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(tr.read(self.trace)), 6)
+        r = subprocess.run([sys.executable, str(SCRIPT), "hook"], input="not json", text=True, capture_output=True,
+                           cwd=self.tmp)
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("trace.py hook:", (self.tmp / ".ai-pdlc" / "trace.log").read_text())
+
+
+class Check(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def check(self, log):
+        return tr.check(tr.extract(log.write(self.tmp)))
+
+    def test_a_complete_small_spec_and_build_pass(self):
+        results = self.check(build(spec_small(Log())))
+        self.assertEqual([(r["skill"], r["path"], r["missing"]) for r in results],
+                         [("spec", "small", []), ("build", "any", ["green without a failing test first: AC4"])])
+
+    def test_missing_events_are_not_checked_not_passed(self):
+        log = Log().command("spec", "001 x").say("Size: small — AC2").bash(
+            "gh issue create --title x", "https://github.com/o/r/issues/3")
+        (r,) = self.check(log)
+        self.assertEqual(r["missing"], ["size.measured", "review"])
+
+    def test_the_path_follows_a_switch(self):
+        log = (Log().command("spec", "001 x").say("Size: small — one")
+               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE full")
+               .say("Size: full (was small) — grew"))
+        (r,) = self.check(log)
+        self.assertEqual(r["path"], "full")
+        self.assertEqual(r["missing"], ["review", "issue.filed"])
+
+    def test_a_late_step_is_reported_once(self):
+        log = (Log().command("spec", "001 x")
+               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE small")
+               .tool("Agent", {"subagent_type": "spec-reviewer"}, "VERDICT: ready")
+               .bash("gh issue create", "https://github.com/o/r/issues/3").say("Size: small — one"))
+        (r,) = self.check(log)
+        self.assertEqual(r["missing"], ["out of order: size.measured before size.stated"])
+
+    def test_without_a_size_line_the_path_is_unknown(self):
+        log = Log().command("spec", "001 x").bash("gh issue create", "https://github.com/o/r/issues/3")
+        (r,) = self.check(log)
+        self.assertEqual((r["path"], r["missing"]), ("?", ["size.stated, so the path is unknown"]))
+
+    def test_long_arguments_are_cut(self):
+        (run,) = tr.extract(Log().command("spec", "001 " + "x" * 200).write(self.tmp))
+        self.assertEqual(len(run["arguments"]), 60)
+
+    def test_order(self):
+        log = (Log().command("spec", "001 x").say("Size: small — one")
+               .tool("Agent", {"subagent_type": "spec-reviewer"}, "VERDICT: ready")
+               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE small")
+               .bash("gh issue create", "https://github.com/o/r/issues/3"))
+        (r,) = self.check(log)
+        self.assertEqual(r["missing"], ["out of order: review before size.measured"])
+
+    def test_required_events_come_from_events_md(self):
+        req = tr.required()
+        self.assertEqual(req[("small", "spec")]["steps"],
+                         [["skill.run"], ["size.stated"], ["size.measured"], ["review"], ["issue.filed"]])
+        self.assertEqual(req[("any", "build")]["per task"],
+                         [["test.red", "test.passed-at-once"], ["test.green"], ["task.ticked"]])
+
+
+class Summary(unittest.TestCase):
+    def test_summary_counts_what_retro_needs(self):
+        tmp = Path(tempfile.mkdtemp())
+        ev = tr.extract(build(spec_small(Log())).write(tmp))
+        text = tr.summary(ev)
+        for line in ["- /spec: 1 run, 10 min", "- /build: 1 run, 16 min",
+                     "- Stated size matched the measure: 1 of 1",
+                     "- spec-reviewer: 1 run, 2 rounds; BLOCKERs: size ×1",
+                     "- acceptance-reviewer: 1 run, 1 round; BLOCKERs: none",
+                     "- Tests seen failing before passing: 1 of 3; passed at once: 1; never seen failing: 1",
+                     "- gh pr edit was refused → edited the body with gh api",
+                     "- Blocked tool calls: 1", "- Scripts written on the fly: fix.py",
+                     "- /build 7: green without a failing test first: AC4"]:
+            self.assertIn(line, text)
+
+    def test_since(self):
+        tmp = Path(tempfile.mkdtemp())
+        ev = tr.extract(spec_small(Log()).write(tmp))
+        self.assertIn("No PDLC skill runs", tr.summary(ev, since="2026-12-20"))
+        out = io.StringIO()
+        trace = tmp / "t.jsonl"
+        trace.write_text("".join(json.dumps(e) + "\n" for e in ev))
+        with redirect_stdout(out):
+            tr.main(["trace.py", "summary", "--trace", str(trace), "--since", "2026-12-19"])
+        self.assertIn("- /spec: 1 run", out.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()
