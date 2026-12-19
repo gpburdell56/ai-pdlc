@@ -20,7 +20,8 @@
 ## Process
 <!-- From the records' Spec review and Process lines and, if kept, the trace
      summary: sizes stated against measured, review rounds and recurring BLOCKER rules, tests seen
-     failing first, refused calls and scripts written on the fly, steps not checked. Say which sources,
+     failing first, refused calls and scripts written on the fly, steps not checked, and tokens per run
+     and per review round, against earlier retros where there are any. Say which sources,
      for how many changes. -->
 
 ## Workarounds

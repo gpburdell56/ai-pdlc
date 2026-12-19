@@ -101,9 +101,22 @@ def _findings(message):
     return len([x for x in items if x.strip().lower() not in ("none", "<none>")])
 
 
+TOKENS = {"input": "input_tokens", "cache_write": "cache_creation_input_tokens",
+          "cache_read": "cache_read_input_tokens", "output": "output_tokens"}
+
+
+def _add_tokens(total, usage):
+    total = total or dict.fromkeys(TOKENS, 0)
+    for k, v in usage.items():
+        total[k] += v
+    return total
+
+
 def _scan(path, agent=None):
-    """(time, event) pairs from one log, in order; skill.run carries no minutes yet."""
-    events, calls, written = [], {}, {}
+    """(time, event) pairs from one log, in order; skill.run carries no minutes yet.
+    Each message's token usage is an internal _usage event, counted once: Claude Code
+    repeats a message's usage on every entry it writes for it."""
+    events, calls, written, seen = [], {}, {}, set()
     cwd = ""
 
     def add(t, event, source, **fields):
@@ -118,6 +131,12 @@ def _scan(path, agent=None):
     for d in _load(path):
         t, content = _ts(d["timestamp"]), d.get("message", {}).get("content")
         cwd = cwd or d.get("cwd", "")
+        msg = d.get("message") if isinstance(d.get("message"), dict) else {}
+        if d["type"] == "assistant" and isinstance(msg.get("usage"), dict):
+            key = msg.get("id") or d.get("uuid")
+            if key not in seen:
+                seen.add(key)
+                add(t, "_usage", "log", _u={k: int(msg["usage"].get(v) or 0) for k, v in TOKENS.items()})
         if d["type"] == "user" and agent is None:
             m = COMMAND.search(_text(content) if isinstance(content, str) else "".join(
                 b.get("text", "") for b in content or [] if isinstance(b, dict) and b.get("type") == "text"))
@@ -191,9 +210,21 @@ def _scan(path, agent=None):
                 elif name in ("Agent", "Task") and str(i.get("subagent_type", "")).endswith("-reviewer"):
                     v = VERDICT.findall(result)
                     verdict = ("ready" if v[-1].strip().lower().startswith("ready") else "changes needed") if v else None
-                    add(t, "review", "log", agent_name=i["subagent_type"], verdict=verdict,
+                    add(t, "review", "log", agent_name=i["subagent_type"], verdict=verdict, _tid=b["tool_use_id"],
                         blockers=dict(Counter(r.split(":")[0] for r in BLOCKER.findall(result))))
     return events
+
+
+def tokens(log):
+    """A whole session's tokens, its subagents' included, each message counted once; None if unrecorded."""
+    log = Path(log)
+    sub = log.with_suffix("") / "subagents"
+    total = None
+    for p in [log] + (sorted(sub.glob("*.jsonl")) if sub.is_dir() else []):
+        for _, e in _scan(p, agent="sub" if p != log else None):
+            if e["event"] == "_usage":
+                total = _add_tokens(total, e["_u"])
+    return total
 
 
 def extract(log):
@@ -205,17 +236,25 @@ def extract(log):
     for p in sorted(sub.glob("*.jsonl")) if sub.is_dir() else []:
         meta = p.with_suffix(".meta.json")
         try:
-            kind = json.loads(meta.read_text()).get("agentType", "agent") if meta.exists() else "agent"
+            info = json.loads(meta.read_text()) if meta.exists() else {}
         except ValueError:
-            kind = "agent"
-        found += _scan(p, agent=kind)
+            info = {}
+        found += [(t, {**e, "_sub": info.get("toolUseId")} if e["event"] == "_usage" else e)
+                  for t, e in _scan(p, agent=info.get("agentType", "agent"))]
     found.sort(key=lambda x: x[0])
     if not any(e["event"] == "skill.run" for _, e in found):
         return []
     times = [_ts(d["timestamp"]) for d in _load(log)]
     end = max([t for t, _ in found] + times)
-    out, skill, run, rounds, size = [], None, None, Counter(), None
+    out, skill, run, rounds, size, subs = [], None, None, Counter(), None, defaultdict(lambda: None)
     for t, e in found:
+        if e["event"] == "_usage":
+            # A subagent's tokens count for the run it ran in, and for its review below.
+            if run:
+                run["tokens"] = _add_tokens(run.get("tokens"), e["_u"])
+            if e.get("_sub"):
+                subs[e["_sub"]] = _add_tokens(subs[e["_sub"]], e["_u"])
+            continue
         if e["event"] == "skill.run":
             if run:
                 run["minutes"] = round((t - run["_t"]) / 60, 1)
@@ -246,6 +285,9 @@ def extract(log):
         run["minutes"] = round((end - run["_t"]) / 60, 1)
     for e in out:
         e.pop("_t", None)
+        tid = e.pop("_tid", None)
+        if e["event"] == "review" and subs[tid]:
+            e["tokens"] = subs[tid]
     keys = ["ts", "session", "skill", "event"]
     return [{**{k: e[k] for k in keys}, **{k: v for k, v in e.items() if k not in keys}} for e in out]
 
@@ -381,6 +423,23 @@ def check(events, req=None):
     return out
 
 
+def short(n):
+    """A token count for people: 950, 4.2k, 1.3M."""
+    n = round(n)
+    if n < 1000:
+        return str(n)
+    if n < 10 ** 6:
+        return f"{n / 1000:.1f}".rstrip("0").rstrip(".") + "k"
+    return f"{n / 10 ** 6:.1f}".rstrip("0").rstrip(".") + "M"
+
+
+def _per(tokens, unit):
+    n = len(tokens)
+    avg = {k: sum(t[k] for t in tokens) / n for k in tokens[0]}
+    return (f"{short(avg['output'])} output, {short(avg['input'] + avg['cache_write'])} input, "
+            f"{short(avg['cache_read'])} cache reads per {unit} ({n} {unit}{'s' * (n != 1)})")
+
+
 def _since(events, since):
     return [e for e in events if not since or e["ts"][:10] >= since]
 
@@ -398,6 +457,19 @@ def summary(events, since=None):
         by_skill[r["skill"]].append(r.get("minutes") or 0)
     for s, mins in by_skill.items():
         lines.append(f"- /{s}: {len(mins)} run{'s' * (len(mins) != 1)}, {sum(mins):g} min")
+
+    lines += ["", "**Tokens** (averages; input includes cache writes, cache reads cost far less)"]
+    per_skill, per_agent = defaultdict(list), defaultdict(list)
+    for r, evs in runs:
+        if r.get("tokens"):
+            per_skill[r["skill"]].append(r["tokens"])
+        for e in evs:
+            if e["event"] == "review" and e.get("tokens"):
+                per_agent[e["agent"]].append(e["tokens"])
+    lines += [f"- /{s}: {_per(t, 'run')}" for s, t in per_skill.items()]
+    lines += [f"- {a}: {_per(t, 'round')}" for a, t in per_agent.items()]
+    if not per_skill:
+        lines.append("- not recorded")
 
     lines += ["", "**Changes** (match these branches to the records in git)"]
     branches = defaultdict(list)

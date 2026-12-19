@@ -49,6 +49,13 @@ class Log:
         return self._add("user", [{"type": "tool_result", "tool_use_id": tid, "is_error": error,
                                    "content": result if name != "Agent" else [{"type": "text", "text": result}]}])
 
+    def spend(self, mid, inp, cache_write, cache_read, out):
+        """An assistant message with token usage; Claude Code repeats a message's usage on each of its entries."""
+        self._add("assistant", [{"type": "text", "text": ""}])
+        self.lines[-1]["message"].update(id=mid, usage={"input_tokens": inp, "cache_creation_input_tokens": cache_write,
+                                                        "cache_read_input_tokens": cache_read, "output_tokens": out})
+        return self
+
     def bash(self, command, result, error=False):
         return self.tool("Bash", {"command": command}, result, error)
 
@@ -207,6 +214,43 @@ class Extract(unittest.TestCase):
         (p.with_name("agent-a1.meta.json")).write_text('{"agentType": "spec-reviewer"}')
         ev = tr.extract(main)
         self.assertEqual([(e["event"], e.get("agent")) for e in ev], [("skill.run", None), ("blocked", "spec-reviewer")])
+
+
+def tokens_log(folder):
+    """/spec with one reviewer subagent, then /build, in one session; message m1 and x1 logged twice."""
+    main = (Log().command("spec", "001").spend("m1", 10, 100, 1000, 50).spend("m1", 10, 100, 1000, 50)
+            .tool("Agent", {"subagent_type": "spec-reviewer"}, "VERDICT: ready")
+            .command("build", "001").spend("m2", 1, 0, 0, 5)).write(folder)
+    sub = Log().spend("x1", 2, 20, 200, 7).spend("x1", 2, 20, 200, 7).spend("x2", 1, 0, 0, 3)
+    (Path(folder) / "s1" / "subagents").mkdir(parents=True)
+    p = sub.write(Path(folder) / "s1" / "subagents")
+    p = p.rename(p.with_name("agent-a1.jsonl"))
+    p.with_name("agent-a1.meta.json").write_text('{"agentType": "spec-reviewer", "toolUseId": "t1"}')
+    return main
+
+
+class Tokens(unittest.TestCase):
+    def test_each_message_counts_once_and_a_reviewers_tokens_go_to_its_review_and_run(self):
+        ev = tr.extract(tokens_log(tempfile.mkdtemp()))
+        spec, review, build = [e for e in ev if e["event"] in ("skill.run", "review")]
+        self.assertEqual(review["tokens"], {"input": 3, "cache_write": 20, "cache_read": 200, "output": 10})
+        self.assertEqual(spec["tokens"], {"input": 13, "cache_write": 120, "cache_read": 1200, "output": 60})
+        self.assertEqual(build["tokens"], {"input": 1, "cache_write": 0, "cache_read": 0, "output": 5})
+
+    def test_summary_gives_tokens_per_run_and_per_review_round(self):
+        text = tr.summary(tr.extract(tokens_log(tempfile.mkdtemp())))
+        self.assertIn("- /spec: 60 output, 133 input, 1.2k cache reads per run (1 run)", text)
+        self.assertIn("- spec-reviewer: 10 output, 23 input, 200 cache reads per round (1 round)", text)
+
+    def test_a_sessions_tokens_include_its_subagents(self):
+        self.assertEqual(tr.tokens(tokens_log(tempfile.mkdtemp())),
+                         {"input": 14, "cache_write": 120, "cache_read": 1200, "output": 65})
+        self.assertIsNone(tr.tokens(Log().command("spec").write(tempfile.mkdtemp())))
+
+    def test_a_trace_without_tokens_says_so(self):
+        text = tr.summary(tr.extract(spec_small(Log()).write(tempfile.mkdtemp())))
+        self.assertIn("**Tokens**", text)
+        self.assertIn("- not recorded", text)
 
 
 class SkillLines(unittest.TestCase):

@@ -118,6 +118,7 @@ change, as for any other bug.
 - Does each build record's Workarounds line match what the incident report shows for that build? A block or script the report shows but the record leaves out means `/build` under-reports. (evidence: `workaround`, `blocked`, `script.written`; artifact: the record commits)
 - Does each build record's Process line agree with the trace for that build (`trace.jsonl`, `trace-summary.txt` in the run folder): the tests seen failing first, the review rounds and BLOCKER rules, the workarounds? A Process line that claims more than the trace shows means `/build` reports its process better than it ran it. (evidence: `test.red`, `test.passed-at-once`, `test.green`, `review`, `workaround`; artifact: the record commits)
 - Which scenario was over its budget, and which step in it, and why (the timing report's slow calls and subagents: `e2e_timing.py FOLDER`)? (evidence: `skill.run`)
+- Which step used the most tokens (`step tokens` in the history, the **Tokens** section of `trace-summary.txt`), and was it a loop: review rounds, red–green steps? Compare with the previous run's history line. (evidence: `skill.run`, `review`)
 
 ## Not covered
 

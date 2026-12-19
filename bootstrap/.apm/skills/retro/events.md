@@ -15,11 +15,11 @@ requests has no `pr.opened`, so it shows as *not checked*.
 
 | Event | Source | Fields | Written by |
 |---|---|---|---|
-| `skill.run` | log: the skill's command, with the session's first and last timestamps, and the branch it ran on | skill, arguments, branch, minutes | any |
+| `skill.run` | log: the skill's command, with the session's first and last timestamps, and the branch it ran on | skill, arguments, branch, minutes, tokens (the run's messages and its subagents', each counted once: input, cache writes, cache reads, output) | any |
 | `size.stated` | line: `Size: ` (the size line) | size, why | /idea, /spec |
 | `size.measured` | log: `SIZE <size>` from `check_specs.py --size` | size, reasons | /spec |
 | `size.switched` | line: `(was ` (a new size line after the measure grew) | size, was, why | /spec |
-| `review` | log: a reviewer agent's report (`BLOCKER <rule>` lines and `VERDICT:`) | agent, round, verdict, BLOCKERs by rule | /spec, /build |
+| `review` | log: a reviewer agent's report (`BLOCKER <rule>` lines and `VERDICT:`) | agent, round, verdict, BLOCKERs by rule, tokens (the reviewer's own log) | /spec, /build |
 | `plan.committed` | log: a `git commit` whose message has a `Plan: specs/plans/…` line (the spec change and its plan) | plan | /spec |
 | `test.red` | line: `Red: (` (the criterion id, the test, why it fails) | criterion, test | /build |
 | `test.passed-at-once` | line: `passed at once —` (and the earlier work that covers it) | criterion, test | /build |

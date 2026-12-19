@@ -492,6 +492,8 @@ check "e2e: keeps the run's trace and checks each scenario's against the events 
   "grep -q 'TRACE_PY=\"\$PKG/.apm/skills/retro/scripts/trace.py\"' '$E2E' && grep -q 'TRACE_PY\" extract' '$E2E' && grep -q 'check_trace_complete' '$E2E' && grep -q 'check_trace_recorded' '$E2E' && grep -q '| \`trace-complete\`' '$PKG/tests/e2e.md' && grep -q '| \`trace-recorded\`' '$PKG/tests/e2e.md'"
 check "e2e: every build scenario checks the spec and build records, and a reader compares them with the trace" \
   "grep -A4 '^check_plan_committed()' '$E2E' | grep -q 'Spec review:' && grep -q '| \`build-record\`' '$PKG/tests/e2e.md' && grep -qi 'Process line agree with' '$PKG/tests/e2e.md' && ! grep -L 'plan-committed' \$(grep -l 'build-record' '$PKG'/tests/scenarios/*.md) | grep -q ."
+check "trace: skill runs and reviews carry their tokens, /retro reports them, the e2e history keeps them" \
+  "grep '^| .skill.run.' '$S/retro/events.md' | grep -q 'tokens' && grep '^| .review.' '$S/retro/events.md' | grep -q 'tokens' && grep -qi 'tokens' '$S/retro/SKILL.md' && grep -A4 '^## Process' '$S/retro/assets/retro-template.md' | grep -qi 'tokens' && grep -q 'step tokens' '$PKG/tests/e2e_timing.py' && grep -qi 'tokens' '$PKG/tests/e2e.md'"
 check "trace coverage has no gaps" "python3 '$PKG/tests/trace_coverage.py' --strict >/dev/null"
 check "trace coverage: every rule's evidence is a known event, or says what else it reads" \
   "python3 '$PKG/tests/trace_coverage.py' >/dev/null"

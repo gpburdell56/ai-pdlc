@@ -78,6 +78,7 @@ class Incidents(unittest.TestCase):
             self.assertIn("13-spec:1", rows[1])
             self.assertIn("tick.py x2", rows[1])
             row = dict(zip(rows[0].split("\t"), rows[1].split("\t")))
+            self.assertEqual(row["step tokens (output/input/cache reads)"], "13-spec:-,14-build:-")
             self.assertEqual(row["minutes"], "41")
             self.assertEqual(row["checks"], "17/19")  # plus this report's: a blocked call
             # wall time of each step's session, first to last entry
@@ -100,6 +101,23 @@ class Incidents(unittest.TestCase):
             extra = f"budget: {budget}\n" if budget else ""
             (d / f"0{k}-{name}.md").write_text(f"---\nstarts from: baseline\nin full run: no\n{extra}---\n## Requests\n1. /spec 001\n")
         return d
+
+    def test_history_gives_each_steps_tokens(self):
+        with tempfile.TemporaryDirectory() as d:
+            lines = [json.loads(x) for x in session(TICK).splitlines()]
+            lines.append({"type": "assistant", "timestamp": "2026-12-19T10:05:00Z", "cwd": CLONE,
+                          "message": {"id": "m1", "content": [], "usage": {"input_tokens": 500, "cache_creation_input_tokens": 1500,
+                                                                           "cache_read_input_tokens": 250000, "output_tokens": 4200}}})
+            a = Path(d) / "a.jsonl"
+            a.write_text("".join(json.dumps(x) + "\n" for x in lines))
+            sessions = Path(d) / "sessions.tsv"
+            sessions.write_text(f"4-build\t{a}\n")
+            history = Path(d) / "history.tsv"
+            subprocess.run([sys.executable, str(SCRIPT), "--incidents", str(sessions), "--history", str(history)],
+                           capture_output=True, text=True, check=True)
+            rows = history.read_text().splitlines()
+            row = dict(zip(rows[0].split("\t"), rows[1].split("\t")))
+            self.assertEqual(row["step tokens (output/input/cache reads)"], "4-build:4.2k/2k/250k")
 
     def test_budgets_sum_each_scenario_and_count_in_the_history(self):
         with tempfile.TemporaryDirectory() as d:

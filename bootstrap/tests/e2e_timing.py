@@ -40,7 +40,8 @@ from package import trace  # the package's trace.py: the one reader of the skill
 DENIED = re.compile(r"approval|permission|can.t be checked|general rule")
 SCRIPT_FILE = re.compile(r"\.(py|sh)$")
 REDIRECT = re.compile(r"(?:>|\btee\s+(?:-a\s+)?)\s*([^\s;|&<>]+\.(?:py|sh))\b")
-HISTORY_HEADER = "date\tlabel\tminutes\tchecks\tblocked\tscripts\tstep minutes"
+HISTORY_HEADER = ("date\tlabel\tminutes\tchecks\tblocked\tscripts\tstep minutes"
+                  "\tstep tokens (output/input/cache reads)")
 
 
 def ts(s):
@@ -163,10 +164,19 @@ def report(sessions_file, history=None, label="", minutes="", checks="", budget_
             ",".join(f"{s}:{n}" for s, n in blocked.items()) or "0",
             ", ".join(f"{n} x{c}" if c > 1 else n for n, c in sorted(counts.items())) or "-",
             ",".join(f"{s}:{m:.1f}" for s, m in took) or "-",
+            ",".join(f"{s}:{step_tokens(p)}" for s, p, i in steps if i) or "-",
         ])
         new = not os.path.exists(history) or os.path.getsize(history) == 0
         with open(history, "a") as f:
             f.write((HISTORY_HEADER + "\n" if new else "") + row + "\n")
+
+
+def step_tokens(path):
+    """output/input/cache reads for one step's session; input includes cache writes."""
+    t = trace.tokens(path)
+    if not t:
+        return "-"
+    return "/".join(trace.short(n) for n in (t["output"], t["input"] + t["cache_write"], t["cache_read"]))
 
 
 def step_name(events):
