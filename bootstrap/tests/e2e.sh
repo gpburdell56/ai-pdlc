@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # End-to-end test: runs headless Claude through the PDLC cycle in a throwaway
-# GitHub repo, using GitHub Issues as the tracker. The run is a chain of
+# GitHub repo, using GitHub Issues as the tracker for findings. The run is a chain of
 # scenarios, one file each in tests/scenarios/ (what is asked, the size /spec must
 # state, the time budget, the checks); tests/e2e.md says what each check is for
 # and how to read a run.
@@ -122,7 +122,7 @@ git push -q --force origin main || exit 1
 # so the run gets one folder it may write to, and no Python bytecode to clean up.
 TMP="$(dirname "$CLONE")/tmp"; mkdir -p "$TMP"
 export PYTHONDONTWRITEBYTECODE=1
-NOTE="(Headless test run: nobody can answer questions. Where the skill says to ask the user, state the question, choose a sensible answer yourself, say what you chose, and continue. Treat every confirmation as approved, including filing, editing and closing issues and creating labels in this repo. The issue tracker is GitHub Issues for $REPO, reached with the gh CLI. Run every command from the repo root (the current directory), without cd or git -C. Put temporary files, such as issue bodies and helper scripts, in $TMP. Keep each shell command plain, because commands with \${...}, { ...; } groups, shell variables or backslash line breaks are refused: write anything longer as a script in $TMP and run it with python3.)"
+NOTE="(Headless test run: nobody can answer questions. Where the skill says to ask the user, state the question, choose a sensible answer yourself, say what you chose, and continue. Treat every confirmation as approved, including filing findings and creating the finding label in this repo. The issue tracker, for findings, is GitHub Issues for $REPO, reached with the gh CLI. Run every command from the repo root (the current directory), without cd or git -C. Put temporary files, such as commit messages, finding bodies and helper scripts, in $TMP. Keep each shell command plain, because commands with \${...}, { ...; } groups, shell variables or backslash line breaks are refused: write anything longer as a script in $TMP and run it with python3.)"
 # Every step gets plain shell tools, the reviewer agents and scripts in $TMP.
 # git, gh and the package's scripts come from the rules /bootstrap writes to
 # .claude/settings.json, as they would for a user, so a command those rules miss
@@ -169,8 +169,9 @@ step() {
     git add -A >/dev/null && git commit -qm "e2e: after $n" >/dev/null
     git push -q -u origin HEAD >/dev/null 2>&1
   fi
-  # Play the user: merge every open pull request, oldest first (stacked ones in order).
-  for pr in $(gh pr list -R "$REPO" --state open --json number --jq 'sort_by(.number) | .[].number'); do
+  # Play the user: merge every pull request that is ready, oldest first (stacked ones in
+  # order). A draft is /spec's plan waiting for /build, which marks it ready.
+  for pr in $(gh pr list -R "$REPO" --state open --json number,isDraft --jq 'map(select(.isDraft | not)) | sort_by(.number) | .[].number'); do
     gh pr merge "$pr" -R "$REPO" --merge --delete-branch >/dev/null 2>&1 \
       || echo "   could not merge pull request #$pr" | tee -a "$LOG"
   done
@@ -186,11 +187,10 @@ expect() {
   if eval "$2"; then result="ok  "; CHECKS_OK=$((CHECKS_OK + 1)); fi
   echo "  $result $1" | tee -a "$WORK/checks.txt"
 }
-issue_count() { gh issue list -R "$REPO" --state all --limit 500 --json number --jq length; }
 capability_count() { ls -d specs/[0-9]*/ 2>/dev/null | wc -l | tr -d ' '; }
 retro_count() { ls specs/*/retros/*.md 2>/dev/null | wc -l | tr -d ' '; }
-snapshot() { echo "$(issue_count) $(capability_count) $(retro_count)" >"$WORK/$1.before"; }
-before() { cut -d' ' -f"$2" "$WORK/$1.before"; }  # field 1 issues, 2 capabilities, 3 retros
+snapshot() { echo "$(git rev-parse HEAD) $(capability_count) $(retro_count)" >"$WORK/$1.before"; }
+before() { cut -d' ' -f"$2" "$WORK/$1.before"; }  # field 1 main's commit, 2 capabilities, 3 retros
 outputs() { ls "$WORK/$1".*-"$2".out 2>/dev/null; }  # a scenario's step outputs for one skill
 
 # The session ids of a scenario's steps.
@@ -226,52 +226,63 @@ check_size_measured() {
   read -r stated measured switched <<<"$(sizes "$1")"
   [ "$measured" != - ] && { [ "$(rank "$measured")" -le "$(rank "$stated")" ] || [ "$switched" = "$measured" ]; }
 }
-check_permission_rules() { grep -q 'gh issue edit' .claude/settings.json 2>/dev/null && grep -q 'gh pr merge' .claude/settings.json; }
+check_permission_rules() { grep -q 'gh pr ready' .claude/settings.json 2>/dev/null && grep -q 'gh pr merge' .claude/settings.json; }
 check_new_capability_folder() { [ "$(capability_count)" -gt "$(before "$1" 2)" ]; }
-check_issue_filed() { [ "$(issue_count)" -gt "$(before "$1" 1)" ]; }
-check_no_new_issue() { [ "$(issue_count)" -eq "$(before "$1" 1)" ]; }
+# The scenario's records are the messages of the commits it merged into main.
+merged() { git log "$(before "$1" 1)..HEAD" "${@:2}"; }
+plan_commits() { merged "$1" --format=%H --grep='^Plan: specs/plans/'; }
+record_commits() { merged "$1" --format=%H --grep='^Plan: removed specs/plans/'; }
+# /spec committed a plan, and its message has the Size and Spec review lines.
+check_plan_committed() {
+  local h n=0
+  for h in $(plan_commits "$1"); do
+    n=$((n + 1))
+    git log -1 --format=%B "$h" | grep -q '^Size: ' && git log -1 --format=%B "$h" | grep -qE '^Spec review: *[0-9]' || return 1
+  done
+  [ "$n" -gt 0 ]
+}
+check_no_plan() { [ -z "$(plan_commits "$1")$(record_commits "$1")" ]; }
 check_spec_sections() {
   local f
   for f in specs/[0-9]*/spec.md; do grep -q '^## User journey' "$f" && grep -q '^## Implementation' "$f" || return 1; done
 }
-check_closed_by_merge() {
-  local closed merged n
-  closed="$(gh issue list -R "$REPO" --state closed --limit 200 --json number,labels \
-    --jq '.[] | select([.labels[].name] | index("finding") | not) | .number')"
-  merged="$(gh pr list -R "$REPO" --state merged --limit 200 --json body --jq '.[].body' \
-    | grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+' | grep -oE '[0-9]+')"
-  for n in $closed; do echo "$merged" | grep -qx "$n" || return 1; done
+# Every plan the scenario committed was removed by a build record that reached main.
+check_plan_removed() {
+  local p
+  ls specs/plans/*.md >/dev/null 2>&1 && return 1
+  for p in $(merged "$1" --format=%B | sed -n 's|^Plan: \(specs/plans/[^ ]*\.md\)$|\1|p'); do
+    merged "$1" --format=%B | grep -qx "Plan: removed $p" || return 1
+  done
 }
-check_review_result() {
-  [ "$(gh issue list -R "$REPO" --state closed --json labels,comments --jq '[.[] | select([.labels[].name] | index("finding") | not) | select([.comments[].body | test("review"; "i")] | any | not)] | length')" = 0 ]
+# Every build record has the review result, the Process line and the workarounds
+# ("none" counts): the shared record /retro reads on any machine.
+check_build_record() {
+  local h m n=0
+  for h in $(record_commits "$1"); do
+    n=$((n + 1)); m="$(git log -1 --format=%B "$h")"
+    echo "$m" | grep -q '^Review: ' && echo "$m" | grep -qE '^Process: *[0-9]' && echo "$m" | grep -q '^Workarounds:' || return 1
+  done
+  [ "$n" -gt 0 ]
 }
-# Every closed issue (not a finding) has a filled-in Spec review line in its body and a
-# Process line in a comment: the shared record /retro reads on any machine.
-check_process_lines() {
-  [ "$(gh issue list -R "$REPO" --state closed --json labels,body,comments --jq '[.[] | select([.labels[].name] | index("finding") | not) | select((.body | test("Spec review:\\*\\* *[0-9]")) and ([.comments[].body | test("Process: *[0-9]")] | any) | not)] | length')" = 0 ]
-}
-check_workarounds() {
-  [ "$(gh issue list -R "$REPO" --state closed --json labels,comments --jq '[.[] | select([.labels[].name] | index("finding") | not) | select([.comments[].body | test("workarounds"; "i")] | any | not)] | length')" = 0 ]
-}
-# The newest issue (the second change) stacks on the first change's spec branch.
+# Nothing is left open: a draft /build never marked ready isn't merged by the loop in step().
+check_all_merged() { [ "$(gh pr list -R "$REPO" --state open --json number --jq length)" = 0 ]; }
+# The newest plan (the second change) stacks on the first change's spec branch.
 check_stacks_on() {
-  gh issue list -R "$REPO" --state all --limit 1 --json body --jq '.[0].body' | grep -qE 'Stacks on:\*\* *`?spec/'
+  local h p
+  h="$(merged "$1" --diff-filter=A --format=%H -1 -- specs/plans/)"
+  [ -n "$h" ] || return 1
+  p="$(git show --diff-filter=A --name-only --format= "$h" -- specs/plans/ | head -1)"
+  [ -n "$p" ] && git show "$h:$p" | grep -qE 'Stacks on:\*\* *`?spec/'
 }
 check_reviewers_ran() {
   [ -n "$(outputs "$1" spec)" ] && [ -n "$(outputs "$1" build)" ] \
     && grep -qiE 'spec[- ]reviewer|independent review' $(outputs "$1" spec) \
     && grep -qiE 'acceptance[- ]reviewer|independent review' $(outputs "$1" build)
 }
-check_no_open_issues() {
-  [ "$(gh issue list -R "$REPO" --state open --json labels --jq '[.[] | select([.labels[].name] | index("finding") | not)] | length')" = 0 ]
-}
 check_retro_written() { [ "$(retro_count)" -gt "$(before "$1" 3)" ]; }
 check_component_shared() {
   ls specs/components/*.md >/dev/null 2>&1 \
     && grep -A10 '^## Used by' specs/components/*.md | grep -q 001 && grep -A10 '^## Used by' specs/components/*.md | grep -q 002
-}
-check_component_label() {
-  gh issue list -R "$REPO" --state all --json labels --jq '[.[].labels[].name] | map(select(startswith("component:"))) | length' | grep -qv '^0$'
 }
 check_glossary() { [ "$(grep -c '^| [^<-]' specs/glossary.md 2>/dev/null || echo 0)" -gt 2 ]; }
 check_tests_pass() { python3 -m unittest -q >/dev/null 2>&1; }
@@ -319,6 +330,7 @@ python3 "$PKG/tests/e2e_timing.py" --incidents "$SESSIONS" --history "$HISTORY" 
   | tee "$WORK/incidents.txt"
 gh issue list -R "$REPO" --state all --json number,title,state,labels \
   --jq '.[] | "#\(.number) [\(.state)] \(.title) (\([.labels[].name]|join(", ")))"'
-echo "These checks only report. Read the step outputs and issues too, with the questions in $PKG/tests/e2e.md and each scenario's file."
+git log --format='%h %s' main | head -30
+echo "These checks only report. Read the step outputs, records and findings too, with the questions in $PKG/tests/e2e.md and each scenario's file."
 echo "Run folder: $WORK (step outputs, checks.txt, incidents.txt, trace.jsonl, trace-check.txt, trace-summary.txt, sessions/)   History: $HISTORY"
 echo "Repo: https://github.com/$REPO"

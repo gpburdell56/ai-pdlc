@@ -21,7 +21,7 @@ The glossary, capability specs and component specs work together as `.claude/rul
 ## Size the change
 
 Before anything else, state the size of the change and why on the size line, as **Size of a change** in `.claude/rules/pdlc.md` defines them: wording, small or full. Judge from the request and the current spec; when unsure, it is full. Then follow the matching path:
-- **Wording:** edit the spec, run **Validate** and measure the change with `check_specs.py --size` (below). A wording change writes no plan and needs no interview or review: commit the spec on its branch, push, and open a ready (not draft) pull request with `gh pr create`, following the stacked pull request rule in `.claude/rules/pdlc.md` if the branch stacks (without pull requests, tell the user the branch to merge). Then stop.
+- **Wording:** edit the spec, run **Validate** and measure the change with `check_specs.py --size` (below). A wording change writes no plan and needs no interview or review: commit the spec on its branch, push, and open a ready (not draft) pull request with `gh pr create`, writing the link on its own line, `Pull request: <link>`, following the stacked pull request rule in `.claude/rules/pdlc.md` if the branch stacks (without pull requests, tell the user the branch to merge). Then stop.
 - **Small:** interview only the questions the change opens, then revise the spec, validate and write the plan as usual.
 - **Full:** everything below, starting from the build interview.
 

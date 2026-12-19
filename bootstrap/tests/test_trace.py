@@ -25,12 +25,12 @@ _spec.loader.exec_module(tr)
 class Log:
     """Writes a session log in Claude Code's format: one JSON object per line."""
 
-    def __init__(self, sid="s1", cwd="/p"):
-        self.sid, self.cwd, self.lines, self.t, self.n = sid, cwd, [], 0, 0
+    def __init__(self, sid="s1", cwd="/p", branch="spec/001-empty-title"):
+        self.sid, self.cwd, self.branch, self.lines, self.t, self.n = sid, cwd, branch, [], 0, 0
 
     def _add(self, kind, content):
         self.t += 60
-        self.lines.append({"type": kind, "sessionId": self.sid, "cwd": self.cwd,
+        self.lines.append({"type": kind, "sessionId": self.sid, "cwd": self.cwd, "gitBranch": self.branch,
                            "timestamp": f"2026-12-19T10:{self.t // 60:02d}:00.000Z",
                            "message": {"role": kind, "content": content}})
         return self
@@ -66,23 +66,36 @@ def spec_small(log):
             .tool("Agent", {"subagent_type": "spec-reviewer", "prompt": "Review"},
                   "BLOCKER size issue:Context says small → full\nSUGGESTION language spec.md:3 x → y\nVERDICT: changes needed")
             .tool("Agent", {"subagent_type": "spec-reviewer", "prompt": "Review again"}, "VERDICT: ready")
-            .bash("gh issue create --title 'x' --label spec:001-slugs --label build --body-file /tmp/b.md",
-                  "https://github.com/o/r/issues/7"))
+            .bash("git add specs && git commit -q -F - <<'EOF'\nSpec 001: empty titles raise\n\nSize: small — only AC2\n"
+                  "Spec review: 2 rounds, ready (BLOCKERs: size ×1)\nPlan: specs/plans/001-empty-title.md\nEOF",
+                  "")
+            .bash("gh pr create --draft --title x --body y", "https://github.com/o/r/pull/9")
+            .say("Pull request: https://github.com/o/r/pull/9"))
+
+
+PLAN_EDIT = {"file_path": "/p/specs/plans/001-empty-title.md", "old_string": "- [ ] (AC2) Change", "new_string": "- [x] (AC2) Change"}
+RECORD = ("Build 001: empty titles raise\n\nReview: 1 round, ready\nFindings:\n- x\n"
+          "Plan: removed specs/plans/001-empty-title.md\n")
 
 
 def build(log):
-    return (log.command("build", "7")
+    return (log.command("build", "001")
             .say("Red: (AC2) `test_ac2_empty_title` fails: no ValueError raised")
             .say("Green: (AC2) `test_ac2_empty_title`")
-            .bash("python3 .claude/skills/build/scripts/issue.py tick 7 '(AC2)' 'Add'", "ticked 2")
+            .tool("Edit", PLAN_EDIT, "ok")
+            .bash("git commit -qam 'AC2: raise on empty titles' -m 'ticks specs/plans/001-empty-title.md'", "")
             .say("Red: (AC3) test_ac3 passed at once — AC2's check covers it")
             .say("Green: (AC3) test_ac3")
             .say("Green: (AC4) test_ac4")
             .say("Workaround: gh pr edit was refused → edited the body with gh api")
             .bash("gh pr edit 9 --body x", "This command requires approval", error=True)
             .tool("Write", {"file_path": "/tmp/fix.py", "content": "x"}, "ok")
-            .tool("Agent", {"subagent_type": "acceptance-reviewer", "prompt": "Review"}, "VERDICT: ready for a pull request")
-            .bash("gh pr create --base main --title x --body y", "https://github.com/o/r/pull/9"))
+            .say("Finding: slugify accepts None and raises TypeError — slugify(None)")
+            .tool("Agent", {"subagent_type": "acceptance-reviewer", "prompt": "Review"}, "VERDICT: ready")
+            .tool("Write", {"file_path": "/tmp/record.txt", "content": RECORD}, "ok")
+            .bash("git rm -q specs/plans/001-empty-title.md && git commit -q -F /tmp/record.txt", "")
+            .bash("gh pr ready 9", "")
+            .say("Pull request: https://github.com/o/r/pull/9"))
 
 
 class Extract(unittest.TestCase):
@@ -95,16 +108,18 @@ class Extract(unittest.TestCase):
     def test_spec_session(self):
         ev = self.events(spec_small(Log()))
         self.assertEqual([e["event"] for e in ev],
-                         ["skill.run", "size.stated", "size.measured", "review", "review", "issue.filed"])
-        run, stated, measured, r1, r2, filed = ev
-        self.assertEqual((run["skill"], run["arguments"], run["minutes"]), ("spec", "001 empty titles raise", 9.0))
+                         ["skill.run", "size.stated", "size.measured", "review", "review", "plan.committed", "pr.opened"])
+        run, stated, measured, r1, r2, plan, pr = ev
+        self.assertEqual((run["skill"], run["arguments"], run["minutes"]), ("spec", "001 empty titles raise", 12.0))
+        self.assertEqual(run["branch"], "spec/001-empty-title")
         self.assertEqual((stated["size"], stated["why"], stated["source"]), ("small", "only AC2 changes.", "line"))
         self.assertEqual((measured["size"], measured["reasons"], measured["source"]),
                          ("small", ["criteria added, changed or removed: AC2"], "log"))
         self.assertEqual((r1["agent"], r1["round"], r1["verdict"], r1["blockers"]),
                          ("spec-reviewer", 1, "changes needed", {"size": 1}))
         self.assertEqual((r2["round"], r2["verdict"], r2["blockers"]), (2, "ready", {}))
-        self.assertEqual((filed["number"], filed["labels"]), (7, ["spec:001-slugs", "build"]))
+        self.assertEqual(plan["plan"], "specs/plans/001-empty-title.md")
+        self.assertEqual(pr["number"], 9)
         self.assertTrue(all(e["session"] == "s1" and e["skill"] == "spec" for e in ev))
 
     def test_build_session(self):
@@ -112,16 +127,38 @@ class Extract(unittest.TestCase):
         names = [e["event"] for e in ev]
         self.assertEqual(names, ["skill.run", "test.red", "test.green", "task.ticked", "test.passed-at-once",
                                  "test.green", "test.green", "workaround", "blocked", "script.written",
-                                 "review", "pr.opened"])
+                                 "finding", "review", "build.recorded", "pr.opened"])
         red = ev[1]
         self.assertEqual((red["criterion"], red["test"], red["reason"]), ("AC2", "test_ac2_empty_title", "no ValueError raised"))
-        self.assertEqual((ev[3]["issue"], ev[3]["boxes"]), (7, 2))
+        self.assertEqual((ev[3]["plan"], ev[3]["boxes"]), ("specs/plans/001-empty-title.md", 1))
         self.assertEqual(ev[4]["criterion"], "AC3")
         self.assertEqual(ev[7]["text"], "gh pr edit was refused → edited the body with gh api")
         self.assertEqual((ev[8]["tool"], ev[8]["command"]), ("Bash", "gh pr edit 9 --body x"))
         self.assertEqual(ev[9]["file"], "fix.py")
-        self.assertEqual((ev[10]["agent"], ev[10]["verdict"]), ("acceptance-reviewer", "ready"))
-        self.assertEqual((ev[11]["number"], ev[11]["base"]), (9, "main"))
+        self.assertEqual(ev[10]["text"], "slugify accepts None and raises TypeError — slugify(None)")
+        self.assertEqual((ev[11]["agent"], ev[11]["verdict"]), ("acceptance-reviewer", "ready"))
+        self.assertEqual((ev[12]["plan"], ev[12]["findings"]), ("specs/plans/001-empty-title.md", 1))
+        self.assertEqual(ev[13]["number"], 9)
+
+    def test_gh_commands_are_not_events(self):
+        log = (Log().command("spec", "001 x")
+               .bash("gh issue create --title x", "https://github.com/o/r/issues/3")
+               .bash("gh issue edit 3 --body x", "https://github.com/o/r/issues/3")
+               .bash("gh pr create --title x", "https://github.com/o/r/pull/4"))
+        self.assertEqual([e["event"] for e in self.events(log)], ["skill.run"])
+
+    def test_retros_filed_lines(self):
+        log = (Log(branch="retro/001-2026-12-19").command("retro", "001")
+               .say("Filed: https://github.com/o/r/issues/12\nFiled: https://github.com/o/r/issues/13"))
+        ev = self.events(log)
+        self.assertEqual([(e["event"], e.get("number")) for e in ev[1:]], [("issue.filed", 12), ("issue.filed", 13)])
+
+    def test_a_commit_without_a_plan_line_or_that_failed_is_not_a_record(self):
+        log = (Log().command("spec", "001 x")
+               .bash("git commit -qm 'Spec 001: x' -m 'Plan: specs/plans/001-x.md'", "nothing to commit", error=True)
+               .bash("git commit -qm 'Spec 001: wording'", "")
+               .bash("git log --grep 'Plan: specs/plans/001-x.md'", "abc Spec 001"))
+        self.assertEqual([e["event"] for e in self.events(log)], ["skill.run"])
 
     def test_a_blocker_rule_with_a_location_counts_as_its_rule(self):
         log = Log().command("spec", "001").tool("Agent", {"subagent_type": "spec-reviewer"},
@@ -138,9 +175,9 @@ class Extract(unittest.TestCase):
 
     def test_quoted_and_failed_commands_are_not_events(self):
         log = (Log().command("build", "7")
-               .say("The issue's Context has a line like **Size:** small — x, and I'll write Red: lines later.")
-               .bash("gh issue create --title x", "error: no permission to create", error=True)
-               .bash("python3 .claude/skills/build/scripts/issue.py tick 7 '(AC1)'", "no box matched", error=True))
+               .say("The plan's Context has a line like **Size:** small — x, and I'll write Red: lines later, "
+                    "and a Finding: line if needed.")
+               .tool("Edit", {**PLAN_EDIT, "file_path": "/p/specs/001-slugs/spec.md"}, "ok"))
         self.assertEqual([e["event"] for e in self.events(log)], ["skill.run"])
 
     def test_claude_codes_refusals(self):
@@ -158,8 +195,8 @@ class Extract(unittest.TestCase):
     def test_several_skills_in_one_session(self):
         ev = self.events(build(spec_small(Log())))
         runs = [(e["skill"], e["minutes"]) for e in ev if e["event"] == "skill.run"]
-        self.assertEqual(runs, [("spec", 10.0), ("build", 16.0)])
-        self.assertEqual({e["skill"] for e in ev if e["event"] == "pr.opened"}, {"build"})
+        self.assertEqual(runs, [("spec", 13.0), ("build", 24.0)])
+        self.assertEqual([e["skill"] for e in ev if e["event"] == "pr.opened"], ["spec", "build"])
 
     def test_subagents_blocked_calls_and_scripts(self):
         main = Log().command("spec", "001 x").write(self.tmp)
@@ -175,13 +212,13 @@ class Extract(unittest.TestCase):
 class SkillLines(unittest.TestCase):
     def test_builds_example_lines_are_read_as_their_events(self):
         text = (SCRIPT.parents[2] / "build" / "SKILL.md").read_text()
-        lines = re.findall(r"`((?:Red|Green|Workaround): [^`]+)`", text)
+        lines = re.findall(r"`((?:Red|Green|Workaround|Finding): [^`]+)`", text)
         log = Log().command("build", "7")
         for line in lines:
             log.say(line)
         ev = tr.extract(log.write(tempfile.mkdtemp()))
         self.assertEqual([e["event"] for e in ev[1:]],
-                         ["test.red", "test.passed-at-once", "test.green", "workaround"], lines)
+                         ["test.red", "test.passed-at-once", "test.green", "finding", "workaround"], lines)
         self.assertEqual((ev[1]["criterion"], ev[1]["test"]), ("AC3", "test_ac3_rejects_empty_title"))
 
 
@@ -192,17 +229,17 @@ class TraceFile(unittest.TestCase):
 
     def test_record_replaces_a_sessions_events(self):
         log = spec_small(Log()).write(self.tmp)
-        self.assertEqual(tr.record(log, self.trace), 6)
+        self.assertEqual(tr.record(log, self.trace), 7)
         tr.record(Log(sid="s2").command("retro").write(self.tmp), self.trace)
-        self.assertEqual(tr.record(log, self.trace), 6)
-        self.assertEqual(len(tr.read(self.trace)), 7)
+        self.assertEqual(tr.record(log, self.trace), 7)
+        self.assertEqual(len(tr.read(self.trace)), 8)
 
     def test_hook_writes_to_the_projects_trace_and_never_fails(self):
         log = spec_small(Log(cwd=str(self.tmp))).write(self.tmp)
         hook = json.dumps({"session_id": "s1", "transcript_path": str(log), "cwd": str(self.tmp)})
         r = subprocess.run([sys.executable, str(SCRIPT), "hook"], input=hook, text=True, capture_output=True)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(len(tr.read(self.trace)), 6)
+        self.assertEqual(len(tr.read(self.trace)), 7)
         other = self.tmp / "other"
         other.mkdir()
         log2 = spec_small(Log(sid="s2", cwd=str(other))).write(self.tmp)
@@ -231,7 +268,7 @@ class Check(unittest.TestCase):
 
     def test_missing_events_are_not_checked_not_passed(self):
         log = Log().command("spec", "001 x").say("Size: small — AC2").bash(
-            "gh issue create --title x", "https://github.com/o/r/issues/3")
+            "git commit -qm 'Spec 001: x' -m 'Plan: specs/plans/001-x.md'", "")
         (r,) = self.check(log)
         self.assertEqual(r["missing"], ["size.measured", "review"])
 
@@ -241,24 +278,21 @@ class Check(unittest.TestCase):
                .say("Size: full (was small) — grew"))
         (r,) = self.check(log)
         self.assertEqual(r["path"], "full")
-        self.assertEqual(r["missing"], ["review", "issue.filed or issue.updated"])
+        self.assertEqual(r["missing"], ["review", "plan.committed"])
 
     def test_a_late_step_is_reported_once(self):
         log = (Log().command("spec", "001 x")
                .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE small")
                .tool("Agent", {"subagent_type": "spec-reviewer"}, "VERDICT: ready")
-               .bash("gh issue create", "https://github.com/o/r/issues/3").say("Size: small — one"))
+               .bash("git commit -qm 'Spec 001: x' -m 'Plan: specs/plans/001-x.md'", "").say("Size: small — one"))
         (r,) = self.check(log)
         self.assertEqual(r["missing"], ["out of order: size.measured before size.stated"])
 
-    def test_updating_an_existing_issue_counts_as_filing(self):
-        log = (Log().command("spec", "001 x").say("Size: small — AC2")
-               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE small")
-               .tool("Agent", {"subagent_type": "spec-reviewer"}, "VERDICT: ready")
-               .bash("gh issue edit 7 --body-file /tmp/b.md", "https://github.com/o/r/issues/7"))
-        ev = tr.extract(log.write(self.tmp))
-        self.assertEqual((ev[-1]["event"], ev[-1]["number"]), ("issue.updated", 7))
-        (r,) = tr.check(ev)
+    def test_a_wording_change_ends_with_its_pull_request(self):
+        log = (Log().command("spec", "001 typo").say("Size: wording — a typo")
+               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE wording")
+               .say("Pull request: https://github.com/o/r/pull/4"))
+        (r,) = self.check(log)
         self.assertEqual(r["missing"], [])
 
     def test_idea_at_any_size(self):
@@ -266,7 +300,7 @@ class Check(unittest.TestCase):
         self.assertEqual(r["missing"], [])
 
     def test_without_a_size_line_the_path_is_unknown(self):
-        log = Log().command("spec", "001 x").bash("gh issue create", "https://github.com/o/r/issues/3")
+        log = Log().command("spec", "001 x").bash("git commit -qm 'Spec 001: x' -m 'Plan: specs/plans/001-x.md'", "")
         (r,) = self.check(log)
         self.assertEqual((r["path"], r["missing"]), ("?", ["size.stated, so the path is unknown"]))
 
@@ -278,7 +312,7 @@ class Check(unittest.TestCase):
         log = (Log().command("spec", "001 x").say("Size: small — one")
                .tool("Agent", {"subagent_type": "spec-reviewer"}, "VERDICT: ready")
                .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE small")
-               .bash("gh issue create", "https://github.com/o/r/issues/3"))
+               .bash("git commit -qm 'Spec 001: x' -m 'Plan: specs/plans/001-x.md'", ""))
         (r,) = self.check(log)
         self.assertEqual(r["missing"], ["out of order: review before size.measured"])
 
@@ -296,7 +330,8 @@ class Check(unittest.TestCase):
     def test_required_events_come_from_events_md(self):
         req = tr.required()
         self.assertEqual(req[("small", "spec")]["steps"],
-                         [["skill.run"], ["size.stated"], ["size.measured"], ["review"], ["issue.filed", "issue.updated"]])
+                         [["skill.run"], ["size.stated"], ["size.measured"], ["review"], ["plan.committed"]])
+        self.assertEqual(req[("any", "build")]["steps"][-2:], [["review"], ["build.recorded"]])
         self.assertEqual(req[("any", "build")]["per task"],
                          [["test.red", "test.passed-at-once"], ["test.green"], ["task.ticked"]])
 
@@ -306,14 +341,16 @@ class Summary(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         ev = tr.extract(build(spec_small(Log())).write(tmp))
         text = tr.summary(ev)
-        for line in ["- /spec: 1 run, 10 min", "- /build: 1 run, 16 min",
+        for line in ["- /spec: 1 run, 13 min", "- /build: 1 run, 24 min",
                      "- Stated size matched the measure: 1 of 1",
                      "- spec-reviewer: 1 run, 2 rounds; BLOCKERs: size ×1",
                      "- acceptance-reviewer: 1 run, 1 round; BLOCKERs: none",
                      "- Tests seen failing before passing: 1 of 3; passed at once: 1; never seen failing: 1",
                      "- gh pr edit was refused → edited the body with gh api",
                      "- Blocked tool calls: 1", "- Scripts written on the fly: fix.py",
-                     "- /build 7: green without a failing test first: AC4"]:
+                     "- /build 001: green without a failing test first: AC4",
+                     "- Findings noted: 1; filed: 0", "- Plans committed: 1; builds recorded: 1",
+                     "- spec/001-empty-title: /spec, /build"]:
             self.assertIn(line, text)
 
     def test_since(self):

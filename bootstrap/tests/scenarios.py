@@ -7,7 +7,7 @@ A scenario file is named NN-name.md. Its front matter holds what the run reads:
     in full run: yes | no                 part of the default run
     size: wording | small | full          what /spec must state (optional)
     budget: 8                             minutes, first request to last (optional)
-    checks: issue-filed, closed-by-merge  check functions in e2e.sh (optional)
+    checks: plan-committed, plan-removed  check functions in e2e.sh (optional)
 
 and its body has ## Why, ## Requests (a numbered list, one request per step) and
 ## What to look for (questions for the person reading the run).

@@ -21,7 +21,6 @@ F defaults to .ai-pdlc/trace.jsonl in the current folder. Standard library only.
 import json
 import os
 import re
-import shlex
 import subprocess
 import sys
 from collections import Counter, defaultdict
@@ -39,6 +38,12 @@ SIZE = re.compile(LEAD + r"Size: (wording|small|full)\b(?:\s*\(was (wording|smal
 RED = re.compile(LEAD + r"Red: \(([^)]+)\) (.+?) (fails|passed at once)\b[:\s—–-]*(.*)$", re.M)
 GREEN = re.compile(LEAD + r"Green: \(([^)]+)\) (.+?)\s*$", re.M)
 WORKAROUND = re.compile(LEAD + r"Workaround: (.+?)\s*$", re.M)
+FINDING = re.compile(LEAD + r"Finding: (.+?)\s*$", re.M)
+FILED = re.compile(LEAD + r"Filed: (\S+)", re.M)
+PULL = re.compile(LEAD + r"Pull request: (\S+)", re.M)
+# The Plan: line of /spec's commit message (the plan it adds) and of /build's record (removed).
+PLAN = re.compile(r"(?<![\w-])Plan: (removed )?(specs/plans/[\w.-]+\.md)")
+MSG_FILE = re.compile(r"(?:\s-F|--file)[ =]['\"]?([^\s'\";&|]+)")
 # What the log records anyway.
 COMMAND = re.compile(r"<command-name>/([\w-]+)</command-name>(?:.*?<command-args>(.*?)</command-args>)?", re.S)
 MEASURED = re.compile(r"^SIZE (wording|small|full)$", re.M)
@@ -84,26 +89,21 @@ def _clean(test):
     return test.strip().strip("`").strip()
 
 
-def _option(args, name):
-    vals = []
-    for i, a in enumerate(args):
-        if a == name and i + 1 < len(args):
-            vals.append(args[i + 1])
-        elif a.startswith(name + "="):
-            vals.append(a.split("=", 1)[1])
-    return vals
+def _number(link, kind):
+    m = re.search(rf"/{kind}/(\d+)", link)
+    return int(m.group(1)) if m else None
 
 
-def _split(command):
-    try:
-        return shlex.split(command)
-    except ValueError:
-        return command.split()
+def _findings(message):
+    """The items under a record's Findings: line, without "none"."""
+    m = re.search(r"^Findings:[ \t]*\n((?:[ \t]*- .*\n?)*)", message, re.M)
+    items = re.findall(r"^[ \t]*- (.+)$", m.group(1), re.M) if m else []
+    return len([x for x in items if x.strip().lower() not in ("none", "<none>")])
 
 
 def _scan(path, agent=None):
     """(time, event) pairs from one log, in order; skill.run carries no minutes yet."""
-    events, calls = [], {}
+    events, calls, written = [], {}, {}
     cwd = ""
 
     def add(t, event, source, **fields):
@@ -122,7 +122,8 @@ def _scan(path, agent=None):
             m = COMMAND.search(_text(content) if isinstance(content, str) else "".join(
                 b.get("text", "") for b in content or [] if isinstance(b, dict) and b.get("type") == "text"))
             if m and m.group(1) in SKILLS:
-                add(t, "skill.run", "log", skill=m.group(1), arguments=(m.group(2) or "").strip()[:60])
+                add(t, "skill.run", "log", skill=m.group(1), arguments=(m.group(2) or "").strip()[:60],
+                    branch=d.get("gitBranch") or None)
         if not isinstance(content, list):
             continue
         for b in content:
@@ -140,11 +141,19 @@ def _scan(path, agent=None):
                     add(t, "test.green", "line", criterion=m.group(1).strip(), test=_clean(m.group(2)))
                 for m in WORKAROUND.finditer(text):
                     add(t, "workaround", "line", text=m.group(1))
+                for m in FINDING.finditer(text):
+                    add(t, "finding", "line", text=m.group(1))
+                for m in FILED.finditer(text):
+                    add(t, "issue.filed", "line", number=_number(m.group(1), "issues"))
+                for m in PULL.finditer(text):
+                    add(t, "pr.opened", "line", number=_number(m.group(1), "pull"))
             elif b.get("type") == "tool_use":
                 i = b.get("input", {}) or {}
                 calls[b.get("id")] = (b.get("name"), i)
                 if b.get("name") in ("Write", "Edit") and i.get("file_path"):
                     script(t, i["file_path"])
+                if b.get("name") == "Write" and i.get("file_path"):
+                    written[i["file_path"]] = str(i.get("content", ""))  # for git commit -F
                 elif b.get("name") == "Bash":
                     for p in REDIRECT.findall(str(i.get("command", ""))):
                         script(t, p)
@@ -160,29 +169,25 @@ def _scan(path, agent=None):
                 if agent is not None:
                     continue
                 if name == "Bash":
-                    args = _split(command)
                     if "check_specs.py" in command and "--size" in command:
                         found = MEASURED.findall(result)
                         if found:
                             add(t, "size.measured", "log", size=found[-1], reasons=REASON.findall(result))
-                    elif "gh issue create" in command:
-                        m = re.search(r"/issues/(\d+)", result)
-                        if m:
-                            labels = [x.strip() for v in _option(args, "--label") for x in v.split(",")]
-                            add(t, "issue.filed", "log", number=int(m.group(1)), labels=labels)
-                    elif re.search(r"gh issue edit \d+", command):
-                        k = args.index("edit") if "edit" in args else -1
-                        if k >= 0 and k + 1 < len(args) and args[k + 1].isdigit():
-                            add(t, "issue.updated", "log", number=int(args[k + 1]))
-                    elif "gh pr create" in command:
-                        m = re.search(r"/pull/(\d+)", result)
-                        if m:
-                            base = _option(args, "--base") or _option(args, "-B")
-                            add(t, "pr.opened", "log", number=int(m.group(1)), base=base[0] if base else None)
-                    elif re.search(r"issue\.py tick \d+", command):
-                        k = args.index("tick") if "tick" in args else -1
-                        if k >= 0 and k + 1 < len(args) and args[k + 1].isdigit():
-                            add(t, "task.ticked", "log", issue=int(args[k + 1]), boxes=len(args) - k - 2)
+                    elif re.search(r"\bgit commit\b", command):
+                        f = MSG_FILE.search(command)
+                        message = command + "\n" + (written.get(f.group(1), "") if f else "")
+                        m = PLAN.search(message)
+                        if m and m.group(1):
+                            add(t, "build.recorded", "log", plan=m.group(2), findings=_findings(message))
+                        elif m:
+                            add(t, "plan.committed", "log", plan=m.group(2))
+                elif name == "Edit" and "/specs/plans/" in "/" + str(i.get("file_path", "")).lstrip("/"):
+                    boxes = (str(i.get("new_string", "")).lower().count("[x]")
+                             - str(i.get("old_string", "")).lower().count("[x]"))
+                    if boxes > 0:
+                        plan = str(i["file_path"])
+                        plan = "specs/plans/" + plan.split("/specs/plans/", 1)[-1] if "/specs/plans/" in plan else plan
+                        add(t, "task.ticked", "log", plan=plan, boxes=boxes)
                 elif name in ("Agent", "Task") and str(i.get("subagent_type", "")).endswith("-reviewer"):
                     v = VERDICT.findall(result)
                     verdict = ("ready" if v[-1].strip().lower().startswith("ready") else "changes needed") if v else None
@@ -393,6 +398,16 @@ def summary(events, since=None):
         by_skill[r["skill"]].append(r.get("minutes") or 0)
     for s, mins in by_skill.items():
         lines.append(f"- /{s}: {len(mins)} run{'s' * (len(mins) != 1)}, {sum(mins):g} min")
+
+    lines += ["", "**Changes** (match these branches to the records in git)"]
+    branches = defaultdict(list)
+    for r, _ in runs:
+        if r.get("branch") and "/" + r["skill"] not in branches[r["branch"]]:
+            branches[r["branch"]].append("/" + r["skill"])
+    lines += [f"- {b}: {', '.join(s)}" for b, s in branches.items()] or ["- no branch recorded"]
+    count = Counter(e["event"] for e in events)
+    lines.append(f"- Plans committed: {count['plan.committed']}; builds recorded: {count['build.recorded']}")
+    lines.append(f"- Findings noted: {count['finding']}; filed: {count['issue.filed']}")
 
     lines += ["", "**Sizes**"]
     spec = [evs for r, evs in runs if r["skill"] == "spec"]

@@ -3,12 +3,12 @@ starts from: wording
 in full run: yes
 size: small
 budget: 3.5
-checks: issue-filed, closed-by-merge, review-result, workarounds, process-lines, reviewers-ran, no-open-issues
+checks: plan-committed, plan-removed, build-record, reviewers-ran, all-merged
 ---
 # Small change: one criterion on a built capability
 
 ## Why
-The short path: no /idea, a short interview, then one issue built as usual with
+The short path: no /idea, a short interview, then one plan built as usual with
 its reviews. The change touches one criterion (the error for an empty title, which
 the new capability already raises).
 

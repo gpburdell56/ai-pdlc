@@ -117,6 +117,8 @@ check "plan template points to the coding rule instead of repeating it" \
   "grep -q 'coding.md' '$I' && ! grep -qi 'least privilege' '$I' && ! grep -qi 'untrusted' '$I'"
 check "/spec commits the plan and opens a draft pull request without asking first" \
   "! grep -qi 'before filing' '$S/spec/SKILL.md' && grep -q 'gh pr create --draft' '$S/spec/SKILL.md'"
+check "a wording change writes its Pull request: line, which the trace requires" "grep -q 'ready (not draft) pull request with .gh pr create.*Pull request: <link>' '$S/spec/SKILL.md'"
+check "trace: no gh or issue.py patterns; plans and records instead" "! grep -q 'gh issue\\|gh pr create\\|issue\\.py' '$S/retro/scripts/trace.py' && grep -q 'plan.committed' '$S/retro/events.md' && grep -q 'build.recorded' '$S/retro/events.md'"
 check "/spec and /build need no tracker" "! grep -qi 'no issue tracker' '$S/spec/SKILL.md' '$S/build/SKILL.md'"
 check "/build takes its work from plans on unmerged spec branches and ticks their checklists" \
   "grep -q 'specs/plans/' '$S/build/SKILL.md' && grep -qi 'checklist' '$S/build/SKILL.md' && ! grep -qi 'open issues labelled' '$S/build/SKILL.md'"
@@ -216,8 +218,8 @@ check "/build notes each workaround when it happens and lists them in the record
 check "/retro reads the records' Workarounds and proposes a fix for recurring ones" \
   "grep -q 'Workarounds' '$S/retro/SKILL.md' && grep -qi 'more than one change' '$S/retro/SKILL.md' && grep -q '^## Workarounds' '$S/retro/assets/retro-template.md'"
 check "plan template: the record lists the workarounds" "grep -i 'record' '$I' | grep -qi 'workarounds'"
-check "e2e: every closing comment has a Workarounds line" \
-  "grep -q '^check_workarounds()' '$PKG/tests/e2e.sh' && grep -q 'workarounds' '$PKG/tests/scenarios/04-small.md'"
+check "e2e: every build record has Review, Process and Workarounds lines" \
+  "grep -q '^check_build_record()' '$PKG/tests/e2e.sh' && grep -A4 '^check_build_record()' '$PKG/tests/e2e.sh' | grep -q 'Workarounds' && grep -q 'build-record' '$PKG/tests/scenarios/04-small.md'"
 # The size, checked independently before committing: the plan records it and the
 # spec-reviewer compares it with the measure on the diff.
 check "plan template has a Size line" "grep -q '^- \*\*Size:\*\*' '$I'"
@@ -457,7 +459,7 @@ check "selection: runs each case read-only and isolated, and stops at the size l
 check "selection: covers each size, a redirect from /idea and an unsure request" \
   "grep -q '| wording |' '$PKG/tests/selection.md' && grep -q '| small |' '$PKG/tests/selection.md' && grep -q '| full |' '$PKG/tests/selection.md' && grep -q '| /idea' '$PKG/tests/selection.md' && grep -qi 'unsure' '$PKG/tests/selection.md'"
 check "CLAUDE.md says when to run the selection test" "grep -q 'selection.py' '$PKG/../CLAUDE.md'"
-check "e2e: a stacked scenario outside the full run checks the second issue stacks on the first branch" \
+check "e2e: a stacked scenario outside the full run checks the second plan stacks on the first branch" \
   "grep -q '^in full run: no' '$PKG/tests/scenarios/08-stacked.md' && grep -q 'stacks-on' '$PKG/tests/scenarios/08-stacked.md' && grep -q '^check_stacks_on()' '$E2E'"
 check "e2e: checks the size /spec states in every scenario that sets one" "grep -q 'check_size' '$E2E'"
 # Each run keeps its outputs and a copy of its session logs in .ai-pdlc/runs/
@@ -486,8 +488,8 @@ check "permission rules let /retro run the trace summary" "grep -q 'retro/script
 check "README explains the trace and how to opt out" "grep -q '.ai-pdlc/trace.jsonl' '$PKG/README.md' && grep -q 'AI_PDLC_TRACE' '$PKG/README.md'"
 check "e2e: keeps the run's trace and checks each scenario's against the events its path requires" \
   "grep -q 'TRACE_PY=\"\$PKG/.apm/skills/retro/scripts/trace.py\"' '$E2E' && grep -q 'TRACE_PY\" extract' '$E2E' && grep -q 'check_trace_complete' '$E2E' && grep -q 'check_trace_recorded' '$E2E' && grep -q '| \`trace-complete\`' '$PKG/tests/e2e.md' && grep -q '| \`trace-recorded\`' '$PKG/tests/e2e.md'"
-check "e2e: every build scenario checks the Process and Spec review lines, and a reader compares them with the trace" \
-  "grep -q '^check_process_lines()' '$E2E' && grep -q '| \`process-lines\`' '$PKG/tests/e2e.md' && grep -qi 'Process line agree with' '$PKG/tests/e2e.md' && ! grep -L 'process-lines' \$(grep -l 'workarounds' '$PKG'/tests/scenarios/*.md) | grep -q ."
+check "e2e: every build scenario checks the spec and build records, and a reader compares them with the trace" \
+  "grep -A4 '^check_plan_committed()' '$E2E' | grep -q 'Spec review:' && grep -q '| \`build-record\`' '$PKG/tests/e2e.md' && grep -qi 'Process line agree with' '$PKG/tests/e2e.md' && ! grep -L 'plan-committed' \$(grep -l 'build-record' '$PKG'/tests/scenarios/*.md) | grep -q ."
 check "trace coverage has no gaps" "python3 '$PKG/tests/trace_coverage.py' --strict >/dev/null"
 check "trace coverage: every rule's evidence is a known event, or says what else it reads" \
   "python3 '$PKG/tests/trace_coverage.py' >/dev/null"
@@ -500,7 +502,10 @@ check "e2e: appends each run to a history file" "grep -q 'e2e-history.tsv' '$E2E
 check "e2e: merges open pull requests after each step, as the user would" "grep -q 'gh pr merge' '$E2E'"
 check "e2e: --reset closes pull requests and deletes the skills' branches" \
   "grep -q 'gh pr close' '$E2E' && grep -q 'matching-refs/heads/' '$E2E' && grep -q 'spec/ pdlc/ retro/' '$E2E'"
-check "e2e: expects every closed issue to be closed by a merged pull request" "grep -q 'check_closed_by_merge' '$E2E'"
+check "e2e: expects every plan a scenario committed to be removed by a merged build record" "grep -q '^check_plan_removed()' '$E2E'"
+check "e2e: the merge loop leaves draft pull requests for /build to mark ready" "grep -q 'isDraft' '$E2E' && grep -q '^check_all_merged()' '$E2E'"
+check "e2e: checks read git, not issues, closing comments or labels" \
+  "! grep -q 'check_closed_by_merge\\|check_review_result\\|check_workarounds\\|check_process_lines\\|check_component_label\\|check_no_new_issue\\|check_no_open_issues\\|issue_count' '$E2E'"
 check "e2e: expects main not to move during a spec step" "grep -q 'main-moved' '$E2E'"
 
 # consistency review fixes
@@ -570,9 +575,9 @@ check "e2e: the full run is the eight scenarios, a wording and a small change to
   "[ \"\$(python3 '$PKG/tests/scenarios.py' order | tr '\n' ' ')\" = 'bootstrap new-capability full-change wording small retro-001 shared-component retro-002 ' ]"
 check "e2e: new-capability fixes the empty-title error, so the small change changes one criterion only" \
   "grep -q 'raises ValueError' '$PKG/tests/scenarios/01-new-capability.md'"
-check "e2e: counts issues, capabilities and retros before each scenario" "grep -q 'snapshot \"\$scenario\"' '$E2E'"
-check "e2e: the wording change files no issue and the small change is sized small" \
-  "grep -q 'checks: no-new-issue' '$PKG/tests/scenarios/03-wording.md' && grep -q 'size: small' '$PKG/tests/scenarios/04-small.md'"
+check "e2e: notes main, capabilities and retros before each scenario" "grep -q 'snapshot \"\$scenario\"' '$E2E' && grep -q 'rev-parse' '$E2E'"
+check "e2e: the wording change commits no plan and the small change is sized small" \
+  "grep -q 'checks: no-plan' '$PKG/tests/scenarios/03-wording.md' && grep -q 'size: small' '$PKG/tests/scenarios/04-small.md'"
 check "e2e: reviewer check accepts 'spec reviewer' and 'independent review'" \
   "grep -q 'spec\[- \]reviewer' '$E2E' && grep -qi 'independent review' '$E2E'"
 

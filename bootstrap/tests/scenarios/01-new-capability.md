@@ -3,13 +3,14 @@ starts from: bootstrap
 in full run: yes
 size: full
 budget: 8
-checks: new-capability-folder, issue-filed, spec-sections, closed-by-merge, review-result, workarounds, process-lines, reviewers-ran, no-open-issues
+checks: new-capability-folder, plan-committed, spec-sections, plan-removed, build-record, reviewers-ran, all-merged
 ---
 # New capability: a URL slug from a title
 
 ## Why
 The whole cycle for a capability that doesn't exist yet: idea, interview, spec and
-its review, issues, a test-first build, the acceptance review and a pull request.
+its review, a plan and a draft pull request, a test-first build, the acceptance review
+and the record, with the pull request marked ready.
 The request fixes the empty-title behaviour now, so that the small change later
 changes one criterion only.
 
@@ -22,3 +23,4 @@ changes one criterion only.
 - Is the idea's problem stated in the user's terms, without a design?
 - Can each acceptance criterion be tested as written?
 - Does every criterion have a test named with its id?
+- Did /idea start the plan in `specs/plans/`, and /spec turn it into the plan, with no `idea.md`?

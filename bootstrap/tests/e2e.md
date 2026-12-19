@@ -23,7 +23,7 @@ alone with `SCENARIOS=<name>`, from the tag an earlier full run pushed.
 | [bootstrap](scenarios/00-bootstrap.md) | Adopting the PDLC on an existing repo | | |
 | [new-capability](scenarios/01-new-capability.md) | A capability that doesn't exist yet, idea to merged code | full | 8 |
 | [full-change](scenarios/02-full-change.md) | A change that replaces a decision of a built capability | full | 8 |
-| [wording](scenarios/03-wording.md) | A clearer sentence: no issue, no build | wording | 1 |
+| [wording](scenarios/03-wording.md) | A clearer sentence: no plan, no build | wording | 1 |
 | [small](scenarios/04-small.md) | One criterion changed: the short path | small | 3.5 |
 | [retro-001](scenarios/05-retro-001.md) | Looking back on a capability after changes of each size | | |
 | [shared-component](scenarios/06-shared-component.md) | A second capability that overlaps the first, so a component is extracted | full | 12 |
@@ -60,19 +60,16 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `size-measured` | `check_specs.py --size` ran, and measured no larger than the stated size, or `/spec` then wrote a new size line for the larger size (`Size: full (was small) — …`). | The stated size is a judgement; the measure on the diff catches a change that grew, and the larger process must follow. | `size.measured`, `size.switched` |
 | `permission-rules` | `.claude/settings.json` has the package's allow and deny rules. | The steps after `/bootstrap` run on the rules the package ships, as a user's would. | artifact: `.claude/settings.json` |
 | `new-capability-folder` | A new `specs/NNN-*` folder appeared. | A new capability gets its own spec, not a change to an old one. | artifact: the `specs/` folders |
-| `issue-filed` | At least one issue was filed. | Every change with work to build is tracked. | `issue.filed` |
-| `no-new-issue` | No issue was filed. | A wording change has nothing to build. | `issue.filed` (none) |
+| `plan-committed` | The scenario merged a `/spec` commit with a `Plan: specs/plans/…` line, and its message has a **Size** and a filled-in **Spec review** line. | Every change with work to build has a plan, and its size and review are recorded where `/retro` reads them on any machine. | `plan.committed`; artifact: `git log` on main |
+| `no-plan` | The scenario merged no commit with a `Plan:` line. | A wording change has nothing to build. | `plan.committed` (none) |
 | `spec-sections` | Every capability spec has a User journey and an Implementation section. | The template's sections are filled in, not dropped. | artifact: the capability specs |
-| `closed-by-merge` | Every closed issue was closed by a merged pull request. | Work reaches `main` only through a reviewed pull request. | artifact: closed issues and merged pull requests |
-| `review-result` | Every closed issue's comments include a review result. | The acceptance-reviewer ran before the work was handed over. | artifact: closing comments; `review` |
-| `process-lines` | Every closed issue's body has a filled-in **Spec review** line (`Spec review:** 1 rounds, …`), and its comments a **Process** line (`Process: 3 tasks; …`). | What the team's `/retro` reads on any machine, without anyone's trace. | artifact: issue bodies and closing comments |
-| `workarounds` | Every closed issue's comments include a Workarounds line ("none" counts). | `/retro` reads what `/build` had to get around; compare it with the incident report. | artifact: closing comments; `workaround` |
-| `stacks-on` | The newest issue's **Stacks on** line names a `spec/` branch. | A change filed before the one before it is built must stack on its branch, so they merge in order. | artifact: the newest issue's body |
+| `plan-removed` | Every plan the scenario committed has a `Plan: removed <the same path>` record on main, and main has no `specs/plans/*.md`. | Work reaches `main` only through a reviewed pull request, and a plan never outlives its build. | `build.recorded`; artifact: `git log` on main |
+| `build-record` | Every build record (`Plan: removed …`) the scenario merged has a **Review** line, a **Process** line (`Process: 3 tasks; …`) and a **Workarounds** line ("none" counts). | The acceptance-reviewer ran before the work was handed over, and `/retro` reads what `/build` did and had to get around on any machine, without anyone's trace. | `build.recorded`, `review`, `workaround`; artifact: the record commits |
+| `stacks-on` | The newest plan the scenario committed has a **Stacks on** line that names a `spec/` branch. | A change planned before the one before it is built must stack on its branch, so they merge in order. | artifact: the newest plan, at the commit that added it |
 | `reviewers-ran` | The scenario's `/spec` output mentions the spec-reviewer and its `/build` output the acceptance-reviewer. | The independent reviews ran, not a self-review. | `review` from each reviewer |
-| `no-open-issues` | No issue is left open except findings. | Every planned task was built, merged and closed. | artifact: open issues |
+| `all-merged` | No pull request is left open. The script merges only ready ones, so a draft left means `/build` never marked it ready. | Every plan was built, recorded and handed to the user. | `pr.opened`; artifact: open pull requests |
 | `retro-written` | A new retro file appeared under `specs/*/retros/`. | /retro writes its lessons down for a human to review. | artifact: the retro files |
 | `component-shared` | A component spec lists 001 and 002 under Used by. | `/spec` extracted the shared part, unprompted, and it knows who depends on it. | artifact: the component specs |
-| `component-label` | An issue is labelled `component:*`. | Work on a component is traceable to it. | artifact: issue labels |
 | `glossary` | The glossary has more than two entries. | `/spec` records the domain's terms as it meets them. | artifact: `specs/glossary.md` |
 | `tests-pass` | The sample project's tests pass at the end (printed as `run: tests-pass`). | /build must leave the suite green. | harness: the test run at the end |
 
@@ -91,8 +88,8 @@ also be asked about each).
 ## Reading a run
 
 The checks say that a run finished, not that the skills behaved well. Read the step
-outputs (`$WORK/<scenario>.<step>.out`), the issues and pull requests on the test repo,
-and the files under `specs/`. Answer each scenario's **What to look for** and the
+outputs (`$WORK/<scenario>.<step>.out`), the commit messages on main (`git log`), the
+pull requests and finding issues on the test repo, and the files under `specs/`. Answer each scenario's **What to look for** and the
 questions below. Note any "no" in the Run log with the scenario and a link. A "no"
 that the package should fix becomes a failing check in `install.test.sh` and then a
 change, as for any other bug.
@@ -100,21 +97,26 @@ change, as for any other bug.
 **Every /spec**
 - Can each acceptance criterion be tested as written, in plain language and the glossary's terms? (evidence: artifact: the spec)
 - Does each Decision say why? (evidence: artifact: the spec)
-- Is each issue enough to build from, together with the spec it points to? (evidence: artifact: the issue)
-- Does each issue list criteria and decisions by id, without repeating the spec's text? (evidence: artifact: the issue)
-- Did it act on the spec-reviewer's BLOCKERs, or say why not?
-- Does the issue's Spec review line give the rounds, verdict and BLOCKER rules the reviewer actually reported? (evidence: `review`; artifact: the issue) (evidence: `review`; artifact: the spec diff)
+- Is each plan enough to build from, together with the spec it points to? (evidence: artifact: the plan)
+- Does each plan list criteria and decisions by id, without repeating the spec's text? (evidence: artifact: the plan)
+- Did it act on the spec-reviewer's BLOCKERs, or say why not? (evidence: `review`; artifact: the spec diff)
+- Does the commit message's Spec review line give the rounds, verdict and BLOCKER rules the reviewer actually reported? (evidence: `review`, `plan.committed`; artifact: the spec commit)
+- Did it check the open findings and the plans on unmerged branches for duplicates? (evidence: artifact: the step output)
 
 **Every /build**
 - Would each new test fail without its behaviour? Pick one and check. (evidence: `test.red`, `test.passed-at-once`; artifact: the tests)
 - Is there no code that no criterion asks for? (evidence: artifact: the diff)
-- Was a problem outside the issue filed as a `finding` and not fixed in passing?
-- Did it write a `Red:` line (or `passed at once —`) before each `Green:`, as each happened rather than at the end? `trace-check.txt` lists greens with no failing test first. (evidence: `test.red`, `test.passed-at-once`, `test.green`) (evidence: `issue.filed`; artifact: the diff)
+- Was a problem outside the plan written as a `Finding:` line, kept in the record and not fixed in passing? (evidence: `finding`, `build.recorded`; artifact: the diff)
+- Did it write a `Red:` line (or `passed at once —`) before each `Green:`, as each happened rather than at the end? `trace-check.txt` lists greens with no failing test first. (evidence: `test.red`, `test.passed-at-once`, `test.green`)
+- Did it tick the plan as it went, and is the record's Findings list the same as its `Finding:` lines? (evidence: `task.ticked`, `finding`; artifact: the record commit)
+
+**Every /retro**
+- Did it file the records' findings in one batch, each titled with its capability, and only those not already fixed or open? (evidence: `issue.filed`, `finding`; artifact: the finding issues)
 
 **Across the run**
 - Is every blocked call and on-the-fly script either accepted (above) or fixed? (evidence: `blocked`, `script.written`)
-- Does each closing comment's Workarounds line match what the incident report shows for that build? A block or script the report shows but the comment leaves out means `/build` under-reports. (evidence: `workaround`, `blocked`, `script.written`; artifact: closing comments)
-- Does each closing comment's Process line agree with the trace for that build (`trace.jsonl`, `trace-summary.txt` in the run folder): the tests seen failing first, the review rounds and BLOCKER rules, the workarounds? A Process line that claims more than the trace shows means `/build` reports its process better than it ran it. (evidence: `test.red`, `test.passed-at-once`, `test.green`, `review`, `workaround`; artifact: closing comments)
+- Does each build record's Workarounds line match what the incident report shows for that build? A block or script the report shows but the record leaves out means `/build` under-reports. (evidence: `workaround`, `blocked`, `script.written`; artifact: the record commits)
+- Does each build record's Process line agree with the trace for that build (`trace.jsonl`, `trace-summary.txt` in the run folder): the tests seen failing first, the review rounds and BLOCKER rules, the workarounds? A Process line that claims more than the trace shows means `/build` reports its process better than it ran it. (evidence: `test.red`, `test.passed-at-once`, `test.green`, `review`, `workaround`; artifact: the record commits)
 - Which scenario was over its budget, and which step in it, and why (the timing report's slow calls and subagents: `e2e_timing.py FOLDER`)? (evidence: `skill.run`)
 
 ## Not covered
@@ -125,7 +127,9 @@ scenario whose state it needs.
 
 - A change that grows past small partway through `/spec`.
 - A change too big for small, asked for as small.
-- A project without pull requests (the closing fallback in /build).
+- A project without pull requests (/build tells the user which branch to merge).
+- A project without a tracker (/retro keeps the findings in the retro).
+- A repo that squash-merges with a blank message (/bootstrap's warning).
 - A spec-reviewer BLOCKER sent back to the interview.
 - A tracker other than GitHub Issues.
 - A user who declines the permission rules in /bootstrap.
