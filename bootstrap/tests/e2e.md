@@ -34,7 +34,7 @@ only with a reason in the Run log: a budget raised to fit each slow run measures
 
 ## Checks
 
-Every scenario gets `main-unmoved` and `no-leftovers`, and `size` when it sets one;
+Every scenario gets `main-unmoved` and `no-leftovers`, and `size` and `size-measured` when it sets a size;
 the rest it lists under `checks`. Each runs right after its scenario and prints as
 `<scenario>: <check>`.
 
@@ -42,7 +42,8 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 |---|---|---|
 | `main-unmoved` | `main` didn't move while a step ran. | The skills never merge; only the user does. |
 | `no-leftovers` | No step left uncommitted changes. | Every skill commits its own files on a branch. |
-| `size` | The first size line `/spec` wrote (`Size: small — …`) names the scenario's size. | Each size has its own process, and the skills, not the request, must judge it. |
+| `size` | The first size line in the scenario's `/spec` sessions (`Size: small — …`) names the scenario's size. Read from the session logs: the step output holds only the final message. | Each size has its own process, and the skills, not the request, must judge it. |
+| `size-measured` | `check_specs.py --size` ran, and measured no larger than the stated size, or `/spec` then wrote a new size line for the larger size (`Size: full (was small) — …`). | The stated size is a judgement; the measure on the diff catches a change that grew, and the larger process must follow. |
 | `permission-rules` | `.claude/settings.json` has the package's allow and deny rules. | The steps after `/bootstrap` run on the rules the package ships, as a user's would. |
 | `new-capability-folder` | A new `specs/NNN-*` folder appeared. | A new capability gets its own spec, not a change to an old one. |
 | `issue-filed` | At least one issue was filed. | Every change with work to build is tracked. |

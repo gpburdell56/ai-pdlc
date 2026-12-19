@@ -183,11 +183,20 @@ outputs() { ls "$WORK/$1".*-"$2".out 2>/dev/null; }  # a scenario's step outputs
 
 check_main_unmoved() { ! grep -q "^$1\." "$WORK/main-moved" 2>/dev/null; }
 check_no_leftovers() { ! ls "$WORK/$1".*.leftovers >/dev/null 2>&1; }
-check_size() {
-  local size; size="$(python3 "$SCN" get "$1" size)"
-  # The first size line /spec wrote (a later one says it grew).
-  [ -n "$(outputs "$1" spec)" ] \
-    && grep -hE '^[^A-Za-z]*Size: (wording|small|full)' $(outputs "$1" spec) | head -1 | grep -q "Size: $size"
+# The size /spec stated first, the size check_specs.py --size measured, and the
+# size of a later size line that differs (the switch to a larger process), read
+# from the logs of the scenario's /spec sessions: the step output holds only the
+# final message.
+sizes() {
+  local logs; logs="$(awk -F'\t' -v s="$1." 'index($1, s) == 1 && $1 ~ /-spec$/ {print $2}' "$SESSIONS")"
+  if [ -n "$logs" ]; then python3 "$PKG/tests/e2e_timing.py" --sizes $logs; else echo "- - -"; fi
+}
+rank() { case "$1" in wording) echo 1 ;; small) echo 2 ;; full) echo 3 ;; *) echo 0 ;; esac; }
+check_size() { [ "$(sizes "$1" | cut -d' ' -f1)" = "$(python3 "$SCN" get "$1" size)" ]; }
+check_size_measured() {
+  local stated measured switched
+  read -r stated measured switched <<<"$(sizes "$1")"
+  [ "$measured" != - ] && { [ "$(rank "$measured")" -le "$(rank "$stated")" ] || [ "$switched" = "$measured" ]; }
 }
 check_permission_rules() { grep -q 'gh issue edit' .claude/settings.json 2>/dev/null && grep -q 'gh pr merge' .claude/settings.json; }
 check_new_capability_folder() { [ "$(capability_count)" -gt "$(before "$1" 2)" ]; }
@@ -227,11 +236,11 @@ check_component_label() {
 check_glossary() { [ "$(grep -c '^| [^<-]' specs/glossary.md 2>/dev/null || echo 0)" -gt 2 ]; }
 check_tests_pass() { python3 -m unittest -q >/dev/null 2>&1; }
 
-# Every scenario gets main-unmoved and no-leftovers, size when it sets one, and
-# the checks it lists.
+# Every scenario gets main-unmoved and no-leftovers, size and size-measured when
+# it sets a size, and the checks it lists.
 run_checks() {
   local c list="main-unmoved no-leftovers"
-  [ -n "$(python3 "$SCN" get "$1" size)" ] && list="$list size"
+  [ -n "$(python3 "$SCN" get "$1" size)" ] && list="$list size size-measured"
   for c in $list $(python3 "$SCN" get "$1" checks); do
     expect "$1: $c" "check_$(echo "$c" | tr - _) $1"
   done

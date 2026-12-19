@@ -8,6 +8,7 @@ clone path share that folder, so --last picks the newest sessions.
 Usage: tests/e2e_timing.py FOLDER [--last 15]
        tests/e2e_timing.py --incidents SESSIONS [--history FILE] [--label TEXT]
                            [--minutes N] [--checks OK/ALL] [--budgets SCENARIOS_DIR]
+       tests/e2e_timing.py --sizes SESSION...
 
 --incidents reads SESSIONS, one "<step>\t<session log>" line per step (tests/e2e.sh
 writes it), and reports the incidents that slow a run down: tool calls the
@@ -17,6 +18,10 @@ a candidate for a script the package ships. It also prints each step's wall time
 --budgets reads each scenario's budget from tests/scenarios/*.md and checks the
 scenarios that ran: the sum of their steps' session minutes (steps are named
 <scenario>.<step> in SESSIONS).
+--sizes reads the sessions of one scenario's /spec steps and prints three words:
+the size the first size line stated, the size check_specs.py --size last
+measured, and the size of a later size line that differs from the first (the
+switch to a larger process), each "-" if there is none.
 --history appends one line for the run to FILE: its total minutes and checks
 passed (as e2e.sh passes them), each step's minutes, and the incidents, so
 patterns across runs show up.
@@ -30,6 +35,9 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 import scenarios  # tests/scenarios.py, next to this file
+from selection import SIZE_LINE  # the size line, as the pdlc rule defines it
+
+MEASURED = re.compile(r"^SIZE (wording|small|full)$", re.M)
 
 DENIED = re.compile(r"approval|permission|can.t be checked|general rule")
 SCRIPT_FILE = re.compile(r"\.(py|sh)$")
@@ -88,6 +96,26 @@ def incidents(path):
     times = [ts(d["timestamp"]) for d in events]
     minutes = (max(times) - min(times)) / 60 if times else 0.0
     return {"blocked": blocked, "scripts": scripts, "minutes": minutes}
+
+
+def sizes(paths):
+    """(stated, measured, switched) over sessions in order; None where there is none."""
+    stated = measured = switched = None
+    for path in paths:
+        for d in load(path):
+            content = d.get("message", {}).get("content")
+            for b in content if isinstance(content, list) else []:
+                if d["type"] == "assistant" and b.get("type") == "text":
+                    for m in SIZE_LINE.finditer(b.get("text", "")):
+                        if stated is None:
+                            stated = m.group(1)
+                        elif m.group(1) != stated and switched is None:
+                            switched = m.group(1)
+                elif b.get("type") == "tool_result":
+                    r = b["content"] if isinstance(b["content"], str) else json.dumps(b["content"])
+                    found = MEASURED.findall(r)
+                    measured = found[-1] if found else measured
+    return stated, measured, switched
 
 
 def total_checks(checks, results):
@@ -207,10 +235,14 @@ def main():
     ap.add_argument("--label", default="", help="with --history: what this run was (commit, steps)")
     ap.add_argument("--minutes", default="", help="with --history: the run's total minutes")
     ap.add_argument("--checks", default="", help="with --history: checks passed, as OK/ALL")
+    ap.add_argument("--sizes", nargs="+", metavar="SESSION", help="stated, measured and switched size")
     ap.add_argument("--budgets", metavar="E2E_MD", help="with --incidents: check each scenario's time budget")
     a = ap.parse_args()
     if a.incidents:
         return report(a.incidents, a.history, a.label, a.minutes, a.checks, a.budgets)
+    if a.sizes:
+        print(" ".join(x or "-" for x in sizes(a.sizes)))
+        return 0
     if not a.folder:
         ap.error("give a session log FOLDER, or --incidents SESSIONS")
     sessions = [p for p in glob.glob(os.path.join(a.folder, "*.jsonl")) if load(p)]

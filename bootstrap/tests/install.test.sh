@@ -340,7 +340,10 @@ check "pdlc rule: the size is stated first, on a line of its own: Size: <size> â
 check "/spec and /idea start with the size line" "grep -qi 'size line' '$S/spec/SKILL.md' && grep -qi 'size line' '$S/idea/SKILL.md'"
 check "/idea states the size line for a new capability too" "grep -qF 'Size: full â€” new capability' '$S/idea/SKILL.md'"
 check "/spec states a new size line when --size measures larger" "grep -qF 'Size: full (was small)' '$S/spec/SKILL.md'"
-check "e2e: the size check reads the size line" "grep -qF 'Size: \$size' '$PKG/tests/e2e.sh'"
+check "e2e: the size checks read the /spec sessions' logs, not the final message" \
+  "grep -q 'e2e_timing.py\" --sizes' '$PKG/tests/e2e.sh'"
+check "e2e: checks that /spec's measured size agrees, or that it switched to the larger process" \
+  "grep -q '^check_size_measured()' '$PKG/tests/e2e.sh' && grep -q 'size size-measured' '$PKG/tests/e2e.sh'"
 check "grill rule: the interview's depth follows the size" "grep -qi 'size' '$GR' && grep -q 'pdlc.md' '$GR'"
 # one source for each rule: specs.md states it, /spec and spec-reviewer point to it
 check "specs rule owns the component rule, however small" "grep -qi 'however small' '$SR' && grep -qi 'black box' '$SR'"

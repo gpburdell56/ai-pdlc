@@ -121,5 +121,53 @@ class Incidents(unittest.TestCase):
             # the run's checks plus this report's: no blocked call (ok), two budgets (one MISS)
             self.assertEqual(row["checks"], "12/13")
 
+def text(t):
+    return {"type": "assistant", "timestamp": "2026-12-19T10:00:05Z", "cwd": CLONE,
+            "message": {"content": [{"type": "text", "text": t}]}}
+
+
+def size_session(*items):
+    """A session log from texts (str) and --size runs ("SIZE x" results)."""
+    lines, n = [], 0
+    for it in items:
+        if it.startswith("SIZE "):
+            n += 1
+            lines.append({"type": "assistant", "timestamp": "2026-12-19T10:00:06Z", "cwd": CLONE, "message": {"content": [
+                {"type": "tool_use", "id": f"s{n}", "name": "Bash",
+                 "input": {"command": "python3 .claude/skills/spec/scripts/check_specs.py --size"}}]}})
+            lines.append({"type": "user", "timestamp": "2026-12-19T10:00:07Z", "cwd": CLONE, "message": {"content": [
+                {"type": "tool_result", "tool_use_id": f"s{n}", "content": it + "\n  one criterion changed"}]}})
+        else:
+            lines.append(text(it))
+    return "\n".join(json.dumps(line) for line in lines) + "\n"
+
+
+class Sizes(unittest.TestCase):
+    def sizes(self, *sessions):
+        with tempfile.TemporaryDirectory() as d:
+            paths = []
+            for i, items in enumerate(sessions):
+                p = Path(d) / f"{i}.jsonl"
+                p.write_text(size_session(*items))
+                paths.append(str(p))
+            return subprocess.run([sys.executable, str(SCRIPT), "--sizes", *paths],
+                                  capture_output=True, text=True, check=True).stdout.split()
+
+    def test_stated_measured_and_no_switch(self):
+        self.assertEqual(self.sizes(["Reading.\n\nSize: small — AC4 only.", "SIZE small", "Done. **Size: small.**"]),
+                         ["small", "small", "-"])
+
+    def test_a_larger_measure_and_the_switch(self):
+        self.assertEqual(self.sizes(["Size: small — AC4.", "SIZE full", "Size: full (was small) — a decision changed."]),
+                         ["small", "full", "full"])
+
+    def test_nothing_stated_or_measured(self):
+        self.assertEqual(self.sizes(["No size here."]), ["-", "-", "-"])
+
+    def test_across_sessions_first_stated_and_last_measured(self):
+        self.assertEqual(self.sizes(["Size: full — new capability"], ["Size: full — x", "SIZE wording", "SIZE full"]),
+                         ["full", "full", "-"])
+
+
 if __name__ == "__main__":
     unittest.main()
