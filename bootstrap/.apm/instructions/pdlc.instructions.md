@@ -41,7 +41,7 @@ When two of these disagree, the higher one wins:
 - **One branch per spec change.** `/spec` creates `spec/NNN-<change>` from the default branch and commits the spec change there; `/build` adds the tests and code on the same branch and opens one pull request for both. A wording change gets its own branch and pull request too, opened by `/spec`.
 - **The user merges.** The skills never merge. Merging is the point where a person accepts the spec change and its code together.
 - **An issue closes when its pull request merges.** The pull request says `Closes #N`; `/build` posts the closing comment but leaves the issue open. Without pull requests (the constitution's **Pull requests** line says none), `/build` closes the issue itself and the user merges the branch their own way.
-- **Changes to one capability stack.** If a capability already has an unmerged spec branch, the next change to it branches from that one, so it sees the earlier change; merge them in order.
+- **Changes to one capability stack.** If a capability already has an unmerged spec branch, the next change to it branches from that one, so it sees the earlier change; merge them in order. With merge commits (or rebase-merge) and head branches deleted on merge, the host retargets the next pull request to the default branch and its diff stays clean. Squash-merge breaks a stack: the next branch would need rebasing by hand, so the constitution's **Merge method** line says which one the project uses.
 - **No asking for git.** The skills create branches, commit, push and open pull requests without asking. Filing an issue still needs the user's OK, since others see it. The constitution may require asking first.
 
 ## Size of a change

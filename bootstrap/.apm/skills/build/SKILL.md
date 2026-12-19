@@ -43,7 +43,7 @@ When every task is ticked and the issue's Definition of done holds:
 2. Post the closing comment: tests added, files changed, the review result (the verdict, what was fixed and the suggestions left open), and anything the issue asks the comment to say.
 3. Tick the remaining Definition-of-done boxes, including the one for the closing comment.
 4. Re-read the issue body and check that every box is ticked. If any isn't, fix that first or tell the user why it can't be.
-5. Commit the tests and code on the branch and push it. Open one pull request for the branch with `gh pr create`: the title of the issue, a body with `Closes #N` and the closing comment's summary. For a stacked branch, base the pull request on the branch it stacks on. Leave the issue open: it closes when the user merges the pull request. Never merge.
+5. Commit the tests and code on the branch and push it. Open one pull request for the branch with `gh pr create`: the title of the issue, a body with `Closes #N` and the closing comment's summary. For a stacked branch, base the pull request on the branch it stacks on, and start its body with "Merge after #<that branch's pull request>" (or "Merge after the pull request for `spec/<that branch>`" if it has none yet). Leave the issue open: it closes when the user merges the pull request. Never merge.
 6. Without pull requests (the constitution's **Pull requests** line says none): push the branch, close the issue yourself, and tell the user which branch to merge.
 
 ## Rules

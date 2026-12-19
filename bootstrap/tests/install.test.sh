@@ -325,6 +325,13 @@ check "pdlc rule: a second change to a capability stacks on its open branch" "gr
 check "pdlc rule: branch, commit, push and pull request without asking; the constitution may require asking" \
   "grep -qi 'without asking' '$P' && grep -qi 'constitution may require' '$P'"
 check "pdlc rule: an issue closes when its pull request merges" "grep -qi 'closes when its pull request merges' '$P'"
+check "pdlc rule: stacked pull requests merge in order; squash-merge breaks a stack" \
+  "grep -qi 'merge them in order' '$P' && grep -qi 'squash' '$P'"
+check "constitution records the merge method" "grep -qi 'merge method' '$C'"
+check "/bootstrap records the merge method" "grep -qi 'merge method' '$S/bootstrap/SKILL.md'"
+check "/bootstrap checks automatic head-branch deletion and asks before turning it on" \
+  "grep -q 'delete_branch_on_merge' '$S/bootstrap/SKILL.md' && grep -qi 'ask before' '$S/bootstrap/SKILL.md'"
+check "/build: a stacked pull request says which one to merge first" "grep -qi 'merge after' '$S/build/SKILL.md'"
 check "constitution records whether pull requests are used" "grep -q '^- \*\*Pull requests:\*\*' '$C'"
 check "/bootstrap records whether pull requests are used" "grep -q 'Pull requests' '$S/bootstrap/SKILL.md'"
 check "/spec branches from the default branch, or stacks on an open branch for the capability" \
