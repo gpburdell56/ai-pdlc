@@ -7,7 +7,7 @@ argument-hint: "[NNN | component name] [what changed]"
 
 # /spec — the living spec
 
-`spec.md` describes the **current behaviour** of one capability, and lives as long as the capability does. It holds the current state only. The work to get there (one issue per change, tasks as its checklist), open problems and the record of each change live in the **issue tracker** named in `specs/constitution.md`; history is in git. The spec must stay within the **Spec limits** in the constitution.
+`spec.md` holds the current behaviour of one capability, as principles 1 and 2 in `.claude/rules/pdlc.md` describe; the work to get there lives in the **issue tracker** named in `specs/constitution.md`. It stays within the **Spec limits**: the defaults in `.claude/rules/pdlc.md`, or the constitution's overrides.
 
 The glossary, capability specs and component specs work together as `.claude/rules/specs.md` describes; follow its rules for every file you write here.
 
@@ -15,13 +15,13 @@ The glossary, capability specs and component specs work together as `.claude/rul
 
 - If $ARGUMENTS starts with a number, use `specs/NNN-*/`. If it names a component, use `specs/components/<name>.md`.
 - Otherwise use the most recently changed capability folder, and say which one you picked.
-- Read `specs/constitution.md`, `specs/glossary.md`, the folder's `idea.md` (pending ideas), `spec.md` if it exists, and the component specs it references.
-- Read the **Issue tracker** line. If there is no issue tracker configured, prompt the user to choose one (as `/bootstrap` does) and record it in the constitution once they answer. You can still write the spec without one, but you can't file tasks.
+- Do **Work on a branch** (below) first, then read, as they are on that branch: `specs/constitution.md`, `specs/glossary.md`, the folder's `idea.md` (pending ideas, which `/idea` committed there), `spec.md` if it exists, and the component specs it references.
+- Read the **Issue tracker** line. If there is no issue tracker configured, ask the user to run `/bootstrap` again to choose one; don't edit the constitution here. You can still write the spec without one, but you can't file tasks.
 
 ## Size the change
 
 Before anything else, state the size of the change and why, as **Size of a change** in `.claude/rules/pdlc.md` defines it: wording, small or full. Judge from the request and the current spec; when unsure, it is full. Then follow the matching path:
-- **Wording:** edit the spec and run **Validate**. A wording change files no issue and needs no interview or review: commit the spec on its branch, push, and open a pull request with `gh pr create` (or, without pull requests, tell the user the branch to merge). Then stop.
+- **Wording:** edit the spec, run **Validate** and measure the change with `check_specs.py --size` (below). A wording change files no issue and needs no interview or review: commit the spec on its branch, push, and open a pull request with `gh pr create`, following the stacked pull request rule in `.claude/rules/pdlc.md` if the branch stacks (without pull requests, tell the user the branch to merge). Then stop.
 - **Small:** interview only the questions the change opens, then revise the spec, validate and file the work as usual.
 - **Full:** everything below, starting from the build interview.
 
@@ -29,9 +29,10 @@ Before committing, measure the change itself: `python3 .claude/skills/spec/scrip
 
 ## Work on a branch
 
-Spec changes are made on a branch, as **Branches and pull requests** in `.claude/rules/pdlc.md` says; don't ask before branching, committing or pushing. Before editing anything:
-- Look for an unmerged spec branch for this capability (`git branch -a --list '*spec/NNN-*'`) and open issues labelled `spec:NNN-slug`. If there is one, stack on it: create the new branch from that one and say so.
-- Otherwise create `spec/NNN-<change>` (a few words in kebab case, e.g. `spec/001-length-cap`) from the up-to-date default branch.
+Spec changes are made on a branch, as **Branches and pull requests** in `.claude/rules/pdlc.md` says (including how to find unmerged branches); don't ask before branching, committing or pushing. Before editing anything, look for an unmerged `spec/NNN-*` branch for this capability:
+- One with no issue yet came from `/idea`: check it out and continue on it.
+- One with an open issue: stack on it. Create the new branch from it, say so, and fill in the draft issue's **Stacks on** line with it.
+- None: create `spec/NNN-<change>` (a few words in kebab case, e.g. `spec/001-length-cap`) from the up-to-date default branch.
 - For a component change, name the branch after the first capability it affects.
 
 ## Use the glossary
@@ -43,9 +44,7 @@ When you need a term the glossary doesn't have, or a definition no longer fits, 
 1. Read the code the capability touches, so the implementation fits the real codebase.
 2. **Build interview.** Interview the user as `.claude/rules/grill.md` describes, until the build is settled: the idea's open questions (start from each **Assumed for now** answer and ask the user to accept or change it), then the components it uses or needs (existing component specs, code it shares with other capabilities), the architecture (where the code lives, data and API shapes, libraries, how it fits the existing patterns) and testability (how each criterion will be proved, what needs a seam or a fake, what is hard to test). Turn the idea's **Domain** lines into the journey and acceptance criteria as you go, and ask where a domain line is too vague to test. Each answer with more than one reasonable option becomes a **Decision**.
 3. Write `spec.md` only once no branch is open: every question is answered or deferred with an **Assumed for now** answer. Write it from [assets/spec-template.md](assets/spec-template.md):
-   - **User journey:** the main successful path as numbered steps, each naming the actor (a glossary term), what they do and see, and the AC ids it covers. Then one line per important alternative or failure path, also with AC ids. Keep it to about 10 steps. What the system does internally belongs in Implementation, not here.
-   - **Acceptance criteria** in Given / When / Then form, each one provable by a test, with ids (AC1, AC2…) that are never reused.
-   - **Decisions:** every choice with more than one reasonable answer (behaviour on bad input, defaults, formats, libraries), with an id (D1, D2…), the alternatives and a one-line reason. Only record choices a reader would otherwise question or that constrain the code. Confirm open choices with the user rather than deciding silently.
+   - **User journey**, **acceptance criteria** and **Decisions** (each with its alternatives and a one-line reason) follow `.claude/rules/specs.md`. Keep the journey to about 10 steps. Record only choices a reader would otherwise question or that constrain the code, and confirm open choices with the user rather than deciding silently.
    - **Implementation:** the components it uses (links to their specs, by glossary name), the code that belongs to this capability alone, data and API shapes, risks, and the table of code and tests for each criterion.
 4. Once an idea is in the spec, remove it from `idea.md` (delete the file if no ideas are left).
 5. Run **Validate** (below), present a summary and ask the user to confirm the scope in conversation. Then **file the work**.
@@ -63,7 +62,6 @@ When you need a term the glossary doesn't have, or a definition no longer fits, 
 - **When to create one:** when a second capability needs the same behaviour as an existing one, as the shared-components rule in `.claude/rules/specs.md` defines it. Check this whenever a capability is created or changed.
 - **Creating:** move the shared part out of the first capability's Implementation into `specs/components/<name>.md` from [assets/component-template.md](assets/component-template.md) (create `specs/components/` if needed). Give it a glossary entry of type component. Its guarantees are numbered G1, G2… and are testable, like acceptance criteria. List both capabilities under **Used by**, and replace the moved text in each capability spec with a reference to the component.
 - **Changing:** revise the component spec first, then each capability that depends on it. List every capability under **Used by**, check that its acceptance criteria still hold with the new guarantees, and update those that don't (with the user's agreement). The issue for a component change is labelled `component:<name>` plus `spec:NNN-slug` for each affected capability.
-- A capability spec never restates or overrides a component's behaviour; it names the component and relies on its guarantees.
 
 ## Validate (after every create or revise)
 
@@ -76,14 +74,14 @@ Then check the spec. Fix wording, ids and links yourself. When a check turns on 
 4. **Implementation:** the table covers every acceptance criterion (and every guarantee, for a component spec).
 5. **Criteria:** each criterion follows "What a criterion covers" in `.claude/rules/specs.md`. Merge criteria that read like test cases into one that states the rule, and remove criteria for internal errors that can't happen.
 6. **Language:** the spec follows "Writing" in `.claude/rules/specs.md`: plain language, no churn narrative, no jargon. Rewrite what fails.
-7. **Limits:** within the **Spec limits** in the constitution. If over a limit, don't trim requirements to fit. Propose splitting it: name the part that is a separate capability, the new `specs/NNN-slug/` folder, and which journey steps, criteria and decisions move. Split only after the user agrees, and leave a one-line link in each spec to the other.
+7. **Limits:** within the **Spec limits** (defaults in `.claude/rules/pdlc.md`, overrides in the constitution). If over a limit, don't trim requirements to fit. Propose splitting it: name the part that is a separate capability, the new `specs/NNN-slug/` folder, and which journey steps, criteria and decisions move. Split only after the user agrees, and leave a one-line link in each spec to the other.
 
 ## File the work in the issue tracker
 
-Each spec change becomes **one issue**, with its tasks as a checklist inside it. Work is fixed forward: when a criterion changes after its work is done, the change gets a new issue that updates the code and tests. Closed issues are never reopened, so they stay an accurate record of what was done.
+Each spec change becomes **one issue**, with its tasks as a checklist inside it. Work is fixed forward (principle 2 in `.claude/rules/pdlc.md`): a criterion that changes after its work is done gets a new issue that updates the code and tests.
 
 1. **Look for duplicates first.** Search the tracker for open and recently closed issues labelled `spec:NNN-slug` (or `component:<name>`), and for open issues with similar titles or keywords across the project. For each candidate, decide:
-   - It already covers this work: don't file a new issue. If it's open and its copied criteria, decisions or tasks are out of date, update the open issue (edit its body, comment on what changed).
+   - It already covers this work: don't file a new issue. If it's open and its copied criteria, decisions or tasks are out of date, update the open issue (edit its body, comment on what changed), and move the spec change onto the existing issue's branch: commit it there instead of on a new branch, and delete the new branch if you made one.
    - It overlaps in part: file the new issue for the rest only, and link the two.
    - A `finding` issue describes the problem this change fixes: link it, and close it from the new issue's work, not now.
    Tell the user what you found and what you'll do about each.

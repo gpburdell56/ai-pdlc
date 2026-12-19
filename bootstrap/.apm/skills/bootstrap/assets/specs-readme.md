@@ -37,11 +37,11 @@ Issues, `idea.md` and retros have no authority: when an issue differs from the s
 
 | Step | Command | Output |
 | --- | --- | --- |
-| Capture an idea | `/idea <description>` | added to an existing capability's `idea.md`, or a new folder |
-| Write or revise the spec (small changes start here) | `/spec [NNN] [change]` | `spec.md` (create or update) + one self-contained issue with a task checklist |
-| Build it test-first | `/build [NNN]` | code + tests; checklist ticked, issue closed |
-| Look back | `/retro [NNN]` | `retros/YYYY-MM-DD.md` + proposed edits |
+| Capture an idea | `/idea <description>` | added to an existing capability's `idea.md`, or a new folder, on a `spec/NNN-<change>` branch |
+| Write or revise the spec (small changes start here) | `/spec [NNN] [change]` | `spec.md` (create or update) on that branch + one self-contained issue with a task checklist |
+| Build it test-first | `/build [NNN]` | tests and code on the spec branch; checklist ticked; a pull request that closes the issue when you merge it |
+| Look back | `/retro [NNN]` | `retros/YYYY-MM-DD.md` + proposed edits, in a pull request |
 
 `spec.md` holds the current state only. Each change is one issue in the tracker named in `constitution.md`, labelled `spec:NNN-slug`, with its tasks as a checklist and enough context for anyone (or a subagent) to do the work from the issue alone. Open problems are issues labelled `finding`. Closed issues are never reopened: changes are fixed forward in new issues. History is in git.
 
-Edit `spec.md` whenever understanding changes, by hand or with `/spec`. `/build` always works from its current version.
+Change a spec with `/spec`, which works on a branch: the spec on the default branch always describes what is built, because each spec change merges together with its code. `/build` always works from the version on its branch.

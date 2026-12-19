@@ -144,7 +144,7 @@ check "/spec validates journey-to-criteria links" "grep -qi 'journey step' '$S/s
 check "specs rule: use glossary terms, never define them in specs" \
   "grep -q 'glossary.md' '$SR' && grep -qi 'never define' '$SR'"
 check "specs rule: don't restate component behaviour" "grep -qi 'restate' '$SR'"
-check "constitution line limit raised to 400" "grep -q '\*\*400\*\* lines' '$C'"
+check "pdlc rule: default line limit 400" "grep -q '\*\*400\*\* lines' '$P'"
 check "issue template copies the terms it uses" "grep -q '^## Terms' '$S/spec/assets/issue-template.md'"
 check "/build reads the component specs its issue links" "grep -qi 'component spec' '$S/build/SKILL.md'"
 check "/idea uses glossary terms" "grep -q 'glossary.md' '$S/idea/SKILL.md'"
@@ -214,6 +214,9 @@ check "/spec fills in the issue's Spec change commit" \
 check "/build fills in Spec change if still empty" "grep -q 'Spec change' '$S/build/SKILL.md'"
 check "/build closes only when every box is ticked" "grep -qi 'every box' '$S/build/SKILL.md'"
 check "/build proves a test that passes at once can fail" "grep -qi 'break the code temporarily' '$S/build/SKILL.md'"
+check "/build runs break checks under a timeout; a hang counts as failing" \
+  "grep -qi 'timeout' '$S/build/SKILL.md' && grep -qi 'hang' '$S/build/SKILL.md'"
+check "/build restores a break even when the run hangs, and checks the restore" "grep -qi 'restore' '$S/build/SKILL.md' && grep -qi 'even if' '$S/build/SKILL.md'"
 check "idea template asks for an assumed answer per open question" \
   "grep -q 'Assumed for now' '$S/idea/assets/idea-template.md' && grep -q 'Assumed for now' '$S/idea/SKILL.md'"
 # TDD and checks
@@ -349,10 +352,59 @@ check "README workflow diagram shows the pull request and your merge" \
   "sed -n '/^\`\`\`mermaid/,/^\`\`\`\$/p' '$PKG/README.md' | grep -qi 'pull request' && sed -n '/^\`\`\`mermaid/,/^\`\`\`\$/p' '$PKG/README.md' | grep -qi 'you merge'"
 check "e2e: allows the git commands the branch workflow needs" \
   "grep -q 'Bash(git commit:\*)' '$E2E' && grep -q 'Bash(git push:\*)' '$E2E' && grep -q 'Bash(git checkout:\*)' '$E2E'"
+check "e2e: allows timeout for break checks" "grep -q 'Bash(timeout:\*)' '$E2E'"
 check "e2e: merges open pull requests after each step, as the user would" "grep -q 'gh pr merge' '$E2E'"
-check "e2e: --reset closes pull requests and deletes spec/ branches" "grep -q 'gh pr close' '$E2E' && grep -q 'heads/spec/' '$E2E'"
+check "e2e: --reset closes pull requests and deletes the skills' branches" \
+  "grep -q 'gh pr close' '$E2E' && grep -q 'matching-refs/heads/' '$E2E' && grep -q 'spec/ pdlc/ retro/' '$E2E'"
 check "e2e: expects every closed issue to be closed by a merged pull request" "grep -q 'closed by a merged pull request' '$E2E'"
 check "e2e: expects main not to move during a spec step" "grep -q 'main-moved' '$E2E'"
+
+# consistency review fixes
+AR="$PKG/.apm/agents/acceptance-reviewer.agent.md"
+SRM="$S/bootstrap/assets/specs-readme.md"
+# every skill commits its files on a branch; nothing is left uncommitted
+check "pdlc rule: nothing reaches the default branch without the user's merge" "grep -qi \"without the user's merge\" '$P'"
+check "/bootstrap commits on pdlc/bootstrap and opens a pull request" \
+  "grep -q 'pdlc/bootstrap' '$S/bootstrap/SKILL.md' && grep -q 'gh pr create' '$S/bootstrap/SKILL.md' && ! grep -qi 'do not commit' '$S/bootstrap/SKILL.md'"
+check "/idea commits idea.md on a spec/NNN- branch" "grep -q 'spec/NNN-' '$S/idea/SKILL.md' && grep -qi 'commit' '$S/idea/SKILL.md'"
+check "/spec continues on a branch /idea started" "grep -qi 'continue on it' '$S/spec/SKILL.md'"
+check "/retro commits on retro/NNN- and opens a pull request" "grep -q 'retro/NNN-' '$S/retro/SKILL.md' && grep -q 'gh pr create' '$S/retro/SKILL.md'"
+check "e2e: no step is expected to leave files uncommitted" "! grep -q 'bootstrap|\*idea' '$E2E'"
+# acceptance review and definition of done around the pull request
+check "acceptance-reviewer: the pull-request box isn't ticked yet; not a finding" \
+  "grep -qi 'pull request' '$AR' && ! grep -qi 'closing the issue' '$AR'"
+check "acceptance-reviewer: runs before the pull request, not before closing" \
+  "! grep -qi 'ready to close' '$AR' && ! grep -qi 'about to be closed' '$AR' && ! grep -qi 'before the issue is closed' '$AR'"
+check "/build ticks the pull-request box after opening it" "grep -qi 'tick the pull-request box' '$S/build/SKILL.md'"
+check "pdlc rule: done needs a pull request only when pull requests are used" "grep -qi 'with pull requests' '$P'"
+check "issue template: the pull-request box is skipped without pull requests" "grep -i 'Closes #' '$IT2' | grep -qi 'without pull requests'"
+check "pdlc rule: review before the pull request is opened" "grep -qi 'before its pull request is opened' '$P'"
+# /build
+check "/build skips issues that already have an open pull request" "grep -qi 'already has an open pull request' '$S/build/SKILL.md'"
+check "/build stops when the issue's branch is missing or lacks the spec commit" "grep -qi 'no longer exists' '$S/build/SKILL.md'"
+check "issue template has a Stacks on line" "grep -q '^- \*\*Stacks on:\*\*' '$IT2'"
+check "/build rebases a stacked branch onto its base before building" "grep -qi 'rebase' '$S/build/SKILL.md' && grep -q 'Stacks on' '$S/build/SKILL.md'"
+check "/build closes linked findings through the pull request" "grep -q 'Closes #<finding>' '$S/build/SKILL.md'"
+check "/build description and OK no longer say it closes issues" "! sed -n '1,5p' '$S/build/SKILL.md' | grep -qi 'closing the issue'"
+check "/build commits in the no-pull-request path too" "grep -i 'without pull requests' '$S/build/SKILL.md' | grep -qi 'commit'"
+# /spec
+check "/spec measures a wording change with --size before committing it" "grep '^- \*\*Wording:\*\*' '$S/spec/SKILL.md' | grep -q -- '--size'"
+check "pdlc rule: the size is measured before committing" "grep -qi 'before committing' '$P'"
+check "/spec commits onto an existing open issue's branch when it updates that issue" "grep -qi \"existing issue's branch\" '$S/spec/SKILL.md'"
+check "pdlc rule: unmerged branches found with fetch --prune and --no-merged" "grep -q 'fetch --prune' '$P' && grep -q 'no-merged' '$P'"
+check "/spec sends a missing tracker to /bootstrap instead of editing the constitution" \
+  "grep -i 'no issue tracker' '$S/spec/SKILL.md' | grep -q '/bootstrap' && grep -i 'no issue tracker' '$S/build/SKILL.md' | grep -q '/bootstrap' && ! grep -qi 'record it in the constitution' '$S/spec/SKILL.md' '$S/build/SKILL.md'"
+# README and specs README
+check "README no longer says /build closes the issue" "! grep -qi 'before closing the issue' '$PKG/README.md' && ! grep -qi 'closing the issue' '$PKG/README.md'"
+check "specs README: /build ends with a pull request; spec edits go through /spec" \
+  "grep -qi 'pull request' '$SRM' && ! grep -qi 'by hand or with' '$SRM'"
+check "README: a small change has no decision changes, as in pdlc" "! grep -qi 'no new decision' '$PKG/README.md'"
+check "README diagram: wording path measures --size" \
+  "sed -n '/^\`\`\`mermaid/,/^\`\`\`\$/p' '$PKG/README.md' | grep -i 'wording' | grep -q -- '--size'"
+# one owner per rule
+check "pdlc rule leaves interview depth to the grill rule" "! grep -qi 'interview covers only' '$P'"
+check "constitution template holds only spec-limit overrides" "grep -qi 'override' '$C' && ! grep -q '\*\*12\*\*' '$C'"
+check "/bootstrap doesn't restate the merge-method reasoning" "! grep -qi 'retargeted' '$S/bootstrap/SKILL.md'"
 
 # e2e script: run part of the cycle from a saved state, and time each step
 E2E="$PKG/tests/e2e.sh"

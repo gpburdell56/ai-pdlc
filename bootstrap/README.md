@@ -10,7 +10,7 @@ apm install <owner>/ai-pdlc/bootstrap#bootstrap-v0.2.0
 
 If the repo has no `.claude/` or `CLAUDE.md` yet, add `--target claude` (the package doesn't restrict targets, so APM needs to detect or be told which agent you use).
 
-Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use for tasks and open problems, creates `specs/constitution.md`, `specs/glossary.md` and `specs/README.md`, interviews you for the project's principles and first glossary entries, and adds `@specs/constitution.md` to your `CLAUDE.md`. It never overwrites existing files.
+Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use for tasks and open problems, creates `specs/constitution.md`, `specs/glossary.md` and `specs/README.md`, interviews you for the project's principles and first glossary entries, and adds `@specs/constitution.md` to your `CLAUDE.md`, all on a `pdlc/bootstrap` branch with a pull request for you to merge. It never overwrites existing files.
 
 ## What gets installed
 
@@ -19,14 +19,14 @@ Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use 
 | Skill | `/bootstrap` | One-time setup of `specs/` and the constitution |
 | Skill | `/idea` | Interviews you about the problem and its domain (actors, inputs, outputs, edge cases, error states), then adds the idea to an existing capability or starts a new `specs/NNN-slug/` |
 | Skill | `/spec` | Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions, implementation) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate issues, and files one self-contained issue with a task checklist |
-| Skill | `/build` | Works the open issues against the current spec, red → green → refactor, ticking the checklist and closing the issue |
+| Skill | `/build` | Works the open issues against the current spec, red → green → refactor, on the issue's branch, ticking the checklist, then opens one pull request for the spec change, tests and code that closes the issue when you merge it |
 | Skill | `/retro` | Writes `retros/YYYY-MM-DD.md`, proposes edits to the constitution (this project) or the package (every project) |
 | Instruction | `pdlc` | Always-on PDLC rules (`.claude/rules/pdlc.md`), the same in every project: order of authority, principles, default spec limits and the base definition of done |
 | Instruction | `coding` | Always-on coding rules (`.claude/rules/coding.md`): spec first, TDD, simplest implementation, validate untrusted input at boundaries, no committed secrets, least privilege |
 | Instruction | `specs` | Path-scoped rules for files under `specs/**` |
 | Instruction | `grill` | How `/bootstrap`, `/idea` and `/spec` interview the user (`.claude/rules/grill.md`, scoped to `specs/**`): one question at a time with a recommended answer, until no branch is open |
 | Agent | `spec-reviewer` | Independent, read-only review of a spec change and its drafted issue; `/spec` calls it before showing you the draft (`.claude/agents/`) |
-| Agent | `acceptance-reviewer` | Independent, read-only review of finished work against its issue and the coding rules; `/build` calls it before closing the issue |
+| Agent | `acceptance-reviewer` | Independent, read-only review of finished work against its issue and the coding rules; `/build` calls it before opening the pull request |
 
 All skills are user-invoked only (`disable-model-invocation: true`). The agents only report; the skill that calls them acts on the findings. No hooks and no MCP servers. Rules are installed to `.claude/rules/`; the package never writes `AGENTS.md` or changes `CLAUDE.md` (only `/bootstrap` adds one import line). Don't run `apm compile` for this package: it would generate `AGENTS.md` from the rules.
 
@@ -37,14 +37,14 @@ Diamonds are decisions, rounded boxes are skills you run, double-edged boxes are
 ```mermaid
 flowchart TD
     start(["New work"]) --> setup{"specs/ set up?"}
-    setup -- no --> boot("/bootstrap<br/>grounding interview:<br/>principles, actors, terms")
+    setup -- no --> boot("/bootstrap<br/>grounding interview: principles,<br/>actors, terms; pull request<br/>on pdlc/bootstrap, you merge it")
     boot --> size
     setup -- yes --> size{"Size of the change?<br/>Claude states it;<br/>when unsure, full"}
 
-    size -- full --> idea("/idea<br/>domain interview: actors, inputs,<br/>outputs, edge cases, error states")
-    idea --> branch
+    size -- full --> idea("/idea<br/>domain interview: actors, inputs,<br/>outputs, edge cases, error states;<br/>commits idea.md on spec/NNN-change")
+    idea -- "/spec NNN continues on it" --> interview
     size -- small --> branch{"/spec NNN<br/>unmerged spec branch<br/>for this capability?"}
-    size -- wording --> wording("/spec NNN<br/>branch, edit, validate")
+    size -- wording --> wording("/spec NNN<br/>branch, edit, validate,<br/>check_specs.py --size")
     wording --> wordpr["Commit, push, open a pull request:<br/>no issue, no review"]
     wordpr --> merge
     branch -- yes --> stack["Stack: branch from it"]
@@ -73,9 +73,9 @@ flowchart TD
     accrev -- "BLOCKER, up to 2 rounds" --> build
     accrev -- ready --> close["Closing comment; commit, push,<br/>open a pull request: Closes #N"]
     close --> merge{{"You merge the pull request:<br/>spec, tests and code together;<br/>the issue closes"}}
-    merge --> more{"More open issues<br/>for the capability?"}
+    close --> more{"More open issues<br/>for the capability?"}
     more -- yes --> build
-    more -- no --> retro("/retro NNN<br/>propose changes to the<br/>constitution or the package")
+    more -- "no, once merged" --> retro("/retro NNN<br/>propose changes to the constitution<br/>or the package; pull request on<br/>retro/NNN-date")
 
     classDef agent fill:#eef,stroke:#447;
     classDef you fill:#efe,stroke:#474;
@@ -85,13 +85,13 @@ flowchart TD
 
 ## Requirements
 
-An issue tracker Claude can reach: GitHub Issues through the `gh` CLI, or Jira, Linear or another tracker through its MCP server. Claude asks before filing issues, and `/build` asks once per session before updating or closing them.
+An issue tracker Claude can reach: GitHub Issues through the `gh` CLI, or Jira, Linear or another tracker through its MCP server. Claude asks before filing issues, and `/build` asks once per session before updating them. Issues close when you merge their pull requests.
 
 ## Principles
 
 - One spec per capability, kept indefinitely. It holds the current state only; tasks, open problems and the record of changes are issues in your tracker, and history is in git. Each spec stays within the size limits (defaults in the `pdlc` rule, tuned in the constitution); `/spec` proposes a split when it doesn't.
 - `/build` always reads the spec's current version.
-- The process fits the change. A **wording** change is edited and validated with no issue; a **small** change (one criterion, no new decision, term or component) goes straight to `/spec NNN <change>` with a short interview; anything else is **full**. Claude states the size up front, and `check_specs.py --size` checks it against the actual diff before filing.
+- The process fits the change. A **wording** change is edited and validated with no issue; a **small** change (one criterion; no decision, glossary, component or constitution change) goes straight to `/spec NNN <change>` with a short interview; anything else is **full**. Claude states the size up front, and `check_specs.py --size` checks it against the actual diff before committing.
 - Every behaviour change starts with a failing test.
 - Rules shared by every project live in the package and update with it; `specs/constitution.md` holds only this project's facts and added rules, and may tighten the package rules but never contradict them. When two layers disagree, the higher one wins: package rules, constitution, glossary, component specs, capability specs, tests, code.
 - Approvals happen in conversation; `/retro` proposes but never applies changes to shared rules.

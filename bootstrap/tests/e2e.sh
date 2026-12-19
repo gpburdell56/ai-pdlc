@@ -17,8 +17,9 @@
 #                  the current package reinstalled over it. Issues from steps
 #                  before FROM are not restored, so steps that read the tracker
 #                  history (/retro, duplicate checks) see less than in a full
-#                  run. Start at an /idea or /spec step: --reset deletes
-#                  unmerged spec/* branches, which a /build step needs.
+#                  run. Start at an /idea step (or a /spec step for a small
+#                  or wording change): --reset deletes unmerged spec/*
+#                  branches, which later /spec and /build steps need.
 #                  Run the full cycle before tagging a release.
 #                  Example: FROM=12 TO=14 tests/e2e.sh --reset
 set -uo pipefail
@@ -45,12 +46,14 @@ if [ "$RESET" -eq 1 ]; then
   for l in $(gh label list -R "$REPO" --limit 200 --json name --jq '.[].name | select(startswith("spec:") or . == "finding")'); do
     gh label delete "$l" -R "$REPO" --yes >/dev/null
   done
-  # Pull requests can't be deleted: close the open ones and remove spec/* branches.
+  # Pull requests can't be deleted: close the open ones and remove the skills' branches.
   for pr in $(gh pr list -R "$REPO" --state open --limit 200 --json number --jq '.[].number'); do
     gh pr close "$pr" -R "$REPO" >/dev/null
   done
-  for ref in $(gh api "repos/$REPO/git/matching-refs/heads/spec/" --jq '.[].ref' 2>/dev/null); do
-    gh api -X DELETE "repos/$REPO/git/$ref" >/dev/null
+  for prefix in spec/ pdlc/ retro/; do
+    for ref in $(gh api "repos/$REPO/git/matching-refs/heads/$prefix" --jq '.[].ref' 2>/dev/null); do
+      gh api -X DELETE "repos/$REPO/git/$ref" >/dev/null
+    done
   done
 fi
 
@@ -93,17 +96,17 @@ step() {
     --allowedTools "Bash(python3:*)" "Bash(gh:*)" "Bash(git log:*)" "Bash(git status:*)" "Bash(git diff:*)" \
       "Bash(git show:*)" "Bash(git remote:*)" "Bash(git checkout:*)" "Bash(git switch:*)" "Bash(git branch:*)" \
       "Bash(git add:*)" "Bash(git commit:*)" "Bash(git push:*)" "Bash(git fetch:*)" "Bash(git pull:*)" \
-      "Bash(git rev-parse:*)" "Bash(ls:*)" "Bash(find:*)" "Bash(cat:*)" "Bash(grep:*)" \
+      "Bash(git rev-parse:*)" "Bash(timeout:*)" "Bash(ls:*)" "Bash(find:*)" "Bash(cat:*)" "Bash(grep:*)" \
       "Agent" \
     >"$WORK/$n.out" 2>&1
   local rc=$?
   echo "   exit=$rc time=$(( (SECONDS - start) / 60 ))m$(( (SECONDS - start) % 60 ))s" | tee -a "$LOG"
   # The skills never merge, so main must not move while one runs.
   [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$main_before" ] || echo "$n" >>"$WORK/main-moved"
-  # /bootstrap, /idea and /retro leave their files for the user to commit; do that on
-  # whatever branch is checked out. Anything else left behind is noted.
+  # Every skill commits its own files on a branch; anything left behind is noted
+  # and committed on whatever branch is checked out, so the next step can run.
   if [ -n "$(git status --porcelain)" ]; then
-    case "$n" in *bootstrap|*idea|*retro) ;; *) git status --porcelain >"$WORK/$n.leftovers" ;; esac
+    git status --porcelain >"$WORK/$n.leftovers"
     git add -A >/dev/null && git commit -qm "e2e: after $n" >/dev/null
     git push -q -u origin HEAD >/dev/null 2>&1
   fi
@@ -151,7 +154,7 @@ if [ -f "$WORK/9-spec-small.out" ]; then
   expect "the small step measured its change as SIZE small" "grep -qi 'size.\{0,4\}small' '$WORK/9-spec-small.out'"
 fi
 expect "main didn't move while a skill ran (no main-moved)" "[ ! -s '$WORK/main-moved' ]"
-expect "no spec or build step left uncommitted changes" "! ls '$WORK'/*.leftovers >/dev/null 2>&1"
+expect "no step left uncommitted changes" "! ls '$WORK'/*.leftovers >/dev/null 2>&1"
 closed_by_merge() {
   local closed merged n
   closed="$(gh issue list -R "$REPO" --state closed --limit 200 --json number,labels \

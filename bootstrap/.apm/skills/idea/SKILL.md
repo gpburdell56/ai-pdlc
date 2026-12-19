@@ -16,10 +16,10 @@ Both interviews below follow `.claude/rules/grill.md`: one question at a time wi
 ## Steps
 
 1. **Ground.** Read `specs/constitution.md` and `specs/glossary.md`. If either doesn't exist, stop and tell the user to run `/bootstrap` first.
-   If **Project principles** is empty, or the glossary has no entries, run a short **grounding interview** first, as in `/bootstrap`: the actors and domain terms this idea touches, and any project principle it depends on. Add each entry or principle once the user confirms it. If the user would rather skip it, go on; new terms then go under Open questions.
+   If **Project principles** is empty, or the glossary has no entries, run a short **grounding interview** first, as in `/bootstrap`: the actors and domain terms this idea touches, and any project principle it depends on. Note each entry or principle the user confirms; write them in step 5, once the branch exists. If the user would rather skip it, go on; new terms then go under Open questions.
 2. **Look for an existing capability first.** Read the Summary of each `specs/NNN-*/spec.md` (only the Summary section). If one already covers the area of this idea, propose adding the idea there and confirm with the user.
-   - Existing capability: first judge the size of the change, as **Size of a change** in `.claude/rules/pdlc.md` defines it, and say which and why. A small or wording change needs no `idea.md`: suggest `/spec NNN <change>` and stop, unless the user wants the idea captured anyway. When unsure, it is full. For a full change, append the idea to that folder's `idea.md` as a new `## YYYY-MM-DD — <title>` section (create the file if it doesn't exist). Read the rest of that spec too, so the interview doesn't ask what it already settles.
-   - New capability: pick the next number (highest `specs/NNN-*` plus one, zero-padded to three digits, first is `001`), make a short kebab-case slug for the **capability**, not the one change (e.g. `slugs`, not `add-slug-length-cap`), and create `specs/NNN-slug/idea.md`.
+   - Existing capability: first judge the size of the change, as **Size of a change** in `.claude/rules/pdlc.md` defines it, and say which and why. A small or wording change needs no `idea.md`: suggest `/spec NNN <change>` and stop, unless the user wants the idea captured anyway. When unsure, it is full. For a full change, the idea goes into that folder's `idea.md` as a new `## YYYY-MM-DD — <title>` section (step 5; create the file if it doesn't exist). Read the rest of that spec too, so the interview doesn't ask what it already settles.
+   - New capability: pick the next number (highest `specs/NNN-*` plus one, zero-padded to three digits, first is `001`), make a short kebab-case slug for the **capability**, not the one change (e.g. `slugs`, not `add-slug-length-cap`), and plan `specs/NNN-slug/idea.md` (written in step 5).
 3. **Domain interview.** Interview the user until the problem and its domain are settled. Cover:
    - **Problem:** who is affected, what hurts today, why now, and how we'd know it's solved.
    - **Actors:** who acts (people, roles, external systems), named with glossary terms.
@@ -28,10 +28,12 @@ Both interviews below follow `.claude/rules/grill.md`: one question at a time wi
    - **Edge cases:** unusual but valid situations (empty, very large, duplicate, concurrent, first use).
    - **Error states:** what can go wrong from the actor's point of view, and what they should see or be able to do then.
    Questions about components, architecture, libraries or how to test are build questions: note them under Open questions for `/spec` and don't pursue them here.
-4. **Write** the idea from [assets/idea-template.md](assets/idea-template.md). Keep the Problem through Signals sections under a page; Domain is short lines, not acceptance criteria. Deferred branches go under Open questions, each with its options and an **Assumed for now** answer, so `/spec` starts from a concrete proposal the user can accept or change.
-5. Show the user the result, the branches you closed and deferred, and suggest the next step: `/spec NNN`.
+4. **Branch.** Before writing, put the idea on a spec branch, as **Branches and pull requests** in `.claude/rules/pdlc.md` says (it also says how to find an unmerged branch for the capability): continue on an unmerged `spec/NNN-*` branch that has no issue yet, branch from one that has an issue, or create `spec/NNN-<change>` (a few words in kebab case) from the up-to-date default branch. Don't ask first.
+5. **Write** the idea from [assets/idea-template.md](assets/idea-template.md). Keep the Problem through Signals sections under a page; Domain is short lines, not acceptance criteria. Deferred branches go under Open questions, each with its options and an **Assumed for now** answer, so `/spec` starts from a concrete proposal the user can accept or change.
+6. **Commit** `idea.md` (and any glossary or constitution entries from the grounding interview) on that branch, and push it.
+7. Show the user the result, the questions you closed and deferred, the branch, and suggest the next step: `/spec NNN`, which continues on the same branch.
 
 ## Rules
 
-- Write `idea.md` in the chosen capability folder. Write `specs/constitution.md` (Project principles only) or `specs/glossary.md` only during the grounding interview, and only after the user confirms each entry.
+- Write `idea.md` in the chosen capability folder, and commit only on its spec branch; never merge. Write `specs/constitution.md` (Project principles only) or `specs/glossary.md` only during the grounding interview, and only after the user confirms each entry.
 - No solution design, no tasks, no code here. Components, architecture and testability are for /spec.

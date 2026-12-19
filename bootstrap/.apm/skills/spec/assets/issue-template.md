@@ -10,6 +10,7 @@
 - **Capability spec:** `specs/NNN-slug/spec.md` (the spec wins if it and this issue ever disagree)
 - **Component specs:** <`specs/components/<name>.md` for each component this work uses or changes, or "none">
 - **Branch:** <`spec/NNN-<change>`: the branch that holds the spec change; build on it>
+- **Stacks on:** <the unmerged spec branch this one was cut from, or "none">
 - **Spec change:** <commit hash of the spec change on that branch>
 - **Related issues:** <links, or "none found">
 
@@ -59,7 +60,7 @@
 - [ ] Each acceptance criterion above has a passing test
 - [ ] Full test suite passes; lint and typecheck pass, if configured
 - [ ] A closing comment lists the tests added and files changed
-- [ ] A pull request for the branch says `Closes #<this issue>` (the issue closes when it merges)
+- [ ] A pull request for the branch says `Closes #<this issue>` (the issue closes when it merges); skip this box without pull requests
 <!-- Add one box for each item in the constitution's "Definition of done: additions", if any. -->
 
 ## Out of scope

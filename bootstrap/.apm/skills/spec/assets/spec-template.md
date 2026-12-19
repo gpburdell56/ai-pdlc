@@ -1,6 +1,6 @@
 # Capability NNN: <Name>
 
-> Living spec: it describes the current state of this capability. Terms are defined in `specs/glossary.md`; use them exactly and don't define terms here. Shared components are specified in `specs/components/` and referenced, not restated. Tasks, open problems and the record of changes are in the issue tracker (label `spec:NNN-slug`); history is in git. `/build` always works from the current version. Keep within the Spec limits in `specs/constitution.md`.
+> Living spec: it describes the current state of this capability. Terms are defined in `specs/glossary.md`; use them exactly and don't define terms here. Shared components are specified in `specs/components/` and referenced, not restated. Tasks, open problems and the record of changes are in the issue tracker (label `spec:NNN-slug`); history is in git. `/build` always works from the current version. Keep within the Spec limits (defaults in `.claude/rules/pdlc.md`, overrides in `specs/constitution.md`).
 
 ## Summary
 <!-- Two or three sentences: what this capability does and for whom. /idea reads this to route new ideas. -->

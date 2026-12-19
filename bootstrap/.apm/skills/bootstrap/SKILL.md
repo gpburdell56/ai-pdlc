@@ -16,11 +16,11 @@ Prepare this repository so the `/idea`, `/spec`, `/build` and `/retro` skills ca
    - the tracker and where (repo, project key, team);
    - how Claude reaches it (e.g. `gh` CLI, a Jira or Linear MCP server). Check that access works with a read-only call (e.g. `gh auth status`, listing one issue) and tell the user if it doesn't;
    - the label convention: `spec:NNN-slug` on every issue for a capability, plus `finding` on open problems.
-   Also record the **Pull requests** line: GitHub pull requests through `gh` when the remote is on GitHub and `gh` works, otherwise ask; "none" means the user merges `spec/*` branches their own way and `/build` closes issues itself.
-   With GitHub pull requests, read the repo's settings (`gh api repos/<owner>/<name> --jq '{allow_merge_commit, allow_squash_merge, allow_rebase_merge, delete_branch_on_merge}'`) and record the **Merge method** line. Stacked spec branches merge cleanly with merge commits or rebase-merge and head branches deleted on merge: the next pull request is then retargeted to the default branch by itself. If `delete_branch_on_merge` is off, say why it matters and ask before turning it on (`gh api -X PATCH repos/<owner>/<name> -F delete_branch_on_merge=true`); it changes the repo for everyone. If the team squash-merges, record that and warn that stacked pull requests will need rebasing by hand.
+   Also record the **Pull requests** line: GitHub pull requests through `gh` when the remote is on GitHub and `gh` works, otherwise ask. What "none" means is in **Branches and pull requests** in `.claude/rules/pdlc.md`.
+   With GitHub pull requests, read the repo's settings (`gh api repos/<owner>/<name> --jq '{allow_merge_commit, allow_squash_merge, allow_rebase_merge, delete_branch_on_merge}'`) and record the **Merge method** line; that rule says which methods keep stacked branches clean. If `delete_branch_on_merge` is off, say why it matters and ask before turning it on (`gh api -X PATCH repos/<owner>/<name> -F delete_branch_on_merge=true`); it changes the repo for everyone. If the team squash-merges, record that and warn that stacked pull requests will need rebasing by hand.
    If they don't want to choose now, write "none configured"; `/spec` and `/build` will ask again before they need it.
 
-3. **Create `specs/`** at the repo root with:
+3. **Create `specs/`** at the repo root, on a new branch `pdlc/bootstrap` from the up-to-date default branch (or on the existing one, if a previous run left it unmerged), with:
    - `specs/constitution.md`, from [assets/constitution.md](assets/constitution.md). Fill in the **Project** section from what you found in step 1 (stack, test command, lint command, issue tracker). **Project principles** and **Definition of done: additions** come from the grounding interview (step 4). The shared rules are in `.claude/rules/pdlc.md`, installed with the package; don't copy them into the constitution.
    - If `specs/constitution.md` already exists and still has the shared principles from an older version of the template (a **Principles** section with "The spec is the source of truth", "Small steps", "Learn on purpose" and the like, or a **Definition of done** that repeats the one in `.claude/rules/pdlc.md`), offer to slim it: show the user which sections would be removed because `.claude/rules/pdlc.md` now holds them, and which would be kept (the **Project** section, the spec limits, and any principle or done item that is specific to this project, moved under **Project principles** or **Definition of done: additions**). Change it only if the user agrees.
    - `specs/README.md`, from [assets/specs-readme.md](assets/specs-readme.md).
@@ -40,10 +40,12 @@ Prepare this repository so the `/idea`, `/spec`, `/build` and `/retro` skills ca
 
    If `CLAUDE.md` already contains that line, leave it. Do not change anything else in `CLAUDE.md`. Do not edit `AGENTS.md`.
 
-6. **Report** in a short list: files created, files skipped because they existed, the detected test command, the issue tracker, and next step: `/idea <one-line description>`.
+6. **Commit and open a pull request.** Commit the files on `pdlc/bootstrap`, push, and open a pull request with `gh pr create` (without pull requests, tell the user the branch to merge). Don't ask first, as **Branches and pull requests** in `.claude/rules/pdlc.md` says; never merge.
+
+7. **Report** in a short list: files created, files skipped because they existed, the detected test command, the issue tracker, the pull request, and next step: merge the pull request, then `/idea <one-line description>`.
 
 ## Rules
 
 - Write only `specs/constitution.md` (create it, fill it from the grounding interview, or slim it when the user agrees), `specs/README.md`, `specs/glossary.md` and the one line in `CLAUDE.md`. `specs/components/` is created by `/spec` when the first shared component appears.
 - Do not create capability folders; `/idea` does that.
-- Do not commit. Tell the user which files to review and commit.
+- Commit only on `pdlc/bootstrap`. Point the user to the assumed principles and glossary entries to review in the pull request.

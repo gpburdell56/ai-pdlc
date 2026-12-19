@@ -10,8 +10,8 @@ The rules shared by every project that uses the PDLC — order of authority, pri
 - **Test command:** <!-- e.g. npm test -->
 - **Lint / typecheck command:** <!-- e.g. npm run lint && npm run typecheck; "none configured" if there are none -->
 - **Issue tracker:** <!-- where (e.g. GitHub Issues owner/name, Jira project KEY, Linear team), how Claude reaches it (gh CLI, MCP server), labels: spec:NNN-slug on every issue, plus finding on open problems. "none configured" until chosen -->
-- **Pull requests:** <!-- e.g. "GitHub pull requests on owner/name, via gh"; or "none": the user merges spec/* branches their own way and /build closes issues itself -->
-- **Merge method:** <!-- e.g. "merge commits; head branches deleted on merge". Merge commits or rebase-merge keep stacked spec branches clean; squash-merge doesn't. -->
+- **Pull requests:** <!-- e.g. "GitHub pull requests on owner/name, via gh", or "none" (see Branches and pull requests in .claude/rules/pdlc.md) -->
+- **Merge method:** <!-- e.g. "merge commits; head branches deleted on merge" -->
 - **Specs live in:** `specs/NNN-capability/`
 
 ## Project principles
@@ -22,11 +22,9 @@ The rules shared by every project that uses the PDLC — order of authority, pri
 
 ## Spec limits
 
-When a spec goes over a limit, `/spec` proposes splitting it into another capability instead of trimming requirements. Tune these for your project.
+The defaults are in **Spec limits** in `.claude/rules/pdlc.md`. To override one for this project, write it here, e.g. "At most 16 acceptance criteria"; leave this empty to use the defaults.
 
-- At most **12** acceptance criteria
-- At most **8** decisions
-- At most **400** lines
+<!-- - At most N acceptance criteria / N decisions / N lines -->
 
 ## Definition of done: additions
 
