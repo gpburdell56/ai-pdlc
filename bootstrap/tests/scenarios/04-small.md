@@ -3,7 +3,7 @@ starts from: wording
 in full run: yes
 size: small
 budget: 3.5
-checks: issue-filed, closed-by-merge, review-result, reviewers-ran, no-open-issues
+checks: issue-filed, closed-by-merge, review-result, workarounds, reviewers-ran, no-open-issues
 ---
 # Small change: one criterion on a built capability
 

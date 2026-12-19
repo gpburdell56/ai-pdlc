@@ -51,6 +51,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `spec-sections` | Every capability spec has a User journey and an Implementation section. | The template's sections are filled in, not dropped. |
 | `closed-by-merge` | Every closed issue was closed by a merged pull request. | Work reaches `main` only through a reviewed pull request. |
 | `review-result` | Every closed issue's comments include a review result. | The acceptance-reviewer ran before the work was handed over. |
+| `workarounds` | Every closed issue's comments include a Workarounds line ("none" counts). | `/retro` reads what `/build` had to get around; compare it with the incident report. |
 | `reviewers-ran` | The scenario's `/spec` output mentions the spec-reviewer and its `/build` output the acceptance-reviewer. | The independent reviews ran, not a self-review. |
 | `no-open-issues` | No issue is left open except findings. | Every planned task was built, merged and closed. |
 | `retro-written` | A new retro file appeared under `specs/*/retros/`. | /retro writes its lessons down for a human to review. |
@@ -94,6 +95,7 @@ change, as for any other bug.
 
 **Across the run**
 - Is every blocked call and on-the-fly script either accepted (above) or fixed?
+- Does each closing comment's Workarounds line match what the incident report shows for that build? A block or script the report shows but the comment leaves out means `/build` under-reports.
 - Which scenario was over its budget, and which step in it, and why (the timing report's slow calls and subagents: `e2e_timing.py FOLDER`)?
 
 ## Not covered

@@ -11,7 +11,7 @@ argument-hint: "[NNN]"
 
 - Capability: `specs/NNN-*/` if given, otherwise the most recently changed folder (say which).
 - Find the date of the most recent file in `retros/`, if any, and read only that one (to see whether earlier proposals were acted on). Don't read older retros.
-- From the **Issue tracker** in `specs/constitution.md`: the issues labelled `spec:NNN-slug` closed since the last retro, which close when their pull requests are merged, (with their task checklists and comments, including the review result in each closing comment: BLOCKERs that keep recurring point to a rule or skill to improve), and the open ones labelled `finding`.
+- From the **Issue tracker** in `specs/constitution.md`: the issues labelled `spec:NNN-slug` closed since the last retro, which close when their pull requests are merged, (with their task checklists and comments, including the review result and the **Workarounds** line in each closing comment: BLOCKERs that keep recurring point to a rule or skill to improve), and the open ones labelled `finding`.
 - From git on the default branch (only merged work), since the last retro: `git log -p -- specs/NNN-*/spec.md` (how the spec changed) and `git log --oneline -- <the capability's code paths>`.
 - Read `spec.md` (especially Decisions) and `specs/constitution.md`.
 - Run the link checker (`python3 .claude/skills/spec/scripts/check_specs.py`) as a health check of all specs, and include its errors in the retro under **Open findings**.
@@ -22,6 +22,8 @@ argument-hint: "[NNN]"
 Create `retros/YYYY-MM-DD.md` in the capability folder from [assets/retro-template.md](assets/retro-template.md) (add `-2`, `-3` if one exists for today). Be specific: link the issues, cite spec revisions, work that had to be fixed forward in a later issue, tests that were hard to write. List the open `finding` issues with their status.
 
 ## Propose improvements
+
+A workaround that appears in more than one issue points to a gap in the package: propose the fix as a package change, such as a script the skill runs, a permission rule `/bootstrap` adds, or a skill instruction.
 
 For each lesson that should change how future work is done, write a **proposed** edit as a fenced diff in the "Proposed changes" section. Choose where it belongs:
 - A lesson about this project only: an edit to `specs/constitution.md`.

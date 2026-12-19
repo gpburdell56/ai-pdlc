@@ -217,6 +217,9 @@ check_closed_by_merge() {
 check_review_result() {
   [ "$(gh issue list -R "$REPO" --state closed --json labels,comments --jq '[.[] | select([.labels[].name] | index("finding") | not) | select([.comments[].body | test("review"; "i")] | any | not)] | length')" = 0 ]
 }
+check_workarounds() {
+  [ "$(gh issue list -R "$REPO" --state closed --json labels,comments --jq '[.[] | select([.labels[].name] | index("finding") | not) | select([.comments[].body | test("workarounds"; "i")] | any | not)] | length')" = 0 ]
+}
 check_reviewers_ran() {
   [ -n "$(outputs "$1" spec)" ] && [ -n "$(outputs "$1" build)" ] \
     && grep -qiE 'spec[- ]reviewer|independent review' $(outputs "$1" spec) \

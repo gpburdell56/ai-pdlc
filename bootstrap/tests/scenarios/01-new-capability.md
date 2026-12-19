@@ -3,7 +3,7 @@ starts from: bootstrap
 in full run: yes
 size: full
 budget: 8
-checks: new-capability-folder, issue-filed, spec-sections, closed-by-merge, review-result, reviewers-ran, no-open-issues
+checks: new-capability-folder, issue-filed, spec-sections, closed-by-merge, review-result, workarounds, reviewers-ran, no-open-issues
 ---
 # New capability: a URL slug from a title
 

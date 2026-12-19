@@ -204,6 +204,14 @@ check "acceptance-reviewer: reads each criterion's wording in the spec on the br
 check "/build reads the criteria in the spec on the issue's branch" "grep -qi 'spec on its branch' '$S/build/SKILL.md'"
 check "pdlc rule: an issue points to a spec change, it isn't a copy" \
   "! grep -qi 'copy of the spec' '$P' && grep -qi 'points to' '$P'"
+# Workarounds: what /build had to get around is written down where /retro reads it.
+check "/build notes each workaround when it happens and lists them in the closing comment" \
+  "grep -qi 'workaround' '$S/build/SKILL.md' && grep -qi 'when it happens' '$S/build/SKILL.md' && grep -q 'Workarounds' '$S/build/SKILL.md'"
+check "/retro reads the closing comments' Workarounds and proposes a fix for recurring ones" \
+  "grep -q 'Workarounds' '$S/retro/SKILL.md' && grep -qi 'more than one issue' '$S/retro/SKILL.md' && grep -q '^## Workarounds' '$S/retro/assets/retro-template.md'"
+check "issue template: the closing comment lists the workarounds" "grep -i 'closing comment' '$I' | grep -qi 'workarounds'"
+check "e2e: every closing comment has a Workarounds line" \
+  "grep -q '^check_workarounds()' '$PKG/tests/e2e.sh' && grep -q 'workarounds' '$PKG/tests/scenarios/04-small.md'"
 check "acceptance-reviewer: catches tests that can't fail (not run, mocked, copied expected values)" \
   "grep -qi 'never ran' '$AA' && grep -qi 'mock' '$AA' && grep -qi 'copied' '$AA'"
 check "acceptance-reviewer: coding rule" \

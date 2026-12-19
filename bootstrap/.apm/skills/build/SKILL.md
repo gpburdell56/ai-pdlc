@@ -41,7 +41,7 @@ Then compare the current spec with the code and tests:
 
 When every task is ticked and the issue's Definition of done holds:
 1. **Independent review.** Ask the `acceptance-reviewer` agent to review the work. Give it the full issue text and the list of changed files, nothing else: don't pass on your reasoning, so its review isn't anchored on yours. For each BLOCKER, fix it with its own red–green–refactor step; if it is outside the issue's scope, draft a `finding` issue instead (as in step 6 above). Then ask the agent again. After two rounds, stop and tell the user what is still open. Apply the SUGGESTIONs you agree with and list the rest for the user. If the agent can't be started, do the review yourself using its checklist in `.claude/agents/acceptance-reviewer.md`, and say in the closing comment that it wasn't independent.
-2. Post the closing comment: tests added, files changed, the review result (the verdict, what was fixed and the suggestions left open), and anything the issue asks the comment to say.
+2. Post the closing comment: tests added, files changed, the review result (the verdict, what was fixed and the suggestions left open), a **Workarounds** line with your notes (see Rules) or "Workarounds: none", and anything the issue asks the comment to say.
 3. Tick the remaining Definition-of-done boxes the same way, including the one for the closing comment, but not the pull-request box yet.
 4. Commit the tests and code on the branch and push it.
 5. With pull requests: open one pull request for the branch with `gh pr create`: the title of the issue, and a body with `Closes #N`, `Closes #<finding>` for each `finding` issue this work fixes, and the closing comment's summary. For a stacked branch, base it on the **Stacks on** branch (or the default branch once that has merged), and start its body with "Merge after #<that branch's pull request>" (or "Merge after the pull request for `<that branch>`" if it has none yet). Then tick the pull-request box. Leave the issue open: it closes when the user merges the pull request. Never merge.
@@ -53,5 +53,6 @@ When every task is ticked and the issue's Definition of done holds:
 - No production code without a failing test that requires it.
 - Never weaken or delete a test to make it pass. If a test is wrong, say why and fix it as its own red step.
 - If the suite was already failing before you started, stop and report it.
+- Note each workaround when it happens, not from memory at the end: a command that was refused or needed the user's approval, a one-off script you wrote to get past something the skills, their scripts or the permission rules don't cover, or an instruction here that didn't fit the work. Write what you needed and what you did instead. They go in the closing comment, where `/retro` reads them.
 - Don't edit `spec.md`. Commit only on the issue's branch; never merge it.
 - When the open issues for the capability are done and the definition of done holds (the base list in `.claude/rules/pdlc.md` plus the additions in the constitution), suggest `/retro NNN` once their pull requests are merged.

@@ -17,6 +17,9 @@
 ## TDD
 <!-- Where test-first helped, where it was hard, work fixed forward in a later issue, gaps in coverage. -->
 
+## Workarounds
+<!-- From the closing comments' Workarounds lines: what /build had to get around, grouped, with the issues. Ones that recur get a proposed change below. -->
+
 ## Open findings
 <!-- Open issues labelled finding, with links and status. -->
 

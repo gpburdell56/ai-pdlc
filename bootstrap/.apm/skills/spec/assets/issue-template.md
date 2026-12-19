@@ -50,7 +50,7 @@
 - [ ] Every task above is ticked
 - [ ] Each acceptance criterion above has a passing test
 - [ ] Full test suite passes; lint and typecheck pass, if configured
-- [ ] A closing comment lists the tests added and files changed
+- [ ] A closing comment lists the tests added, files changed and workarounds
 - [ ] A pull request for the branch says `Closes #<this issue>` (the issue closes when it merges); skip this box without pull requests
 <!-- Add one box for each item in the constitution's "Definition of done: additions", if any. -->
 
