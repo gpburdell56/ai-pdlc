@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Do the traces cover the evaluation rules? (docs/proposals/traces.md)
+"""Do the traces cover the evaluation rules? (.apm/skills/retro/events.md)
 
 Reads the events in .apm/skills/retro/events.md and the evidence each evaluation
 rule names: the checks in tests/e2e.md (their Evidence column), its reading

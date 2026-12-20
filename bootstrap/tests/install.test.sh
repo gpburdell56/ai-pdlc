@@ -478,7 +478,12 @@ check "e2e: keeps outputs in a run folder, the clone in a temp folder, and copie
   "grep -q 'runs.py\" dir e2e' '$E2E' && grep -q 'mktemp -d' '$E2E' && grep -q 'runs.py\" save' '$E2E' && grep -q 'runs.py\" forget' '$E2E'"
 check "selection and reviewer tests keep their reports and session logs in a run folder" \
   "grep -q 'runs.run_dir(\"selection\")' '$PKG/tests/selection.py' && grep -q 'runs.save' '$PKG/tests/selection.py' && grep -q 'runs.run_dir(\"reviewer\")' '$PKG/tests/reviewer.py' && grep -q 'runs.save' '$PKG/tests/reviewer.py'"
-# Traces (docs/proposals/traces.md): the events, and the evidence every rule names.
+# Proposals are deleted once built: nothing may point at one that is gone.
+check "every docs/proposals/ file the repo names exists" \
+  "! (cd '$PKG/..' && git grep -hoE 'docs/proposals/[a-z0-9-]+\\.md' -- . ':!docs/proposals' | sort -u | while read -r f; do [ -f \"\$f\" ] || echo \"\$f\"; done | grep .)"
+check "README gives the lasting reasons for the trace and the findings-only tracker" \
+  "grep -q 'session log is the one record' '$PKG/README.md' && grep -q 'tracker holds only' '$PKG/README.md'"
+# Traces: the events, and the evidence every rule names.
 EV="$S/retro/events.md"
 check "retro: events.md lists the trace's events and the events each path requires" \
   "grep -q '^## Events' '$EV' && grep -q '^## Required events' '$EV' && grep -q '^| Event | Source | Fields | Written by |' '$EV'"

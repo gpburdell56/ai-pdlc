@@ -95,6 +95,8 @@ Git, Claude Code and Python 3 for the scripts. Pull requests through the `gh` CL
 - Every behaviour change starts with a failing test.
 - Rules shared by every project live in the package and update with it; `specs/constitution.md` holds only this project's facts and added rules, and may tighten the package rules but never contradict them. When two layers disagree, the higher one wins: package rules, constitution, glossary, component specs, capability specs, tests, code.
 - Approvals happen in conversation; `/retro` proposes but never applies changes to shared rules.
+- The tracker holds only `finding` issues. Planned work is the open `spec/*` branches, each carrying its plan, so the process works the same on any tracker, or none, and with or without pull requests.
+- The session log is the one record of how work was done. Skills state their decisions on fixed lines rather than recording them a second time, and the trace is derived from the log, so it can't disagree with what happened; what the team needs from it goes into commits and the build record.
 
 ## The trace
 

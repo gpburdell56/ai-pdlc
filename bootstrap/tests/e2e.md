@@ -61,8 +61,8 @@ only with a reason in the Run log: a budget raised to fit each slow run measures
 
 ## Checks
 
-**Evidence** names the trace events a check reads (see `.apm/skills/retro/events.md`
-and `docs/proposals/traces.md`), or the artifact or harness fact it reads instead;
+**Evidence** names the trace events a check reads (see `.apm/skills/retro/events.md`),
+or the artifact or harness fact it reads instead;
 `trace_coverage.py` checks that every event named exists and is produced.
 
 Every scenario gets `main-unmoved`, `no-leftovers` and `trace-complete`, `trace-recorded` after the
