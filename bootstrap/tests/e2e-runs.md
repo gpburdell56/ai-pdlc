@@ -3,6 +3,24 @@
 What reading each e2e run found (see [e2e.md](e2e.md) for how to read one). Newest first. One entry per run that was read: the history label, the result, what
 reading found and what was done about it.
 
+- **2026-12-19, `f2323e6 local jobs2 one-open-change`, then `declined-permissions`**
+  (the two scenarios outside the full run, after e2eaf75): one-open-change 9/10, 3
+  blocked calls; declined-permissions 3/3, none blocked.
+  - The second /spec did what the rule says: it named the open branch
+    `spec/001-length-60`, said its own change (the error's character count, AC2)
+    doesn't belong with that plan (the length limit), that `/build 001` and the
+    user's merge come first, and created nothing. /build then built the one plan.
+  - `size` missed because the scenario was wrong: it expected small, but since
+    full-change the 50-character limit is in two criteria and three decisions, so
+    /spec's full is right. Fixed: the scenario's size is full.
+  - Blocked: `git ls-tree` twice, as /spec listed the open branch's files to see if
+    it had a plan. It only reads; the permission rules now allow it. Also one
+    `python3 -c` in /build (accepted).
+  - declined-permissions: wrote no rules, still wrote the constitution, glossary and
+    the import line, and said each command will be asked for instead.
+  - Harness: `SCENARIOS=one-open-change,declined-permissions` is refused, since one
+    run takes only a chain; run independent scenarios one at a time.
+
 - **2026-12-19, `e2eaf75 local jobs2`** (first run after the trace left the package,
   host-neutral pull requests, one open change per capability, /idea folded into /spec,
   the shorter /spec; selection 10/10 before it): 23m, 62/63 checks, 5 blocked calls.

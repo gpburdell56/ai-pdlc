@@ -54,7 +54,7 @@ full run has pushed the tag they start from:
 
 | Scenario | What it represents | Size |
 |---|---|---|
-| [one-open-change](scenarios/08-one-open-change.md) | A second change to a capability while its first is unbuilt: it waits | small |
+| [one-open-change](scenarios/08-one-open-change.md) | A second change to a capability while its first is unbuilt: it waits | full |
 | [declined-permissions](scenarios/09-declined-permissions.md) | A user who says no to the permission rules `/bootstrap` offers | |
 
 

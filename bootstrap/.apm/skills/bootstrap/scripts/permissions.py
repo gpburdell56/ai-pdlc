@@ -22,7 +22,7 @@ from pathlib import Path
 SETTINGS = Path(".claude/settings.json")
 
 GIT = ["status", "log", "diff", "show", "branch", "fetch", "pull", "switch", "checkout",
-       "add", "commit", "push", "rm", "mv", "rev-parse", "merge-base", "ls-files", "remote"]
+       "add", "commit", "push", "rm", "mv", "rev-parse", "merge-base", "ls-files", "ls-tree", "remote"]
 SCRIPTS = [".claude/skills/spec/scripts/check_specs.py"]
 # The tracker holds only findings: /spec and /retro read them, /retro files them
 # (creating the finding label first if the repo has none).
