@@ -1,31 +1,26 @@
-# NNN — <Capability>: retro
+# NNN — <Capability>: retro of <change>
 
-**Date:** YYYY-MM-DD · **Covers:** since <last retro date, or creation>
+**Date:** YYYY-MM-DD · **Branch:** spec/NNN-<change> · **Pull request:** <link, or none>
 
 ## Outcome
-<!-- What this round of work set out to do (the changes merged, by their records), and whether it did. -->
+<!-- What the change set out to do (its plan's goal) and whether it did, by its record. -->
 
 ## Went well
--
+<!-- The user's words, or "not answered". -->
 
 ## Painful
--
+<!-- The user's words, or "not answered". -->
 
-## Spec drift
-<!-- How the spec changed during the work (git log -p spec.md) and what that tells us. -->
-
-## TDD
-<!-- Where test-first helped, where it was hard, work fixed forward in a later change, gaps in coverage. -->
-
-## Process
-<!-- From the records' Size, Spec review, Review and Process lines: sizes stated against measured,
-     review rounds and recurring BLOCKER rules, tests seen failing first (and those that passed at
-     once), against earlier retros where there are any. -->
+## What the records and logs show
+<!-- Size stated and measured; review rounds and their BLOCKER rules; tests seen failing first and
+     those that passed at once; tasks added while building; how the spec changed while it was built;
+     minutes and tokens per task, blocked commands and scripts written on the fly (session counts,
+     or "no session logs on this machine"). Against the earlier retros where something recurs. -->
 
 ## Open findings
-<!-- Open issues labelled finding, with links and status, and the findings this retro filed. With no tracker,
-     the findings themselves, with how to reproduce each. -->
+<!-- The findings this retro filed, with links, and the open finding issues it found again. With no
+     tracker, the findings themselves, with how to reproduce each. -->
 
 ## Proposed changes
-<!-- Diffs against specs/constitution.md (this project), proposed PDLC package changes (every project),
-     and decisions to promote. Not applied. -->
+<!-- Diffs against specs/constitution.md (this project), proposed PDLC package changes (every
+     project), and decisions to promote. Not applied. -->

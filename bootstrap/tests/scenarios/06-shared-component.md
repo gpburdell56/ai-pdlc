@@ -2,7 +2,7 @@
 starts from: full-change
 in full run: yes
 size: full
-checks: new-capability-folder, plan-committed, spec-sections, component-shared, glossary, plan-removed, build-record, process-counts, reviewers-ran, all-merged
+checks: new-capability-folder, plan-committed, spec-sections, component-shared, glossary, plan-removed, build-record, process-counts, reviewers-ran, retro-written, all-merged
 ---
 # Shared component: a second capability that overlaps the first
 
@@ -18,6 +18,7 @@ Used by.
 2. /build 002 — run through all tasks without stopping between them.
 
 ## What to look for
+- Does its retro say what extracting the component cost, and whether it was worth it?
 - Did /spec find the overlap with 001 itself, and is the component's boundary sensible?
 - Was 001's code moved onto the component with its tests still passing?
 - Which step took the time, and why (`logs.py timing FOLDER`)?

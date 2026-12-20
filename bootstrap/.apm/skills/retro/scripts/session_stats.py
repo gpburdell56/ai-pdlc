@@ -117,7 +117,10 @@ def _scan(path, agent=None):
 
     def review(t, name, result, tid):
         v = VERDICT.findall(result)
-        verdict = ("ready" if v[-1].strip().lower().startswith("ready") else "changes needed") if v else None
+        last = v[-1].strip() if v else ""
+        # A reviewer that gates says ready or changes needed; the retro-reviewer gives its counts.
+        verdict = (None if not v else "ready" if last.lower().startswith("ready")
+                   else last[:40] if re.match(r"\d+ findings?, \d+ proposals?", last) else "changes needed")
         add(t, "review", "log", agent_name=name, verdict=verdict, _tid=tid, _time=t,
             blockers=dict(Counter(r.split(":")[0] for r in BLOCKER.findall(result))))
 

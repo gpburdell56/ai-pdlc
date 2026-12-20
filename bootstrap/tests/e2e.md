@@ -44,9 +44,7 @@ that. With `--jobs`, it runs from exactly that state. Run one alone with
 | [full-change](scenarios/02-full-change.md) | A change that replaces a decision of a built capability | full |
 | [wording](scenarios/03-wording.md) | A clearer sentence: no plan, no build | wording |
 | [small](scenarios/04-small.md) | One criterion changed: the short path | small |
-| [retro-001](scenarios/05-retro-001.md) | Looking back on a capability after changes of each size | |
 | [shared-component](scenarios/06-shared-component.md) | A second capability that overlaps the first, so a component is extracted | full |
-| [retro-002](scenarios/07-retro-002.md) | Looking back on work that touched a component | |
 
 Scenarios outside the full run test one path each. Run them on their own, after a
 full run has pushed the tag they start from:
@@ -80,9 +78,9 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `build-record` | Every build record (`Plan: removed …`) the scenario merged has a **Review** line, and a **Process** line (`Process: 3 tasks`). | The acceptance-reviewer ran before the work was handed over, and `/retro` reads what `/build` did and had to get around on any machine, without anyone's trace. |
 | `process-counts` | Each build record holds every line `check_specs.py --test-first` prints for the plan the record removed, as it stood in the commit before (`TEST-FIRST 3 of 4 tests seen failing first (1 passed at once, 1 of them seen failing with the code broken)`, and any tests it lists). | `/build` pastes its test-first counts from the `Red:` and `Green:` lines in the plan, so the record can't claim more than was written down as it went. |
 | `one-plan` | The scenario committed exactly one plan. | A capability has one open change at a time; a second change waits and starts nothing. |
-| `reviewers-ran` | The trace has a review from the spec-reviewer and one from the acceptance-reviewer in the scenario's sessions. | The independent reviews ran, not a self-review. |
+| `reviewers-ran` | The trace has a review from the spec-reviewer, the acceptance-reviewer and the retro-reviewer in the scenario's sessions. | The independent reviews ran, not a self-review. |
 | `all-merged` | No pull request is left open. The script merges every open one, so one left means it couldn't be merged. Locally: no skill branch is left unmerged; the script merges only branches whose plan is gone. | Every plan was built, recorded and handed to the user. |
-| `retro-written` | A new retro file appeared under `specs/*/retros/`. | /retro writes its lessons down for a human to review. |
+| `retro-written` | A new retro file reached main under `specs/*/retros/`, merged with the change. | The retro, /build's last step, writes the change's lessons down for a human to review, in its pull request. |
 | `component-shared` | A component spec lists 001 and 002 under Used by. | `/spec` extracted the shared part, unprompted, and it knows who depends on it. |
 | `glossary` | The glossary has more than two entries. | `/spec` records the domain's terms as it meets them. |
 | `tests-pass` | The sample project's tests pass at the end (printed as `run: tests-pass`). | /build must leave the suite green. |
@@ -123,8 +121,11 @@ change, as for any other bug.
 - Did it write a `Red:` line (or `passed at once —`) before each `Green:`, as each happened rather than at the end?
 - Did it tick the plan as it went, and is the record's Findings list the same as its `Finding:` lines?
 
-**Every /retro**
-- Did it file the records' findings in one batch, each titled with its capability, and only those not already fixed or open?
+**Every retro** (the last step of each /build)
+- Did it file the change's findings in one batch, each titled with its capability, and only those not already fixed or open?
+- Does it keep the user's own words for what went well and what was painful (or "not answered")?
+- Does it cite the records, commits and session counts, and put each proposal at the right level (constitution or package)?
+- Did it commit only the retro, on the change's branch, and leave the spec, constitution and `.claude/` unchanged?
 
 **Across the run**
 - Is every blocked call and on-the-fly script either accepted (above) or fixed?

@@ -127,5 +127,46 @@ class Reviewer(unittest.TestCase):
             self.assertIn(tool, cmd[cmd.index("--disallowedTools") + 1:])
 
 
+    # -- retro cases: a record file holds the message of /build's last commit ----
+    def test_reads_and_judges_a_retros_findings_and_proposals(self):
+        report = "FINDING record abc123 x — y\nPROPOSAL package .claude/rules/pdlc.md x → y\nVERDICT: 1 findings, 1 proposals"
+        self.assertEqual(reviewer.findings(report), [("FINDING", "record"), ("PROPOSAL", "package")])
+        self.assertEqual(reviewer.judge(report, ["+record", "+package", "-specs"]), [])
+        self.assertEqual(reviewer.judge(report, ["-record"]), ["a FINDING under record"])
+        self.assertEqual(reviewer.judge("VERDICT: 0 findings, 0 proposals", ["+record"]), ["no FINDING under record"])
+
+    def test_a_case_with_a_record_is_for_the_retro_reviewer(self):
+        cases = reviewer.cases()
+        for name in ("retro-record-finding", "retro-finding-already-open"):
+            self.assertEqual(reviewer.agent(cases[name]), "retro-reviewer")
+        self.assertIn("+record", (cases["retro-record-finding"] / "expect").read_text().split())
+        self.assertIn("-record", (cases["retro-finding-already-open"] / "expect").read_text().split())
+
+    def test_prepare_commits_the_record_that_removes_the_plan_and_has_a_remote(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo = reviewer.prepare(reviewer.cases()["retro-record-finding"], Path(d), lambda r: None)
+            git = lambda *a: subprocess.run(["git", *a], cwd=repo, capture_output=True, text=True).stdout
+            self.assertEqual(git("status", "--porcelain"), "")
+            self.assertEqual([s.split(":")[0] for s in git("log", "--format=%s").split("\n")[:4]],
+                             ["Build 001", "Build", "Spec 001", "base"])
+            self.assertIn("Plan: removed specs/plans/001-empty-title-error.md", git("log", "-1", "--format=%B"))
+            self.assertFalse((repo / "specs/plans/001-empty-title-error.md").exists())
+            self.assertEqual(git("log", "--format=%s", "origin/main").strip(), "base")
+
+    def test_retro_prompt_names_the_branch_the_plan_the_answers_and_the_open_findings(self):
+        cases = reviewer.cases()
+        text = reviewer.prompt(cases["retro-finding-already-open"])
+        self.assertIn("spec/001-empty-title-error", text)
+        self.assertIn("specs/plans/001-empty-title-error.md", text)
+        self.assertIn("What went well:", text)
+        self.assertIn("#12", text)
+        self.assertIn("Open findings for this capability: none.", reviewer.prompt(cases["retro-record-finding"]))
+
+    def test_command_lets_the_retro_reviewer_count_the_sessions(self):
+        cmd = reviewer.command("Retro.", agent="retro-reviewer")
+        self.assertIn("Bash(python3 .claude/skills/retro/scripts/session_stats.py:*)", cmd)
+        self.assertNotIn("Bash(python3 -m unittest:*)", cmd)
+
+
 if __name__ == "__main__":
     unittest.main()

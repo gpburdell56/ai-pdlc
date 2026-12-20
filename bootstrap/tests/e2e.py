@@ -602,7 +602,7 @@ def reviewed(r, s, agent):
 
 
 def check_reviewers_ran(r, s):
-    return reviewed(r, s, "spec-reviewer") and reviewed(r, s, "acceptance-reviewer")
+    return all(reviewed(r, s, a) for a in ("spec-reviewer", "acceptance-reviewer", "retro-reviewer"))
 
 
 def check_retro_written(r, s):

@@ -19,6 +19,8 @@ PKG = Path(__file__).resolve().parent.parent
 S = PKG / ".apm" / "skills"
 I = PKG / ".apm" / "instructions"
 A = PKG / ".apm" / "agents"
+AGENTS = ("spec-reviewer", "acceptance-reviewer", "retro-reviewer")
+REPORTING = ("retro-reviewer",)  # agents that report what a change taught, and gate nothing
 fails = 0
 
 
@@ -82,7 +84,7 @@ def package_lint():
         check(f"skill {d.name}: user-invoked only", frontmatter(skill, "disable-model-invocation") == "true")
         for link in re.findall(r"\]\((assets/[^)]*)\)", text(skill)):
             check(f"skill {d.name}: link {link} resolves", (d / link).is_file())
-    for agent in ("spec-reviewer", "acceptance-reviewer"):
+    for agent in AGENTS:
         check(f"agent {agent}: exists", (A / f"{agent}.agent.md").is_file())
     skills_text = "\n".join(text(p) for p in files(S))
     for f in sorted(A.glob("*.agent.md")):
@@ -94,8 +96,11 @@ def package_lint():
               "user explicitly asks" in desc.lower() and "never on your own initiative" in desc.lower())
         check(f"agent {agent}: read-only tools (no Write or Edit)",
               tools is not None and not re.search(r"Write|Edit", tools))
-        check(f"agent {agent}: report format with BLOCKER, SUGGESTION and VERDICT",
-              all(w in body for w in ("BLOCKER", "SUGGESTION", "VERDICT")))
+        lines = ("FINDING", "PROPOSAL") if agent in REPORTING else ("BLOCKER", "SUGGESTION")
+        check(f"agent {agent}: report format with {lines[0]}, {lines[1]} and VERDICT",
+              all(w in body for w in lines + ("VERDICT",)))
+        check(f"agent {agent}: named under Independent review in the pdlc rule",
+              f"`{agent}`" in section(I / "pdlc.instructions.md", "Principles"))
         check(f"agent {agent}: a skill calls it and falls back when it can't start",
               f"`{agent}`" in skills_text and f".claude/agents/{agent}.md" in skills_text)
     apm = text(PKG / "apm.yml")
@@ -132,13 +137,14 @@ def contracts():
     spec_record = re.search(r"Spec NNN: .*?```", text(S / "spec" / "SKILL.md"), re.S)
     check("/spec's commit has the Findings section /retro reads",
           spec_record is not None and re.search(r"^\s*Findings:$", spec_record.group(0), re.M) is not None)
-    check("/retro reads the Findings of /spec's and /build's commits",
-          re.search(r"Spec NNN: …`\) give[^.;]*\*\*Findings\*\*", text(S / "retro" / "SKILL.md")) is not None)
+    check("the retro-reviewer reads the Findings of /spec's and /build's commits",
+          re.search(r"Spec NNN: …`\) gives[^.;]*\*\*Findings\*\*", text(A / "retro-reviewer.agent.md")) is not None
+          and re.search(r"Build NNN: …`\) gives[^.;]*\*\*Findings\*\*", text(A / "retro-reviewer.agent.md")) is not None)
     check("/build records a BLOCKER the user accepts as a Finding",
           re.search(r"accept[^.]*BLOCKER[^.]*Finding|BLOCKER[^.]*accept[^.]*Finding", text(S / "build" / "SKILL.md"))
           is not None)
     # Every command a skill runs from the package is allowed by the rules /bootstrap offers.
-    skills = "\n".join(text(p) for p in S.glob("*/SKILL.md"))
+    skills = "\n".join(text(p) for p in [*S.glob("*/SKILL.md"), *A.glob("*.agent.md")])
     rules = text(S / "bootstrap" / "scripts" / "permissions.py")
     for script in sorted(set(re.findall(r"python3 (\.claude/skills/[a-z]+/scripts/[a-z_]+\.py)", skills))):
         check(f"permission rules allow {script}", script in rules or script.endswith("/permissions.py"))
@@ -208,6 +214,15 @@ def decisions():
     check("/spec takes a finding issue as its input, and lists it under Fixes findings",
           re.search(r"^- If \$ARGUMENTS names an issue.*\*\*Fixes findings\*\*",
                     section(S / "spec" / "SKILL.md", "Choose what to work on"), re.M) is not None)
+    check("/bootstrap has no step to slim a constitution from an older template",
+          not mentions(r"slim|older version of the template", S / "bootstrap"))
+    retro_tpl = text(S / "retro" / "assets" / "retro-template.md")
+    check("the retro template has at most six sections",
+          len(re.findall(r"^## ", retro_tpl, re.M)) <= 6)
+    check("/build's last step runs the retro as /retro says; the retro-reviewer reads the records, not /retro",
+          ".claude/skills/retro/SKILL.md" in text(S / "build" / "SKILL.md")
+          and "`retro-reviewer`" in text(S / "retro" / "SKILL.md")
+          and not re.search(r"^## Gather", text(S / "retro" / "SKILL.md"), re.M))
     check("no skill writes a Pull request: or Filed: line", not mentions(r"Pull request: <|Filed: <", S, flags=0))
 
 
@@ -251,7 +266,7 @@ def install(work):
     check("deploys the permission rules, and no issue helper",
           not (c / "skills" / "build" / "scripts" / "issue.py").exists()
           and (c / "skills" / "bootstrap" / "scripts" / "permissions.py").is_file())
-    for a in ("spec-reviewer", "acceptance-reviewer"):
+    for a in AGENTS:
         check(f"deploys .claude/agents/{a}.md", (c / "agents" / f"{a}.md").is_file())
     rules = c / "rules"
     for r_, scoped in (("pdlc", False), ("coding", False), ("specs", True), ("grill", True)):

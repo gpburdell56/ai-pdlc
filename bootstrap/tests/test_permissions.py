@@ -19,7 +19,8 @@ class Rules(unittest.TestCase):
     def test_always_allows_the_branch_flow_and_the_package_scripts(self):
         allow, _ = permissions.rules(github=False, commands=[])
         for rule in ("Bash(git commit:*)", "Bash(git push:*)", "Bash(git rm:*)", "Bash(git ls-tree:*)",
-                     "Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)"):
+                     "Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)",
+                     "Bash(python3 .claude/skills/retro/scripts/session_stats.py:*)"):
             self.assertIn(rule, allow)
         self.assertFalse(any("issue.py" in r for r in allow))
         self.assertFalse(any(r.startswith("Bash(gh ") for r in allow))

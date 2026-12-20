@@ -11,7 +11,11 @@ either rule. An optional
 A case with a `built/` folder is for the acceptance-reviewer instead: the spec
 change and plan are committed as /spec commits them, `built/` (the code, tests and
 ticked plan) is committed on top as /build's work, and the agent gets the prompt
-/build gives it, the plan's path and the changed files. The test
+/build gives it, the plan's path and the changed files. A case with a `record` file
+is for the retro-reviewer: on top of that, the record commit (that message) removes
+the plan, the branch has an origin, and the agent gets what /retro gives it: the
+branch, the plan, `answers` and `open-findings` if the case has them; `expect` then
+lists FINDING rules and PROPOSAL kinds. The test
 builds each case in a fresh git repo with the current package installed, runs
 the spec-reviewer agent itself (claude --agent) with the prompt /spec gives it,
 and checks the report. The input is fixed, so a case tests the reviewer, not
@@ -44,10 +48,11 @@ HERE = Path(__file__).resolve().parent
 PKG = HERE.parent
 BASE = HERE / "reviewer" / "base"
 CASES = HERE / "reviewer" / "cases"
-FINDING = re.compile(r"^(BLOCKER|SUGGESTION)\s+([\w-]+)", re.M)
+FINDING = re.compile(r"^(BLOCKER|SUGGESTION|FINDING|PROPOSAL)\s+([\w-]+)", re.M)
 READ_ONLY_BASH = ["Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)", "Bash(git diff:*)",
                   "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)"]
 TEST_COMMAND = "Bash(python3 -m unittest:*)"  # the base project's, from its constitution
+SESSION_COUNTS = "Bash(python3 .claude/skills/retro/scripts/session_stats.py:*)"
 GIT_ENV = {"GIT_AUTHOR_NAME": "reviewer-test", "GIT_AUTHOR_EMAIL": "reviewer-test@example.com",
            "GIT_COMMITTER_NAME": "reviewer-test", "GIT_COMMITTER_EMAIL": "reviewer-test@example.com"}
 
@@ -62,15 +67,19 @@ def findings(report):
 
 
 def judge(report, expectations):
-    """What the report gets wrong against the case's expectations, as text."""
-    blocked = {rule for severity, rule in findings(report) if severity == "BLOCKER"}
+    """What the report gets wrong against the case's expectations, as text. A reviewer's
+    expectations are about its BLOCKERs; the retro-reviewer's about its FINDINGs and PROPOSALs."""
+    found = findings(report)
+    retro = any(s in ("FINDING", "PROPOSAL") for s, _ in found) or "findings," in report
+    kind = "FINDING" if retro else "BLOCKER"
+    blocked = {rule for severity, rule in found if severity in ("BLOCKER", "FINDING", "PROPOSAL")}
     wrong = []
     for e in expectations:
         rule = e[1:]
         if e.startswith("+") and not blocked & set(rule.split("|")):
-            wrong.append(f"no BLOCKER under {rule}")
+            wrong.append(f"no {kind} under {rule}")
         elif e.startswith("-") and rule in blocked:
-            wrong.append(f"a BLOCKER under {rule}")
+            wrong.append(f"a {kind} under {rule}")
     return wrong
 
 
@@ -90,18 +99,34 @@ def prepare(case, folder, install=install):
     install(repo)
     git("add", "-A")
     git("commit", "-qm", "base")
+    if agent(case) == "retro-reviewer":  # the change's branch left an origin's main
+        origin = Path(folder) / f"{case.name}-origin.git"
+        subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True, capture_output=True)
+        git("remote", "add", "origin", str(origin))
+        git("push", "-q", "origin", "HEAD:main")
+        git("fetch", "-q", "origin")
     git("checkout", "-qb", branch(case))
     shutil.copytree(case / "changes", repo, dirs_exist_ok=True)
-    if agent(case) == "acceptance-reviewer":
+    if agent(case) in ("acceptance-reviewer", "retro-reviewer"):
         git("add", "-A")
-        git("commit", "-qm", f"Spec 001: {plan(case).stem.split('-', 1)[1]}")
+        name = f"specs/plans/{plan(case).name}"
+        message = (f"Spec 001: {plan(case).stem.split('-', 1)[1]}" if agent(case) == "acceptance-reviewer" else
+                   f"Spec 001: {plan(case).stem.split('-', 1)[1]}\n\nSize: small — only AC2 changes\n"
+                   f"Spec review: 1 rounds, ready (BLOCKERs: none)\nFindings:\n- none\nPlan: {name}")
+        git("commit", "-qm", message)
         shutil.copytree(case / "built", repo, dirs_exist_ok=True)
         git("add", "-A")
         git("commit", "-qm", "Build: AC2")
+    if agent(case) == "retro-reviewer":
+        git("rm", "-q", name)
+        git("commit", "-qm", (case / "record").read_text())
     return repo
 
 
 def agent(case):
+    """A case with a record is a retro of the finished change; with built work only, an acceptance review."""
+    if (case / "record").is_file():
+        return "retro-reviewer"
     return "acceptance-reviewer" if (case / "built").is_dir() else "spec-reviewer"
 
 
@@ -123,6 +148,12 @@ def plan(case):
 def prompt(case):
     """What /spec gives the spec-reviewer: the folder, the plan's path and the open findings;
     what /build gives the acceptance-reviewer: the plan's path and the changed files."""
+    if agent(case) == "retro-reviewer":
+        answers = (case / "answers").read_text().strip() if (case / "answers").is_file() else "not answered"
+        found = (case / "open-findings").read_text().strip() if (case / "open-findings").is_file() else "none."
+        return (f"Look back on this change. The branch: {branch(case)}. The plan: specs/plans/{plan(case).name}, "
+                f"removed by the commit HEAD. The user's answers, word for word: {answers} "
+                f"Open findings for this capability: {found}")
     if agent(case) == "acceptance-reviewer":
         return (f"Review the finished work. The plan: specs/plans/{plan(case).name}. "
                 f"Changed files: {', '.join(built_files(case))}.")
@@ -132,7 +163,7 @@ def prompt(case):
 
 def command(text, claude="claude", session_id=None, agent="spec-reviewer"):
     sid = ["--session-id", session_id] if session_id else []
-    tests = [TEST_COMMAND] if agent == "acceptance-reviewer" else []
+    tests = [TEST_COMMAND] if agent == "acceptance-reviewer" else [SESSION_COUNTS] if agent == "retro-reviewer" else []
     return [claude, "-p", text, *sid, "--agent", agent,
             "--setting-sources", "project,local", "--strict-mcp-config",
             "--allowedTools", *READ_ONLY_BASH, *tests,

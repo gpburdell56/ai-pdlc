@@ -19,13 +19,14 @@ Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use 
 | Skill | `/bootstrap` | One-time setup of `specs/` and the constitution |
 | Skill | `/spec` | Takes new work or a change: for new work or a full change, first interviews you about the problem and its domain (actors, inputs, outputs, edge cases, error states). Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions, implementation) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate plans and open findings, and writes the plan `/build` works from, with a task checklist; commits both on the spec branch |
 | Skill | `/build` | Works each plan against the current spec, red → green → refactor, on the plan's branch, ticking its checklist; its last commit deletes the plan and records what was done, and it opens the change's pull request |
-| Skill | `/retro` | Reads the records in git, writes `retros/YYYY-MM-DD.md`, files the round's findings once you agree, proposes edits to the constitution (this project) or the package (every project) |
+| Skill | `/retro` | The retro of one change, which `/build` runs as its last step: asks what went well and what was painful, has `retro-reviewer` look back on it, writes `retros/<change>.md` on the change's branch, files its findings once you agree, and proposes edits to the constitution (this project) or the package (every project) |
 | Instruction | `pdlc` | Always-on PDLC rules (`.claude/rules/pdlc.md`), the same in every project: order of authority, principles and the base definition of done |
 | Instruction | `coding` | Always-on coding rules (`.claude/rules/coding.md`): spec first, TDD, simplest implementation, validate untrusted input at boundaries, no committed secrets, least privilege |
 | Instruction | `specs` | Path-scoped rules for files under `specs/**` |
 | Instruction | `grill` | How `/bootstrap` and `/spec` interview the user (`.claude/rules/grill.md`, scoped to `specs/**`): one question at a time with a recommended answer, until no branch is open |
 | Agent | `spec-reviewer` | Independent, read-only review of a spec change and its plan; `/spec` calls it before committing them (`.claude/agents/`) |
 | Agent | `acceptance-reviewer` | Independent, read-only review of finished work against its plan and the coding rules; `/build` calls it before its last commit |
+| Agent | `retro-reviewer` | Independent, read-only retro of a finished change from its records and its session counts (`session_stats.py`, counts only); `/retro` calls it, as `/build`'s last step |
 
 All skills are user-invoked only (`disable-model-invocation: true`). The agents only report; the skill that calls them acts on the findings. No MCP servers and no hooks. Rules are installed to `.claude/rules/`; the package never writes `AGENTS.md` or changes `CLAUDE.md` (only `/bootstrap` adds one import line). `/bootstrap` also offers permission rules for `.claude/settings.json`, so you aren't asked to approve every git, pull request and tracker command the skills run: it shows them first, only adds, and its deny rules stop Claude from merging pull requests and deleting issues. The package's scripts (`check_specs.py`, `trace.py` and two `/bootstrap` helpers) use the Python standard library only. Don't run `apm compile` for this package: it would generate `AGENTS.md` from the rules.
 
@@ -66,18 +67,17 @@ flowchart TD
     blockers -- none --> file["Commit the spec and the plan,<br/>push; no pull request yet"]
 
     file --> build("/build NNN<br/>on the plan's branch:<br/>red, green, refactor for each task")
-    build -. "problem outside the plan" .-> finding["Finding: line,<br/>filed later by /retro"]
+    build -. "problem outside the plan" .-> finding["Finding: line,<br/>filed by the retro"]
     build --> accrev[["acceptance-reviewer"]]
     accrev -- "BLOCKER, up to 2 rounds" --> build
     accrev -- ready --> close["Last commit deletes the plan,<br/>its message is the record;<br/>then /build opens the pull request"]
-    close --> merge{{"You merge the pull request:<br/>spec, tests and code together"}}
-    close --> more{"More plans to build<br/>for the capability?"}
-    more -- yes --> build
-    more -- "no, once merged" --> retro("/retro NNN<br/>reads the records in git; files the<br/>findings once you agree; proposes changes<br/>to the constitution or the package;<br/>pull request on retro/NNN-date")
+    close --> retro("/retro, /build's last step:<br/>asks you two questions; files the<br/>findings once you agree; commits the retro<br/>on the branch, in the pull request")
+    retro --> retrorev[["retro-reviewer"]]
+    retrorev --> merge{{"You merge the pull request:<br/>spec, tests, code and retro together"}}
 
     classDef agent fill:#eef,stroke:#447;
     classDef you fill:#efe,stroke:#474;
-    class specrev,accrev agent;
+    class specrev,accrev,retrorev agent;
     class merge you;
 ```
 
@@ -94,7 +94,7 @@ Git, Claude Code and Python 3 for the scripts. Pull requests through the `gh` CL
 - Rules shared by every project live in the package and update with it; `specs/constitution.md` holds only this project's facts and added rules, and may tighten the package rules but never contradict them. When two layers disagree, the higher one wins: package rules, constitution, glossary, component specs, capability specs, tests, code.
 - Approvals happen in conversation; `/retro` proposes but never applies changes to shared rules.
 - The tracker holds only `finding` issues. Planned work is the open `spec/*` branches, each carrying its plan, so the process works the same on any tracker, or none, and with or without pull requests.
-- The record of each change is in git, where the whole team and `/retro` read it: `/spec`'s commit message has the size and the spec review, `/build`'s last commit message has the acceptance review, the process and findings. The package keeps no other log; skills state their decisions on fixed lines (`Size:`, and `Red:` and `Green:` in the plan) so the record and the test harness can read them back.
+- The record of each change is in git, where the whole team and `/retro` read it: `/spec`'s commit message has the size and the spec review, `/build`'s last commit message has the acceptance review, the process and findings. The package keeps no other log, and adds no hook: `/retro` reads only counts from Claude Code's own session logs, on the machine they were made on; skills state their decisions on fixed lines (`Size:`, and `Red:` and `Green:` in the plan) so the record and the test harness can read them back.
 
 ## Developing
 

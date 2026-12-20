@@ -22,7 +22,6 @@ Prepare this repository so the `/spec`, `/build` and `/retro` skills can run. Th
 
 3. **Create `specs/`** at the repo root, on a new branch `pdlc/bootstrap` from the up-to-date default branch (or on the existing one, if a previous run left it unmerged), with:
    - `specs/constitution.md`, from [assets/constitution.md](assets/constitution.md). Fill in the **Project** section from what you found in step 1 (stack, test command, lint command, issue tracker). **Project principles** and **Definition of done: additions** come from the grounding interview (step 4). The shared rules are in `.claude/rules/pdlc.md`, installed with the package; don't copy them into the constitution.
-   - If `specs/constitution.md` already exists and still has the shared principles from an older version of the template (a **Principles** section with "The spec is the source of truth", "Small steps", "Learn on purpose" and the like, or a **Definition of done** that repeats the one in `.claude/rules/pdlc.md`), offer to slim it: show the user which sections would be removed because `.claude/rules/pdlc.md` now holds them, and which would be kept (the **Project** section and any principle or done item that is specific to this project, moved under **Project principles** or **Definition of done: additions**). Change it only if the user agrees.
    - `specs/README.md`, from [assets/specs-readme.md](assets/specs-readme.md).
    - `specs/glossary.md`, from [assets/glossary.md](assets/glossary.md). Its first entries come from the grounding interview (step 4).
 
@@ -48,6 +47,6 @@ Prepare this repository so the `/spec`, `/build` and `/retro` skills can run. Th
 
 ## Rules
 
-- Write only `specs/constitution.md` (create it, fill it from the grounding interview, or slim it when the user agrees), `specs/README.md`, `specs/glossary.md`, the one line in `CLAUDE.md`, `.claude/settings.json` only through the permissions script, once the user agrees (step 6). `specs/components/` is created by `/spec` when the first shared component appears.
+- Write only `specs/constitution.md` (create it, or fill it from the grounding interview), `specs/README.md`, `specs/glossary.md`, the one line in `CLAUDE.md`, `.claude/settings.json` only through the permissions script, once the user agrees (step 6). `specs/components/` is created by `/spec` when the first shared component appears.
 - Do not create capability folders; `/spec` does that.
 - Commit only on `pdlc/bootstrap`. Point the user to the assumed principles and glossary entries to review in the pull request.

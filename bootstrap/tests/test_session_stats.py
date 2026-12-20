@@ -72,6 +72,13 @@ class Report(unittest.TestCase):
         self.assertNotIn("--body", text)
         self.assertNotIn("empty titles raise", text)  # the words of the request
 
+    def test_the_retro_reviewers_verdict_is_its_counts(self):
+        folder = tempfile.mkdtemp()
+        (Log(sid="r").command("retro", "001")
+         .tool("Agent", {"subagent_type": "retro-reviewer", "prompt": "Retro"},
+               "FINDING record abc123 x — y\nVERDICT: 1 findings, 0 proposals")).write(folder)
+        self.assertIn("retro-reviewer 1 round (BLOCKERs: none), 1 findings, 0 proposals", self.report(folder))
+
     def test_no_logs_is_one_line_and_not_an_error(self):
         r = subprocess.run([sys.executable, str(SCRIPT), BRANCH, "--project-dir", tempfile.mkdtemp()],
                            capture_output=True, text=True)

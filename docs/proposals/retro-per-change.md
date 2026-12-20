@@ -1,6 +1,6 @@
 # Proposal: /retro reviews each change when its pull request opens, from its records and its session logs
 
-Status: agreed, 2026-12-20. Nothing here is built yet. The four decisions below are
+Status: agreed and built, 2026-12-20; not yet confirmed by an e2e run. The four decisions below are
 decided; the rest of the proposal follows from them.
 
 ## Problem

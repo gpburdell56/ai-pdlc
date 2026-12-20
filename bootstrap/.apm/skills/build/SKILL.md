@@ -52,6 +52,7 @@ When every task is ticked and the plan's Definition of done holds, run `python3 
    Push the branch.
 4. With pull requests: open the change's pull request, the way the constitution's **Pull requests** line says (on GitHub, `gh pr create`), titled like the plan, with the spec commit's message and then the record as its description, so a squash merge that uses the description keeps both. Never merge.
 5. Without pull requests (the constitution's **Pull requests** line says none): after the commit and push in step 3, tell the user which branch to merge.
+6. **Retro.** Run the retro of this change, in this session, as `/retro` says (`.claude/skills/retro/SKILL.md`): it asks the user two questions, has the `retro-reviewer` agent look back on the change, files its findings once the user agrees, and commits the retro on this branch, so it joins the pull request.
 
 ## Rules
 
@@ -60,4 +61,3 @@ When every task is ticked and the plan's Definition of done holds, run `python3 
 - If the suite was already failing before you started, stop and report it.
 - In the plan, besides the `Red:` and `Green:` lines and the ticks, you may add or split a task for a criterion or guarantee the plan already lists, such as a missing test, a test to change or the Implementation update. Mark it `(added)` after its ids, as in `- [ ] (AC3) (added) …`. Don't change the plan's criteria, decisions, size, scope or findings: they repeat the spec change, and changing them is `/spec`'s.
 - In the specs, change only the **Implementation** section of the capability spec or of a component spec the plan uses, to describe the code as built, and commit it with the work. Leave the rest of each spec and the glossary as they are: if the code needs a criterion, guarantee, journey step or decision changed, stop and tell the user to run `/spec NNN`, which amends the plan on this branch. Don't file or edit issues. Commit only on the plan's branch; never merge it.
-- When the planned changes for the capability are built and the definition of done holds (the base list in `.claude/rules/pdlc.md` plus the additions in the constitution), suggest `/retro NNN` once their pull requests are merged.
