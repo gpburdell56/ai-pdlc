@@ -159,6 +159,9 @@ def contracts():
 def decisions():
     print("== decisions that must not come back")
     pkg = (S, I, A)
+    check("the package's one reader of session logs is /retro's counts-only script",
+          [p.relative_to(S) for p in mentions(r'"projects"|\.claude/projects', S, I, A, flags=0)]
+          == [Path("retro/scripts/session_stats.py")])
     check("the package installs no hook and keeps no trace",
           not mentions(r"trace|SessionEnd|AI_PDLC", *pkg)
           and not (S / "retro" / "scripts" / "trace.py").exists()
