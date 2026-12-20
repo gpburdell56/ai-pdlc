@@ -164,6 +164,32 @@ confirmation approved, and the script merges each pull request unread.
 Newest first. One entry per run that was read: the history label, the result, what
 reading found and what was done about it.
 
+- **2026-12-19, `ec41638 local jobs2`** (confirms 6993e51 test-first from the plan,
+  4021d65 local by default, 0283b90 break the code for a test that passed at once):
+  31m, 63/78 checks, 9 blocked calls. Most misses come from two causes, not from the
+  skills going wrong:
+  - `small` had nothing to do (8 misses): new-capability had already chosen on its
+    own (its D3) to put the Title in the error message, so /spec found the spec
+    already said it, and wrote no plan. The scenario's request depends on what an
+    earlier step happens to choose.
+  - `shared-component` stopped before its record (6 misses), as it should: /spec
+    002 wrote a wrong component Implementation line (the separator "escaped by
+    `re.escape`"), the spec-reviewer didn't catch it, the acceptance-reviewer
+    blocked it twice, and /build stopped instead of editing the spec.
+  - Test first, in lane 1: both records copied `--test-first`'s counts; every test
+    that passed at once (6) was seen failing with the code broken; no green without
+    a red. But /build wrote some `Red:` lines only in the plan, not in chat (the
+    trace counted 4 tests never seen failing, and 0 breaks), and it wrote the lines
+    in forms the parsers miss: prose after a `Green:` line, two groups on one `Red:`
+    line, `both fail with` for a break. In shared-component, `--test-first` listed
+    tests as never seen failing that /build says it saw fail.
+  - Blocked: `python3 -B -m unittest` 4 times. The break step's "run again from a
+    clean start" made /build reach for `-B`, which the test command's rule doesn't
+    cover. Also `python3 -c` twice.
+  - wording: /spec measured before stating its size (1 of 4 /spec runs).
+  - Budgets: full-change 8.1m of 8 (five breaks), shared-component 14.4m of 12 (two
+    review rounds).
+
 - **2026-12-19, `347656e+changes local jobs2 declined-permissions`** (the new
   scenario alone): 1m, 6/6 checks, 1 blocked call (a chained `ls … 2>&1`). The first
   try had 9 blocked calls: the harness gave the setup tools only to the scenario
