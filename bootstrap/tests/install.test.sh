@@ -112,7 +112,7 @@ done
 # A plan points to the spec change by criterion id, instead of copying the spec: the
 # spec on the plan's branch is the one source of each criterion.
 check "plan is enough for a subagent, together with the spec on its branch" \
-  "grep -qi 'subagent' '$S/spec/SKILL.md' && grep -qi 'spec on its branch' '$S/spec/SKILL.md' && ! grep -qi 'verbatim' '$S/spec/SKILL.md'"
+  "grep -qi 'subagent' '$S/spec/assets/plan-template.md' && grep -qi 'spec on the same branch' '$S/spec/assets/plan-template.md' && ! grep -qi 'verbatim' '$S/spec/SKILL.md'"
 check "plan template lists criteria and decisions by id, without copying their text" \
   "grep -q '(added|changed|removed)' '$I' && ! grep -q 'Given' '$I' && ! grep -qi 'copied' '$I'"
 check "plan template: git show on the commit that added the plan gives the old wording" "grep -q 'git show' '$I'"
@@ -227,8 +227,12 @@ check "e2e: every build record has Review, Process and Workarounds lines" \
   "grep -q '^check_build_record()' '$PKG/tests/e2e.sh' && grep -A4 '^check_build_record()' '$PKG/tests/e2e.sh' | grep -q 'Workarounds' && grep -q 'build-record' '$PKG/tests/scenarios/04-small.md'"
 # The size, checked independently before committing: the plan records it and the
 # spec-reviewer compares it with the measure on the diff.
+# The plan template's comments say what goes in each section; /spec doesn't restate them.
+check "/spec drafts the plan from the template's comments, without restating them" \
+  "[ \"\$(sed -n '/^2\. \*\*Draft the plan\*\*/,/^3\. /p' '$S/spec/SKILL.md' | grep -c '^   - ')\" = 0 ] && grep -q 'latest size line' '$S/spec/assets/plan-template.md' && grep -qi 'tests of criteria that changed or were removed' '$S/spec/assets/plan-template.md'"
+check "/spec's Validate lists only the checks the script can't make" "! grep -q '^2\. \*\*Journey:\*\*' '$S/spec/SKILL.md' && ! grep -q '^4\. \*\*Implementation:\*\*' '$S/spec/SKILL.md'"
 check "plan template has a Size line" "grep -q '^- \*\*Size:\*\*' '$I'"
-check "/spec fills in the plan's Size line from its size line" "grep -q 'plan.s \*\*Size\*\* line' '$S/spec/SKILL.md'"
+check "/spec fills in the plan's Size line from its size line" "grep -q 'Size:\*\* <small|full> — <why, as on the latest size line' '$S/spec/assets/plan-template.md'"
 check "spec-reviewer: measures the change with --size and blocks a size smaller than the measure" \
   "grep -q 'check_specs.py --size' '$SA' && grep -q '\`size\`' '$SA' && grep -qi 'smaller than' '$SA'"
 RV="$PKG/tests/reviewer.py"

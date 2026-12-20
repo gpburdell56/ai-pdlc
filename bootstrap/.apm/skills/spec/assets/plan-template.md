@@ -4,14 +4,15 @@
      /build; the spec on the same branch says what the behaviour is. Someone (or a subagent) with this
      plan and the repo checked out on its branch can do the work without asking anything. Refer to
      criteria, guarantees, decisions and terms by id and name; don't copy their text, so the spec
-     stays the one place each is written. /build ticks the boxes as it goes and deletes this file in
+     stays the one place each is written. Write in plain language, as for specs; a plan describes a
+     change, so "currently" and "will" are fine. /build ticks the boxes as it goes and deletes this file in
      its last commit. -->
 
 ## Goal
 <!-- One or two sentences: the behaviour change and why it's wanted (the user's need, not the solution). -->
 
 ## Context
-- **Size:** <small|full> — <why, as on the size line /spec wrote>
+- **Size:** <small|full> — <why, as on the latest size line /spec wrote>
 - **Capability spec:** `specs/NNN-slug/spec.md` on this branch (the spec wins if it and this plan ever disagree)
 - **Component specs:** <`specs/components/<name>.md` for each component this work uses or changes, or "none">
 - **Glossary:** `specs/glossary.md`; use its names in code and tests
@@ -46,6 +47,7 @@
 
 ## Tasks
 <!-- Ordered, small; each is one or a few red → green → refactor cycles and names its AC ids.
+     Include tasks to change or remove the tests of criteria that changed or were removed.
      /build writes each Red: and Green: line under its task, so that
      `check_specs.py --test-first` can count them for the record:
      - [x] (AC3) …
