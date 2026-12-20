@@ -4,7 +4,8 @@
 Each case in tests/reviewer/cases/<name>/ is a fixed review: `changes/` is laid
 over the small project in tests/reviewer/base/ as an uncommitted spec change
 with its plan (`changes/specs/plans/<name>.md`, on branch spec/<name>), and `expect` lists, one per line, a rule the
-reviewer must report a BLOCKER under (+size) or must not (-size). An optional
+reviewer must report a BLOCKER under (+size) or must not (-size); `+a|b` accepts
+either rule. An optional
 `branch` file names the branch, when a case needs it to differ from the plan's name.
 
 A case with a `built/` folder is for the acceptance-reviewer instead: the spec
@@ -66,7 +67,7 @@ def judge(report, expectations):
     wrong = []
     for e in expectations:
         rule = e[1:]
-        if e.startswith("+") and rule not in blocked:
+        if e.startswith("+") and not blocked & set(rule.split("|")):
             wrong.append(f"no BLOCKER under {rule}")
         elif e.startswith("-") and rule in blocked:
             wrong.append(f"a BLOCKER under {rule}")

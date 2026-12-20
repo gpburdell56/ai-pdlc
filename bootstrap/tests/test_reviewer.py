@@ -32,6 +32,8 @@ class Reviewer(unittest.TestCase):
         self.assertEqual(reviewer.judge(REPORT, ["-size"]), ["a BLOCKER under size"])
         self.assertEqual(reviewer.judge(REPORT, ["+links", "-language"]), ["no BLOCKER under links"])
         self.assertEqual(reviewer.judge("VERDICT: ready", ["-size"]), [])
+        self.assertEqual(reviewer.judge(REPORT, ["+links|issue"]), [])  # either rule will do
+        self.assertEqual(reviewer.judge(REPORT, ["+links|criteria"]), ["no BLOCKER under links|criteria"])
 
     def test_cases_in_the_package(self):
         cases = reviewer.cases()
@@ -102,6 +104,12 @@ class Reviewer(unittest.TestCase):
         cmd = reviewer.command("Review this.", agent="acceptance-reviewer")
         self.assertEqual(cmd[cmd.index("--agent") + 1], "acceptance-reviewer")
         self.assertIn("Bash(python3 -m unittest:*)", cmd)
+
+    def test_implementation_case(self):
+        case = reviewer.cases()["implementation-contradicts-criterion"]
+        self.assertEqual(reviewer.agent(case), "spec-reviewer")
+        self.assertIn("+consistency|criteria", (case / "expect").read_text().split())
+        self.assertIn("re.escape", (case / "changes/specs/001-slugs/spec.md").read_text())
 
     def test_prompt_names_the_folder_the_plan_and_the_open_findings_only(self):
         text = reviewer.prompt(reviewer.cases()["decision-called-small"])
