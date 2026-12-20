@@ -126,7 +126,7 @@ def report(results):
     for r in results:
         secs = f"{r['seconds']:.0f}s"
         if r["stated"] == r["expected"]:
-            lines.append(f"  ok   {r['case']}: {r['stated']} ({secs})")
+            lines.append(f"  ok   {r['case']}: {r['stated']} ({secs}): {r['line']}")
         elif r["stated"]:
             lines.append(f"  MISS {r['case']}: expected {r['expected']}, stated {r['stated']} ({secs}): {r['line']}")
         else:

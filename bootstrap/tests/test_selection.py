@@ -88,7 +88,7 @@ class Selection(unittest.TestCase):
             {"case": "c", "expected": "full", "stated": None, "last text": "hmm", "seconds": 240.0},
         ]
         out = selection.report(results)
-        self.assertIn("ok   a: small (12s)", out)
+        self.assertIn("ok   a: small (12s): Size: small — x", out)
         self.assertIn("MISS b: expected full, stated small (20s): Size: small — y", out)
         self.assertIn("MISS c: expected full, no size line in 240s; last said: hmm", out)
         self.assertIn("1/3 cases sized as expected", out)

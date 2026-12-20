@@ -148,7 +148,8 @@ of the skills. Each would be a scenario file with `in full run: no`, starting fr
 scenario whose state it needs.
 
 - A change that grows past small partway through `/spec`.
-- A change too big for small, asked for as small.
+- A change too big for small, asked for as small, beyond its size line (`selection.md`
+  checks the size it states).
 - A repo that squash-merges with a blank message (/bootstrap's warning).
 - A spec-reviewer BLOCKER sent back to the interview.
 - A tracker other than GitHub Issues.
