@@ -9,4 +9,5 @@ dependencies:
 includes: auto
 scripts:
   test: tests/install.test.sh
-  e2e: tests/e2e.sh --reset
+  e2e: tests/e2e.sh --github --reset
+  e2e-local: tests/e2e.sh

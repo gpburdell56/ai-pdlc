@@ -626,10 +626,22 @@ check "e2e: local mode tells /bootstrap there are no pull requests and no tracke
 check "e2e: local mode merges a skill branch only once it has no plan, oldest first" \
   "grep -A12 '^merge_local' '$E2E' | grep -q 'specs/plans' && grep -A12 '^merge_local' '$E2E' | grep -q 'merge -q --no-ff'"
 check "e2e: --jobs runs the scenarios' lanes side by side, locally only" \
-  "grep -q '\"\$SCN\" lanes' '$E2E' && grep -q -- '--jobs needs E2E_REMOTE=local' '$E2E'"
+  "grep -q '\"\$SCN\" lanes' '$E2E' && grep -q -- '--jobs is for local runs' '$E2E'"
+# Local is the default, two lanes at once; the GitHub run, the check before a
+# release, is asked for by name, and only it takes --reset.
+check "e2e: runs locally with two lanes by default; --github runs on GitHub" \
+  "grep -qx 'REMOTE=\"\${E2E_REMOTE:-local}\"' '$E2E' && grep -q -- '--github) REMOTE=github' '$E2E' && grep -q 'JOBS=2' '$E2E'"
+check "e2e: --reset is refused on a local run, and lanes run as single-lane local runs" \
+  "grep -q -- '--reset is for the GitHub run' '$E2E' && grep -A1 'E2E_REMOTE=local SCENARIOS=' '$E2E' | grep -q -- '--jobs 1'"
+check "apm run e2e is the GitHub run before a release; apm run e2e-local the local one" \
+  "grep -qx '  e2e: tests/e2e.sh --github --reset' '$PKG/apm.yml' && grep -qx '  e2e-local: tests/e2e.sh' '$PKG/apm.yml'"
+check "selection.py starts its cases from the local store when there is one" \
+  "grep -q 'E2E_STORE' '$PKG/tests/selection.py' && grep -q 'e2e-remote.git' '$PKG/tests/selection.py'"
+check "CLAUDE.md, README and e2e.md say local is the default and --github is the check before a release" \
+  "grep -q 'e2e.sh --github --reset' '$PKG/../CLAUDE.md' && grep -q 'e2e.sh --github --reset' '$PKG/README.md' && grep -q 'e2e.sh --github --reset' '$PKG/tests/e2e.md' && ! grep -q 'E2E_REMOTE=local' '$PKG/../CLAUDE.md' '$PKG/README.md' '$PKG/tests/e2e.md'"
 check "e2e: shared-component starts from full-change, so it runs alongside wording, small and retro-001" \
   "grep -q '^starts from: full-change' '$PKG/tests/scenarios/06-shared-component.md'"
-check "e2e.md says how to run locally and in parallel" "grep -q 'E2E_REMOTE=local' '$PKG/tests/e2e.md' && grep -q -- '--jobs' '$PKG/tests/e2e.md'"
+check "e2e.md says how to run locally and in parallel" "grep -q 'Locally' '$PKG/tests/e2e.md' && grep -q -- '--jobs' '$PKG/tests/e2e.md'"
 check "e2e: reviewers-ran reads each reviewer's review from the trace, not the step output" \
   "grep -A2 '^check_reviewers_ran' '$E2E' | grep -q 'reviewed .* spec-reviewer && reviewed .* acceptance-reviewer' && grep -A6 '^reviewed()' '$E2E' | grep -q TRACE"
 

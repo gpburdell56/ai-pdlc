@@ -16,10 +16,10 @@ check in `e2e.sh` has a row here.
 
 ## Where it runs
 
-- **On GitHub** (the default): `tests/e2e.sh --reset` on the test repo, with draft and
+- **On GitHub:** `tests/e2e.sh --github --reset` on the test repo, with draft and
   ready pull requests, GitHub Issues for findings, and the `gh` permission rules. Run
   it before a release and after changing how a skill uses `gh`. About 31 minutes.
-- **Locally:** `E2E_REMOTE=local tests/e2e.sh --jobs 2`. The remote is a bare git
+- **Locally** (the default): `tests/e2e.sh`. The remote is a bare git
   repo in a temporary folder, copied from `.ai-pdlc/e2e-remote.git` (cloned from the
   test repo with `gh` the first time); nothing on GitHub changes and no reset is
   needed. The project has no pull requests and no tracker, so this tests that path:
@@ -28,7 +28,7 @@ check in `e2e.sh` has a row here.
   side (`scenarios.py lanes`), each in its own clone and remote: a scenario forks a
   new lane from the tag of the one it starts from, as soon as that one is done. The
   run folder has a `lane-N/` folder and log for each lane; the checks, trace and
-  history line cover them all. About 20 minutes.
+  history line cover them all. `--jobs 1` runs every scenario in one clone. About 25 minutes.
 
 ## Scenarios
 

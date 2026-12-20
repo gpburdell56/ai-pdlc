@@ -11,13 +11,15 @@ So a case costs seconds of reading, not a whole workflow.
 Each case runs isolated from the user's own setup and read-only: no Write, Edit,
 Bash or Agent, so a session that isn't stopped in time can't change the repo or
 the tracker. The states come from the tags a full e2e run pushes
-(e2e-after-<scenario>); run that first.
+(e2e-after-<scenario>); run that first. They are read from the local store a local
+run pushes them to (E2E_STORE) when there is one, else from the GitHub test repo.
 
 Reports and each case's session log go to a run folder in .ai-pdlc/runs/ (see
 tests/runs.py); the clones go to a temporary folder outside this repo.
 
 Usage: tests/selection.py [--only CASE...] [--jobs 4] [--timeout 240] [--work DIR]
-Env:   E2E_REPO   test repo to clone (default gpburdell56/pdlc-e2e-test)
+Env:   E2E_STORE  local store to clone (default .ai-pdlc/e2e-remote.git at the repo root)
+       E2E_REPO   test repo to clone when there is no store (default gpburdell56/pdlc-e2e-test)
        CLAUDE_BIN claude command (default claude)
 """
 import argparse
@@ -140,7 +142,11 @@ def prepare(repo, start, folder):
     tag = "e2e-baseline" if start == "baseline" else f"e2e-after-{start}"
     clone = Path(folder) / f"base-{start}"
     run = lambda *a, **k: subprocess.run(a, check=True, capture_output=True, text=True, **k)
-    run("gh", "repo", "clone", repo, str(clone), "--", "-q")
+    store = Path(os.environ.get("E2E_STORE") or PKG.parent / ".ai-pdlc/e2e-remote.git")
+    if store.is_dir():
+        run("git", "clone", "-q", str(store), str(clone))
+    else:
+        run("gh", "repo", "clone", repo, str(clone), "--", "-q")
     run("git", "fetch", "-q", "--tags", "origin", cwd=clone)
     run("git", "-c", "advice.detachedHead=false", "checkout", "-q", tag, cwd=clone)
     # apm won't overwrite skills it has no record of deploying: remove them first.

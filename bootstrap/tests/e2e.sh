@@ -4,27 +4,29 @@
 # asked, the size /spec must state, the time budget, the checks); tests/e2e.md says
 # what each check is for and how to read a run.
 #
-# On GitHub (the default) the repo is a GitHub repo, with pull requests and GitHub
-# Issues as the tracker for findings. Locally (E2E_REMOTE=local) the remote is a
-# bare git repo in a temporary folder, the project has no pull requests and no
-# tracker, nothing on GitHub changes, and --jobs can run scenarios side by side.
+# Locally (the default) the remote is a bare git repo in a temporary folder, the
+# project has no pull requests and no tracker, nothing on GitHub changes, and the
+# scenarios run in two lanes side by side. With --github the repo is a GitHub repo,
+# with pull requests and GitHub Issues as the tracker for findings: that run is the
+# check before a release (tests/e2e.sh --github --reset, or apm run e2e).
 #
-# Usage: tests/e2e.sh [--reset] [--jobs N] [workdir]
+# Usage: tests/e2e.sh [--github [--reset]] [--jobs N] [workdir]
 #   workdir  where the run's outputs, checks and session logs go (default: a new
 #            folder in .ai-pdlc/runs/ at the repo root, see tests/runs.py). The
 #            clone always goes in a temporary folder outside this repo.
-#   --reset   on GitHub, wipe the test repo first: delete all its issues and the
+#   --github  run on the GitHub test repo instead (E2E_REMOTE=github does the same).
+#   --reset   with --github, wipe the test repo first: delete all its issues and the
 #             spec:* and finding labels, and force-push main back to the
 #             e2e-baseline tag. Needed whenever a previous run left issues behind.
-#             A local run starts from a fresh copy and needs no reset.
+#             A local run starts from a fresh copy, so it refuses --reset.
 #   --jobs N  run up to N lanes of scenarios at once (scenarios.py lanes): a
 #             scenario forks a new lane, in its own clone and remote, from the tag
-#             of the scenario it starts from. Local only. Default 1: every
-#             scenario in one clone, in file order.
+#             of the scenario it starts from. Local only; default 2 (1 runs every
+#             scenario in one clone, in file order).
 # Env:   E2E_REPO  GitHub repo to use (default gpburdell56/pdlc-e2e-test).
 #                  Its name must contain "e2e"; it must have an e2e-baseline tag
 #                  pointing at a commit with only the sample project.
-#        E2E_REMOTE  github (default) or local.
+#        E2E_REMOTE  local (default) or github.
 #        E2E_STORE  local runs: the bare repo each run copies its remote from and
 #                  pushes its e2e-after-* tags to (default .ai-pdlc/e2e-remote.git
 #                  at the repo root; cloned from E2E_REPO with gh the first time).
@@ -37,17 +39,18 @@
 #                  an earlier run pushed, with the current package reinstalled
 #                  over it. Issues from earlier scenarios are not restored, so a
 #                  scenario that reads the tracker's history (/retro, duplicate
-#                  checks) sees less than in a full run. --reset deletes unmerged
-#                  spec/* branches, which a later scenario may need. Run the full
-#                  chain before tagging a release.
-#                  Example: SCENARIOS=shared-component tests/e2e.sh --reset
+#                  checks) sees less than in a full run. Locally the tags come from
+#                  E2E_STORE; on GitHub, --reset deletes unmerged spec/* branches,
+#                  which a later scenario may need. Run the full chain before
+#                  tagging a release.
+#                  Example: SCENARIOS=shared-component tests/e2e.sh
 set -uo pipefail
 
 PKG="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="${E2E_REPO:-gpburdell56/pdlc-e2e-test}"
-REMOTE="${E2E_REMOTE:-github}"
+REMOTE="${E2E_REMOTE:-local}"
 STORE="${E2E_STORE:-$(cd "$PKG/.." && pwd)/.ai-pdlc/e2e-remote.git}"
-RESET=0 JOBS=1
+RESET=0 JOBS=
 SCN="$PKG/tests/scenarios.py"
 # shellcheck disable=SC2086 # SCENARIOS is a list of names
 RUN="$(python3 "$SCN" order $(echo "${SCENARIOS:-}" | tr , ' '))" || exit 2
@@ -56,14 +59,17 @@ START="$(python3 "$SCN" get "$(echo "$RUN" | head -1)" "starts from")"
 PARTIAL=0; [ "$START" = baseline ] || PARTIAL=1
 while [ $# -gt 0 ]; do
   case "$1" in
+    --github) REMOTE=github; shift ;;
     --reset) RESET=1; shift ;;
     --jobs) JOBS="${2:-}"; shift 2 ;;
     *) break ;;
   esac
 done
 case "$REMOTE" in github|local) ;; *) echo "E2E_REMOTE is github or local, not '$REMOTE'"; exit 2 ;; esac
-case "$JOBS" in ''|*[!0-9]*) echo "--jobs needs a number"; exit 2 ;; esac
-[ "$JOBS" -gt 1 ] && [ "$REMOTE" != local ] && { echo "--jobs needs E2E_REMOTE=local: the lanes can't share one GitHub repo"; exit 2; }
+[ "$RESET" -eq 1 ] && [ "$REMOTE" = local ] && { echo "--reset is for the GitHub run (--github): a local run starts from a fresh copy"; exit 2; }
+[ -n "$JOBS" ] || { [ "$REMOTE" = local ] && JOBS=2 || JOBS=1; }
+case "$JOBS" in *[!0-9]*) echo "--jobs needs a number"; exit 2 ;; esac
+[ "$JOBS" -gt 1 ] && [ "$REMOTE" != local ] && { echo "--jobs is for local runs: the lanes can't share one GitHub repo"; exit 2; }
 WORK="${1:-$(python3 "$PKG/tests/runs.py" dir e2e)}"; mkdir -p "$WORK"
 # Outside this repo, so Claude Code doesn't load this repo's CLAUDE.md into the run.
 CLONE="$(mktemp -d)/$(basename "$REPO")"
@@ -72,7 +78,7 @@ HISTORY="${E2E_HISTORY:-$PKG/tests/e2e-history.tsv}"
 
 case "$REPO" in *e2e*) ;; *) echo "refusing: E2E_REPO '$REPO' doesn't look like a test repo (name must contain 'e2e')"; exit 2;; esac
 command -v claude >/dev/null && command -v apm >/dev/null || { echo "needs claude and apm on PATH"; exit 2; }
-[ "$REMOTE" = local ] || command -v gh >/dev/null || { echo "needs gh on PATH (or E2E_REMOTE=local)"; exit 2; }
+[ "$REMOTE" = local ] || command -v gh >/dev/null || { echo "needs gh on PATH for --github"; exit 2; }
 pkg_rev="$(git -C "$PKG" rev-parse --short HEAD)"
 [ -n "$(git -C "$PKG" status --porcelain -- .)" ] && pkg_rev="$pkg_rev+changes"
 
@@ -103,8 +109,8 @@ run_lanes() {
         continue
       fi
       echo "== lane $((i + 1)) from $f: ${lanes[$i]}"
-      SCENARIOS="${lanes[$i]}" E2E_HISTORY="$WORK/lane-$((i + 1))/history.tsv" \
-        "$0" "$WORK/lane-$((i + 1))" >"$WORK/lane-$((i + 1)).log" 2>&1 </dev/null &
+      E2E_REMOTE=local SCENARIOS="${lanes[$i]}" E2E_HISTORY="$WORK/lane-$((i + 1))/history.tsv" \
+        "$0" --jobs 1 "$WORK/lane-$((i + 1))" >"$WORK/lane-$((i + 1)).log" 2>&1 </dev/null &
       pids[$i]=$! state[$i]=running running=$((running + 1))
     done
     sleep 5
@@ -152,7 +158,7 @@ fi
 if [ "$REMOTE" = github ]; then
   existing=$(gh issue list -R "$REPO" --state all --limit 1 --json number --jq length)
   if [ "$existing" != "0" ]; then
-    echo "$REPO already has issues from an earlier run; rerun with --reset"; exit 2
+    echo "$REPO already has issues from an earlier run; rerun with --github --reset"; exit 2
   fi
   echo "== preparing $CLONE"
   rm -rf "$CLONE" && gh repo clone "$REPO" "$CLONE" -- -q || exit 1
@@ -392,12 +398,6 @@ check_build_record() {
   done
   [ "$n" -gt 0 ]
 }
-# Nothing is left open: a draft /build never marked ready isn't merged by the loop in
-# step(); locally, a branch whose plan /build never removed isn't.
-check_all_merged() {
-  if [ "$REMOTE" = github ]; then [ "$(gh pr list -R "$REPO" --state open --json number --jq length)" = 0 ]
-  else [ -z "$(unmerged)" ]; fi
-}
 # Each build record's test counts are the ones check_specs.py --test-first gives for
 # the plan it removed, as that plan stood just before: /build copied them, not counted.
 check_process_counts() {
@@ -410,6 +410,12 @@ check_process_counts() {
     [ -n "$want" ] && grep -qF "$want" <<<"$(git log -1 --format=%B "$h" | grep '^Process:')" || return 1
   done
   [ "$n" -gt 0 ]
+}
+# Nothing is left open: a draft /build never marked ready isn't merged by the loop in
+# step(); locally, a branch whose plan /build never removed isn't.
+check_all_merged() {
+  if [ "$REMOTE" = github ]; then [ "$(gh pr list -R "$REPO" --state open --json number --jq length)" = 0 ]
+  else [ -z "$(unmerged)" ]; fi
 }
 # The newest plan (the second change) stacks on the first change's spec branch.
 check_stacks_on() {
