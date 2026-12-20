@@ -67,7 +67,8 @@ The answers become the spec's Summary and Goals, the journey and the acceptance 
 1. Apply the change the user describes ($ARGUMENTS or the conversation). If the change raises open questions, or touches components, architecture or testability, run a build interview limited to what the change touches. Update journey, criteria, decisions and implementation together so they stay consistent. Rewrite criteria in place so they describe the behaviour wanted now; delete criteria that no longer apply (their tests are changed by a task in the plan).
 2. If the change alters a decision, edit its line under **Decisions** with the new choice and reason. Say what it replaced in the plan (below).
 3. If the change needs a shared component to behave differently, revise the component spec first (below), then this spec.
-4. Run **Validate**. Then **write the plan**, which asks the user once, after the review.
+4. Read the whole spec again against what changed: the Summary, Goals, Non-goals, journey and Implementation must not still say what a changed criterion or decision no longer says. Fix what they contradict before the review, which would otherwise need a round for it.
+5. Run **Validate**. Then **write the plan**, which asks the user once, after the review.
 
 ## Shared components
 

@@ -7,6 +7,23 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-20, `5902057 local jobs2`** (confirms db89dbc): 27m, 60/61 checks, 1
+  blocked call.
+  - **Confirmed:** new-capability's first Red failed on a stub ("stub returns the
+    Title unchanged"); the retros call the break scripts "planned overlaps between
+    criteria, not lapses" and file no finding for them; /spec made one blocked call,
+    down from two, and it was an odd one (`python3 -c "print(len('a'*0))"` with an
+    `ls` of the spec scripts).
+  - **Recurs, across all three 001 retros:** the spec-reviewer's round 1 raises a
+    `consistency` BLOCKER in every change (Summary, Goals or journey left behind a
+    changed criterion). A retro proposed that /spec check consistency itself before
+    asking for the review.
+  - **A gap in the counts:** a break script that runs the test itself hides that
+    failing run from session_stats.py (`break_ac4_guard.py`); the retro said so
+    rather than guess.
+  - **Still proposed, unapplied:** retros keep re-proposing earlier proposals
+    (permission for `python3 -I` on package scripts, a `Measured` size line); they
+    say so, as the agent asks.
 - **2026-12-20, `db89dbc+changes local stopped-plan`** (the new scenario, alone, from
   run 573329a's `small`): 13/13 on its second try.
   - **First try, 11/13:** the first /spec already made a `max_length` below 1 an
