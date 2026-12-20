@@ -3,7 +3,7 @@ starts from: small
 in full run: no
 size: small
 budget: 7
-checks: plan-committed, stacks-on, plan-removed, build-record, reviewers-ran, all-merged
+checks: plan-committed, stacks-on, plan-removed, build-record, process-counts, reviewers-ran, all-merged
 ---
 # Stacked changes: two changes to one capability before either is built
 

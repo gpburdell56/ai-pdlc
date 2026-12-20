@@ -398,6 +398,19 @@ check_all_merged() {
   if [ "$REMOTE" = github ]; then [ "$(gh pr list -R "$REPO" --state open --json number --jq length)" = 0 ]
   else [ -z "$(unmerged)" ]; fi
 }
+# Each build record's test counts are the ones check_specs.py --test-first gives for
+# the plan it removed, as that plan stood just before: /build copied them, not counted.
+check_process_counts() {
+  local h p want n=0
+  for h in $(record_commits "$1"); do
+    n=$((n + 1))
+    p="$(git log -1 --format=%B "$h" | sed -n 's|^Plan: removed \(specs/plans/[^ ]*\.md\)$|\1|p')"
+    git show "$h^:$p" >"$WORK/plan-$h.md" 2>/dev/null || return 1
+    want="$(python3 "$PKG/.apm/skills/spec/scripts/check_specs.py" --test-first "$WORK/plan-$h.md" | sed -n 's/^TEST-FIRST //p')"
+    [ -n "$want" ] && grep -qF "$want" <<<"$(git log -1 --format=%B "$h" | grep '^Process:')" || return 1
+  done
+  [ "$n" -gt 0 ]
+}
 # The newest plan (the second change) stacks on the first change's spec branch.
 check_stacks_on() {
   local h p

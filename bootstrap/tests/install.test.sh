@@ -603,7 +603,15 @@ check "/build writes the Red line before touching production code, also when run
   "grep -q 'before you change production code' '$S/build/SKILL.md' && grep -q 'also when running through all tasks' '$S/build/SKILL.md'"
 check "/build: several tests of one criterion can share one red step and one Red line" "grep -q 'one \`Red:\` line for them' '$S/build/SKILL.md'"
 check "/build: a task with no behaviour to test gets no Red or Green line" "grep -q 'no \`Red:\` or \`Green:\` line' '$S/build/SKILL.md'"
-check "/build checks every Green has its Red before the review" "grep -q 'every \`Green:\` line has a \`Red:\` line' '$S/build/SKILL.md'"
+# Test first, counted from the plan: /build writes its Red and Green lines under each task,
+# and check_specs.py --test-first gives the Process line its counts.
+P="$S/spec/assets/plan-template.md"
+check "/build writes each Red and Green line under its task in the plan too" \
+  "grep -q 'under the task in the plan' '$S/build/SKILL.md' && grep -q '  - Red: (AC' '$P' && grep -q '  - Green: (AC' '$P'"
+check "/build takes the Process line's test counts from check_specs.py --test-first" \
+  "grep -q 'check_specs.py --test-first specs/plans/' '$S/build/SKILL.md' && grep -qi 'copy its counts' '$S/build/SKILL.md' && grep -q 'test-first' '$P'"
+check "e2e: each build record's test counts match --test-first on the plan it removed" \
+  "grep -q '^check_process_counts()' '$E2E' && grep -q '| \`process-counts\`' '$PKG/tests/e2e.md' && ! grep -L 'process-counts' \$(grep -l 'build-record' '$PKG'/tests/scenarios/*.md) | grep -q ."
 check "/build ticks the plan's boxes with the Edit tool, not a script" \
   "grep -q 'with the Edit tool' '$S/build/SKILL.md'"
 check "/retro creates the finding label before filing, if the repo has none" \

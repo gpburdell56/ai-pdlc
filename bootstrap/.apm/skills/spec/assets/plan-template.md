@@ -45,7 +45,12 @@
 - Test first, as `/build` and `.claude/rules/coding.md` say. Don't change the specs or work outside this plan's scope: if the spec looks wrong or a decision gets in the way, stop and tell the user. A problem this plan doesn't cover becomes a `Finding:` line for the record, not a fix in this change.
 
 ## Tasks
-<!-- Ordered, small; each is one or a few red → green → refactor cycles and names its AC ids. -->
+<!-- Ordered, small; each is one or a few red → green → refactor cycles and names its AC ids.
+     /build adds each Red: and Green: line it writes under its task, so that
+     `check_specs.py --test-first` can count them for the record:
+     - [x] (AC3) …
+       - Red: (AC3) test_ac3_rejects_empty_title fails: no ValueError raised
+       - Green: (AC3) test_ac3_rejects_empty_title -->
 - [ ] (ACn) …
 
 ## Definition of done

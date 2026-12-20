@@ -3,6 +3,7 @@
 
 Usage: python3 check_specs.py [repo_root]
        python3 check_specs.py --size [repo_root]
+       python3 check_specs.py --test-first specs/plans/NNN-<change>.md
 
 Reads specs/glossary.md, specs/NNN-slug/spec.md and specs/components/*.md and
 reports broken links between them, and headings that don't say which kind of
@@ -28,6 +29,15 @@ per reason:
            change; no component guarantee, decision or Implementation change
   full     anything more
 Plans (specs/plans/), retros and specs/README.md are ignored.
+
+With --test-first, reads the Red: and Green: lines /build wrote under the
+plan's tasks and prints the counts for the record's Process line, then each
+Green with no Red for the same criterion and test before it:
+
+    TEST-FIRST <k> of <n> tests seen failing first (<m> passed at once)
+      - Green with no Red before it: (AC2) test_ac2_empty
+
+A line may name tests one by one (`test_a, test_b`) or as `3 test_ac3_* tests`.
 """
 import re
 import subprocess
@@ -442,7 +452,56 @@ def size(root):
     return "wording", reasons or ["no criterion, decision or Implementation changed"]
 
 
+LEAD = r"^[\s>*-]*`?"
+RED = re.compile(LEAD + r"Red: \(([^)]+)\) (.+?) (fails?|passed at once)\b", re.M)
+GREEN = re.compile(LEAD + r"Green: \(([^)]+)\) (.+?)`?\s*$", re.M)
+COUNTED = re.compile(r"^(\d+) (\S+) tests?$")
+
+
+def _tests(field):
+    """[(name or pattern, how many tests it stands for)] from a Red or Green line."""
+    m = COUNTED.match(field.strip())
+    if m:
+        return [(m.group(2), int(m.group(1)))]
+    names = [n.strip(" `") for n in re.split(r",\s*|\s+and\s+", field) if n.strip(" `")]
+    return [(n, 1) for n in names]
+
+
+def _ids(field):
+    return set(re.findall(r"\b(?:AC|G)\d+\b", field))
+
+
+def test_first(plan):
+    """(k seen failing, n tests, m passed at once, [greens with no red before them])."""
+    from fnmatch import fnmatchcase
+    text = Checker.strip_comments(Path(plan).read_text())
+    lines = sorted([(m.start(), "red", m) for m in RED.finditer(text)]
+                   + [(m.start(), "green", m) for m in GREEN.finditer(text)], key=lambda x: x[0])
+    reds, k, m_once, missing = [], 0, 0, []
+    for _, kind, m in lines:
+        ids, tests = _ids(m.group(1)), _tests(m.group(2))
+        if kind == "red":
+            reds.append((ids, [t for t, _ in tests]))
+            if m.group(3) == "passed at once":
+                m_once += sum(c for _, c in tests)
+            else:
+                k += sum(c for _, c in tests)
+            continue
+        for name, count in tests:
+            if not any(ids & r_ids and any(name == r or fnmatchcase(name, r) or fnmatchcase(r, name)
+                                           for r in r_tests) for r_ids, r_tests in reds):
+                missing.append((m.group(1), name, count))
+    n = k + m_once + sum(c for _, _, c in missing)
+    return k, n, m_once, missing
+
+
 def main(argv):
+    if len(argv) > 2 and argv[1] == "--test-first":
+        k, n, once, missing = test_first(argv[2])
+        print(f"TEST-FIRST {k} of {n} tests seen failing first ({once} passed at once)")
+        for ids, name, _ in missing:
+            print(f"  - Green with no Red before it: ({ids}) {name}")
+        return 0
     if len(argv) > 1 and argv[1] == "--size":
         result, reasons = size(argv[2] if len(argv) > 2 else ".")
         print(f"SIZE {result}")

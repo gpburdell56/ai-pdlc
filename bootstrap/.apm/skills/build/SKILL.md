@@ -29,10 +29,10 @@ Then compare the current spec with the code and tests:
 
 ## For each unticked task in the plan's checklist, in order
 
-1. **Red.** Write or change a test for the task's acceptance criterion. Run it. It must fail, and fail for the expected reason (not a typo or import error). Show the failing output, then say so on its own line, such as `Red: (AC3) test_ac3_rejects_empty_title fails: no ValueError raised` (the criterion id, the test, why it fails). Write that line before you change production code for the test, also when running through all tasks without stopping: it is how the record, `/retro` and the trace know the test was seen failing, and a test with no `Red:` line counts as never seen failing.
+1. **Red.** Write or change a test for the task's acceptance criterion. Run it. It must fail, and fail for the expected reason (not a typo or import error). Show the failing output, then say so on its own line, such as `Red: (AC3) test_ac3_rejects_empty_title fails: no ValueError raised` (the criterion id, the test, why it fails). Write that line before you change production code for the test, also when running through all tasks without stopping, and add it under the task in the plan with the Edit tool, as `  - Red: …`: it is how the record, `/retro` and the trace know the test was seen failing, and a test with no `Red:` line counts as never seen failing.
    One criterion usually needs several tests: one per example, boundary value or kind of bad input that proves it. Write them one at a time, each through its own red step. If you write several tests of one criterion together, run them, see each fail before any code, and write one `Red:` line for them, such as `Red: (AC3) 3 test_ac3_* tests fail: no ValueError raised`. Name or tag each test with its criterion id (e.g. `test_ac3_rejects_empty_title`) so the spec's Implementation table can point to them. Edge cases need no criterion of their own if they follow from one the spec already has.
    If the new test passes at once (earlier work already gave the behaviour), don't skip it and don't add code for it: keep the test, say so on its own line, such as `Red: (AC3) test_ac3_rejects_blank_title passed at once — AC2's check covers it`, and go on. Don't change the code to watch it fail: the acceptance-reviewer checks that every test would fail without its behaviour.
-2. **Green.** Write the smallest production change that makes it pass. Run the test, then the full suite, and say so on its own line, such as `Green: (AC3) test_ac3_rejects_empty_title`.
+2. **Green.** Write the smallest production change that makes it pass. Run the test, then the full suite, and say so on its own line, such as `Green: (AC3) test_ac3_rejects_empty_title`, and add it under the task in the plan as `  - Green: …`. Name the same tests as their `Red:` line, one by one or as `3 test_ac3_* tests`.
    A task with no behaviour to test, such as a refactor under tests that already pass or a docs change, has no `Red:` or `Green:` line: run the suite and say in plain words what the task changed.
 3. **Refactor.** Clean up code and tests with the suite green. Run the suite again.
 4. Run lint and typecheck, if configured in the constitution.
@@ -40,7 +40,7 @@ Then compare the current spec with the code and tests:
 6. **Open problems.** If you find a problem the plan doesn't cover (a bug, an edge case, a follow-up), don't fix it and don't drop it. Say so on its own line, `Finding: <what you saw> — <how to reproduce>`, and keep it for the record. `/retro` files the round's findings.
 7. Tell the user the task is done and ask before starting the next one, unless they asked you to run through all tasks.
 
-When every task is ticked and the plan's Definition of done holds, check that every `Green:` line has a `Red:` line (or `passed at once`) before it for the same tests. For one that hasn't, say so in the record's **Process** line; don't write a `Red:` line after the fact.
+When every task is ticked and the plan's Definition of done holds, run `python3 .claude/skills/spec/scripts/check_specs.py --test-first specs/plans/NNN-<change>.md`. It counts the plan's `Red:` and `Green:` lines and lists each `Green:` with no `Red:` before it for the same tests. Copy its counts into the record's **Process** line and name each test it lists there, rather than counting yourself; don't write a `Red:` line after the fact.
 1. **Independent review.** Ask the `acceptance-reviewer` agent to review the work. Give it the plan's path and the list of changed files, nothing else: don't pass on your reasoning, so its review isn't anchored on yours. For each BLOCKER, fix it with its own red–green–refactor step; if it is outside the plan's scope, write a `Finding:` line instead (as in step 6 above). Then ask the agent again. After two rounds, stop and tell the user what is still open. Apply the SUGGESTIONs you agree with and list the rest for the user. If the agent can't be started, do the review yourself using its checklist in `.claude/agents/acceptance-reviewer.md`, and say in the record that it wasn't independent.
 2. Tick the remaining Definition-of-done boxes, with the Edit tool as for the tasks. Check that every box in the plan is ticked; if one isn't, fix that first or tell the user why it can't be.
 3. **The record.** Make the last commit: it deletes the plan (`git rm specs/plans/NNN-<change>.md`) and its message is the record of the change, with the review result, which `/retro` reads from `git log`:
@@ -49,7 +49,7 @@ When every task is ticked and the plan's Definition of done holds, check that ev
    Build NNN: <the plan's title>
 
    Review: <rounds> rounds, <verdict> (BLOCKERs: <rules, or none>; suggestions left open: <or none>)
-   Process: <tasks> tasks; <k> of <n> tests seen failing first (<m> passed at once); <w> workarounds
+   Process: <tasks> tasks; <k> of <n> tests seen failing first (<m> passed at once), from --test-first; <w> workarounds; green with no red first: <tests it listed, or none>
    Tests: <tests added or changed>
    Files: <files changed>
    Workarounds: <one per line, as noted (see Rules), or none>

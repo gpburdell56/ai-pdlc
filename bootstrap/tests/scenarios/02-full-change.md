@@ -3,7 +3,7 @@ starts from: new-capability
 in full run: yes
 size: full
 budget: 8
-checks: plan-committed, plan-removed, build-record, reviewers-ran, all-merged
+checks: plan-committed, plan-removed, build-record, process-counts, reviewers-ran, all-merged
 ---
 # Full change: cap slugs at 50 characters
 

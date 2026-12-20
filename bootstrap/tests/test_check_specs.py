@@ -384,3 +384,86 @@ class SizeTest(SpecTree):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFirstTest(unittest.TestCase):
+    """--test-first counts a plan's Red and Green lines for the record's Process line."""
+
+    def run_plan(self, tasks):
+        with tempfile.TemporaryDirectory() as tmp:
+            plan = Path(tmp) / "001-x.md"
+            plan.write_text("# 001-x: a change\n\n## Tasks\n<!-- - Red: (AC9) test_ac9_x fails: example -->\n"
+                            + textwrap.dedent(tasks) + "\n## Definition of done\n- [ ] done\n")
+            result = subprocess.run([sys.executable, "-I", str(SCRIPT), "--test-first", str(plan)],
+                                    capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result.stdout
+
+    def test_red_then_green(self):
+        out = self.run_plan("""\
+            - [x] (AC1) a title becomes a slug
+              - Red: (AC1) test_ac1_slug fails: no slugify
+              - Green: (AC1) test_ac1_slug
+            """)
+        self.assertEqual(out, "TEST-FIRST 1 of 1 tests seen failing first (0 passed at once)\n")
+
+    def test_green_without_red_is_listed_and_counted(self):
+        out = self.run_plan("""\
+            - [x] (AC1) a title becomes a slug
+              - Red: (AC1) test_ac1_slug fails: no slugify
+              - Green: (AC1) test_ac1_slug
+            - [x] (AC2) an empty title is refused
+              - Green: (AC2) test_ac2_empty
+            """)
+        self.assertIn("TEST-FIRST 1 of 2 tests seen failing first (0 passed at once)\n", out)
+        self.assertIn("  - Green with no Red before it: (AC2) test_ac2_empty\n", out)
+
+    def test_red_after_green_does_not_count(self):
+        out = self.run_plan("""\
+            - [x] (AC1) a title becomes a slug
+              - Green: (AC1) test_ac1_slug
+              - Red: (AC1) test_ac1_slug fails: no slugify
+            """)
+        self.assertIn("Green with no Red before it: (AC1) test_ac1_slug", out)
+
+    def test_several_tests_on_one_line(self):
+        out = self.run_plan("""\
+            - [x] (AC3) bad titles are refused
+              - Red: (AC3) 3 test_ac3_* tests fail: no ValueError raised
+              - Green: (AC3) 3 test_ac3_* tests
+            - [x] (AC4) digits stay
+              - Red: (AC4) test_ac4_digits fails: digits dropped
+              - Green: (AC4) test_ac4_digits, test_ac4_only_digits
+            """)
+        self.assertIn("TEST-FIRST 4 of 5 tests seen failing first", out)
+        self.assertIn("Green with no Red before it: (AC4) test_ac4_only_digits", out)
+        self.assertNotIn("(AC3)", out)
+
+    def test_a_green_matched_by_a_red_pattern(self):
+        out = self.run_plan("""\
+            - [x] (AC3) bad titles are refused
+              - Red: (AC3) 2 test_ac3_* tests fail: no ValueError raised
+              - Green: (AC3) test_ac3_empty, test_ac3_blank
+            """)
+        self.assertEqual(out, "TEST-FIRST 2 of 2 tests seen failing first (0 passed at once)\n")
+
+    def test_passed_at_once(self):
+        out = self.run_plan("""\
+            - [x] (AC1) a title becomes a slug
+              - Red: (AC1) test_ac1_slug fails: no slugify
+              - Green: (AC1) test_ac1_slug
+              - Red: (AC1) test_ac1_unicode passed at once — the slugify above covers it
+            """)
+        self.assertEqual(out, "TEST-FIRST 1 of 2 tests seen failing first (1 passed at once)\n")
+
+    def test_the_criterion_must_match(self):
+        out = self.run_plan("""\
+            - [x] (AC1) a title becomes a slug
+              - Red: (AC1) test_slug fails: no slugify
+              - Green: (AC2) test_slug
+            """)
+        self.assertIn("Green with no Red before it: (AC2) test_slug", out)
+
+    def test_no_test_lines(self):
+        out = self.run_plan("- [x] (AC1) docs only\n")
+        self.assertEqual(out, "TEST-FIRST 0 of 0 tests seen failing first (0 passed at once)\n")

@@ -3,7 +3,7 @@ starts from: wording
 in full run: yes
 size: small
 budget: 3.5
-checks: plan-committed, plan-removed, build-record, reviewers-ran, all-merged
+checks: plan-committed, plan-removed, build-record, process-counts, reviewers-ran, all-merged
 ---
 # Small change: one criterion on a built capability
 
