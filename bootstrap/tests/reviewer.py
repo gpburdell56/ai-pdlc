@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
-"""Reviewer test: does the spec-reviewer catch what it should, and only that?
+"""Reviewer test: do the reviewer agents catch what they should, and only that?
 
 Each case in tests/reviewer/cases/<name>/ is a fixed review: `changes/` is laid
 over the small project in tests/reviewer/base/ as an uncommitted spec change
 with its plan (`changes/specs/plans/<name>.md`, on branch spec/<name>), and `expect` lists, one per line, a rule the
 reviewer must report a BLOCKER under (+size) or must not (-size). An optional
-`branch` file names the branch, when a case needs it to differ from the plan's name. The test
+`branch` file names the branch, when a case needs it to differ from the plan's name.
+
+A case with a `built/` folder is for the acceptance-reviewer instead: the spec
+change and plan are committed as /spec commits them, `built/` (the code, tests and
+ticked plan) is committed on top as /build's work, and the agent gets the prompt
+/build gives it, the plan's path and the changed files. The test
 builds each case in a fresh git repo with the current package installed, runs
 the spec-reviewer agent itself (claude --agent) with the prompt /spec gives it,
 and checks the report. The input is fixed, so a case tests the reviewer, not
 how a /spec session happened to go.
 
 The agent runs isolated from the user's own setup and read-only: no Write or
-Edit, and Bash only for the link checker and read-only git commands.
+Edit, and Bash only for the link checker, read-only git commands and, for the
+acceptance-reviewer, the base project's test command.
 
 Reports and each case's session log go to a run folder in .ai-pdlc/runs/ (see
 tests/runs.py); the case repos go to a temporary folder outside this repo.
@@ -40,6 +46,7 @@ CASES = HERE / "reviewer" / "cases"
 FINDING = re.compile(r"^(BLOCKER|SUGGESTION)\s+([\w-]+)", re.M)
 READ_ONLY_BASH = ["Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)", "Bash(git diff:*)",
                   "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)"]
+TEST_COMMAND = "Bash(python3 -m unittest:*)"  # the base project's, from its constitution
 GIT_ENV = {"GIT_AUTHOR_NAME": "reviewer-test", "GIT_AUTHOR_EMAIL": "reviewer-test@example.com",
            "GIT_COMMITTER_NAME": "reviewer-test", "GIT_COMMITTER_EMAIL": "reviewer-test@example.com"}
 
@@ -84,7 +91,21 @@ def prepare(case, folder, install=install):
     git("commit", "-qm", "base")
     git("checkout", "-qb", branch(case))
     shutil.copytree(case / "changes", repo, dirs_exist_ok=True)
+    if agent(case) == "acceptance-reviewer":
+        git("add", "-A")
+        git("commit", "-qm", f"Spec 001: {plan(case).stem.split('-', 1)[1]}")
+        shutil.copytree(case / "built", repo, dirs_exist_ok=True)
+        git("add", "-A")
+        git("commit", "-qm", "Build: AC2")
     return repo
+
+
+def agent(case):
+    return "acceptance-reviewer" if (case / "built").is_dir() else "spec-reviewer"
+
+
+def built_files(case):
+    return sorted(str(p.relative_to(case / "built")) for p in (case / "built").rglob("*") if p.is_file())
 
 
 def branch(case):
@@ -99,16 +120,21 @@ def plan(case):
 
 
 def prompt(case):
-    """What /spec gives the spec-reviewer: the folder, the plan's path and the open findings."""
+    """What /spec gives the spec-reviewer: the folder, the plan's path and the open findings;
+    what /build gives the acceptance-reviewer: the plan's path and the changed files."""
+    if agent(case) == "acceptance-reviewer":
+        return (f"Review the finished work. The plan: specs/plans/{plan(case).name}. "
+                f"Changed files: {', '.join(built_files(case))}.")
     return ("Review this spec change and its plan. The capability folder that changed: specs/001-slugs/. "
             f"The plan: specs/plans/{plan(case).name}. Open findings for this capability: none.")
 
 
-def command(text, claude="claude", session_id=None):
+def command(text, claude="claude", session_id=None, agent="spec-reviewer"):
     sid = ["--session-id", session_id] if session_id else []
-    return [claude, "-p", text, *sid, "--agent", "spec-reviewer",
+    tests = [TEST_COMMAND] if agent == "acceptance-reviewer" else []
+    return [claude, "-p", text, *sid, "--agent", agent,
             "--setting-sources", "project,local", "--strict-mcp-config",
-            "--allowedTools", *READ_ONLY_BASH,
+            "--allowedTools", *READ_ONLY_BASH, *tests,
             "--disallowedTools", "Write", "Edit", "NotebookEdit", "Agent"]
 
 
@@ -128,7 +154,7 @@ def main(argv=None):
         name, case = item
         repo = prepare(case, repos)
         sid = str(uuid.uuid4())
-        out = subprocess.run(command(prompt(case), claude, sid), cwd=repo, capture_output=True, text=True,
+        out = subprocess.run(command(prompt(case), claude, sid, agent(case)), cwd=repo, capture_output=True, text=True,
                              stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
         report = out.stdout
         runs.save(sid, repo, work / "sessions" / name)

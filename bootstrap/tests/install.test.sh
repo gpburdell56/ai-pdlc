@@ -235,6 +235,8 @@ check "reviewer test: runs the spec-reviewer agent itself, read-only and isolate
 check "reviewer test: a decision change called small is blocked, and the same change called full isn't" \
   "grep -qx '+size' '$PKG/tests/reviewer/cases/decision-called-small/expect' && grep -qx -- '-size' '$PKG/tests/reviewer/cases/decision-called-full/expect'"
 check "CLAUDE.md says when to run the reviewer test" "grep -q 'reviewer.py' '$PKG/../CLAUDE.md'"
+check "reviewer test runs the acceptance-reviewer on built work, with a proof case; CLAUDE.md and README say so" \
+  "grep -q 'acceptance-reviewer' '$RV' && grep -q '^+proof' '$PKG/tests/reviewer/cases/test-cannot-fail/expect' && grep 'reviewer.py' '$PKG/../CLAUDE.md' | grep -q 'acceptance-reviewer' && grep 'reviewer.py' '$PKG/README.md' | grep -q 'acceptance-reviewer'"
 check "acceptance-reviewer: catches tests that can't fail (not run, mocked, copied expected values)" \
   "grep -qi 'never ran' '$AA' && grep -qi 'mock' '$AA' && grep -qi 'copied' '$AA'"
 check "acceptance-reviewer: coding rule" \

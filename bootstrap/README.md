@@ -113,7 +113,7 @@ Run `apm run test` (or `tests/install.test.sh`) after every change. It checks th
 
 Three slower tests run headless Claude:
 
-- `tests/reviewer.py`, after changing a reviewer agent or what it is given: runs the spec-reviewer on fixed cases in `tests/reviewer/cases/` (a spec change and its plan over a small project) and checks which BLOCKERs it reports. Runs locally.
+- `tests/reviewer.py`, after changing a reviewer agent or what it is given: runs the reviewer agents on fixed cases in `tests/reviewer/cases/` and checks which BLOCKERs they report: the spec-reviewer on a spec change and its plan over a small project, the acceptance-reviewer on finished work. Runs locally.
 - `tests/selection.py`, after changing how a change is sized: runs each case in `tests/selection.md` read-only and stops at the size line.
 - `tests/e2e.sh`, before a release (below).
 

@@ -66,6 +66,40 @@ class Reviewer(unittest.TestCase):
         self.assertIn("#12", reviewer.plan(cases["finding-not-open"]).read_text())
         self.assertIn("-plan", (cases["decision-called-full"] / "expect").read_text().split())
 
+    # -- acceptance cases: a built/ folder holds the finished work --------------
+    def test_a_case_with_built_work_is_for_the_acceptance_reviewer(self):
+        cases = reviewer.cases()
+        self.assertEqual(reviewer.agent(cases["decision-called-small"]), "spec-reviewer")
+        for name in ("test-cannot-fail", "accepted-error"):
+            self.assertEqual(reviewer.agent(cases[name]), "acceptance-reviewer")
+        self.assertIn("+proof", (cases["test-cannot-fail"] / "expect").read_text().split())
+        self.assertIn("-proof", (cases["accepted-error"] / "expect").read_text().split())
+
+    def test_prepare_commits_the_spec_change_then_the_built_work(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo = reviewer.prepare(reviewer.cases()["accepted-error"], Path(d), lambda r: None)
+            git = lambda *a: subprocess.run(["git", *a], cwd=repo, capture_output=True, text=True).stdout
+            self.assertEqual(git("status", "--porcelain"), "")
+            self.assertEqual(git("log", "--format=%s").split("\n")[:3], ["Build: AC2", "Spec 001: empty-title-error", "base"])
+            # The plan /build works from was added in the spec change, as /spec commits it.
+            self.assertEqual(git("log", "--diff-filter=A", "--format=%s", "--", "specs/plans/001-empty-title-error.md").strip(),
+                             "Spec 001: empty-title-error")
+            self.assertIn("- [x]", (repo / "specs/plans/001-empty-title-error.md").read_text())
+            result = subprocess.run([sys.executable, "-m", "unittest", "-q"], cwd=repo, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_acceptance_prompt_names_the_plan_and_the_changed_files_only(self):
+        text = reviewer.prompt(reviewer.cases()["accepted-error"])
+        self.assertIn("specs/plans/001-empty-title-error.md", text)
+        self.assertIn("textkit/slug.py", text)
+        self.assertIn("tests/test_slug.py", text)
+        self.assertNotIn("Open findings", text)
+
+    def test_command_runs_the_acceptance_reviewer_with_the_test_command(self):
+        cmd = reviewer.command("Review this.", agent="acceptance-reviewer")
+        self.assertEqual(cmd[cmd.index("--agent") + 1], "acceptance-reviewer")
+        self.assertIn("Bash(python3 -m unittest:*)", cmd)
+
     def test_prompt_names_the_folder_the_plan_and_the_open_findings_only(self):
         text = reviewer.prompt(reviewer.cases()["decision-called-small"])
         self.assertIn("specs/001-slugs/", text)
