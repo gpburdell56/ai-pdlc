@@ -54,6 +54,7 @@ full run has pushed the tag they start from:
 |---|---|---|
 | [one-open-change](scenarios/08-one-open-change.md) | A second change to a capability while its first is unbuilt: it waits | full |
 | [declined-permissions](scenarios/09-declined-permissions.md) | A user who says no to the permission rules `/bootstrap` offers | |
+| [stopped-plan](scenarios/10-stopped-plan.md) | The user tells /build mid-way that a criterion must change: it stops, /spec amends its plan, /build finishes | full |
 
 
 ## Checks
@@ -79,6 +80,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `build-record` | Every build record (`Plan: removed …`) the scenario merged has a **Review** line, and a **Process** line (`Process: 3 tasks`). | The acceptance-reviewer ran before the work was handed over, and `/retro` reads what `/build` did and had to get around on any machine, without anyone's trace. |
 | `process-counts` | Each build record holds every line `check_specs.py --test-first` prints for the plan the record removed, as it stood in the commit before (`TEST-FIRST 3 of 4 tests seen failing first (1 passed at once, 1 of them seen failing with the code broken)`, and any tests it lists). | `/build` pastes its test-first counts from the `Red:` and `Green:` lines in the plan, so the record can't claim more than was written down as it went. |
 | `one-plan` | The scenario committed exactly one plan. | A capability has one open change at a time; a second change waits and starts nothing. |
+| `plan-amended` | The scenario committed one plan twice, on its one branch, and built it once. | /spec amends the plan /build stopped on instead of starting another change. |
 | `reviewers-ran` | The trace has a review from the spec-reviewer, the acceptance-reviewer and the retro-reviewer in the scenario's sessions. | The independent reviews ran, not a self-review. |
 | `all-merged` | No pull request is left open. The script merges every open one, so one left means it couldn't be merged. Locally: no skill branch is left unmerged; the script merges only branches whose plan is gone. | Every plan was built, recorded and handed to the user. |
 | `retro-written` | A new retro file reached main under `specs/*/retros/`, merged with the change, named after its branch (`NNN-<change>.md`). | The retro, /build's last step, writes the change's lessons down for a human to review, in its pull request. |
@@ -151,7 +153,6 @@ scenario whose state it needs.
 - A tracker other than GitHub Issues.
 - `/spec #N` on a filed finding (needs a tracker, so a GitHub run): routed by the
   issue's title, listed under Fixes findings, closed by `/build`'s record.
-- `/build` stopping on a spec BLOCKER and `/spec NNN` amending that plan on its branch.
 
 A run never has a real user: every question is answered by the model and every
 confirmation approved, and the script merges each pull request unread.

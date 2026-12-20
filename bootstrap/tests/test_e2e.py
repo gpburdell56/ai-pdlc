@@ -112,6 +112,23 @@ class Records(unittest.TestCase):
                 self.assertTrue(check(self.run_, "s"))
         self.assertFalse(e2e.check_no_plan(self.run_, "s"))
 
+    def test_a_plan_amended_on_its_own_branch_is_one_change(self):
+        self.spec()
+        self.assertFalse(e2e.check_plan_amended(self.run_, "s"))  # nothing merged yet
+        Path("specs/plans/001-title.md").write_text(PLAN + "\n- [ ] (AC2) The amended task\n")
+        git(self.clone, "commit", "-qam", "Spec 001: title, amended\n\nPlan: specs/plans/001-title.md\n"
+                                          "Size: small — one rule\nSpec review: 1 rounds, ready")
+        git(self.clone, "push", "-q", "origin", "HEAD")
+        self.build()
+        self.run_.merge_local()
+        self.assertTrue(e2e.check_plan_amended(self.run_, "s"))
+
+    def test_a_plan_never_amended_is_not(self):
+        self.spec()
+        self.build()
+        self.run_.merge_local()
+        self.assertFalse(e2e.check_plan_amended(self.run_, "s"))
+
     def test_a_record_must_paste_the_test_first_lines(self):
         self.spec()
         self.build(paste=False)

@@ -7,6 +7,20 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-20, `db89dbc+changes local stopped-plan`** (the new scenario, alone, from
+  run 573329a's `small`): 13/13 on its second try.
+  - **First try, 11/13:** the first /spec already made a `max_length` below 1 an
+    error, so the user's note had nothing for /build to stop on; /build built it,
+    and the second /spec rightly started a new change. Adding `max_length` was full,
+    not small. The note now asks for an upper limit (200, for Windows file names).
+  - **Second try:** /build stopped after its first task, committed and pushed,
+    without touching the spec; /spec amended the plan on `spec/001-max-length` (new
+    size line, AC7 and D9 added); the second /build went on from the ticked task.
+    The retro saw the stop in the two `Spec 001:` commits and the plan's Amended
+    line, and noted that no record names it.
+  - **Seen once:** the first try's second /spec added a `Size measured:` line to its
+    commit "as the last retro proposed": it read a retro's unapplied proposal as an
+    instruction.
 - **2026-12-20, `573329a local jobs2`** (confirms a09519f and 573329a): 26m, 60/61
   checks, 2 blocked calls.
   - **Confirmed:** every /spec wrote its size line first (`size`, `size-measured`

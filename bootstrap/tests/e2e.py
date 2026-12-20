@@ -617,6 +617,15 @@ def check_all_merged(r, s):
     return not r.unmerged()
 
 
+def check_plan_amended(r, s):
+    """/spec amended the plan /build stopped on, on its own branch: two plan commits for
+    one plan, one record, and one branch merged."""
+    plans = {re.search(r"^Plan: (specs/plans/\S+)", git("log", "-1", "--format=%B", h), re.M).group(1)
+             for h in r.plan_commits(s)}
+    return (len(r.plan_commits(s)) >= 2 and len(plans) == 1 and len(r.record_commits(s)) == 1
+            and len(r.merged(s, "--merges", "--first-parent", "--format=%H").split()) == 1)
+
+
 def check_one_plan(r, s):
     """The scenario committed exactly one plan: the second change started nothing."""
     return len(r.plan_commits(s)) == 1
