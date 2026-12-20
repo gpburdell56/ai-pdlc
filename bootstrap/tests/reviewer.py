@@ -4,7 +4,8 @@
 Each case in tests/reviewer/cases/<name>/ is a fixed review: `changes/` is laid
 over the small project in tests/reviewer/base/ as an uncommitted spec change
 with its plan (`changes/specs/plans/<name>.md`, on branch spec/<name>), and `expect` lists, one per line, a rule the
-reviewer must report a BLOCKER under (+size) or must not (-size). The test
+reviewer must report a BLOCKER under (+size) or must not (-size). An optional
+`branch` file names the branch, when a case needs it to differ from the plan's name. The test
 builds each case in a fresh git repo with the current package installed, runs
 the spec-reviewer agent itself (claude --agent) with the prompt /spec gives it,
 and checks the report. The input is fixed, so a case tests the reviewer, not
@@ -81,9 +82,15 @@ def prepare(case, folder, install=install):
     install(repo)
     git("add", "-A")
     git("commit", "-qm", "base")
-    git("checkout", "-qb", "spec/" + plan(case).stem)  # /spec names the plan after its branch
+    git("checkout", "-qb", branch(case))
     shutil.copytree(case / "changes", repo, dirs_exist_ok=True)
     return repo
+
+
+def branch(case):
+    """/spec names the plan after its branch; a case's `branch` file can name another."""
+    f = case / "branch"
+    return f.read_text().strip() if f.is_file() else "spec/" + plan(case).stem
 
 
 def plan(case):

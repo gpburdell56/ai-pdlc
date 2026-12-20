@@ -51,6 +51,21 @@ class Reviewer(unittest.TestCase):
             branch = subprocess.run(["git", "branch", "--show-current"], cwd=repo, capture_output=True, text=True).stdout
             self.assertEqual(branch.strip(), "spec/001-empty-title-error")  # the plan's name
 
+    def test_a_case_can_name_its_branch(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo = reviewer.prepare(reviewer.cases()["plan-name-not-branch"], Path(d), lambda r: None)
+            branch = subprocess.run(["git", "branch", "--show-current"], cwd=repo, capture_output=True, text=True).stdout
+            self.assertEqual(branch.strip(), "spec/001-empty-slug-error")
+            self.assertTrue((repo / "specs/plans/001-empty-title-error.md").is_file())
+            self.assertFalse((repo / "branch").exists())
+
+    def test_plan_cases(self):
+        cases = reviewer.cases()
+        self.assertIn("+plan", (cases["plan-name-not-branch"] / "expect").read_text().split())
+        self.assertIn("+plan", (cases["finding-not-open"] / "expect").read_text().split())
+        self.assertIn("#12", reviewer.plan(cases["finding-not-open"]).read_text())
+        self.assertIn("-plan", (cases["decision-called-full"] / "expect").read_text().split())
+
     def test_prompt_names_the_folder_the_plan_and_the_open_findings_only(self):
         text = reviewer.prompt(reviewer.cases()["decision-called-small"])
         self.assertIn("specs/001-slugs/", text)
