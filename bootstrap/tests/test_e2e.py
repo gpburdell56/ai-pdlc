@@ -129,6 +129,30 @@ class Records(unittest.TestCase):
         self.run_.merge_local()
         self.assertFalse(e2e.check_plan_amended(self.run_, "s"))
 
+    def retro(self, message, file=None):
+        if file:
+            Path(file).write_text("x\n")
+            git(self.clone, "add", "-A")
+        git(self.clone, "commit", "-q", "--allow-empty", "-m", message)
+        git(self.clone, "push", "-q", "origin", "HEAD")
+
+    def test_a_retro_is_a_commit_with_no_files_and_its_decisions(self):
+        self.spec()
+        self.build()
+        self.retro("Retro 001: title\n\nOutcome: done\n\nDecisions:\nNot filed: slugify(None) raises TypeError")
+        self.run_.merge_local()
+        self.assertTrue(e2e.check_retro_committed(self.run_, "s"))
+
+    def test_a_retro_file_or_no_retro_is_not(self):
+        self.spec()
+        self.build()
+        self.run_.merge_local()
+        self.assertFalse(e2e.check_retro_committed(self.run_, "s"))  # no retro
+        git(self.clone, "checkout", "-q", "spec/001-title")
+        self.retro("Retro 001: title\n\nDecisions:\nNot filed: x", file="retro.md")
+        self.run_.merge_local()
+        self.assertFalse(e2e.check_retro_committed(self.run_, "s"))  # a retro with a file
+
     def test_a_record_must_paste_the_test_first_lines(self):
         self.spec()
         self.build(paste=False)
@@ -207,12 +231,6 @@ class Note(unittest.TestCase):
         source = Path(e2e.__file__).read_text()
         self.assertIn("accept a BLOCKER still open after the review rounds, say yes", source)
         self.assertNotIn("still open after the review rounds, say no", source)
-
-
-class RetroNames(unittest.TestCase):
-    def test_a_retro_is_named_after_its_branch_with_its_number(self):
-        self.assertTrue(e2e.retro_named("specs/001-slugs/retros/001-length-cap.md"))
-        self.assertFalse(e2e.retro_named("specs/001-slugs/retros/length-cap.md"))  # run 2026-12-20
 
 
 if __name__ == "__main__":

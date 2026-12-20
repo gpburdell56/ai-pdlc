@@ -219,11 +219,26 @@ def decisions():
     retro_tpl = text(S / "retro" / "assets" / "retro-template.md")
     check("the retro template has at most six sections",
           len(re.findall(r"^## ", retro_tpl, re.M)) <= 6)
+    # The retro is the message of its commit: no retro files, decisions in the message.
+    retro_skill, retro_agent = text(S / "retro" / "SKILL.md"), text(A / "retro-reviewer.agent.md")
+    package_text = "\n".join(text(f) for f in (PKG / ".apm").rglob("*.md"))
+    check("no skill, rule or agent writes or reads a retros/ folder",
+          "retros/" not in package_text)
+    check("the retro is the message of the Retro commit; /retro only lists and files issues",
+          re.search(r"message of the `Retro NNN: [^`]*` commit", retro_skill) is not None
+          and not re.search(r"issue comment|pr edit|request.s description|a comment", retro_skill))
+    check("/retro asks once, for findings and proposals, with file, not now or no",
+          all(w in retro_skill for w in ("`proposal`", "not now", "Filed:", "Not filed:", "Dismissed:")))
+    check("the retro-reviewer reads earlier retros from git and every earlier Dismissed and Not filed line",
+          "--grep" in retro_agent and "Dismissed:" in retro_agent and "Not filed:" in retro_agent)
+    check("the tracker holds finding and proposal issues",
+          "`proposal`" in text(I / "pdlc.instructions.md") and "`proposal`" in text(S / "bootstrap" / "SKILL.md"))
     check("/build's last step runs the retro as /retro says; the retro-reviewer reads the records, not /retro",
           ".claude/skills/retro/SKILL.md" in text(S / "build" / "SKILL.md")
           and "`retro-reviewer`" in text(S / "retro" / "SKILL.md")
           and not re.search(r"^## Gather", text(S / "retro" / "SKILL.md"), re.M))
-    check("no skill writes a Pull request: or Filed: line", not mentions(r"Pull request: <|Filed: <", S, flags=0))
+    check("/spec and /build write no Pull request: or Filed: line (only the retro, written after both, may)",
+          not mentions(r"Pull request: <|Filed: <", S / "spec", S / "build", flags=0))
 
 
 def harness():

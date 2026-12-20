@@ -153,6 +153,15 @@ class Reviewer(unittest.TestCase):
             self.assertFalse((repo / "specs/plans/001-empty-title-error.md").exists())
             self.assertEqual(git("log", "--format=%s", "origin/main").strip(), "base")
 
+    def test_an_earlier_retro_is_a_commit_on_main(self):
+        case = reviewer.cases()["retro-dismissed-not-again"]
+        self.assertIn("-record", (case / "expect").read_text().split())
+        with tempfile.TemporaryDirectory() as d:
+            repo = reviewer.prepare(case, Path(d), lambda r: None)
+            git = lambda *a: subprocess.run(["git", *a], cwd=repo, capture_output=True, text=True).stdout
+            self.assertIn("Dismissed: slugify(None)", git("log", "--format=%B", "--grep=^Retro 001:", "origin/main"))
+            self.assertEqual(git("show", "--format=", "--name-only", "origin/main").strip(), "")
+
     def test_retro_prompt_names_the_branch_the_plan_the_answers_and_the_open_findings(self):
         cases = reviewer.cases()
         text = reviewer.prompt(cases["retro-finding-already-open"])
@@ -160,7 +169,7 @@ class Reviewer(unittest.TestCase):
         self.assertIn("specs/plans/001-empty-title-error.md", text)
         self.assertIn("What went well:", text)
         self.assertIn("#12", text)
-        self.assertIn("Open findings for this capability: none.", reviewer.prompt(cases["retro-record-finding"]))
+        self.assertIn("Issues for this capability: none.", reviewer.prompt(cases["retro-record-finding"]))
 
     def test_command_lets_the_retro_reviewer_count_the_sessions(self):
         cmd = reviewer.command("Retro.", agent="retro-reviewer")

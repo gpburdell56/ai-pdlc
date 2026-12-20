@@ -28,7 +28,7 @@ A criterion records a behaviour someone had to decide. Tests record the examples
 
 ## Writing
 
-Applies to every file in `specs/`: specs, component specs, the glossary, ideas and retros.
+Applies to every file in `specs/`: specs, component specs and the glossary.
 
 - **Plain language.** Short sentences in the active voice, one idea per sentence, everyday words. Say who does what: "the **Editor** saves the draft", not "the draft is persisted".
 - **No churn narrative.** Say what is, not how it got that way or what changed. Watch for: "previously", "now", "no longer", "we decided", "updated to", "changed from", "originally", "as discussed", "new" (as in "AC3 is new"). History belongs in git and the issue tracker. Treat these words as a prompt to look closer, not a ban: "creates a new account" is fine.

@@ -348,7 +348,7 @@ class Run:
             f.write(line + "\n")
 
     def snapshot(self, scenario):
-        before = {"head": git("rev-parse", "HEAD"), "capabilities": capability_count(), "retros": retro_count()}
+        before = {"head": git("rev-parse", "HEAD"), "capabilities": capability_count()}
         (self.work / f"{scenario}.before").write_text(json.dumps(before))
 
     def before(self, scenario, field):
@@ -434,10 +434,10 @@ class Run:
             print(sh("gh", "issue", "list", "-R", self.repo, "--state", "all", "--json", "number,title,state,labels",
                      "--jq", '.[] | "#\\(.number) [\\(.state)] \\(.title) (\\([.labels[].name]|join(", ")))"'))
         else:
-            for f in sorted(Path("specs").glob("*/retros/*.md")):
-                text = f.read_text()
-                if "## Open findings" in text:
-                    print("\n".join(text.split("## Open findings", 1)[1].splitlines()[:12]))
+            # Without a tracker, the retros' Decisions lines are where findings and proposals are kept.
+            for line in git("log", "--format=%B", "--grep=^Retro [0-9]", "main").splitlines():
+                if re.match(r"(Filed|Not filed|Dismissed|Open): ", line):
+                    print(line[:160])
         print("\n".join(git("log", "--format=%h %s", "main").splitlines()[:30]))
         print(f"These checks only report. Read the step outputs, records and findings too, with the questions "
               f"in {PKG}/tests/e2e.md and each scenario's file.")
@@ -505,15 +505,6 @@ class Run:
 
 def capability_count():
     return len([p for p in Path("specs").glob("[0-9]*") if p.is_dir()])
-
-
-def retro_count():
-    return len(list(Path("specs").glob("*/retros/*.md")))
-
-
-def retro_named(path):
-    """A retro is named after its change's branch without spec/: NNN-<change>.md."""
-    return re.fullmatch(r"\d{3}-[a-z0-9-]+\.md", Path(path).name) is not None
 
 
 def check_main_unmoved(r, s):
@@ -642,10 +633,12 @@ def check_reviewers_ran(r, s):
     return all(reviewed(r, s, a) for a in ("spec-reviewer", "acceptance-reviewer", "retro-reviewer"))
 
 
-def check_retro_written(r, s):
-    """A new retro reached main, named after the change's branch."""
-    return retro_count() > r.before(s, "retros") and all(
-        retro_named(f) for f in r.merged(s, "--name-only", "--diff-filter=A", "--format=").split() if "/retros/" in f)
+def check_retro_committed(r, s):
+    """The retro reached main as the message of a Retro commit with no files, with its Decisions."""
+    retros = r.merged(s, "--format=%H", "--grep=^Retro [0-9][0-9][0-9]: ").split()
+    return bool(retros) and all(
+        not git("show", "--format=", "--name-only", h).strip()
+        and re.search(r"^Decisions:", git("log", "-1", "--format=%B", h), re.M) for h in retros)
 
 
 def check_component_shared(r, s):

@@ -11,9 +11,7 @@ specs/
 ├── plans/
 │   └── 001-<change>.md    # /spec — the plan for one change; only on its spec branch, deleted by /build
 └── 001-slugs/
-    ├── spec.md            # /spec   — living spec: user journey, criteria, decisions, implementation
-    └── retros/
-        └── <change>.md    # /retro  — one file per change, on its branch
+    └── spec.md            # /spec   — living spec: user journey, criteria, decisions, implementation
 ```
 
 A capability spec starts with `# Capability NNN: <Name>`; a component spec with `# Component: <Name>`.
@@ -40,7 +38,7 @@ Plans, findings and retros have no authority: when a plan differs from the spec,
 | --- | --- | --- |
 | Capture new work, write or revise the spec | `/spec <idea>` or `/spec NNN <change>` | `spec.md` (create or update) and the plan `specs/plans/NNN-<change>.md`, with a task checklist, on a `spec/NNN-<change>` branch |
 | Build it test-first | `/build [NNN]` | tests and code on the spec branch; checklist ticked; the plan deleted in a commit that records what was done; a pull request for you to merge, with the change's retro |
-| Look back | `/build`'s last step, or `/retro [NNN]` | `retros/<change>.md` + proposed edits, in the change's pull request; its findings filed as issues |
+| Look back | `/build`'s last step, or `/retro [NNN]` | the `Retro NNN:` commit's message, in the change's pull request; the findings and proposals the user chooses filed as issues |
 
 `spec.md` holds the current state only. Each change has one plan on its branch, with its tasks as a checklist and enough context for anyone (or a subagent) to do the work from the plan alone; `/build` deletes it once the work is built, and its last commit message records what was done. Open problems are issues labelled `finding` in the tracker named in `constitution.md`, each titled with its capability. Merged changes are never undone in place: changes are fixed forward in new spec changes. History is in git.
 

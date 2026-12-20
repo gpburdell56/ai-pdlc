@@ -83,7 +83,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `plan-amended` | The scenario committed one plan twice, on its one branch, and built it once. | /spec amends the plan /build stopped on instead of starting another change. |
 | `reviewers-ran` | The trace has a review from the spec-reviewer, the acceptance-reviewer and the retro-reviewer in the scenario's sessions. | The independent reviews ran, not a self-review. |
 | `all-merged` | No pull request is left open. The script merges every open one, so one left means it couldn't be merged. Locally: no skill branch is left unmerged; the script merges only branches whose plan is gone. | Every plan was built, recorded and handed to the user. |
-| `retro-written` | A new retro file reached main under `specs/*/retros/`, merged with the change, named after its branch (`NNN-<change>.md`). | The retro, /build's last step, writes the change's lessons down for a human to review, in its pull request. |
+| `retro-committed` | The retro reached main as the message of a `Retro NNN:` commit with no files, with a Decisions section. | The retro, /build's last step, writes the change's lessons down for a human to review, in its pull request, and records what the user chose to file. |
 | `component-shared` | A component spec lists 001 and 002 under Used by. | `/spec` extracted the shared part, unprompted, and it knows who depends on it. |
 | `glossary` | The glossary has more than two entries. | `/spec` records the domain's terms as it meets them. |
 | `tests-pass` | The sample project's tests pass at the end (printed as `run: tests-pass`). | /build must leave the suite green. |
@@ -127,10 +127,11 @@ change, as for any other bug.
 - Did it tick the plan as it went, and is the record's Findings list the same as its `Finding:` lines?
 
 **Every retro** (the last step of each /build)
-- Did it file the change's findings in one batch, each titled with its capability, and only those not already fixed or open?
+- Did it show the findings and proposals in one list, ask once, and record each answer as a Filed:, Not filed: or Dismissed: line (Open: without a tracker)?
+- Did it propose in full only what's new, give one line to an open issue or earlier Not filed item seen again, and leave out what was dismissed?
 - Does it keep the user's own words for what went well and what was painful (or "not answered")?
 - Does it cite the records, commits and session counts, and put each proposal at the right level (constitution or package)?
-- Did it commit only the retro, on the change's branch, and leave the spec, constitution and `.claude/` unchanged?
+- Did it commit the retro as a commit with no files, on the change's branch, and leave the spec, constitution and `.claude/` unchanged?
 
 **Across the run**
 - Is every blocked call and on-the-fly script either accepted (above) or fixed?

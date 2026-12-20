@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Run the retrospective of one change once it is built, before it merges, write specs/NNN-slug/retros/<change>.md on its branch, file its findings and propose improvements to the constitution and the package. /build runs it as its last step; use it when the user runs /retro.
+description: Run the retrospective of one change once it is built, before it merges, file the findings and proposals the user chooses, and commit the retro as the message of a commit on its branch. /build runs it as its last step; use it when the user runs /retro.
 disable-model-invocation: true
 argument-hint: "[NNN or branch]"
 ---
@@ -11,22 +11,26 @@ A retro looks back on one change, on its branch, once `/build` has written its r
 
 ## 1. Ask
 
-Ask the user two questions: what went well, and what was painful. They may skip them; then the answers are "not answered". Keep their words.
+Ask the user two questions: what went well, and what was painful. They may skip them; then the answers are "not answered". Keep their words. These are the only questions before the list in step 3.
 
 ## 2. Review
 
-If the constitution names an **Issue tracker**, list the open `finding` issues whose title starts with this capability's folder name (or `component <name>:`). Ask the `retro-reviewer` agent for the retro. Give it the branch, the plan's path and the commit that removed it, the user's answers word for word, and the open findings you listed (number and title), nothing else: it reads the records, the specs and the session counts itself, and you don't pass on your reasoning, so its retro isn't anchored on yours. If the agent can't be started, do the retro yourself from `.claude/agents/retro-reviewer.md`, and say in the retro that it wasn't independent.
+If the constitution names an **Issue tracker**, list the `finding` and `proposal` issues, open and closed, whose title starts with this capability's folder name (or `component <name>:`), and the open `proposal` issues for the package (titled `package: …`). Ask the `retro-reviewer` agent for the retro. Give it the branch, the plan's path and the commit that removed it, the user's answers word for word, and the issues you listed (number, title, and open, done or not planned), nothing else: it reads the records, the specs, the earlier retros and the session counts itself, and you don't pass on your reasoning, so its retro isn't anchored on yours. If the agent can't be started, do the retro yourself from `.claude/agents/retro-reviewer.md`, and say in the retro that it wasn't independent.
 
-## 3. Write `retros/<change>.md`
+## 3. Decide, once
 
-Create `specs/NNN-slug/retros/<change>.md`, `<change>` being the branch name without `spec/`, number included (`spec/001-length-cap` → `retros/001-length-cap.md`; for a component change, in the folder of the capability its branch is named after), from [assets/retro-template.md](assets/retro-template.md), with the agent's text for each section. Put each PROPOSAL under **Proposed changes** as a fenced diff, and say for a `package` one that it must be made in the package's own repo and released: edits to `.claude/` in this project are replaced on the next install.
+Show the user one list: each FINDING and each PROPOSAL the agent reported, a proposal with its diff. Ask once, for each: **file**, **not now**, or **no** with a reason. An item not answered, as in a run with no one to answer, is not now. Say for a `package` proposal that it must be made in the package's own repo and released: edits to `.claude/` here are replaced on the next install. Filing it here keeps it in view until someone does.
 
-**Do not edit `spec.md`, `specs/constitution.md`, `CLAUDE.md` or `.claude/`.** A human reviews and applies the proposals.
+**Do not edit `spec.md`, `specs/constitution.md`, `CLAUDE.md` or `.claude/`.** A human applies the proposals.
 
-## 4. File the findings
+## 4. File
 
-The agent's FINDING lines are open problems no one has filed yet. Show them to the user in one list and file them in one batch once they agree. If the tracker has no `finding` label yet, create it first (on GitHub, `gh label list` and `gh label create finding`). File one issue each, labelled `finding`, titled `<NNN-slug>: <what's wrong>` (or `component <name>: <what's wrong>` for a component), with what was seen, how to reproduce it and the commit it came from, and list their links in the retro under **Open findings**. With no tracker, write them in the retro under **Open findings** instead. This is the only time a skill changes the tracker.
+File what the user chose to file, in one batch. If the tracker has no `finding` or `proposal` label yet, create it first (on GitHub, `gh label list`, `gh label create finding`, `gh label create proposal`). One issue each:
+- a finding labelled `finding`, titled `<NNN-slug>: <what's wrong>` (or `component <name>: …`), with what was seen, how to reproduce it and the commit it came from;
+- a proposal labelled `proposal`, titled `<NNN-slug>: <the lesson>` for the constitution or a decision to promote, or `package: <the lesson>` for the package, with the diff and the changes it was seen in.
+
+A proposal's issue is closed as done when it is applied, and as not planned when the user rejects it: the tracker keeps its status. Use the tracker's own tool (the GitHub commands above are an example); this is the only time a skill changes the tracker. With no tracker, file nothing.
 
 ## 5. Commit
 
-Commit only the retro file on the change's branch, with the message `Retro NNN: <the plan's title>`, and push it: it joins the change's pull request and merges with it. Never merge.
+Write the retro from [assets/retro-template.md](assets/retro-template.md), with the agent's text for each part, without the template's comments, and one line under **Decisions** for each finding and proposal: `Filed: #N <title>`, `Not filed: <item>`, `Dismissed: <item> — <reason>`, or, with no tracker, `Open: <item>` for what the user would file. Commit it on the change's branch as the message of the `Retro NNN: <the plan's title>` commit, with no files (`git commit --allow-empty -F <file>`), and push. It is one of the pull request's commits, so the user reviews it before merging. Never merge.

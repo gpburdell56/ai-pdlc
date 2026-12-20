@@ -14,7 +14,8 @@ ticked plan) is committed on top as /build's work, and the agent gets the prompt
 /build gives it, the plan's path and the changed files. A case with a `record` file
 is for the retro-reviewer: on top of that, the record commit (that message) removes
 the plan, the branch has an origin, and the agent gets what /retro gives it: the
-branch, the plan, `answers` and `open-findings` if the case has them; `expect` then
+branch, the plan, `answers` and `open-findings` if the case has them; an `earlier-retro`
+is committed on main first, as the message of a Retro commit; `expect` then
 lists FINDING rules and PROPOSAL kinds. The test
 builds each case in a fresh git repo with the current package installed, runs
 the spec-reviewer agent itself (claude --agent) with the prompt /spec gives it,
@@ -99,6 +100,8 @@ def prepare(case, folder, install=install):
     install(repo)
     git("add", "-A")
     git("commit", "-qm", "base")
+    if agent(case) == "retro-reviewer" and (case / "earlier-retro").is_file():  # a retro merged before
+        git("commit", "-q", "--allow-empty", "-m", (case / "earlier-retro").read_text())
     if agent(case) == "retro-reviewer":  # the change's branch left an origin's main
         origin = Path(folder) / f"{case.name}-origin.git"
         subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True, capture_output=True)
@@ -153,7 +156,7 @@ def prompt(case):
         found = (case / "open-findings").read_text().strip() if (case / "open-findings").is_file() else "none."
         return (f"Look back on this change. The branch: {branch(case)}. The plan: specs/plans/{plan(case).name}, "
                 f"removed by the commit HEAD. The user's answers, word for word: {answers} "
-                f"Open findings for this capability: {found}")
+                f"Issues for this capability: {found}")
     if agent(case) == "acceptance-reviewer":
         return (f"Review the finished work. The plan: specs/plans/{plan(case).name}. "
                 f"Changed files: {', '.join(built_files(case))}.")

@@ -29,7 +29,7 @@ class Rules(unittest.TestCase):
         allow, deny = permissions.rules(github=True, commands=[])
         for rule in ("Bash(gh issue create:*)", "Bash(gh issue list:*)", "Bash(gh pr create:*)",
                      "Bash(gh label create:*)"):
-            self.assertIn(rule, allow)  # /retro creates the finding label when the repo has none
+            self.assertIn(rule, allow)  # /retro creates the finding or proposal label when the repo has none
         for rule in ("Bash(gh issue edit:*)", "Bash(gh issue comment:*)"):
             self.assertNotIn(rule, allow)  # /build no longer touches the tracker; /retro only files
         self.assertIn("Bash(gh pr merge:*)", deny)
