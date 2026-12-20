@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""The fast checks: structure, the contracts between files, decisions that must not
+come back, the unit tests, and what APM deploys into a fresh consumer repo.
+
+They don't pin wording: how a skill behaves is checked by running it (tests/e2e.py,
+tests/reviewer.py, tests/selection.py).
+
+Usage: tests/checks.py [workdir]    the consumer repo goes in workdir/consumer
+                                    (default: a new temporary folder)
+"""
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+PKG = Path(__file__).resolve().parent.parent
+S = PKG / ".apm" / "skills"
+I = PKG / ".apm" / "instructions"
+A = PKG / ".apm" / "agents"
+fails = 0
+
+
+def check(name, ok):
+    """Report one check; `ok` is a bool or a function that returns one."""
+    global fails
+    try:
+        ok = ok() if callable(ok) else ok
+    except Exception as e:  # a check that can't run has failed
+        print(f"  FAIL {name} ({type(e).__name__}: {e})")
+        fails += 1
+        return
+    print(f"  {'ok  ' if ok else 'FAIL'} {name}")
+    fails += not ok
+
+
+def text(path):
+    return Path(path).read_text()
+
+
+def files(*roots, suffixes=(".md", ".py")):
+    """Every file under roots with one of these suffixes, bytecode caches left out."""
+    for root in roots:
+        root = Path(root)
+        if root.is_file():
+            if root.suffix in suffixes:
+                yield root
+            continue
+        for p in sorted(root.rglob("*")):
+            if p.is_file() and p.suffix in suffixes and "__pycache__" not in p.parts:
+                yield p
+
+
+def mentions(pattern, *roots, flags=re.I, suffixes=(".md", ".py")):
+    """The files under roots whose text matches pattern."""
+    rx = re.compile(pattern, flags)
+    return [p for p in files(*roots, suffixes=suffixes) if rx.search(text(p))]
+
+
+def frontmatter(path, key):
+    m = re.search(rf"^{key}: (.*)$", text(path), re.M)
+    return m.group(1) if m else None
+
+
+def section(path, title):
+    """The lines of a `## title` section, up to the next `## ` heading."""
+    m = re.search(rf"^## {re.escape(title)}\n(.*?)(?=^## |\Z)", text(path), re.M | re.S)
+    return m.group(1) if m else ""
+
+
+def run(*cmd, **kw):
+    return subprocess.run(cmd, capture_output=True, text=True, **kw)
+
+
+def package_lint():
+    print(f"== package lint ({PKG})")
+    for d in sorted(p for p in S.iterdir() if p.is_dir()):
+        skill = d / "SKILL.md"
+        check(f"skill {d.name}: SKILL.md name matches folder", frontmatter(skill, "name") == d.name)
+        check(f"skill {d.name}: has a description", bool(frontmatter(skill, "description")))
+        check(f"skill {d.name}: user-invoked only", frontmatter(skill, "disable-model-invocation") == "true")
+        for link in re.findall(r"\]\((assets/[^)]*)\)", text(skill)):
+            check(f"skill {d.name}: link {link} resolves", (d / link).is_file())
+    for agent in ("spec-reviewer", "acceptance-reviewer"):
+        check(f"agent {agent}: exists", (A / f"{agent}.agent.md").is_file())
+    skills_text = "\n".join(text(p) for p in files(S))
+    for f in sorted(A.glob("*.agent.md")):
+        agent = f.name[:-len(".agent.md")]
+        desc, tools, body = frontmatter(f, "description") or "", frontmatter(f, "tools"), text(f)
+        check(f"agent {agent}: name matches file", frontmatter(f, "name") == agent)
+        check(f"agent {agent}: description says which skill calls it", bool(re.search(r"/(spec|build)", desc)))
+        check(f"agent {agent}: description allows an explicit user request, never self-starting",
+              "user explicitly asks" in desc.lower() and "never on your own initiative" in desc.lower())
+        check(f"agent {agent}: read-only tools (no Write or Edit)",
+              tools is not None and not re.search(r"Write|Edit", tools))
+        check(f"agent {agent}: report format with BLOCKER, SUGGESTION and VERDICT",
+              all(w in body for w in ("BLOCKER", "SUGGESTION", "VERDICT")))
+        check(f"agent {agent}: a skill calls it and falls back when it can't start",
+              f"`{agent}`" in skills_text and f".claude/agents/{agent}.md" in skills_text)
+    apm = text(PKG / "apm.yml")
+    check("apm.yml declares MIT license", "\nlicense: MIT\n" in apm)
+    check("apm.yml does not restrict targets", not re.search(r"^targets:", apm, re.M))
+    for r in ("pdlc", "coding"):
+        f = I / f"{r}.instructions.md"
+        check(f"rule {r} applies everywhere (no applyTo)", f.is_file() and frontmatter(f, "applyTo") is None)
+    for r in ("specs", "grill"):
+        check(f"rule {r} is scoped to specs/**", frontmatter(I / f"{r}.instructions.md", "applyTo") == '"specs/**"')
+    mr = PKG.parent / ".claude" / "rules" / "package-agents.md"
+    check("maintainer rule for agents exists, scoped to agent files",
+          lambda: "bootstrap/.apm/agents/" in text(mr) and re.search(r"^paths:", text(mr), re.M) is not None)
+
+
+def contracts():
+    print("== contracts between files")
+    named = files(*S.glob("*/SKILL.md"), I, A, suffixes=(".md",))
+    corpus = "\n".join(text(p) for p in named)
+    constitution = text(S / "bootstrap" / "assets" / "constitution.md")
+    for line in sorted(set(re.findall(r"constitution's \*\*([A-Za-z ]+)\*\*", corpus))):
+        check(f"constitution template has the {line} line the skills name", f"- **{line}:**" in constitution)
+    # The sections check_specs.py reads are in the templates /spec fills.
+    for tpl, sections in (("spec-template", ("User journey", "Implementation")),
+                          ("component-template", ("Implementation", "Used by")),
+                          ("plan-template", ("Tasks",))):
+        for s in sections:
+            check(f"{tpl} has the {s} section the link checker reads",
+                  re.search(rf"^## {s}$", text(S / "spec" / "assets" / f"{tpl}.md"), re.M) is not None)
+    # Every command a skill runs from the package is allowed by the rules /bootstrap offers.
+    skills = "\n".join(text(p) for p in S.glob("*/SKILL.md"))
+    rules = text(S / "bootstrap" / "scripts" / "permissions.py")
+    for script in sorted(set(re.findall(r"python3 (\.claude/skills/[a-z]+/scripts/[a-z_]+\.py)", skills))):
+        check(f"permission rules allow {script}", script in rules or script.endswith("/permissions.py"))
+    named = run("git", "grep", "-hoE", r"docs/proposals/[a-z0-9-]+\.md", "--", ".", ":!docs/proposals",
+                cwd=PKG.parent).stdout.split()
+    check("every docs/proposals/ file the repo names exists",
+          all((PKG.parent / f).is_file() for f in set(named)))
+
+
+def decisions():
+    print("== decisions that must not come back")
+    pkg = (S, I, A)
+    check("the package installs no hook and keeps no trace",
+          not mentions(r"trace|SessionEnd|AI_PDLC", *pkg)
+          and not (S / "retro" / "scripts" / "trace.py").exists()
+          and not (S / "bootstrap" / "scripts" / "trace_setup.py").exists())
+    check("skills name gh only as the GitHub example of a step",
+          not mentions(r"(with|run|open[a-z ]*with) `gh (pr|label|issue) [a-z]+", *S.glob("*/SKILL.md"), flags=0))
+    check("no issue helper: the tracker holds findings only",
+          not (S / "build" / "scripts" / "issue.py").exists() and not mentions(r"issue\.py", S, flags=0))
+    check("the branch rules are written once, in the pdlc rule",
+          mentions(r"git branch -r --no-merged", I / "pdlc.instructions.md", *S.glob("*/SKILL.md"), flags=0)
+          == [I / "pdlc.instructions.md"])
+    check("no stacked changes: one open change per capability, and no skill rewrites a pushed branch",
+          not mentions(r"stacked|stacks? on|rebase|force-with-lease|Merge after|retarget", *pkg)
+          and "One open change per capability" in text(I / "pdlc.instructions.md"))
+    check("/spec captures new work: there is no /idea skill",
+          not (S / "idea").exists() and not mentions(r"/idea", *pkg, flags=0)
+          and "Domain interview" in text(S / "spec" / "SKILL.md"))
+    check("one pull request per change, opened by /build once it is built: no drafts",
+          not mentions(r"draft pull request|--draft|pr ready|marked ready|mark it ready|Draft:", *pkg)
+          and "pr create" in text(S / "build" / "SKILL.md"))
+    check("/build starts from its plan: no whole-spec reconcile before the tasks",
+          not re.search(r"^## Reconcile", text(S / "build" / "SKILL.md"), re.M))
+    check("no Workaround: lines: /build records findings only", not mentions(r"workaround", *pkg))
+    check("no spec limits or split procedure", not mentions(r"spec limits", *pkg, suffixes=(".md",)))
+    check("the pdlc rule's Principles state only what no other rule or skill says",
+          len(re.findall(r"^\d\.", section(I / "pdlc.instructions.md", "Principles"), re.M)) <= 5
+          and not re.search(r"principles \d", text(S / "spec" / "SKILL.md")))
+    check("no skill writes a Pull request: or Filed: line", not mentions(r"Pull request: <|Filed: <", S, flags=0))
+
+
+def harness():
+    print("== scripts and the test harness")
+    tests = PKG / "tests"
+    check("unit tests pass (link checker, permissions, the test tools)",
+          run(sys.executable, "-m", "unittest", "discover", "-s", str(tests), "-p", "test_*.py").returncode == 0)
+    for script in ("e2e.py", "checks.py", "logs.py", "scenarios.py", "runs.py", "selection.py", "reviewer.py"):
+        check(f"{script} compiles", run(sys.executable, "-m", "py_compile", str(tests / script)).returncode == 0)
+    check("scenarios are valid, chain into one full run, and every check has a row in e2e.md",
+          run(sys.executable, str(tests / "scenarios.py"), "check", str(tests / "e2e.py"),
+              str(tests / "e2e.md")).returncode == 0)
+    e2e_md = text(tests / "e2e.md")
+    check("e2e.md links every scenario file",
+          all(f"(scenarios/{f.name})" in e2e_md for f in (tests / "scenarios").glob("[0-9]*.md")))
+    check("the harness's log reader has no gh patterns: it works with any tracker",
+          not re.search(r"gh issue|gh pr create", text(tests / "logs.py")))
+    check("the test harness has no shell scripts", not list(tests.glob("*.sh")))
+
+
+def install(work):
+    print(f"== install into {work}")
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    run("git", "init", "-q", cwd=work)
+    run("apm", "init", "-y", cwd=work)
+    r = run("apm", "install", str(PKG), "--target", "claude", cwd=work)
+    (work / "install.log").write_text(r.stdout + r.stderr)
+    check("apm install succeeds", r.returncode == 0 or "Installed 1 APM dependency" in r.stdout + r.stderr)
+    c = work / ".claude"
+    for s in ("bootstrap", "spec", "build", "retro"):
+        check(f"deploys .claude/skills/{s}/SKILL.md", (c / "skills" / s / "SKILL.md").is_file())
+    check("deploys skill assets", (c / "skills" / "bootstrap" / "assets" / "constitution.md").is_file())
+    check("deploys the link checker", (c / "skills" / "spec" / "scripts" / "check_specs.py").is_file())
+    settings = c / "settings.json"
+    check("deploys no trace and no hook",
+          not (c / "skills" / "retro" / "scripts" / "trace.py").exists()
+          and not (c / "skills" / "retro" / "events.md").exists()
+          and not (settings.exists() and "SessionEnd" in text(settings)))
+    check("deploys the permission rules, and no issue helper",
+          not (c / "skills" / "build" / "scripts" / "issue.py").exists()
+          and (c / "skills" / "bootstrap" / "scripts" / "permissions.py").is_file())
+    for a in ("spec-reviewer", "acceptance-reviewer"):
+        check(f"deploys .claude/agents/{a}.md", (c / "agents" / f"{a}.md").is_file())
+    rules = c / "rules"
+    for r_, scoped in (("pdlc", False), ("coding", False), ("specs", True), ("grill", True)):
+        f = rules / f"{r_}.md"
+        if scoped:
+            check(f"deploys the {r_} rule scoped to specs/**", f.is_file() and "specs/**" in text(f))
+        else:
+            check(f"deploys the {r_} rule as always-on (no paths)",
+                  f.is_file() and not re.search(r"^paths:", text(f), re.M))
+    deployed = list(c.glob("skills/*/SKILL.md")) + list(c.glob("skills/*/assets/*")) \
+        + list(rules.glob("*.md")) + list(c.glob("agents/*.md"))
+    paths = set()
+    for f in deployed:
+        paths |= set(re.findall(r"\.claude/(?:skills|rules|agents)/[A-Za-z0-9_./-]*[A-Za-z0-9_]", text(f)))
+    for p in sorted(paths):
+        check(f"deploys {p}, which the package names", (work / p).exists())
+    check("does not write AGENTS.md", not (work / "AGENTS.md").exists())
+    check("does not write CLAUDE.md", not (work / "CLAUDE.md").exists())
+    audit = run("apm", "audit", cwd=work)
+    check("apm audit is clean", audit.returncode == 0 and "no issues found" in audit.stdout + audit.stderr)
+
+
+def main(argv):
+    work = Path(argv[1] if len(argv) > 1 else tempfile.mkdtemp()) / "consumer"
+    package_lint()
+    contracts()
+    decisions()
+    harness()
+    install(work)
+    print()
+    if fails:
+        print(f"{fails} check(s) failed")
+        return 1
+    print("all checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

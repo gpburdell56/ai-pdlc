@@ -8,6 +8,6 @@ dependencies:
   mcp: []
 includes: auto
 scripts:
-  test: tests/install.test.sh
-  e2e: tests/e2e.sh --github --reset
-  e2e-local: tests/e2e.sh
+  test: tests/checks.py
+  e2e: tests/e2e.py --github --reset
+  e2e-local: tests/e2e.py

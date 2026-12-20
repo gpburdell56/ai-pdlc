@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Where a test run keeps what it leaves behind.
 
-Each run of e2e.sh, selection.py or reviewer.py gets a folder
+Each run of e2e.py, selection.py or reviewer.py gets a folder
 .ai-pdlc/runs/<YYYYMMDD-HHMMSS>-<kind>-<commit>/ at the root of this repo
 (gitignored): its outputs, checks and reports, and a copy of every session log
 under sessions/. Claude Code keeps session logs under

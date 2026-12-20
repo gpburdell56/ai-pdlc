@@ -25,7 +25,7 @@ def scenario(starts="baseline", full="yes", extra="", requests=("/bootstrap",), 
     return body
 
 
-E2E_SH = "check_issue_filed() { :; }\ncheck_no_new_issue() { :; }\n"
+E2E_PY = "def check_issue_filed(r, s):\n    pass\n\n\ndef check_no_new_issue(r, s):\n    pass\n"
 E2E_MD = "| `issue-filed` | why | how |\n| `no-new-issue` | why | how |\n"
 
 
@@ -76,7 +76,7 @@ class Scenarios(unittest.TestCase):
         self.assertEqual(scenarios.lanes(self.chain(), ["new", "wording"]), [("bootstrap", ["new", "wording"])])
 
     def test_a_valid_folder_has_no_problems(self):
-        self.assertEqual(scenarios.problems(self.chain(), E2E_SH, E2E_MD), [])
+        self.assertEqual(scenarios.problems(self.chain(), E2E_PY, E2E_MD), [])
 
     def test_finds_problems(self):
         d = self.folder({
@@ -87,14 +87,14 @@ class Scenarios(unittest.TestCase):
             "04-e.md": scenario("f"),
             "05-f.md": scenario("a"),
         })
-        found = "\n".join(scenarios.problems(d, E2E_SH, E2E_MD + ""))
+        found = "\n".join(scenarios.problems(d, E2E_PY, E2E_MD + ""))
         for expected in ["a: no ## Why", "b: no ## What to look for", "b: size huge",
                          "b: no check named made-up", "c: no requests", "e: starts from f, which isn't before it in the full run",
                          "d: starts from nowhere", "d: in full run maybe"]:
             self.assertIn(expected, found)
 
     def test_every_check_needs_a_row_in_e2e_md(self):
-        problems = scenarios.problems(self.chain(), E2E_SH, "| `issue-filed` | why | how |\n")
+        problems = scenarios.problems(self.chain(), E2E_PY, "| `issue-filed` | why | how |\n")
         self.assertEqual(problems, ["e2e.md has no row for check no-new-issue"])
 
     def test_cli(self):

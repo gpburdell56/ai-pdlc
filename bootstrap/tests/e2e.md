@@ -1,6 +1,6 @@
 # What a good e2e run looks like
 
-`e2e.sh` runs headless Claude through the PDLC cycle on the test repo, as a chain of
+`e2e.py` runs headless Claude through the PDLC cycle on the test repo, as a chain of
 scenarios. Each scenario is a file in [scenarios/](scenarios/): what is asked, why,
 the size `/spec` must state, the checks it needs and what to look
 for when reading it. This file says what each check is for, how to read a run, and
@@ -9,16 +9,16 @@ what reading found.
 A run passes when every check is `ok` and reading it finds nothing new. The script
 only reports; it never fails a run. Write what reading found in [e2e-runs.md](e2e-runs.md).
 
-`scenarios.py check` (run by `install.test.sh` and at the start of `e2e.sh`) makes
+`scenarios.py check` (run by `checks.py` and at the start of `e2e.py`) makes
 sure every scenario has its sections and valid fields, each scenario in the full run
-starts from one before it, every check a scenario lists exists in `e2e.sh`, and every
-check in `e2e.sh` has a row here.
+starts from one before it, every check a scenario lists exists in `e2e.py`, and every
+check in `e2e.py` has a row here.
 
 ## Where it runs
 
-- **On GitHub:** `tests/e2e.sh --github --reset` on the test repo, with pull requests, GitHub Issues for findings, and the `gh` permission rules. Run
+- **On GitHub:** `tests/e2e.py --github --reset` on the test repo, with pull requests, GitHub Issues for findings, and the `gh` permission rules. Run
   it before a release and after changing how a skill uses `gh`. About 31 minutes.
-- **Locally** (the default): `tests/e2e.sh`. The remote is a bare git
+- **Locally** (the default): `tests/e2e.py`. The remote is a bare git
   repo in a temporary folder, copied from `.ai-pdlc/e2e-remote.git` (cloned from the
   test repo with `gh` the first time); nothing on GitHub changes and no reset is
   needed. The project has no pull requests and no tracker, so this tests that path:
@@ -104,7 +104,7 @@ The checks say that a run finished, not that the skills behaved well. Read the s
 outputs (`$WORK/<scenario>.<step>.out`), the commit messages on main (`git log`), the
 pull requests and finding issues on the test repo, and the files under `specs/`. Answer each scenario's **What to look for** and the
 questions below. Note any "no" in [e2e-runs.md](e2e-runs.md) with the scenario and a link. A "no"
-that the package should fix becomes a failing check in `install.test.sh` and then a
+that the package should fix becomes a failing check in `checks.py` and then a
 change, as for any other bug.
 
 **Every /spec**
@@ -135,7 +135,7 @@ change, as for any other bug.
 
 ## Not covered
 
-No scenario exercises these yet; fast checks in `install.test.sh` cover only the text
+No scenario exercises these yet; fast checks in `checks.py` cover only the text
 of the skills. Each would be a scenario file with `in full run: no`, starting from the
 scenario whose state it needs.
 

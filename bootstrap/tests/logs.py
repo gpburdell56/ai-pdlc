@@ -17,7 +17,7 @@ Usage: logs.py extract LOG... --trace F     record these sessions' events in F
        logs.py sizes SESSION...             stated, measured and switched size ("-" if none)
        logs.py timing FOLDER [--last 15]    where the newest sessions spent their time
 
-SESSIONS has one "<step>\t<session log>" line per step (e2e.sh writes it).
+SESSIONS has one "<step>\t<session log>" line per step (e2e.py writes it).
 """
 import glob
 import json
@@ -370,7 +370,7 @@ def sizes(paths):
 
 
 def total_checks(checks, results):
-    """The run's checks (OK/ALL from e2e.sh) plus this report's own."""
+    """The run's checks (OK/ALL from e2e.py) plus this report's own."""
     ok, _, total = (checks or "0/0").partition("/")
     ok, total = int(ok) + sum(results), int(total) + len(results)
     return f"{ok}/{total}" if checks else "-"

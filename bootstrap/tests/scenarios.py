@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
-"""Read the e2e scenarios in tests/scenarios/*.md, for e2e.sh and logs.py.
+"""Read the e2e scenarios in tests/scenarios/*.md, for e2e.py and logs.py.
 
 A scenario file is named NN-name.md. Its front matter holds what the run reads:
 
     starts from: baseline | <scenario>   the state it starts in
     in full run: yes | no                 part of the default run
     size: wording | small | full          what /spec must state (optional)
-    checks: plan-committed, plan-removed  check functions in e2e.sh (optional)
+    checks: plan-committed, plan-removed  check functions in e2e.py (optional)
 
 and its body has ## Why, ## Requests (a numbered list, one request per step) and
 ## What to look for (questions for the person reading the run).
 
 A scenario runs on the state the one it starts from leaves, or on any later state
 of the same run: in one clone, the full run goes through the scenarios in file order.
-With --jobs, e2e.sh runs them in lanes instead: a scenario continues the lane that
+With --jobs, e2e.py runs them in lanes instead: a scenario continues the lane that
 ends with the one it starts from, or forks a new lane from that one's tag.
 
 Usage: tests/scenarios.py [--dir DIR] order [NAME...]   scenarios to run, in order
        tests/scenarios.py [--dir DIR] lanes [NAME...]   "<starts from>\t<name,name,...>" per lane
        tests/scenarios.py [--dir DIR] get NAME FIELD     one field (checks: one per line)
        tests/scenarios.py [--dir DIR] steps NAME         "<n>-<skill>\\t<request>" per step
-       tests/scenarios.py [--dir DIR] check E2E_SH E2E_MD  problems, exit 1 if any
+       tests/scenarios.py [--dir DIR] check E2E_PY E2E_MD  problems, exit 1 if any
 """
 import argparse
 import re
@@ -84,9 +84,9 @@ def lanes(folder=DIR, names=None):
     return out
 
 
-def problems(folder, e2e_sh, e2e_md):
+def problems(folder, e2e_py, e2e_md):
     all_, out = load(folder), []
-    defined = [n.replace("_", "-") for n in re.findall(r"^check_(\w+)\(\)", e2e_sh, re.M)]
+    defined = [n.replace("_", "-") for n in re.findall(r"^(?:def )?check_(\w+)\(", e2e_py, re.M)]
     for n, s in all_.items():
         for h in SECTIONS:
             if h not in s["sections"]:
@@ -102,7 +102,7 @@ def problems(folder, e2e_sh, e2e_md):
             out.append(f"{n}: size {s['size']}, not one of {', '.join(SIZES)}")
         for c in s["checks"]:
             if c not in defined:
-                out.append(f"{n}: no check named {c} in e2e.sh")
+                out.append(f"{n}: no check named {c} in e2e.py")
     full = [n for n, s in all_.items() if s.get("in full run") == "yes"]
     for i, n in enumerate(full):
         start = all_[n].get("starts from")

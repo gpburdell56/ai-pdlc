@@ -38,6 +38,6 @@ Prefer adding a check to an existing agent over a new agent. Every agent costs t
 
 ## Tests
 
-- Add failing checks to `bootstrap/tests/install.test.sh` first. The agent loop there checks every file in `.apm/agents/`: name, description, read-only tools, the never-edit line, the report format, and that a skill calls it with a fallback. Add checks for what the new agent must examine, and an install check that it deploys to `.claude/agents/`.
+- Add failing checks to `bootstrap/tests/checks.py` first. The agent loop there checks every file in `.apm/agents/`: name, description, read-only tools, the never-edit line, the report format, and that a skill calls it with a fallback. Add checks for what the new agent must examine, and an install check that it deploys to `.claude/agents/`.
 - List the agent in `bootstrap/README.md` ("What gets installed") and in the principle **Independent review** in `.apm/instructions/pdlc.instructions.md` if it is a review step.
-- Allow the `Agent` tool in `bootstrap/tests/e2e.sh` (already done) and add an end-to-end check that the calling step used it.
+- Allow the `Agent` tool in `bootstrap/tests/e2e.py` (already done) and add an end-to-end check that the calling step used it.
