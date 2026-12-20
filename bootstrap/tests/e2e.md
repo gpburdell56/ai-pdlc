@@ -62,25 +62,23 @@ only with a reason in the Run log: a budget raised to fit each slow run measures
 
 ## Checks
 
-**Evidence** names the trace events a check reads (see `.apm/skills/retro/events.md`),
+**Evidence** names the trace events a check reads (see `events.md`; `logs.py` reads them from the run's saved session logs),
 or the artifact or harness fact it reads instead;
 `trace_coverage.py` checks that every event named exists and is produced.
 
-Every scenario gets `main-unmoved`, `no-leftovers` and `trace-complete`, `trace-recorded` after the
-bootstrap scenario, and `size` and `size-measured` when it sets a size;
+Every scenario gets `main-unmoved`, `no-leftovers` and `trace-complete`, and `size` and `size-measured` when it sets a size;
 the rest it lists under `checks`. Each runs right after its scenario and prints as
 `<scenario>: <check>`.
 
 | Check | What must hold | Why | Evidence |
 |---|---|---|---|
 | `main-unmoved` | `main` didn't move while a step ran. | The skills never merge; only the user does. | harness: `main`'s commit before and after each step |
-| `trace-complete` | Every skill run in the scenario has the events its path requires in `.apm/skills/retro/events.md`, read from the run's trace (`trace.jsonl`, extracted from the saved session logs). What's missing is in `trace-check.txt`. | The trace is how any project checks that the process followed its own rules; a missing event means a step was skipped or a skill didn't state it. | `skill.run` and the Required events of each path |
-| `trace-recorded` | The clone's own `.ai-pdlc/trace.jsonl` has every session of the scenario. | The `SessionEnd` hook `/bootstrap` installs is what keeps the trace in a real project. | artifact: the clone's `.ai-pdlc/trace.jsonl` |
+| `trace-complete` | Every skill run in the scenario has the events its path requires in `events.md`, read from the run's trace (`trace.jsonl`, extracted from the saved session logs). What's missing is in `trace-check.txt`. | The trace is how any project checks that the process followed its own rules; a missing event means a step was skipped or a skill didn't state it. | `skill.run` and the Required events of each path |
 | `no-leftovers` | No step left uncommitted changes. | Every skill commits its own files on a branch. | harness: `git status` after each step |
 | `size` | The first size line in the scenario's `/spec` sessions (`Size: small — …`) names the scenario's size. Read from the session logs: the step output holds only the final message. | Each size has its own process, and the skills, not the request, must judge it. | `size.stated` |
 | `size-measured` | `check_specs.py --size` ran, and measured no larger than the stated size, or `/spec` then wrote a new size line for the larger size (`Size: full (was small) — …`). | The stated size is a judgement; the measure on the diff catches a change that grew, and the larger process must follow. | `size.measured`, `size.switched` |
 | `permission-rules` | `.claude/settings.json` has the package's allow and deny rules (locally: the git rules and none for `gh`). | The steps after `/bootstrap` run on the rules the package ships, as a user's would. | artifact: `.claude/settings.json` |
-| `permissions-declined` | After the user said no to the permission rules, `.claude/settings.json` has no allow or deny rules, but it has the trace's `SessionEnd` hook, and `specs/constitution.md` exists. | The rules go into a file the whole team shares, so a no must write none of them, and the rest of `/bootstrap` must not depend on them. | artifact: `.claude/settings.json`, `specs/constitution.md` |
+| `permissions-declined` | After the user said no to the permission rules, `.claude/settings.json` has no allow or deny rules, and `specs/constitution.md` exists. | The rules go into a file the whole team shares, so a no must write none of them, and the rest of `/bootstrap` must not depend on them. | artifact: `.claude/settings.json`, `specs/constitution.md` |
 | `new-capability-folder` | A new `specs/NNN-*` folder appeared. | A new capability gets its own spec, not a change to an old one. | artifact: the `specs/` folders |
 | `plan-committed` | The scenario merged a `/spec` commit with a `Plan: specs/plans/…` line, and its message has a **Size** and a filled-in **Spec review** line. | Every change with work to build has a plan, and its size and review are recorded where `/retro` reads them on any machine. | `plan.committed`; artifact: `git log` on main |
 | `no-plan` | The scenario merged no commit with a `Plan:` line. | A wording change has nothing to build. | `plan.committed` (none) |

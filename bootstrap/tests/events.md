@@ -1,8 +1,8 @@
 # Trace events
 
-What the PDLC trace records, and where each event comes from. Claude Code's
-session log is the one record of a session; `scripts/trace.py` reads it at the end
-of each session and writes these events to `.ai-pdlc/trace.jsonl` (gitignored). A
+What the e2e run's trace records, and where each event comes from. Claude Code's
+session log is the one record of a session; `logs.py` reads an e2e run's saved
+session logs and writes these events to the run folder's `trace.jsonl`. A
 `line` event comes from a fixed line a skill writes in its visible output, which
 the user sees too; a `plan` event from a fixed line `/build` adds under a task in
 its plan (read from its edits to the plan, so the trace and `check_specs.py
@@ -10,8 +10,8 @@ its plan (read from its edits to the plan, so the trace and `check_specs.py
 records anyway. The
 trace holds only the fields below, never file contents or command output.
 
-`/retro` reads the trace's summary; `trace.py check` checks a trace against the
-**Required events** of the path each change took.
+`logs.py summary` sums the trace up for the run folder; `logs.py check` checks it
+against the **Required events** of the path each change took (`trace-complete`).
 
 ## Events
 

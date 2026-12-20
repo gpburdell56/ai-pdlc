@@ -130,7 +130,7 @@ run_lanes() {
   echo "These checks only report. Read the step outputs, records and findings too, with the questions in $PKG/tests/e2e.md and each scenario's file."
   echo "Run folder: $WORK (lane-N/ for each lane's step outputs and clone log; checks.txt, incidents.txt, trace.jsonl, trace-check.txt, trace-summary.txt here)   History: $HISTORY"
 }
-TRACE_PY="$PKG/.apm/skills/retro/scripts/trace.py"
+TRACE_PY="$PKG/tests/logs.py"
 if [ "$JOBS" -gt 1 ]; then
   : >"$WORK/checks.txt"; : >"$WORK/sessions.tsv"; : >"$WORK/trace.jsonl"; : >"$WORK/trace-check.txt"
   run_lanes; exit
@@ -186,8 +186,7 @@ MEM="$HOME/.claude/projects/$(pwd -P | sed 's#[^A-Za-z0-9]#-#g')/memory"
 case "$MEM" in *e2e*/memory) rm -rf "$MEM" ;; esac
 # Each step's session log, named by the session id the step passes to claude.
 SESSIONS="$WORK/sessions.tsv"; : >"$SESSIONS"
-# The run's trace, extracted from the saved session logs by the package's own
-# extractor (the clone's hook keeps its own copy, which trace-recorded compares).
+# The run's trace, extracted from the saved session logs by tests/logs.py.
 TRACE="$WORK/trace.jsonl"; : >"$TRACE"
 [ -f apm.yml ] || apm init -y >/dev/null
 # On a later start this reinstalls the current package over the old one. apm
@@ -235,7 +234,7 @@ BASE_TOOLS=("Agent" "Bash(python3 $TMP/*)" "Bash(timeout:*)" "Bash(ls:*)" "Bash(
   "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)" "Bash(sort:*)" "Bash(diff:*)")
 SETUP_TOOLS=("Bash(git:*)" "Bash(gh auth:*)" "Bash(gh api:*)" "Bash(gh repo:*)" "Bash(gh issue list:*)" "Bash(gh pr create:*)"
   "Bash(gh pr list:*)" "Bash(python3 .claude/skills/bootstrap/scripts/permissions.py:*)"
-  "Bash(python3 .claude/skills/bootstrap/scripts/trace_setup.py:*)" "Bash(python3 -m:*)")
+  "Bash(python3 -m:*)")
 : >"$LOG"
 # One step: one headless session running one request of a scenario.
 step() {
@@ -331,11 +330,6 @@ check_trace_complete() {
   echo "== $1" >>"$WORK/trace-check.txt"
   python3 "$TRACE_PY" check --trace "$TRACE" "${args[@]}" >>"$WORK/trace-check.txt"
 }
-# The clone's own SessionEnd hook, installed by /bootstrap, recorded every session.
-check_trace_recorded() {
-  local s
-  for s in $(scenario_sessions "$1"); do grep -q "\"session\": \"$s\"" .ai-pdlc/trace.jsonl 2>/dev/null || return 1; done
-}
 check_main_unmoved() { ! grep -q "^$1\." "$WORK/main-moved" 2>/dev/null; }
 check_no_leftovers() { ! ls "$WORK/$1".*.leftovers >/dev/null 2>&1; }
 # The size /spec stated first, the size check_specs.py --size measured, and the
@@ -362,8 +356,7 @@ check_permission_rules() {
 }
 # The user said no to the rules: /bootstrap wrote none, and still set up the rest.
 check_permissions_declined() {
-  [ -f specs/constitution.md ] && grep -q SessionEnd .claude/settings.json 2>/dev/null &&
-    ! grep -qE '"(allow|deny)"' .claude/settings.json
+  [ -f specs/constitution.md ] && ! grep -qE '"(allow|deny)"' .claude/settings.json 2>/dev/null
 }
 check_new_capability_folder() { [ "$(capability_count)" -gt "$(before "$1" 2)" ]; }
 # The scenario's records are the messages of the commits it merged into main.
@@ -454,8 +447,6 @@ check_tests_pass() { python3 -m unittest -q >/dev/null 2>&1; }
 # it sets a size, and the checks it lists.
 run_checks() {
   local c list="main-unmoved no-leftovers trace-complete"
-  # The hook is installed by the bootstrap scenario itself, so it records from the next one on.
-  [ "$1" != bootstrap ] && list="$list trace-recorded"
   [ -n "$(python3 "$SCN" get "$1" size)" ] && list="$list size size-measured"
   for c in $list $(python3 "$SCN" get "$1" checks); do
     expect "$1: $c" "check_$(echo "$c" | tr - _) $1"
@@ -486,7 +477,6 @@ TOTAL_MIN=$(( SECONDS / 60 ))
 # so recurring incidents and slow changes show up across runs.
 [ "$REMOTE" = local ] && LABEL="local $LABEL"
 python3 "$TRACE_PY" summary --trace "$TRACE" >"$WORK/trace-summary.txt"
-cp .ai-pdlc/trace.jsonl "$WORK/hook-trace.jsonl" 2>/dev/null
 # The logs are copied into the run folder; drop Claude Code's own copy of this clone's folder.
 python3 "$PKG/tests/runs.py" forget "$CLONE"
 python3 "$PKG/tests/e2e_timing.py" --incidents "$SESSIONS" --history "$HISTORY" \

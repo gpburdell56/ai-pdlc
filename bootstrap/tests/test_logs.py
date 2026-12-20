@@ -1,9 +1,8 @@
-"""Tests for .apm/skills/retro/scripts/trace.py: deriving the PDLC trace from
-Claude Code's session logs, and checking and summarising it.
+"""Tests for tests/logs.py: deriving an e2e run's trace from Claude Code's
+session logs, and checking and summarising it.
 
 Run: python3 -m unittest discover -s tests -p 'test_*.py'
 """
-import importlib.util
 import io
 import json
 import os
@@ -15,11 +14,9 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent.parent / ".apm/skills/retro/scripts/trace.py"
-# Loaded under its own name: "trace" is also a module of the standard library.
-_spec = importlib.util.spec_from_file_location("pdlc_trace", SCRIPT)
-tr = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(tr)
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import logs as tr  # noqa: E402
 
 
 class Log:
@@ -286,7 +283,7 @@ class Tokens(unittest.TestCase):
 
 class SkillLines(unittest.TestCase):
     def test_builds_example_lines_are_read_as_their_events(self):
-        text = (SCRIPT.parents[2] / "build" / "SKILL.md").read_text()
+        text = (HERE.parent / ".apm" / "skills" / "build" / "SKILL.md").read_text()
         lines = re.findall(r"`((?:Red|Green|Workaround|Finding): [^`]+)`", text)
         log = Log().command("build", "7")
         for line in lines:
@@ -318,26 +315,6 @@ class TraceFile(unittest.TestCase):
         tr.record(Log(sid="s2").command("retro").write(self.tmp), self.trace)
         self.assertEqual(tr.record(log, self.trace), 6)
         self.assertEqual(len(tr.read(self.trace)), 7)
-
-    def test_hook_writes_to_the_projects_trace_and_never_fails(self):
-        log = spec_small(Log(cwd=str(self.tmp))).write(self.tmp)
-        hook = json.dumps({"session_id": "s1", "transcript_path": str(log), "cwd": str(self.tmp)})
-        r = subprocess.run([sys.executable, str(SCRIPT), "hook"], input=hook, text=True, capture_output=True)
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(len(tr.read(self.trace)), 6)
-        other = self.tmp / "other"
-        other.mkdir()
-        log2 = spec_small(Log(sid="s2", cwd=str(other))).write(self.tmp)
-        hook2 = json.dumps({"session_id": "s2", "transcript_path": str(log2), "cwd": str(other)})
-        r = subprocess.run([sys.executable, str(SCRIPT), "hook"], input=hook2, text=True, capture_output=True,
-                           env={**os.environ, "AI_PDLC_TRACE": "off"})
-        self.assertEqual(r.returncode, 0)
-        self.assertFalse((other / ".ai-pdlc").exists())  # one developer opted out
-        r = subprocess.run([sys.executable, str(SCRIPT), "hook"], input="not json", text=True, capture_output=True,
-                           cwd=self.tmp)
-        self.assertEqual(r.returncode, 0)
-        self.assertIn("trace.py hook:", (self.tmp / ".ai-pdlc" / "trace.log").read_text())
-
 
 class Check(unittest.TestCase):
     def setUp(self):

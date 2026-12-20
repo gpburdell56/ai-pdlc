@@ -35,7 +35,7 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 import scenarios  # tests/scenarios.py, next to this file
-from package import trace  # the package's trace.py: the one reader of the skills' fixed lines
+import logs as trace  # tests/logs.py: the one reader of the session logs
 
 DENIED = re.compile(r"approval|permission|can.t be checked|general rule")
 SCRIPT_FILE = re.compile(r"\.(py|sh)$")

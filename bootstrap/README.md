@@ -28,7 +28,7 @@ Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use 
 | Agent | `spec-reviewer` | Independent, read-only review of a spec change and its plan; `/spec` calls it before committing them (`.claude/agents/`) |
 | Agent | `acceptance-reviewer` | Independent, read-only review of finished work against its plan and the coding rules; `/build` calls it before its last commit |
 
-All skills are user-invoked only (`disable-model-invocation: true`). The agents only report; the skill that calls them acts on the findings. No MCP servers; one hook, for the trace (below), which you can turn off. Rules are installed to `.claude/rules/`; the package never writes `AGENTS.md` or changes `CLAUDE.md` (only `/bootstrap` adds one import line). `/bootstrap` also offers permission rules for `.claude/settings.json`, so you aren't asked to approve every git, pull request and tracker command the skills run: it shows them first, only adds, and its deny rules stop Claude from merging pull requests and deleting issues. The package's scripts (`check_specs.py`, `trace.py` and two `/bootstrap` helpers) use the Python standard library only. Don't run `apm compile` for this package: it would generate `AGENTS.md` from the rules.
+All skills are user-invoked only (`disable-model-invocation: true`). The agents only report; the skill that calls them acts on the findings. No MCP servers and no hooks. Rules are installed to `.claude/rules/`; the package never writes `AGENTS.md` or changes `CLAUDE.md` (only `/bootstrap` adds one import line). `/bootstrap` also offers permission rules for `.claude/settings.json`, so you aren't asked to approve every git, pull request and tracker command the skills run: it shows them first, only adds, and its deny rules stop Claude from merging pull requests and deleting issues. The package's scripts (`check_specs.py`, `trace.py` and two `/bootstrap` helpers) use the Python standard library only. Don't run `apm compile` for this package: it would generate `AGENTS.md` from the rules.
 
 ## Workflow
 
@@ -96,20 +96,11 @@ Git, Claude Code and Python 3 for the scripts. Pull requests through the `gh` CL
 - Rules shared by every project live in the package and update with it; `specs/constitution.md` holds only this project's facts and added rules, and may tighten the package rules but never contradict them. When two layers disagree, the higher one wins: package rules, constitution, glossary, component specs, capability specs, tests, code.
 - Approvals happen in conversation; `/retro` proposes but never applies changes to shared rules.
 - The tracker holds only `finding` issues. Planned work is the open `spec/*` branches, each carrying its plan, so the process works the same on any tracker, or none, and with or without pull requests.
-- The session log is the one record of how work was done. Skills state their decisions on fixed lines rather than recording them a second time, and the trace is derived from the log, so it can't disagree with what happened; what the team needs from it goes into commits and the build record.
-
-## The trace
-
-`/bootstrap` turns on a trace unless you opt out: a `SessionEnd` hook in `.claude/settings.json` runs `.claude/skills/retro/scripts/trace.py`, which reads the session's log when it ends and keeps events about the work in `.ai-pdlc/trace.jsonl` (ignored by git, on your machine only). The events are the sizes stated and measured, review verdicts and BLOCKER rules, tests seen failing and passing, workarounds, refused tool calls, scripts written on the fly, plans committed, findings, pull requests opened, and time and tokens per skill run and per review; never file contents or command output. The skills state their decisions on fixed lines (`Size:`, `Red:`, `Green:`, `Workaround:`, `Finding:`) so they can be read back. The events each skill and size must produce are listed in `.claude/skills/retro/events.md`.
-
-- `trace.py summary --since <date>` gives the counts `/retro` uses for its Process section; `trace.py check` lists, for each skill run, the steps its path requires that the trace doesn't show.
-- What the whole team needs is in git: `/spec`'s commit message has the size and the spec review, and `/build`'s last commit message has the review, the **Process** line, workarounds and findings, so `/retro` works from them on any machine. Each trace run names its branch, so `/retro` can tell which changes the trace covers.
-- Opt out for the whole project with `python3 .claude/skills/bootstrap/scripts/trace_setup.py --off`, or for yourself alone with `{"env": {"AI_PDLC_TRACE": "off"}}` in your `.claude/settings.local.json`.
-- The hook runs in sessions started at the repository root.
+- The record of each change is in git, where the whole team and `/retro` read it: `/spec`'s commit message has the size and the spec review, `/build`'s last commit message has the acceptance review, the process, workarounds and findings. The package keeps no other log; skills state their decisions on fixed lines (`Size:`, and `Red:` and `Green:` in the plan) so the record and the test harness can read them back.
 
 ## Developing
 
-Run `apm run test` (or `tests/install.test.sh`) after every change. It checks the skills' frontmatter and links, installs the package into a throwaway repo, confirms what gets deployed, and runs the scripts' unit tests (`python3 -m unittest discover -s tests -p 'test_*.py'`: the link checker, the trace, permissions and the test tools). Write a failing check here before changing the package.
+Run `apm run test` (or `tests/install.test.sh`) after every change. It checks the skills' frontmatter and links, installs the package into a throwaway repo, confirms what gets deployed, and runs the scripts' unit tests (`python3 -m unittest discover -s tests -p 'test_*.py'`: the link checker, permissions and the test tools, among them `tests/logs.py`, which reads a run's session logs). Write a failing check here before changing the package.
 
 Three slower tests run headless Claude:
 

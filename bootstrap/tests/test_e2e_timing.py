@@ -165,8 +165,8 @@ class Sizes(unittest.TestCase):
     def test_one_size_line_for_all_tests(self):
         import e2e_timing
         import selection
-        from package import trace
-        self.assertIs(selection.SIZE_LINE, trace.SIZE)
+        import logs
+        self.assertIs(selection.SIZE_LINE, logs.SIZE)
         self.assertFalse(hasattr(e2e_timing, "SIZE_LINE"))
 
     def sizes(self, *sessions):

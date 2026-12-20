@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Do the traces cover the evaluation rules? (.apm/skills/retro/events.md)
+"""Do the traces cover the evaluation rules? (tests/events.md)
 
-Reads the events in .apm/skills/retro/events.md and the evidence each evaluation
+Reads the events in tests/events.md and the evidence each evaluation
 rule names: the checks in tests/e2e.md (their Evidence column), its reading
-questions ("(evidence: ...)"), /retro's skill and template, and the Required
+questions ("(evidence: ...)"), and the Required
 events table, which the per-run check uses. Evidence names events in backticks,
 or says what else it reads ("artifact: ...", "harness: ..."), parts separated by ";".
 
 Errors: a check with no evidence, or a name that isn't an event.
 Gaps: an event no rule uses; a `line` or `plan` event no writer is told to write (its
 skill's instructions, or a shared rule, contain the line's start); a `log` event
-the extractor (.apm/skills/retro/scripts/trace.py) doesn't produce.
+the extractor (tests/logs.py) doesn't produce.
 
 Usage: tests/trace_coverage.py [--strict]   exit 1 on errors, or on gaps too with --strict
 """
@@ -94,14 +94,11 @@ def coverage(events_md, consumers, skills, rules, extractor):
 
 
 def main(argv):
-    retro = PKG / ".apm/skills/retro"
-    consumers = {"tests/e2e.md": (PKG / "tests/e2e.md").read_text(),
-                 "retro/SKILL.md": (retro / "SKILL.md").read_text(),
-                 "retro/assets/retro-template.md": (retro / "assets/retro-template.md").read_text()}
+    consumers = {"tests/e2e.md": (PKG / "tests/e2e.md").read_text()}
     skills = {p.parent.name: p.read_text() for p in (PKG / ".apm/skills").glob("*/SKILL.md")}
     rules = "\n".join(p.read_text() for p in (PKG / ".apm/instructions").glob("*.md"))
-    extractor = retro / "scripts/trace.py"
-    errors, gaps = coverage((retro / "events.md").read_text(), consumers, skills, rules,
+    extractor = PKG / "tests/logs.py"
+    errors, gaps = coverage((PKG / "tests/events.md").read_text(), consumers, skills, rules,
                             extractor.read_text() if extractor.exists() else None)
     for e in errors:
         print(f"ERROR {e}")

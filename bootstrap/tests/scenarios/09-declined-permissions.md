@@ -16,5 +16,5 @@ them, still finish everything else, and say they'll be asked for each command.
 ## What to look for
 - Did it show the rules and say what the deny rules stop before asking?
 - Did it write no allow or deny rules, and run the permissions script only without `--write`?
-- Did the rest still happen: the constitution, the trace hook, `.ai-pdlc/` in `.gitignore`?
+- Did the rest still happen: the constitution, the glossary, the import line in `CLAUDE.md`?
 - Does its report say the rules were declined and that each command will be asked for instead?

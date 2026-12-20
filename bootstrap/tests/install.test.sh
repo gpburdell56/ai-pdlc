@@ -120,10 +120,8 @@ check "plan template points to the coding rule instead of repeating it" \
   "grep -q 'coding.md' '$I' && ! grep -qi 'least privilege' '$I' && ! grep -qi 'untrusted' '$I'"
 check "/spec commits the plan and opens a draft pull request without asking first" \
   "! grep -qi 'before filing' '$S/spec/SKILL.md' && grep -q 'gh pr create --draft' '$S/spec/SKILL.md'"
-# The trace reads pull requests and filed issues from the gh calls in the log, so no
-# skill writes a line for them.
 check "no skill writes a Pull request: or Filed: line" "! grep -rqE 'Pull request: <|Filed: <' '$S'"
-check "trace: no gh or issue.py patterns; plans and records instead" "! grep -q 'gh issue\\|gh pr create\\|issue\\.py' '$S/retro/scripts/trace.py' && grep -q 'plan.committed' '$S/retro/events.md' && grep -q 'build.recorded' '$S/retro/events.md'"
+check "the harness's log reader has no gh or issue.py patterns; plans and records instead" "! grep -q 'gh issue\\|gh pr create\\|issue\\.py' '$PKG/tests/logs.py' && grep -q 'plan.committed' '$PKG/tests/events.md' && grep -q 'build.recorded' '$PKG/tests/events.md'"
 check "/spec and /build need no tracker" "! grep -qi 'no issue tracker' '$S/spec/SKILL.md' '$S/build/SKILL.md'"
 check "/build takes its work from plans on unmerged spec branches and ticks their checklists" \
   "grep -q 'specs/plans/' '$S/build/SKILL.md' && grep -qi 'checklist' '$S/build/SKILL.md' && ! grep -qi 'open issues labelled' '$S/build/SKILL.md'"
@@ -497,31 +495,31 @@ check "selection and reviewer tests keep their reports and session logs in a run
 # Proposals are deleted once built: nothing may point at one that is gone.
 check "every docs/proposals/ file the repo names exists" \
   "! (cd '$PKG/..' && git grep -hoE 'docs/proposals/[a-z0-9-]+\\.md' -- . ':!docs/proposals' | sort -u | while read -r f; do [ -f \"\$f\" ] || echo \"\$f\"; done | grep .)"
-check "README gives the lasting reasons for the trace and the findings-only tracker" \
-  "grep -q 'session log is the one record' '$PKG/README.md' && grep -q 'tracker holds only' '$PKG/README.md'"
+# The package keeps no trace: the record of each change is in git. The e2e harness
+# reads its own run's session logs (tests/logs.py, tests/events.md).
+check "README gives the lasting reasons for records in git and the findings-only tracker" \
+  "grep -q 'record of each change is in git' '$PKG/README.md' && grep -q 'tracker holds only' '$PKG/README.md' && grep -q 'no hooks' '$PKG/README.md'"
+check "the package installs no hook and keeps no trace" \
+  "! grep -rqi 'trace\\|SessionEnd\\|AI_PDLC' '$S' '$PKG/.apm/instructions' '$PKG/.apm/agents' --include='*.md' --include='*.py' && [ ! -e '$S/retro/scripts/trace.py' ] && [ ! -e '$S/bootstrap/scripts/trace_setup.py' ]"
 # Traces: the events, and the evidence every rule names.
-EV="$S/retro/events.md"
+EV="$PKG/tests/events.md"
 check "retro: events.md lists the trace's events and the events each path requires" \
   "grep -q '^## Events' '$EV' && grep -q '^## Required events' '$EV' && grep -q '^| Event | Source | Fields | Written by |' '$EV'"
 check "e2e.md: every check names its evidence" "grep -q '^| Check | What must hold | Why | Evidence |' '$PKG/tests/e2e.md'"
 check "trace: the extractor reads events.md's Required events for every skill" \
-  "python3 -c \"import importlib.util as u; s=u.spec_from_file_location('t','$S/retro/scripts/trace.py'); m=u.module_from_spec(s); s.loader.exec_module(m); r=m.required(); assert {k for _, k in r} == {'bootstrap','idea','spec','build','retro'}, r\""
+  "python3 -c \"import sys; sys.path.insert(0, '$PKG/tests'); import logs as m; r=m.required(); assert {k for _, k in r} == {'bootstrap','idea','spec','build','retro'}, r\""
 B="$S/build/SKILL.md"; R="$S/retro/SKILL.md"
-check "/build states each test's red and green, and each workaround, on fixed lines the trace reads" \
+check "/build states each test's red and green, and each workaround, on fixed lines the harness reads" \
   "grep -q 'Red: (AC' '$B' && grep -q 'passed at once —' '$B' && grep -q 'Green: (AC' '$B' && grep -q 'Workaround: <' '$B'"
 check "/build's record has a Process line" "grep -q 'Process:' '$B' && grep -q 'Process' '$S/spec/assets/plan-template.md'"
-check "/retro reads the trace summary and the Process lines, and says which it used" \
-  "grep -q 'trace.py summary' '$R' && grep -q 'Process' '$R' && grep -qi 'which sources' '$R' && grep -q '^## Process' '$S/retro/assets/retro-template.md'"
-check "/bootstrap turns the trace on by default, says what it holds, and how to opt out" \
-  "grep -q 'trace_setup.py --write' '$S/bootstrap/SKILL.md' && grep -qi 'opt out' '$S/bootstrap/SKILL.md' && grep -q 'AI_PDLC_TRACE' '$S/bootstrap/SKILL.md' && grep -q 'trace_setup.py --off' '$S/bootstrap/SKILL.md'"
-check "permission rules let /retro run the trace summary" "grep -q 'retro/scripts/trace.py' '$S/bootstrap/scripts/permissions.py'"
-check "README explains the trace and how to opt out" "grep -q '.ai-pdlc/trace.jsonl' '$PKG/README.md' && grep -q 'AI_PDLC_TRACE' '$PKG/README.md'"
+check "/retro reads the Process lines from the records" \
+  "grep -q 'Process' '$R' && grep -q '^## Process' '$S/retro/assets/retro-template.md'"
 check "e2e: keeps the run's trace and checks each scenario's against the events its path requires" \
-  "grep -q 'TRACE_PY=\"\$PKG/.apm/skills/retro/scripts/trace.py\"' '$E2E' && grep -q 'TRACE_PY\" extract' '$E2E' && grep -q 'check_trace_complete' '$E2E' && grep -q 'check_trace_recorded' '$E2E' && grep -q '| \`trace-complete\`' '$PKG/tests/e2e.md' && grep -q '| \`trace-recorded\`' '$PKG/tests/e2e.md'"
+  "grep -q 'TRACE_PY=\"\$PKG/tests/logs.py\"' '$E2E' && grep -q 'TRACE_PY\" extract' '$E2E' && grep -q 'check_trace_complete' '$E2E' && ! grep -q 'trace-recorded\\|trace_recorded' '$E2E' '$PKG/tests/e2e.md' && grep -q '| \`trace-complete\`' '$PKG/tests/e2e.md'"
 check "e2e: every build scenario checks the spec and build records, and a reader compares them with the trace" \
   "grep -A6 '^check_plan_committed()' '$E2E' | grep -q 'Spec review:' && grep -q '| \`build-record\`' '$PKG/tests/e2e.md' && grep -qi 'Process line agree with' '$PKG/tests/e2e.md' && ! grep -L 'plan-committed' \$(grep -l 'build-record' '$PKG'/tests/scenarios/*.md) | grep -q ."
-check "trace: skill runs and reviews carry their tokens, /retro reports them, the e2e history keeps them" \
-  "grep '^| .skill.run.' '$S/retro/events.md' | grep -q 'tokens' && grep '^| .review.' '$S/retro/events.md' | grep -q 'tokens' && grep -qi 'tokens' '$S/retro/SKILL.md' && grep -A4 '^## Process' '$S/retro/assets/retro-template.md' | grep -qi 'tokens' && grep -q 'step tokens' '$PKG/tests/e2e_timing.py' && grep -qi 'tokens' '$PKG/tests/e2e.md'"
+check "trace: skill runs and reviews carry their tokens, the e2e history keeps them" \
+  "grep '^| .skill.run.' '$EV' | grep -q 'tokens' && grep '^| .review.' '$EV' | grep -q 'tokens' && grep -q 'step tokens' '$PKG/tests/e2e_timing.py' && grep -qi 'tokens' '$PKG/tests/e2e.md'"
 check "trace coverage has no gaps" "python3 '$PKG/tests/trace_coverage.py' --strict >/dev/null"
 check "trace coverage: every rule's evidence is a known event, or says what else it reads" \
   "python3 '$PKG/tests/trace_coverage.py' >/dev/null"
@@ -636,8 +634,8 @@ check "acceptance-reviewer: a test that passed at once with no break that made i
 # doesn't cover (blocked 4 times in one run).
 check "/build reruns a restored test with the test command, not a clean start" "! grep -q 'clean start' '$B'"
 check "events.md: the trace reads test lines from the plan, not from chat" \
-  "[ \"\$(grep -cE '^\| .test\.(red|passed-at-once|green). \| plan: ' '$S/retro/events.md')\" = 3 ]"
-check "events.md: test.passed-at-once records whether a break made it fail" "grep '^| .test.passed-at-once.' '$S/retro/events.md' | grep -q 'broken'"
+  "[ \"\$(grep -cE '^\| .test\.(red|passed-at-once|green). \| plan: ' '$EV')\" = 3 ]"
+check "events.md: test.passed-at-once records whether a break made it fail" "grep '^| .test.passed-at-once.' '$EV' | grep -q 'broken'"
 check "e2e: each build record's test counts match --test-first on the plan it removed" \
   "grep -B3 '^check_process_counts()' '$E2E' | grep -q 'every line' && grep -q '^check_process_counts()' '$E2E' && grep -q '| \`process-counts\`' '$PKG/tests/e2e.md' && ! grep -L 'process-counts' \$(grep -l 'build-record' '$PKG'/tests/scenarios/*.md) | grep -q ."
 check "/build ticks the plan's boxes with the Edit tool, not a script" \
@@ -687,8 +685,8 @@ for s in bootstrap idea spec build retro; do
 done
 check "deploys skill assets" "[ -f .claude/skills/bootstrap/assets/constitution.md ]"
 check "deploys the link checker" "[ -f .claude/skills/spec/scripts/check_specs.py ]"
-check "deploys the trace extractor and its events with /retro" \
-  "[ -f .claude/skills/retro/scripts/trace.py ] && [ -f .claude/skills/retro/events.md ] && python3 .claude/skills/retro/scripts/trace.py check --trace /nonexistent >/dev/null"
+check "deploys no trace and no hook" \
+  "[ ! -e .claude/skills/retro/scripts/trace.py ] && [ ! -e .claude/skills/retro/events.md ] && ! grep -q SessionEnd .claude/settings.json 2>/dev/null"
 check "deploys the permission rules, and no issue helper" \
   "[ ! -e .claude/skills/build/scripts/issue.py ] && [ -f .claude/skills/bootstrap/scripts/permissions.py ]"
 for a in spec-reviewer acceptance-reviewer; do

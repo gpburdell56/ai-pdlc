@@ -1,39 +1,33 @@
 #!/usr/bin/env python3
-"""The PDLC trace: events derived from Claude Code's session logs.
+"""Reads the e2e run's Claude Code session logs: the test harness's one reader.
 
-The session log is the one record of a session. This script reads it (and its
+The session log is the one record of a session. This reads it (and its
 subagents' logs), finds the fixed lines the skills write and the facts the log
-records anyway, and keeps them as events in .ai-pdlc/trace.jsonl, as
-../events.md describes. It keeps only the events' fields, never file contents
-or command output. A session with no PDLC skill in it adds nothing.
+records anyway, and keeps them as events in a run's trace.jsonl, as events.md
+describes. It keeps only the events' fields, never file contents or command
+output. A session with no PDLC skill in it adds nothing.
 
-Usage: trace.py hook                         from a SessionEnd hook: reads the hook's
-                                             JSON on stdin; never fails the session
-       trace.py extract LOG... [--trace F]   record these sessions' events
-       trace.py check [--trace F] [--since YYYY-MM-DD] [--session ID...]
-                                             each skill run against the events its
-                                             path requires; exit 1 if any are missing
-       trace.py summary [--trace F] [--since YYYY-MM-DD]
-                                             counts and patterns for /retro
-
-F defaults to .ai-pdlc/trace.jsonl in the current folder. Standard library only.
+Usage: logs.py extract LOG... --trace F     record these sessions' events in F
+       logs.py check --trace F [--since YYYY-MM-DD] [--session ID...]
+                                            each skill run against the events its
+                                            path requires; exit 1 if any are missing
+       logs.py summary --trace F [--since YYYY-MM-DD]
+                                            counts and patterns across the run
 """
 import json
 import os
 import re
-import subprocess
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
 # /build's Red: and Green: lines are read as check_specs.py --test-first reads them.
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "spec" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".apm" / "skills" / "spec" / "scripts"))
 from check_specs import test_lines  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-EVENTS_MD = HERE.parent / "events.md"
-TRACE = Path(".ai-pdlc") / "trace.jsonl"
+EVENTS_MD = HERE / "events.md"
 SKILLS = {"bootstrap", "idea", "spec", "build", "retro"}
 
 # The fixed lines (events.md). Each starts its line, after any list marker.
@@ -325,7 +319,7 @@ def read(trace):
     return out
 
 
-def record(log, trace=TRACE):
+def record(log, trace):
     """Write a session's events to the trace, replacing any it had; returns how many."""
     events = extract(log)
     session = Path(log).stem
@@ -339,27 +333,6 @@ def record(log, trace=TRACE):
     tmp.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in rows))
     tmp.replace(trace)
     return len(events)
-
-
-def _root(cwd):
-    r = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True)
-    return Path(r.stdout.strip() or cwd)
-
-
-def hook(stdin):
-    if os.environ.get("AI_PDLC_TRACE", "").lower() == "off":  # this developer opted out
-        return 0
-    cwd = os.getcwd()
-    try:
-        data = json.loads(stdin)
-        cwd = data.get("cwd") or cwd
-        record(data["transcript_path"], _root(cwd) / TRACE)
-    except Exception as e:  # never fail the session; leave a note instead
-        log = Path(cwd) / ".ai-pdlc" / "trace.log"
-        log.parent.mkdir(parents=True, exist_ok=True)
-        with open(log, "a") as f:
-            f.write(f"{datetime.now():%Y-%m-%d %H:%M} trace.py hook: {type(e).__name__}: {e}\n")
-    return 0
 
 
 # Checking against Required events in events.md.
@@ -574,10 +547,11 @@ def main(argv):
         print(__doc__)
         return 0
     cmd, rest = argv[1], argv[2:]
-    trace = Path(_arg(rest, "--trace", TRACE))
+    if not _arg(rest, "--trace"):
+        print("needs --trace FILE", file=sys.stderr)
+        return 2
+    trace = Path(_arg(rest, "--trace"))
     since = _arg(rest, "--since")
-    if cmd == "hook":
-        return hook(sys.stdin.read())
     if cmd == "extract":
         logs = [a for i, a in enumerate(rest) if not a.startswith("--") and (i == 0 or rest[i - 1] != "--trace")]
         for log in logs:

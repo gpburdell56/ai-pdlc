@@ -454,8 +454,8 @@ def size(root):
     return "wording", reasons or ["no criterion, decision or Implementation changed"]
 
 
-# The Red: and Green: lines /build writes under its plan's tasks. trace.py reads them
-# with test_lines() too, so the record's counts and the trace read them alike.
+# The Red: and Green: lines /build writes under its plan's tasks. The test harness's
+# log reader uses test_lines() too, so the record's counts and its checks read them alike.
 LEAD = r"^[^A-Za-z\n]*"
 RED = re.compile(LEAD + r"Red: \(([^)]+)\) (.+?) (fails?|passed at once)\b[:\s—–-]*(.*)$", re.M)
 GREEN = re.compile(LEAD + r"Green: \(([^)]+)\) (.+?)\s*$", re.M)

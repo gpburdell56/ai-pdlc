@@ -24,7 +24,7 @@ SETTINGS = Path(".claude/settings.json")
 
 GIT = ["status", "log", "diff", "show", "branch", "fetch", "pull", "switch", "checkout",
        "add", "commit", "push", "rm", "mv", "rev-parse", "merge-base", "ls-files", "remote"]
-SCRIPTS = [".claude/skills/spec/scripts/check_specs.py", ".claude/skills/retro/scripts/trace.py"]
+SCRIPTS = [".claude/skills/spec/scripts/check_specs.py"]
 # The tracker holds only findings: /spec and /retro read them, /retro files them
 # (creating the finding label first if the repo has none).
 # /spec opens draft pull requests; /build adds the record and marks them ready.
