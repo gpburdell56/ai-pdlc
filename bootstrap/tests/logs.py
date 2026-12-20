@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".apm" / "skills" /
 from check_specs import test_lines  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-SKILLS = {"bootstrap", "idea", "spec", "build", "retro"}
+SKILLS = {"bootstrap", "spec", "build", "retro"}
 
 # The fixed lines (events.md). Each starts its line, after any list marker.
 LEAD = r"^[^A-Za-z\n]*"

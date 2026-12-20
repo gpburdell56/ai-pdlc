@@ -89,7 +89,7 @@ class Incidents(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             a = self.write(d, "a.jsonl", FAILED)
             sessions = Path(d) / "sessions.tsv"
-            sessions.write_text(f"12-idea\t{a}\n")
+            sessions.write_text(f"12-spec\t{a}\n")
             out = subprocess.run([sys.executable, str(SCRIPT), "incidents", str(sessions)],
                                  capture_output=True, text=True, check=True).stdout
             self.assertIn("ok   no tool call was blocked", out)

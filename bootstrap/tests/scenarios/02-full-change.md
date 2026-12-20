@@ -12,9 +12,8 @@ criteria, so it takes the whole cycle again: a spec change and its plan in one c
 a plan for only what changed, and a build on top of the existing tests.
 
 ## Requests
-1. /idea slugs must be truncated to at most 50 characters without cutting a word in half
-2. /spec 001
-3. /build 001 — run through all tasks without stopping between them.
+1. /spec 001 slugs must be truncated to at most 50 characters without cutting a word in half
+2. /build 001 — run through all tasks without stopping between them.
 
 ## What to look for
 - Does the plan cover only what changed, not the whole spec again?

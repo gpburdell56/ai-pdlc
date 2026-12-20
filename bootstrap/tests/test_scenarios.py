@@ -40,10 +40,10 @@ class Scenarios(unittest.TestCase):
         return self.folder({
             "00-bootstrap.md": scenario(),
             "01-new.md": scenario("bootstrap", extra="size: full\nchecks: issue-filed\n",
-                                  requests=("/idea a slug", "/spec 001", "/build 001 — all tasks")),
+                                  requests=("/spec a slug", "/build 001 — all tasks")),
             "02-wording.md": scenario("new", extra="size: wording\nchecks: no-new-issue\n",
                                       requests=("/spec 001 reword",)),
-            "03-shared.md": scenario("new", requests=("/idea a file name",)),
+            "03-shared.md": scenario("new", requests=("/spec a file name",)),
             "04-retro.md": scenario("shared", requests=("/retro 002",)),
             "09-stacked.md": scenario("new", full="no", requests=("/spec 001 a",)),
         })
@@ -52,8 +52,8 @@ class Scenarios(unittest.TestCase):
         s = scenarios.load(self.chain())["new"]
         self.assertEqual(s["starts from"], "bootstrap")
         self.assertEqual(s["checks"], ["issue-filed"])
-        self.assertEqual(s["requests"], ["/idea a slug", "/spec 001", "/build 001 — all tasks"])
-        self.assertEqual(scenarios.steps(s), ["1-idea", "2-spec", "3-build"])
+        self.assertEqual(s["requests"], ["/spec a slug", "/build 001 — all tasks"])
+        self.assertEqual(scenarios.steps(s), ["1-spec", "2-build"])
 
     def test_full_run_is_in_file_order(self):
         # In one clone a scenario runs on the state the one before it leaves, which
@@ -107,7 +107,7 @@ class Scenarios(unittest.TestCase):
         self.assertEqual(run("get", "bootstrap", "size").stdout.strip(), "")
         self.assertEqual(run("get", "new", "checks").stdout.split(), ["issue-filed"])
         self.assertEqual(run("steps", "new").stdout.splitlines(),
-                         ["1-idea\t/idea a slug", "2-spec\t/spec 001", "3-build\t/build 001 — all tasks"])
+                         ["1-spec\t/spec a slug", "2-build\t/build 001 — all tasks"])
         bad = run("order", "bootstrap", "wording")
         self.assertEqual(bad.returncode, 2)
         self.assertIn("wording starts from new", bad.stderr)

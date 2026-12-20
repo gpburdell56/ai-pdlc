@@ -11,7 +11,7 @@ argument-hint: "[NNN] [branch]"
 
 - Capability: `specs/NNN-*/` if $ARGUMENTS starts with a number, otherwise the most recently changed capability folder (say which).
 - Read `specs/constitution.md` for the test, lint and typecheck commands.
-- Find the plans to build: the unmerged `spec/NNN-*` branches for the capability, found as **Branches and pull requests** in `.claude/rules/pdlc.md` says, or the branch given in $ARGUMENTS. Skip a branch without a plan, and a plan with no tasks (an idea `/spec` hasn't planned yet). If there's no plan to build, say so and suggest `/spec NNN`.
+- Find the plans to build: the unmerged `spec/NNN-*` branches for the capability, found as **Branches and pull requests** in `.claude/rules/pdlc.md` says, or the branch given in $ARGUMENTS. Skip a branch without a plan. If there's no plan to build, say so and suggest `/spec NNN`.
 - Fetch and check out the plan's branch, without asking. If the working tree has uncommitted changes, stop and tell the user.
 - The plan lists the criteria and decisions its spec change touches by id, with where to work, the commands and a task checklist. Read their wording in the spec on its branch; the commit that added the plan is the spec change (`git log --diff-filter=A -1 --format=%h -- specs/plans/NNN-<change>.md`), and `git show <that commit> -- specs/` shows what changed.
 - Read the component spec of each component the plan uses or changes (`specs/components/<name>.md`) and rely on its guarantees; use glossary terms from `specs/glossary.md` for names in code and tests.

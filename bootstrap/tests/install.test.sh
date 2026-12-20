@@ -86,7 +86,9 @@ check "no issue helper: the tracker holds findings only" "[ ! -e '$S/build/scrip
 check "the branch rules are written once, in the pdlc rule" \
   "[ \"\$(grep -l -- 'git branch -r --no-merged' '$I/pdlc.instructions.md' '$S'/*/SKILL.md | wc -l | tr -d ' ')\" = 1 ]"
 check "no stacked changes: one open change per capability, and no skill rewrites a pushed branch" \
-  "! grep -rqiE 'stacks? on|rebase|force-with-lease|Merge after|retarget' '$S' '$I' '$PKG/.apm/agents' && grep -q 'One open change per capability' '$I/pdlc.instructions.md'"
+  "! grep -rqiE 'stacked|stacks? on|rebase|force-with-lease|Merge after|retarget' '$S' '$I' '$PKG/.apm/agents' && grep -q 'One open change per capability' '$I/pdlc.instructions.md'"
+check "/spec captures new work: there is no /idea skill" \
+  "[ ! -e '$S/idea' ] && ! grep -rq '/idea' '$S' '$I' '$PKG/.apm/agents' && grep -q 'Domain interview' '$S/spec/SKILL.md'"
 check "no skill writes a Pull request: or Filed: line" \
   "! grep -rqE 'Pull request: <|Filed: <' '$S'"
 
@@ -105,7 +107,7 @@ rm -rf "$WORK" && mkdir -p "$WORK" && cd "$WORK" || exit 1
 git init -q && apm init -y >/dev/null
 apm install "$PKG" --target claude >install.log 2>&1
 check "apm install succeeds" "[ \$? -eq 0 ] || grep -q 'Installed 1 APM dependency' install.log"
-for s in bootstrap idea spec build retro; do
+for s in bootstrap spec build retro; do
   check "deploys .claude/skills/$s/SKILL.md" "[ -f .claude/skills/$s/SKILL.md ]"
 done
 check "deploys skill assets" "[ -f .claude/skills/bootstrap/assets/constitution.md ]"

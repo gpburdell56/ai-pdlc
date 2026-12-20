@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Size selection test: does /spec (or /idea) choose the right workflow?
+"""Size selection test: does /spec choose the right workflow?
 
 Each case in tests/selection.md is a request, the scenario state it starts from,
 and the size it should get. The test runs the request headless in a copy of the

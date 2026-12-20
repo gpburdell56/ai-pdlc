@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Bootstrap the AI PDLC
 
-Prepare this repository so the `/idea`, `/spec`, `/build` and `/retro` skills can run. The setup is safe to run again: never overwrite a file that already exists; report it and move on.
+Prepare this repository so the `/spec`, `/build` and `/retro` skills can run. The setup is safe to run again: never overwrite a file that already exists; report it and move on.
 
 ## Steps
 
@@ -30,7 +30,7 @@ Prepare this repository so the `/idea`, `/spec`, `/build` and `/retro` skills ca
    - **Actors and domain terms:** who uses or acts on the system (people, roles, external systems), and the main concepts they deal with. Each becomes a glossary entry.
    - **Project principles:** rules that hold in this project only (e.g. compatibility promises, supported platforms, data the project must never store, performance or accessibility bars).
    - **Definition of done: additions:** checks this project adds to the base list in `.claude/rules/pdlc.md` (e.g. coverage, changelog, docs).
-   Skip the interview for a section that already has entries; this skill may be run again. Write each glossary entry and constitution line once the user confirms it. A section the user doesn't want to fill stays empty; `/idea` offers the interview again later.
+   Skip the interview for a section that already has entries; this skill may be run again. Write each glossary entry and constitution line once the user confirms it. A section the user doesn't want to fill stays empty; `/spec` offers the interview again later.
 
 5. **Import the constitution into Claude's memory.** Add this line to the repo's `CLAUDE.md`, creating the file if it does not exist:
 
@@ -44,10 +44,10 @@ Prepare this repository so the `/idea`, `/spec`, `/build` and `/retro` skills ca
 
 7. **Commit and open a pull request.** Commit the files on `pdlc/bootstrap`, push, and open a pull request (on GitHub, `gh pr create`; without pull requests, tell the user the branch to merge). Don't ask first, as **Branches and pull requests** in `.claude/rules/pdlc.md` says; never merge.
 
-8. **Report** in a short list: files created, files skipped because they existed, the detected test command, the issue tracker, the permission rules added (or declined), the pull request, and next step: merge the pull request, then `/idea <one-line description>`.
+8. **Report** in a short list: files created, files skipped because they existed, the detected test command, the issue tracker, the permission rules added (or declined), the pull request, and next step: merge the pull request, then `/spec <one-line description of the first piece of work>`.
 
 ## Rules
 
 - Write only `specs/constitution.md` (create it, fill it from the grounding interview, or slim it when the user agrees), `specs/README.md`, `specs/glossary.md`, the one line in `CLAUDE.md`, `.claude/settings.json` only through the permissions script, once the user agrees (step 6). `specs/components/` is created by `/spec` when the first shared component appears.
-- Do not create capability folders; `/idea` does that.
+- Do not create capability folders; `/spec` does that.
 - Commit only on `pdlc/bootstrap`. Point the user to the assumed principles and glossary entries to review in the pull request.

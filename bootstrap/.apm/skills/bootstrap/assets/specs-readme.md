@@ -9,7 +9,7 @@ specs/
 ├── components/
 │   └── <name>.md          # /spec   — shared component: interface, guarantees, used by
 ├── plans/
-│   └── 001-<change>.md    # /idea, /spec — the plan for one change; only on its spec branch, deleted by /build
+│   └── 001-<change>.md    # /spec — the plan for one change; only on its spec branch, deleted by /build
 └── 001-slugs/
     ├── spec.md            # /spec   — living spec: user journey, criteria, decisions, implementation
     └── retros/
@@ -38,8 +38,7 @@ Plans, findings and retros have no authority: when a plan differs from the spec,
 
 | Step | Command | Output |
 | --- | --- | --- |
-| Capture an idea | `/idea <description>` | the start of a plan, `specs/plans/NNN-<change>.md`, on a `spec/NNN-<change>` branch |
-| Write or revise the spec (small changes start here) | `/spec [NNN] [change]` | `spec.md` (create or update) and the plan, with a task checklist, on that branch; a draft pull request |
+| Capture new work, write or revise the spec | `/spec <idea>` or `/spec NNN <change>` | `spec.md` (create or update) and the plan `specs/plans/NNN-<change>.md`, with a task checklist, on a `spec/NNN-<change>` branch; a draft pull request |
 | Build it test-first | `/build [NNN]` | tests and code on the spec branch; checklist ticked; the plan deleted in a last commit that records what was done; the pull request marked ready for you to merge |
 | Look back | `/retro [NNN]` | `retros/YYYY-MM-DD.md` + proposed edits, in a pull request; the round's findings filed as issues |
 

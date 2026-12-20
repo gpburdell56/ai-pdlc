@@ -41,7 +41,7 @@ that. With `--jobs`, it runs from exactly that state. Run one alone with
 | Scenario | What it represents | Size |
 |---|---|---|
 | [bootstrap](scenarios/00-bootstrap.md) | Adopting the PDLC on an existing repo | |
-| [new-capability](scenarios/01-new-capability.md) | A capability that doesn't exist yet, idea to merged code | full |
+| [new-capability](scenarios/01-new-capability.md) | A capability that doesn't exist yet, from the first request to merged code | full |
 | [full-change](scenarios/02-full-change.md) | A change that replaces a decision of a built capability | full |
 | [wording](scenarios/03-wording.md) | A clearer sentence: no plan, no build | wording |
 | [small](scenarios/04-small.md) | One criterion changed: the short path | small |

@@ -1,11 +1,11 @@
 ---
-description: How PDLC skills interview the user (grill-me) until a subject is settled with no open branches. Used by /bootstrap, /idea and /spec.
+description: How PDLC skills interview the user (grill-me) until a subject is settled with no open branches. Used by /bootstrap and /spec.
 applyTo: "specs/**"
 ---
 
 # Grill: interview until settled
 
-`/bootstrap`, `/idea` and `/spec` each interview the user about one subject, and each says what the subject covers. The interview goes on until the subject is settled. It is not a questionnaire: every answer can raise new questions.
+`/bootstrap` and `/spec` each interview the user about one subject, and each says what the subject covers. The interview goes on until the subject is settled. It is not a questionnaire: every answer can raise new questions.
 
 ## How deep
 

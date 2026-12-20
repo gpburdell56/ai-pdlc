@@ -3,7 +3,7 @@
 > Living spec: it describes the current state of this capability. Terms are defined in `specs/glossary.md`; use them exactly and don't define terms here. Shared components are specified in `specs/components/` and referenced, not restated. Tasks are in each change's plan in `specs/plans/` on its branch; open problems are `finding` issues in the tracker; the record of changes and history are in git. `/build` always works from the current version. Keep within the Spec limits (defaults in `.claude/rules/pdlc.md`, overrides in `specs/constitution.md`).
 
 ## Summary
-<!-- Two or three sentences: what this capability does and for whom. /idea reads this to route new ideas. -->
+<!-- Two or three sentences: what this capability does and for whom. /spec reads this to route new work. -->
 
 ## Goals
 -

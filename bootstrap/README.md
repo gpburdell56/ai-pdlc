@@ -17,14 +17,13 @@ Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use 
 | Primitive | Name | What it does |
 | --- | --- | --- |
 | Skill | `/bootstrap` | One-time setup of `specs/` and the constitution |
-| Skill | `/idea` | Interviews you about the problem and its domain (actors, inputs, outputs, edge cases, error states), then starts the change's plan in `specs/plans/` on a spec branch, for an existing capability or a new one |
-| Skill | `/spec` | Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions, implementation) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate plans and open findings, and writes the plan `/build` works from, with a task checklist; commits both on the spec branch and opens a draft pull request |
+| Skill | `/spec` | Takes new work or a change: for new work or a full change, first interviews you about the problem and its domain (actors, inputs, outputs, edge cases, error states). Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions, implementation) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate plans and open findings, and writes the plan `/build` works from, with a task checklist; commits both on the spec branch and opens a draft pull request |
 | Skill | `/build` | Works each plan against the current spec, red → green → refactor, on the plan's branch, ticking its checklist; its last commit deletes the plan and records what was done, and it marks the pull request ready for you to merge |
 | Skill | `/retro` | Reads the records in git, writes `retros/YYYY-MM-DD.md`, files the round's findings once you agree, proposes edits to the constitution (this project) or the package (every project) |
 | Instruction | `pdlc` | Always-on PDLC rules (`.claude/rules/pdlc.md`), the same in every project: order of authority, principles, default spec limits and the base definition of done |
 | Instruction | `coding` | Always-on coding rules (`.claude/rules/coding.md`): spec first, TDD, simplest implementation, validate untrusted input at boundaries, no committed secrets, least privilege |
 | Instruction | `specs` | Path-scoped rules for files under `specs/**` |
-| Instruction | `grill` | How `/bootstrap`, `/idea` and `/spec` interview the user (`.claude/rules/grill.md`, scoped to `specs/**`): one question at a time with a recommended answer, until no branch is open |
+| Instruction | `grill` | How `/bootstrap` and `/spec` interview the user (`.claude/rules/grill.md`, scoped to `specs/**`): one question at a time with a recommended answer, until no branch is open |
 | Agent | `spec-reviewer` | Independent, read-only review of a spec change and its plan; `/spec` calls it before committing them (`.claude/agents/`) |
 | Agent | `acceptance-reviewer` | Independent, read-only review of finished work against its plan and the coding rules; `/build` calls it before its last commit |
 
@@ -41,9 +40,9 @@ flowchart TD
     boot --> size
     setup -- yes --> size{"Size of the change?<br/>Claude states it;<br/>when unsure, full"}
 
-    size -- full --> idea("/idea<br/>domain interview: actors, inputs,<br/>outputs, edge cases, error states;<br/>starts the plan on spec/NNN-change")
-    idea -- "/spec NNN continues on it" --> interview
-    size -- small --> branch{"/spec NNN<br/>unmerged spec branch<br/>for this capability?"}
+    size -- full --> domain("/spec<br/>domain interview: actors, inputs,<br/>outputs, edge cases, error states")
+    domain --> branch
+    size -- small --> branch{"/spec<br/>unmerged spec branch<br/>for this capability?"}
     size -- wording --> wording("/spec NNN<br/>branch, edit, validate,<br/>check_specs.py --size")
     wording --> wordpr["Commit, push, open a pull request:<br/>no plan, no review"]
     wordpr --> merge
