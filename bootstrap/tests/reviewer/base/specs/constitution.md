@@ -14,6 +14,4 @@ This project's facts and its own rules. The rules shared by every project that u
 
 ## Project principles
 
-## Spec limits
-
 ## Definition of done: additions

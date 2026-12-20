@@ -22,9 +22,6 @@
      review rounds and recurring BLOCKER rules, tests seen failing first (and those that passed at
      once), against earlier retros where there are any. -->
 
-## Workarounds
-<!-- From the records' Workarounds lines: what /build had to get around, grouped, with the changes. Ones that recur get a proposed change below. -->
-
 ## Open findings
 <!-- Open issues labelled finding, with links and status, and the findings this retro filed. With no tracker,
      the findings themselves, with how to reproduce each. -->

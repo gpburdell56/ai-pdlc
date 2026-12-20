@@ -3,6 +3,28 @@
 What reading each e2e run found (see [e2e.md](e2e.md) for how to read one). Newest first. One entry per run that was read: the history label, the result, what
 reading found and what was done about it.
 
+- **2026-12-19, `bcb6f38+changes local jobs2`** (the five cuts: one pull request
+  per change opened by /build, no Reconcile, no Workaround lines, no spec limits,
+  five Principles): 13m, 40/63 checks, 3 blocked calls. One deadlock caused the
+  misses; it isn't a cut, since /build's review step and the acceptance-reviewer
+  didn't change.
+  - /spec 001 wrote an Implementation bullet ("drops characters that don't encode
+    to ASCII") that contradicts its own AC2 and D2 ("Søren" → `s-ren`), and the
+    spec-reviewer didn't see it. /build followed AC2 and D2, and the
+    acceptance-reviewer called the bullet a BLOCKER in both rounds. /build may not
+    edit `spec.md`, so it wrote the BLOCKER down as a Finding, then stopped
+    anyway, with the plan still on the branch and no record.
+  - Everything after followed the rules on that state. full-change and wording
+    started nothing, since capability 001 had an open change, and each named the
+    branch and the `/spec 001` fix. small passed on its own. Lane 2 forked from a
+    main with no capability, so its /spec numbered the new one 001, and /build 002
+    and /retro 002 found nothing.
+  - Open: whether /build commits the record when every remaining BLOCKER is out of
+    its scope and written down as a Finding, and whether the spec-reviewer should
+    catch an Implementation bullet that contradicts a criterion (a reviewer case).
+  - Blocked: a `python3 - <<EOF` heredoc and a `python3 -c` in /spec, and a
+    chained `cat …; python3` in /retro.
+
 - **2026-12-19, `f2323e6 local jobs2 one-open-change`, then `declined-permissions`**
   (the two scenarios outside the full run, after e2eaf75): one-open-change 9/10, 3
   blocked calls; declined-permissions 3/3, none blocked.

@@ -1,6 +1,6 @@
 ---
 name: build
-description: Build a planned spec change test first (red, green, refactor) from its plan in specs/plans/ on the spec branch, ticking the plan's checklist, then record what was done in the last commit (which deletes the plan) and mark the draft pull request ready. Use when the user runs /build.
+description: Build a planned spec change test first (red, green, refactor) from its plan in specs/plans/ on the spec branch, ticking the plan's checklist, then record what was done in the last commit (which deletes the plan) and open its pull request. Use when the user runs /build.
 disable-model-invocation: true
 argument-hint: "[NNN] [branch]"
 ---
@@ -17,15 +17,6 @@ argument-hint: "[NNN] [branch]"
 - Read the component spec of each component the plan uses or changes (`specs/components/<name>.md`) and rely on its guarantees; use glossary terms from `specs/glossary.md` for names in code and tests.
 - **Read `spec.md` fresh before each plan.** It is a living document and may have changed since the plan was written. If the plan and the spec disagree, the spec wins: tell the user and suggest `/spec NNN` to update the plan before you start it.
 
-## Reconcile first
-
-Run the link checker: `python3 .claude/skills/spec/scripts/check_specs.py`. If it reports errors in the specs this plan depends on, don't fix specs yourself: tell the user and suggest `/spec`. WARN lines for code or test paths that this plan will create are expected.
-
-Then compare the current spec with the code and tests:
-- List acceptance criteria that have no passing test, and tests that assert behaviour the spec no longer wants.
-- For each, check whether this plan or another unmerged plan covers it. Where no plan covers a gap, don't fix it here: tell the user and suggest `/spec NNN` to plan the work. Merged changes stay merged; changes are fixed forward in new spec changes.
-- Report what you found in a few lines, then continue.
-
 ## For each unticked task in the plan's checklist, in order
 
 1. **Red.** Write or change a test for the task's acceptance criterion. Run it. It must fail, and fail for the expected reason (not a typo or import error). Show the failing output, then add a line under the task in the plan with the Edit tool, such as `Red: (AC3) test_ac3_rejects_empty_title fails: no ValueError raised` (the criterion id, the test, why it fails), as a list item (`  - Red: …`). Add it before you change production code for the test, also when running through all tasks without stopping: the plan is where the record reads it, and a test with no `Red:` line there counts as never seen failing. One line per test or group of tests, with nothing after it; you needn't repeat it in chat.
@@ -36,7 +27,7 @@ Then compare the current spec with the code and tests:
 3. **Refactor.** Clean up code and tests with the suite green. Run the suite again.
 4. Run lint and typecheck, if configured in the constitution.
 5. Tick the task in the plan's checklist (`- [ ]` to `- [x]`) with the Edit tool, not a script, and commit it with the tests and code, so a later session picks up from the ticked boxes. If you learned something that changes the spec, or you'd have to go against one of its **Decisions**, don't edit the spec yourself: stop, tell the user, and suggest `/spec NNN <change>`.
-6. **Open problems.** If you find a problem the plan doesn't cover (a bug, an edge case, a follow-up), don't fix it and don't drop it. Say so on its own line, `Finding: <what you saw> — <how to reproduce>`, and keep it for the record. `/retro` files the round's findings.
+6. **Open problems.** If you find a problem the plan doesn't cover (a bug, an edge case, a follow-up, or an instruction of the package that didn't fit the work), don't fix it and don't drop it. Say so on its own line, `Finding: <what you saw> — <how to reproduce>`, and keep it for the record. `/retro` files the round's findings.
 7. Tell the user the task is done and ask before starting the next one, unless they asked you to run through all tasks.
 
 When every task is ticked and the plan's Definition of done holds, run `python3 .claude/skills/spec/scripts/check_specs.py --test-first specs/plans/NNN-<change>.md`. It counts the plan's `Red:` and `Green:` lines and lists the tests not seen failing first. Paste what it prints into the record as it is, rather than counting yourself; don't write a `Red:` line after the fact.
@@ -48,11 +39,10 @@ When every task is ticked and the plan's Definition of done holds, run `python3 
    Build NNN: <the plan's title>
 
    Review: <rounds> rounds, <verdict> (BLOCKERs: <rules, or none>; suggestions left open: <or none>)
-   Process: <tasks> tasks; <w> workarounds
+   Process: <tasks> tasks
    <the lines --test-first printed>
    Tests: <tests added or changed>
    Files: <files changed>
-   Workarounds: <one per line, as noted (see Rules), or none>
    Findings:
    - <one per Finding: line, or none>
    Closes <finding> (one line for each finding the plan fixes, as the tracker links it: `#12` on GitHub or GitLab, `PROJ-12` on Jira)
@@ -60,7 +50,7 @@ When every task is ticked and the plan's Definition of done holds, run `python3 
    ```
 
    Push the branch.
-4. With pull requests: the branch already has the draft pull request `/spec` opened. Add the record to its description below what `/spec` wrote, so a squash merge that uses the description keeps both, then mark it ready, the way the constitution's **Pull requests** line says (on GitHub, `gh pr edit` and `gh pr ready`). If it has no pull request (a plan from before drafts were used), open one. Never merge.
+4. With pull requests: open the change's pull request, the way the constitution's **Pull requests** line says (on GitHub, `gh pr create`), titled like the plan, with the spec commit's message and then the record as its description, so a squash merge that uses the description keeps both. Never merge.
 5. Without pull requests (the constitution's **Pull requests** line says none): after the commit and push in step 3, tell the user which branch to merge.
 
 ## Rules
@@ -68,6 +58,5 @@ When every task is ticked and the plan's Definition of done holds, run `python3 
 - No production code without a failing test that requires it.
 - Never weaken or delete a test to make it pass. If a test is wrong, say why and fix it as its own red step.
 - If the suite was already failing before you started, stop and report it.
-- Note each workaround when it happens, not from memory at the end: a command that was refused or needed the user's approval, a one-off script you wrote to get past something the skills, their scripts or the permission rules don't cover, or an instruction here that didn't fit the work. Write each on its own line, `Workaround: <what you needed> → <what you did instead>`. They go in the record, where `/retro` reads them.
 - Don't edit `spec.md`, and don't file or edit issues. Commit only on the plan's branch; never merge it.
 - When the planned changes for the capability are built and the definition of done holds (the base list in `.claude/rules/pdlc.md` plus the additions in the constitution), suggest `/retro NNN` once their pull requests are merged.

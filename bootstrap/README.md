@@ -17,10 +17,10 @@ Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use 
 | Primitive | Name | What it does |
 | --- | --- | --- |
 | Skill | `/bootstrap` | One-time setup of `specs/` and the constitution |
-| Skill | `/spec` | Takes new work or a change: for new work or a full change, first interviews you about the problem and its domain (actors, inputs, outputs, edge cases, error states). Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions, implementation) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate plans and open findings, and writes the plan `/build` works from, with a task checklist; commits both on the spec branch and opens a draft pull request |
-| Skill | `/build` | Works each plan against the current spec, red → green → refactor, on the plan's branch, ticking its checklist; its last commit deletes the plan and records what was done, and it marks the pull request ready for you to merge |
+| Skill | `/spec` | Takes new work or a change: for new work or a full change, first interviews you about the problem and its domain (actors, inputs, outputs, edge cases, error states). Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions, implementation) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate plans and open findings, and writes the plan `/build` works from, with a task checklist; commits both on the spec branch |
+| Skill | `/build` | Works each plan against the current spec, red → green → refactor, on the plan's branch, ticking its checklist; its last commit deletes the plan and records what was done, and it opens the change's pull request |
 | Skill | `/retro` | Reads the records in git, writes `retros/YYYY-MM-DD.md`, files the round's findings once you agree, proposes edits to the constitution (this project) or the package (every project) |
-| Instruction | `pdlc` | Always-on PDLC rules (`.claude/rules/pdlc.md`), the same in every project: order of authority, principles, default spec limits and the base definition of done |
+| Instruction | `pdlc` | Always-on PDLC rules (`.claude/rules/pdlc.md`), the same in every project: order of authority, principles and the base definition of done |
 | Instruction | `coding` | Always-on coding rules (`.claude/rules/coding.md`): spec first, TDD, simplest implementation, validate untrusted input at boundaries, no committed secrets, least privilege |
 | Instruction | `specs` | Path-scoped rules for files under `specs/**` |
 | Instruction | `grill` | How `/bootstrap` and `/spec` interview the user (`.claude/rules/grill.md`, scoped to `specs/**`): one question at a time with a recommended answer, until no branch is open |
@@ -63,13 +63,13 @@ flowchart TD
     specrev --> blockers{"BLOCKERs?"}
     blockers -- "unsettled choice" --> interview
     blockers -- "wording, ids, links" --> validate
-    blockers -- none --> file["Commit the spec and the plan,<br/>push, open a draft pull request"]
+    blockers -- none --> file["Commit the spec and the plan,<br/>push; no pull request yet"]
 
     file --> build("/build NNN<br/>on the plan's branch:<br/>red, green, refactor for each task")
     build -. "problem outside the plan" .-> finding["Finding: line,<br/>filed later by /retro"]
     build --> accrev[["acceptance-reviewer"]]
     accrev -- "BLOCKER, up to 2 rounds" --> build
-    accrev -- ready --> close["Last commit deletes the plan,<br/>its message is the record;<br/>pull request marked ready"]
+    accrev -- ready --> close["Last commit deletes the plan,<br/>its message is the record;<br/>then /build opens the pull request"]
     close --> merge{{"You merge the pull request:<br/>spec, tests and code together"}}
     close --> more{"More plans to build<br/>for the capability?"}
     more -- yes --> build
@@ -94,7 +94,7 @@ Git, Claude Code and Python 3 for the scripts. Pull requests through the `gh` CL
 - Rules shared by every project live in the package and update with it; `specs/constitution.md` holds only this project's facts and added rules, and may tighten the package rules but never contradict them. When two layers disagree, the higher one wins: package rules, constitution, glossary, component specs, capability specs, tests, code.
 - Approvals happen in conversation; `/retro` proposes but never applies changes to shared rules.
 - The tracker holds only `finding` issues. Planned work is the open `spec/*` branches, each carrying its plan, so the process works the same on any tracker, or none, and with or without pull requests.
-- The record of each change is in git, where the whole team and `/retro` read it: `/spec`'s commit message has the size and the spec review, `/build`'s last commit message has the acceptance review, the process, workarounds and findings. The package keeps no other log; skills state their decisions on fixed lines (`Size:`, and `Red:` and `Green:` in the plan) so the record and the test harness can read them back.
+- The record of each change is in git, where the whole team and `/retro` read it: `/spec`'s commit message has the size and the spec review, `/build`'s last commit message has the acceptance review, the process and findings. The package keeps no other log; skills state their decisions on fixed lines (`Size:`, and `Red:` and `Green:` in the plan) so the record and the test harness can read them back.
 
 ## Developing
 

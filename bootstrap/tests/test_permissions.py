@@ -27,7 +27,7 @@ class Rules(unittest.TestCase):
     def test_github_adds_the_finding_and_pull_request_commands(self):
         allow, deny = permissions.rules(github=True, commands=[])
         for rule in ("Bash(gh issue create:*)", "Bash(gh issue list:*)", "Bash(gh pr create:*)",
-                     "Bash(gh pr edit:*)", "Bash(gh pr ready:*)", "Bash(gh label create:*)"):
+                     "Bash(gh label create:*)"):
             self.assertIn(rule, allow)  # /retro creates the finding label when the repo has none
         for rule in ("Bash(gh issue edit:*)", "Bash(gh issue comment:*)"):
             self.assertNotIn(rule, allow)  # /build no longer touches the tracker; /retro only files
@@ -37,6 +37,12 @@ class Rules(unittest.TestCase):
     def test_never_allows_merging(self):
         allow, _ = permissions.rules(github=True, commands=[])
         self.assertFalse(any("merge:" in r and "gh pr" in r for r in allow))
+
+    def test_no_draft_commands(self):
+        # /build opens the one pull request once the work is built; nothing marks one ready.
+        allow, _ = permissions.rules(github=True, commands=[])
+        self.assertNotIn("Bash(gh pr ready:*)", allow)
+        self.assertNotIn("Bash(gh pr edit:*)", allow)
 
     def test_denies_force_pushes_and_nothing_the_skills_need(self):
         # No skill rewrites a pushed branch, so force pushes are denied, with or without gh.
@@ -79,7 +85,7 @@ class Command(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             r = self.run_script(d, "--github", "--command", "python3 -m unittest")
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn("+ allow Bash(gh pr ready:*)", r.stdout)
+            self.assertIn("+ allow Bash(gh pr create:*)", r.stdout)
             self.assertIn("+ deny  Bash(gh pr merge:*)", r.stdout)
             self.assertFalse((Path(d) / ".claude/settings.json").exists())
 

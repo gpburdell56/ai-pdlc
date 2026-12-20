@@ -20,12 +20,6 @@ The rules shared by every project that uses the PDLC — order of authority, pri
      "Every API change is backwards compatible". Decisions that apply beyond one capability
      are promoted here by /retro. Leave empty until there is one. -->
 
-## Spec limits
-
-The defaults are in **Spec limits** in `.claude/rules/pdlc.md`. To override one for this project, write it here, e.g. "At most 16 acceptance criteria"; leave this empty to use the defaults.
-
-<!-- - At most N acceptance criteria / N decisions / N lines -->
-
 ## Definition of done: additions
 
 <!-- Items this project adds to the definition of done in .claude/rules/pdlc.md,

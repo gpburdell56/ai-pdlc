@@ -1,13 +1,13 @@
 ---
 name: spec
-description: Capture new work, or create or revise the living spec for a capability (specs/NNN-slug/spec.md) or a shared component (specs/components/<name>.md), covering the user journey, testable acceptance criteria, decisions and implementation, keep the glossary in step, validate the result, and write the plan /build works from, after checking for duplicates; commit both on a spec branch and open a draft pull request. Use when the user runs /spec or wants to change what a capability or component should do.
+description: Capture new work, or create or revise the living spec for a capability (specs/NNN-slug/spec.md) or a shared component (specs/components/<name>.md), covering the user journey, testable acceptance criteria, decisions and implementation, keep the glossary in step, validate the result, and write the plan /build works from, after checking for duplicates; commit both on a spec branch. Use when the user runs /spec or wants to change what a capability or component should do.
 disable-model-invocation: true
 argument-hint: "[NNN | component name] [what changed] | <a new idea>"
 ---
 
 # /spec — the living spec
 
-`spec.md` holds the current behaviour of one capability, as principles 1 and 2 in `.claude/rules/pdlc.md` describe; the work to get there is planned in `specs/plans/` on the change's branch, and open problems are `finding` issues in the tracker named in `specs/constitution.md`. It stays within the **Spec limits**: the defaults in `.claude/rules/pdlc.md`, or the constitution's overrides.
+`spec.md` holds the current behaviour of one capability, as the Principles in `.claude/rules/pdlc.md` describe; the work to get there is planned in `specs/plans/` on the change's branch, and open problems are `finding` issues in the tracker named in `specs/constitution.md`.
 
 The glossary, capability specs and component specs work together as `.claude/rules/specs.md` describes; follow its rules for every file you write here.
 
@@ -22,7 +22,7 @@ The glossary, capability specs and component specs work together as `.claude/rul
 ## Size the change
 
 Before anything else, state the size of the change and why on the size line, as **Size of a change** in `.claude/rules/pdlc.md` defines them: wording, small or full. Judge from the request and the current spec; when unsure, it is full. Write the size line as a message of its own as soon as you have read them, before any interview question, edit or measure: the size picks the path you take, so state it before taking it, not only in your final summary. Then follow the matching path:
-- **Wording:** after the size line, edit the spec, run **Validate** and measure the change with `check_specs.py --size` (below). A wording change writes no plan and needs no interview or review: commit the spec on its branch, push, and open a ready (not draft) pull request (without pull requests, tell the user the branch to merge). Then stop.
+- **Wording:** after the size line, edit the spec, run **Validate** and measure the change with `check_specs.py --size` (below). A wording change writes no plan and needs no interview or review: commit the spec on its branch, push, and open a pull request (without pull requests, tell the user the branch to merge). Then stop.
 - **Small:** after the size line, interview only the questions the change opens, then revise the spec, validate and write the plan as usual.
 - **Full:** after the size line, everything below, starting from the domain interview.
 
@@ -81,14 +81,13 @@ Then check what needs judgement. Fix wording, ids and links yourself. When a che
 2. **Components:** no component behaviour is restated in the capability spec.
 3. **Criteria:** each criterion follows "What a criterion covers" in `.claude/rules/specs.md`. Merge criteria that read like test cases into one that states the rule, and remove criteria for internal errors that can't happen.
 4. **Language:** the spec follows "Writing" in `.claude/rules/specs.md`: plain language, no churn narrative, no jargon. Rewrite what fails.
-5. **Limits:** within the **Spec limits** (defaults in `.claude/rules/pdlc.md`, overrides in the constitution). If over a limit, don't trim requirements to fit. Propose splitting it: name the part that is a separate capability, the new `specs/NNN-slug/` folder, and which journey steps, criteria and decisions move. Split only after the user agrees, and leave a one-line link in each spec to the other.
 
 ## Write the plan
 
 Each spec change gets **one plan**, `specs/plans/NNN-<change>.md` on its branch, with its tasks as a checklist inside it; `/build` works from it and deletes it in its last commit. Work is fixed forward (principle 2 in `.claude/rules/pdlc.md`): a criterion that changes after its work merged gets a new spec change and plan that update the code and tests.
 
 1. **Look for duplicates first.** Read the plans on the unmerged `spec/NNN-*` branches for this capability (and, for a component, on the branches of the capabilities it's used by): `git show origin/<branch>:specs/plans/<name>.md`. Take the open `finding` issues you listed. For each candidate, decide:
-   - An unmerged plan already covers this work: amend that plan and commit the spec change on its branch instead of a new one, delete the new branch if you made one, and update its draft pull request's description.
+   - An unmerged plan already covers this work: amend that plan and commit the spec change on its branch instead of a new one, and delete the new branch if you made one.
    - It overlaps in part: plan only the rest here, and name the other branch under **Out of scope**.
    - An open `finding` describes a problem this change fixes: list it under **Fixes findings**. `/build`'s record closes it.
    Tell the user what you found and what you'll do about each.
@@ -105,7 +104,7 @@ Each spec change gets **one plan**, `specs/plans/NNN-<change>.md` on its branch,
    Plan: specs/plans/NNN-<change>.md
    ```
 
-   With pull requests, open a draft pull request for the branch the way the constitution's **Pull requests** line says (on GitHub, `gh pr create --draft`), titled like the plan, with a body that gives the size, the spec review, the path of the plan and the findings it fixes. Without pull requests, tell the user the branch: `/build` continues on it.
+   Open no pull request: `/build` opens it once the work is built. Tell the user the branch; `/build` continues on it.
 
 ## Rules
 

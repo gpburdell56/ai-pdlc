@@ -26,28 +26,26 @@ When two of these disagree, the higher one wins:
 
 ## Principles
 
-1. **The spec is the source of truth, and it is alive.** Every capability has one `specs/NNN-slug/spec.md` that lives as long as the capability does. It describes the current behaviour only: the spec on the default branch describes what is built, because a spec change and its code merge together (see **Branches and pull requests**). Code follows the current spec. When code and spec diverge, revise the spec first, then write a failing test, then change the code; never leave them apart.
-2. **Plans hand over the work; the tracker holds findings.** Each change to a spec gets one plan on its branch, `specs/plans/NNN-<change>.md` for branch `spec/NNN-<change>`, with its tasks as a checklist; `/build` deletes it in its last commit, whose message is the record of the change. The issue tracker holds only open problems, as issues labelled `finding`. Work is fixed forward: a merged change is never undone in place; a later change is a new spec change. History is in git.
-3. **Test first.** Every behaviour change starts with a failing test that expresses a criterion from the spec (see `.claude/rules/coding.md`).
-4. **One vocabulary.** Every domain term, actor and component is defined once in `specs/glossary.md`; specs, plans and code use those names. Shared components are specified once in `specs/components/` and referenced, never restated.
-5. **Small steps.** One task at a time, each leaving the test suite green.
-6. **Acceptance criteria are testable.** Each criterion is written so an automated test can prove it (Given / When / Then).
-7. **Humans decide scope.** Claude proposes; the user approves changes to goals, scope, the glossary and the constitution in conversation before they are written.
-8. **Learn on purpose.** Each finished round of work gets a `/retro`. Lessons become proposed edits, applied by a human: to the constitution for this project, to the package for every project.
-9. **Independent review.** Before a spec change and its plan are committed, and before its pull request is opened or marked ready, an agent that didn't write the work reviews it: `/spec` asks `spec-reviewer`, `/build` asks `acceptance-reviewer`. The reviewer gets only the files and the plan, never the author's reasoning, and reports without editing. The author fixes what it blocks or tells the user. Reviews run at these two points, or when the user asks; never otherwise. The constitution may add review points or rounds, but never remove one. A spec edited by hand isn't reviewed until `/spec` next runs on it.
+How each is done is in the other rules and the skills; these are the commitments behind them.
+
+1. **The spec is the source of truth, and it is alive.** Every capability has one `specs/NNN-slug/spec.md` for as long as the capability exists. It describes the current behaviour only, and on the default branch it describes what is built, because a spec change and its code merge together. Code never diverges from it: `.claude/rules/coding.md` says what to do when it would.
+2. **Plans hand over the work; the tracker holds findings.** Each change gets one plan on its branch, which `/build` deletes in its last commit, whose message is the record of the change. The issue tracker holds only open problems, labelled `finding`. Work is fixed forward: a merged change is never undone in place.
+3. **One vocabulary.** Every domain term, actor and component is defined once, in `specs/glossary.md` and `specs/components/`; specs, plans and code use those names.
+4. **Humans decide.** Claude proposes; the user approves changes to goals, scope, the glossary and the constitution in conversation before they are written, merges every change, and applies every lesson `/retro` proposes.
+5. **Independent review.** Before a spec change and its plan are committed, and before the built work's record is committed and its pull request opened, an agent that didn't write the work reviews it: `/spec` asks `spec-reviewer`, `/build` asks `acceptance-reviewer`. It gets only the files and the plan, never the author's reasoning, and reports without editing. Reviews run at these two points, or when the user asks. The constitution may add review points or rounds, but never remove one. A spec edited by hand isn't reviewed until `/spec` next runs on it.
 
 ## Branches and pull requests
 
-A pull request is whatever the constitution's **Pull requests** line names: GitHub pull requests, GitLab merge requests or another host's equivalent, opened, updated and marked ready with the tool it names (on GitHub, `gh pr create --draft`, `gh pr edit`, `gh pr ready`). Where the host has no draft state, open it with a title that starts with "Draft:" and remove that when it is ready. With **Pull requests: none**, each step that would open or update one tells the user which branch to merge instead.
+A pull request is whatever the constitution's **Pull requests** line names: GitHub pull requests, GitLab merge requests or another host's equivalent, opened with the tool it names (on GitHub, `gh pr create`). Each change gets one pull request, opened once there is something to merge. With **Pull requests: none**, each step that would open one tells the user which branch to merge instead.
 
 - **Nothing reaches the default branch without the user's merge.** Every skill that writes files commits them on a branch and pushes it; none leaves files uncommitted:
   - `/bootstrap` commits on `pdlc/bootstrap` and opens a pull request. Merge it before running `/spec`.
-  - `/spec` commits the spec change and its plan on `spec/NNN-<change>`, creating it, and opens a draft pull request. `/build` adds the tests and code on the same branch, deletes the plan in its last commit, and marks the pull request ready: one pull request for the spec change and its code. For a wording change, `/spec` opens a ready pull request and writes no plan.
+  - `/spec` commits the spec change and its plan on `spec/NNN-<change>`, creating it, and pushes it. `/build` adds the tests and code on the same branch, deletes the plan in its last commit, and opens the pull request: one pull request for the spec change and its code. For a wording change, `/spec` opens the pull request and writes no plan.
   - `/retro` commits on `retro/NNN-YYYY-MM-DD` and opens a pull request.
 - **The user merges.** The skills never merge. Merging is the point where a person accepts the spec change and its code together.
-- **The record of a change is in git.** `/spec`'s commit message gives the size and the spec review; the message of `/build`'s last commit, which deletes the plan, gives the acceptance review, the process, workarounds and findings, and a `Closes` line for each `finding` the work fixes. The pull request repeats it. `/retro` reads these from `git log`, so the merge method must keep commit messages (see **Merge method** in the constitution). Without pull requests (the constitution's **Pull requests** line says none), the user merges the branch their own way.
+- **The record of a change is in git.** `/spec`'s commit message gives the size and the spec review; the message of `/build`'s last commit, which deletes the plan, gives the acceptance review, the process and findings, and a `Closes` line for each `finding` the work fixes. The pull request repeats it. `/retro` reads these from `git log`, so the merge method must keep commit messages (see **Merge method** in the constitution). Without pull requests (the constitution's **Pull requests** line says none), the user merges the branch their own way.
 - **One open change per capability.** Before branching, run `git fetch --prune` and look for an unmerged branch for the capability: `git branch -r --no-merged origin/<default branch> --list 'origin/spec/NNN-*'`. The plan of branch `spec/NNN-<change>` is `specs/plans/NNN-<change>.md` on it; a branch without a plan has been built, or was a wording change, and waits for the user's merge. A plan can be amended while it isn't built. Otherwise a new change to the capability waits until the open one is merged: say which branch it is and what it needs (`/build NNN`, or the user's merge), and start nothing. No skill rewrites a pushed branch.
-- **No asking for git.** The skills create branches, commit, push and open pull requests, drafts included, without asking. Filing a `finding` issue still needs the user's OK, since others see it: `/retro` shows the round's findings first. The constitution may require asking first.
+- **No asking for git.** The skills create branches, commit, push and open pull requests without asking. Filing a `finding` issue still needs the user's OK, since others see it: `/retro` shows the round's findings first. The constitution may require asking first.
 
 ## Size of a change
 
@@ -63,10 +61,6 @@ How deep each interview goes for each size is in `.claude/rules/grill.md`.
 
 Claude judges the size from the request and the current spec, and states it before any interview question or edit, on a line of its own: the **size line**, `Size: <wording|small|full> — <why>`, such as `Size: small — only AC4 changes; no decision, term or component does.` Keep it plain, without bold, so both the user and a test can find it. When unsure, the size is full, and the user can always ask for full. Before committing, `/spec` measures the change itself with `python3 .claude/skills/spec/scripts/check_specs.py --size`. If the change has grown, the rest of the work follows the process for the larger size. The size never removes a review point (principle **Independent review**).
 
-## Spec limits
-
-Keep each `spec.md` small enough to read in one go: at most **12** acceptance criteria, **8** decisions and **400** lines, unless the constitution sets other limits. Over a limit, `/spec` proposes a split instead of trimming requirements.
-
 ## Definition of done
 
 Work on a plan is done when all of these hold, plus any additions in the constitution:
@@ -74,6 +68,6 @@ Work on a plan is done when all of these hold, plus any additions in the constit
 - All acceptance criteria in the current `spec.md` have passing tests.
 - The full test suite passes; lint and typecheck pass, if configured.
 - Every task in the plan is ticked, and `/build`'s last commit deletes the plan and carries the record of what was done.
-- With pull requests: the pull request holds the spec change, tests and code, and is marked ready. Without pull requests: the branch is pushed.
+- With pull requests: one pull request holds the spec change, tests and code. Without pull requests: the branch is pushed.
 - Every open problem found along the way is either fixed or written down as a finding in the record, for `/retro` to file.
 - `spec.md` matches what was built.

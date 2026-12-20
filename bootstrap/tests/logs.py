@@ -39,7 +39,6 @@ SKILLS = {"bootstrap", "spec", "build", "retro"}
 # The fixed lines (events.md). Each starts its line, after any list marker.
 LEAD = r"^[^A-Za-z\n]*"
 SIZE = re.compile(LEAD + r"Size: (wording|small|full)\b(?:\s*\(was (wording|small|full)\))?\s*(?:[—–-]+\s*)?(.*)$", re.M)
-WORKAROUND = re.compile(LEAD + r"Workaround: (.+?)\s*$", re.M)
 FINDING = re.compile(LEAD + r"Finding: (.+?)\s*$", re.M)
 # The Plan: line of /spec's commit message (the plan it adds) and of /build's record (removed).
 PLAN = re.compile(r"(?<![\w-])Plan: (removed )?(specs/plans/[\w.-]+\.md)")
@@ -162,8 +161,6 @@ def _scan(path, agent=None):
                 text = b.get("text", "")
                 for m in SIZE.finditer(text):
                     add(t, "size.line", "line", size=m.group(1), was=m.group(2), why=m.group(3).strip())
-                for m in WORKAROUND.finditer(text):
-                    add(t, "workaround", "line", text=m.group(1))
                 for m in FINDING.finditer(text):
                     add(t, "finding", "line", text=m.group(1))
             elif b.get("type") == "tool_use":
@@ -622,9 +619,7 @@ def summary(events, since=None):
     lines.append(f"- Tests seen failing before passing: {red} of {total}; passed at once: {passed} "
                  f"(seen failing with the code broken: {broken}); never seen failing: {never}")
 
-    lines += ["", "**Workarounds**"]
-    wk = [e["text"] for e in events if e["event"] == "workaround"]
-    lines += [f"- {w}" for w in wk] or ["- none"]
+    lines += ["", "**Incidents**"]
     blocked = [e for e in events if e["event"] == "blocked"]
     scripts = Counter(e["file"] for e in events if e["event"] == "script.written")
     lines.append(f"- Blocked tool calls: {len(blocked)}")

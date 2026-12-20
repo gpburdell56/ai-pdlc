@@ -12,7 +12,7 @@ argument-hint: "[NNN]"
 - Capability: `specs/NNN-*/` if given, otherwise the most recently changed folder (say which).
 - Find the date of the most recent file in `retros/`, if any, and read only that one (to see whether earlier proposals were acted on). Don't read older retros.
 - From git on the default branch (only merged work), since the last retro:
-  - The records: `git log --since=<last retro date> --format='%h %s%n%b' -- specs/NNN-*/ specs/plans/`. `/spec`'s commits (`Spec NNN: …`) give each change's **Size** and **Spec review**; `/build`'s last commits (`Build NNN: …`) give the review result (**Review**), the **Process** line, **Workarounds** and **Findings**. BLOCKERs that keep recurring point to a rule or skill to improve.
+  - The records: `git log --since=<last retro date> --format='%h %s%n%b' -- specs/NNN-*/ specs/plans/`. `/spec`'s commits (`Spec NNN: …`) give each change's **Size** and **Spec review**; `/build`'s last commits (`Build NNN: …`) give the review result (**Review**), the **Process** line and **Findings**. BLOCKERs that keep recurring point to a rule or skill to improve.
   - How the spec changed: `git log -p -- specs/NNN-*/spec.md`.
   - How each plan changed while it was built: `git log -p --follow -- specs/plans/<name>.md` for the plans named in the records (tasks added or dropped show where planning was wrong).
   - The code: `git log --oneline -- <the capability's code paths>`.
@@ -27,7 +27,7 @@ Create `retros/YYYY-MM-DD.md` in the capability folder from [assets/retro-templa
 
 ## Propose improvements
 
-A BLOCKER rule that recurs across changes, a size that is often measured larger than stated, or tests often not seen failing first point to a skill or rule to improve: propose the change. A workaround that appears in more than one change points to a gap in the package: propose the fix as a package change, such as a script the skill runs, a permission rule `/bootstrap` adds, or a skill instruction.
+A BLOCKER rule that recurs across changes, a size that is often measured larger than stated, or tests often not seen failing first point to a skill or rule to improve: propose the change. A finding about the package itself (an instruction that didn't fit, a command it needed that the rules don't allow) points to a gap in the package: propose the fix as a package change, such as a script the skill runs, a permission rule `/bootstrap` adds, or a skill instruction.
 
 For each lesson that should change how future work is done, write a **proposed** edit as a fenced diff in the "Proposed changes" section. Choose where it belongs:
 - A lesson about this project only: an edit to `specs/constitution.md`.

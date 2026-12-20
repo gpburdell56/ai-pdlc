@@ -103,7 +103,6 @@ def build(log):
             .plan("Red: (AC3) test_ac3 passed at once — AC2's check covers it")
             .plan("Green: (AC3) test_ac3")
             .plan("Green: (AC4) test_ac4")
-            .say("Workaround: gh pr edit was refused → edited the body with gh api")
             .bash("gh pr edit 9 --body x", "This command requires approval", error=True)
             .tool("Write", {"file_path": "/tmp/fix.py", "content": "x"}, "ok")
             .say("Finding: slugify accepts None and raises TypeError — slugify(None)")
@@ -140,18 +139,17 @@ class Extract(unittest.TestCase):
         ev = self.events(build(Log()))
         names = [e["event"] for e in ev]
         self.assertEqual(names, ["skill.run", "test.red", "test.green", "task.ticked", "test.passed-at-once",
-                                 "test.green", "test.green", "workaround", "blocked", "script.written",
+                                 "test.green", "test.green", "blocked", "script.written",
                                  "finding", "review", "build.recorded"])
         red = ev[1]
         self.assertEqual((red["criterion"], red["test"], red["reason"]), ("AC2", "test_ac2_empty_title", "no ValueError raised"))
         self.assertEqual((ev[3]["plan"], ev[3]["boxes"]), ("specs/plans/001-empty-title.md", 1))
         self.assertEqual(ev[4]["criterion"], "AC3")
-        self.assertEqual(ev[7]["text"], "gh pr edit was refused → edited the body with gh api")
-        self.assertEqual((ev[8]["tool"], ev[8]["command"]), ("Bash", "gh pr edit 9 --body x"))
-        self.assertEqual(ev[9]["file"], "fix.py")
-        self.assertEqual(ev[10]["text"], "slugify accepts None and raises TypeError — slugify(None)")
-        self.assertEqual((ev[11]["agent"], ev[11]["verdict"]), ("acceptance-reviewer", "ready"))
-        self.assertEqual((ev[12]["plan"], ev[12]["findings"]), ("specs/plans/001-empty-title.md", 1))
+        self.assertEqual((ev[7]["tool"], ev[7]["command"]), ("Bash", "gh pr edit 9 --body x"))
+        self.assertEqual(ev[8]["file"], "fix.py")
+        self.assertEqual(ev[9]["text"], "slugify accepts None and raises TypeError — slugify(None)")
+        self.assertEqual((ev[10]["agent"], ev[10]["verdict"]), ("acceptance-reviewer", "ready"))
+        self.assertEqual((ev[11]["plan"], ev[11]["findings"]), ("specs/plans/001-empty-title.md", 1))
 
     def test_gh_commands_and_filed_lines_are_not_events(self):
         log = (Log().command("retro", "001")
@@ -231,7 +229,7 @@ class Extract(unittest.TestCase):
     def test_several_skills_in_one_session(self):
         ev = self.events(build(spec_small(Log())))
         runs = [(e["skill"], e["minutes"]) for e in ev if e["event"] == "skill.run"]
-        self.assertEqual(runs, [("spec", 12.0), ("build", 28.0)])
+        self.assertEqual(runs, [("spec", 12.0), ("build", 27.0)])
 
     def test_subagents_blocked_calls_and_scripts(self):
         main = Log().command("spec", "001 x").write(self.tmp)
@@ -284,13 +282,13 @@ class Tokens(unittest.TestCase):
 class SkillLines(unittest.TestCase):
     def test_builds_example_lines_are_read_as_their_events(self):
         text = (HERE.parent / ".apm" / "skills" / "build" / "SKILL.md").read_text()
-        lines = re.findall(r"`((?:Red|Green|Workaround|Finding): [^`]+)`", text)
+        lines = re.findall(r"`((?:Red|Green|Finding): [^`]+)`", text)
         log = Log().command("build", "7")
         for line in lines:
             log.plan(line) if line.startswith(("Red", "Green")) else log.say(line)
         ev = tr.extract(log.write(tempfile.mkdtemp()))
         self.assertEqual([e["event"] for e in ev[1:]],
-                         ["test.red", "test.red", "test.passed-at-once", "test.green", "finding", "workaround"], lines)
+                         ["test.red", "test.red", "test.passed-at-once", "test.green", "finding"], lines)
         self.assertEqual((ev[1]["criterion"], ev[1]["test"]), ("AC3", "test_ac3_rejects_empty_title"))
         self.assertEqual((ev[2]["criterion"], ev[2]["test"]), ("AC3", "3 test_ac3_* tests"))
 
@@ -359,12 +357,11 @@ class Summary(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         ev = tr.extract(build(spec_small(Log())).write(tmp))
         text = tr.summary(ev)
-        for line in ["- /spec: 1 run, 12 min", "- /build: 1 run, 28 min",
+        for line in ["- /spec: 1 run, 12 min", "- /build: 1 run, 27 min",
                      "- Stated size matched the measure: 1 of 1",
                      "- spec-reviewer: 1 run, 2 rounds; BLOCKERs: size ×1",
                      "- acceptance-reviewer: 1 run, 1 round; BLOCKERs: none",
                      "- Tests seen failing before passing: 1 of 3; passed at once: 1 (seen failing with the code broken: 0); never seen failing: 1",
-                     "- gh pr edit was refused → edited the body with gh api",
                      "- Blocked tool calls: 1", "- Scripts written on the fly: fix.py",
                      "- Findings noted: 1 (the retros list those filed)", "- Plans committed: 1; builds recorded: 1",
                      "- spec/001-empty-title: /spec, /build"]:

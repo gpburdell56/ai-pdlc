@@ -8,8 +8,8 @@ checks: new-capability-folder, plan-committed, spec-sections, plan-removed, buil
 
 ## Why
 The whole cycle for a capability that doesn't exist yet: the domain and build interviews, spec and
-its review, a plan and a draft pull request, a test-first build, the acceptance review
-and the record, with the pull request marked ready.
+its review, a plan, a test-first build, the acceptance review
+and the record, and then the change's one pull request.
 The request fixes the empty-title behaviour now, so that the small change later
 changes one criterion only.
 

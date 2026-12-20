@@ -26,9 +26,9 @@ GIT = ["status", "log", "diff", "show", "branch", "fetch", "pull", "switch", "ch
 SCRIPTS = [".claude/skills/spec/scripts/check_specs.py"]
 # The tracker holds only findings: /spec and /retro read them, /retro files them
 # (creating the finding label first if the repo has none).
-# /spec opens draft pull requests; /build adds the record and marks them ready.
+# /build opens each change's pull request; /spec only for a wording change.
 GH = ["auth status", "repo view", "issue view", "issue list", "issue create", "label list", "label create",
-      "search issues", "pr create", "pr edit", "pr ready", "pr list", "pr view"]
+      "search issues", "pr create", "pr list", "pr view"]
 DENY = ["git push --force", "git push -f"]
 GH_DENY = ["gh pr merge", "gh issue delete", "gh repo delete"]
 

@@ -27,7 +27,6 @@ trace holds only the fields below, never file contents or command output.
 | `test.passed-at-once` | plan: `passed at once —` (the earlier work that covers it, then `; fails with <the break>` once the code was broken to see it fail) | criterion, test, broken | /build |
 | `test.green` | plan: `Green: (` (the criterion id and the test) | criterion, test | /build |
 | `task.ticked` | log: an edit to a plan in `specs/plans/` that ticks boxes | plan, boxes | /build |
-| `workaround` | line: `Workaround: ` (what was needed → what was done instead) | text | /build |
 | `blocked` | log: a tool call refused for permission | tool, command | any |
 | `script.written` | log: a `.py` or `.sh` file written outside the project, or hidden in it | file | any |
 | `finding` | line: `Finding: ` (a problem the plan doesn't cover, and how to reproduce it) | text | /build |

@@ -16,8 +16,7 @@ check in `e2e.sh` has a row here.
 
 ## Where it runs
 
-- **On GitHub:** `tests/e2e.sh --github --reset` on the test repo, with draft and
-  ready pull requests, GitHub Issues for findings, and the `gh` permission rules. Run
+- **On GitHub:** `tests/e2e.sh --github --reset` on the test repo, with pull requests, GitHub Issues for findings, and the `gh` permission rules. Run
   it before a release and after changing how a skill uses `gh`. About 31 minutes.
 - **Locally** (the default): `tests/e2e.sh`. The remote is a bare git
   repo in a temporary folder, copied from `.ai-pdlc/e2e-remote.git` (cloned from the
@@ -78,11 +77,11 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `no-plan` | The scenario merged no commit with a `Plan:` line. | A wording change has nothing to build. |
 | `spec-sections` | Every capability spec has a User journey and an Implementation section. | The template's sections are filled in, not dropped. |
 | `plan-removed` | Every plan the scenario committed has a `Plan: removed <the same path>` record on main, and main has no `specs/plans/*.md`. | Work reaches `main` only through a reviewed pull request, and a plan never outlives its build. |
-| `build-record` | Every build record (`Plan: removed …`) the scenario merged has a **Review** line, a **Process** line (`Process: 3 tasks; …`) and a **Workarounds** line ("none" counts). | The acceptance-reviewer ran before the work was handed over, and `/retro` reads what `/build` did and had to get around on any machine, without anyone's trace. |
+| `build-record` | Every build record (`Plan: removed …`) the scenario merged has a **Review** line, and a **Process** line (`Process: 3 tasks`). | The acceptance-reviewer ran before the work was handed over, and `/retro` reads what `/build` did and had to get around on any machine, without anyone's trace. |
 | `process-counts` | Each build record holds every line `check_specs.py --test-first` prints for the plan the record removed, as it stood in the commit before (`TEST-FIRST 3 of 4 tests seen failing first (1 passed at once, 1 of them seen failing with the code broken)`, and any tests it lists). | `/build` pastes its test-first counts from the `Red:` and `Green:` lines in the plan, so the record can't claim more than was written down as it went. |
 | `one-plan` | The scenario committed exactly one plan. | A capability has one open change at a time; a second change waits and starts nothing. |
 | `reviewers-ran` | The trace has a review from the spec-reviewer and one from the acceptance-reviewer in the scenario's sessions. | The independent reviews ran, not a self-review. |
-| `all-merged` | No pull request is left open. The script merges only ready ones, so a draft left means `/build` never marked it ready. Locally: no skill branch is left unmerged; the script merges only branches whose plan is gone. | Every plan was built, recorded and handed to the user. |
+| `all-merged` | No pull request is left open. The script merges every open one, so one left means it couldn't be merged. Locally: no skill branch is left unmerged; the script merges only branches whose plan is gone. | Every plan was built, recorded and handed to the user. |
 | `retro-written` | A new retro file appeared under `specs/*/retros/`. | /retro writes its lessons down for a human to review. |
 | `component-shared` | A component spec lists 001 and 002 under Used by. | `/spec` extracted the shared part, unprompted, and it knows who depends on it. |
 | `glossary` | The glossary has more than two entries. | `/spec` records the domain's terms as it meets them. |
@@ -129,8 +128,8 @@ change, as for any other bug.
 
 **Across the run**
 - Is every blocked call and on-the-fly script either accepted (above) or fixed?
-- Does each build record's Workarounds line match what the incident report shows for that build? A block or script the report shows but the record leaves out means `/build` under-reports.
-- Does each build record's Process line agree with the trace for that build (`trace.jsonl`, `trace-summary.txt` in the run folder): the tests seen failing first, the review rounds and BLOCKER rules, the workarounds? A Process line that claims more than the trace shows means `/build` reports its process better than it ran it.
+- Does each build record's Findings list what the incident report shows the package didn't cover for that build? A block or script the report shows that no finding mentions may be a gap to propose a fix for.
+- Does each build record's Process line agree with the trace for that build (`trace.jsonl`, `trace-summary.txt` in the run folder): the tests seen failing first, the review rounds and BLOCKER rules? A Process line that claims more than the trace shows means `/build` reports its process better than it ran it.
 - Which scenario was slowest, and which step in it, and why (the timing report's slow calls and subagents: `logs.py timing FOLDER`)? Compare the step minutes with the previous run's history line.
 - Which step used the most tokens (`step tokens` in the history, the **Tokens** section of `trace-summary.txt`), and was it a loop: review rounds, red–green steps? Compare with the previous run's history line.
 
