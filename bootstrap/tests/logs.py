@@ -13,12 +13,24 @@ Usage: logs.py extract LOG... --trace F     record these sessions' events in F
                                             path requires; exit 1 if any are missing
        logs.py summary --trace F [--since YYYY-MM-DD]
                                             counts and patterns across the run
+       logs.py incidents SESSIONS [--history FILE] [--label TEXT] [--minutes N]
+                         [--checks OK/ALL] [--budgets SCENARIOS_DIR]
+                                            blocked calls, scripts written on the fly,
+                                            step minutes, each scenario against its
+                                            budget; --history appends the run's line
+       logs.py sizes SESSION...             stated, measured and switched size ("-" if none)
+       logs.py timing FOLDER [--last 15]    where the newest sessions spent their time
+
+SESSIONS has one "<step>\t<session log>" line per step (e2e.sh writes it).
 """
+import glob
 import json
 import os
 import re
 import sys
 from collections import Counter, defaultdict
+
+import scenarios  # tests/scenarios.py, next to this file
 from datetime import datetime
 from pathlib import Path
 
@@ -335,6 +347,181 @@ def record(log, trace):
     return len(events)
 
 
+# The e2e run report: incidents, sizes, timing and the history line.
+
+HISTORY_HEADER = ("date\tlabel\tminutes\tchecks\tblocked\tscripts\tstep minutes"
+                  "\tstep tokens (output/input/cache reads)")
+
+
+def incidents(path):
+    """The blocked tool calls (each counted once), the scripts a session wrote, and its minutes."""
+    found = [e for _, e in _scan(path)]
+    blocked = [f"{e['tool']}: {e['command']}" for e in found if e["event"] == "blocked"]
+    scripts = list(dict.fromkeys(e["file"] for e in found if e["event"] == "script.written"))
+    times = [_ts(d["timestamp"]) for d in _load(path)]
+    minutes = (max(times) - min(times)) / 60 if times else 0.0
+    return {"blocked": blocked, "scripts": scripts, "minutes": minutes}
+
+
+def sizes(paths):
+    """(stated, measured, switched) over sessions in order, from their trace events;
+    None where there is none."""
+    stated = measured = switched = None
+    for path in paths:
+        for e in extract(path):
+            if e["event"] == "size.stated" and stated is None:
+                stated = e["size"]
+            elif e["event"] == "size.switched" and switched is None and e["size"] != stated:
+                switched = e["size"]
+            elif e["event"] == "size.measured":
+                measured = e["size"]
+    return stated, measured, switched
+
+
+def total_checks(checks, results):
+    """The run's checks (OK/ALL from e2e.sh) plus this report's own."""
+    ok, _, total = (checks or "0/0").partition("/")
+    ok, total = int(ok) + sum(results), int(total) + len(results)
+    return f"{ok}/{total}" if checks else "-"
+
+
+def budgets(folder):
+    """(scenario, minutes) for each scenario that sets a budget."""
+    return [(n, float(sc["budget"])) for n, sc in scenarios.load(folder).items() if sc.get("budget")]
+
+
+def report(sessions_file, history=None, label="", minutes="", checks="", budget_file=None):
+    steps = []
+    with open(sessions_file) as f:
+        lines = f.readlines()
+    for line in lines:
+        if line.strip():
+            step, path = line.rstrip("\n").split("\t", 1)
+            steps.append((step, path, incidents(path) if os.path.exists(path) else None))
+    blocked = {s: len(i["blocked"]) for s, _, i in steps if i and i["blocked"]}
+    detail = ", ".join(f"{s}: {n}" for s, n in blocked.items())
+    print(f"  {'MISS' if blocked else 'ok  '} no tool call was blocked" + (f" ({detail})" if blocked else ""))
+    results = [not blocked]
+    for name, limit in budgets(budget_file) if budget_file else []:
+        mins = [i["minutes"] for s, _, i in steps if i and s.split(".")[0] == name]
+        if not mins:
+            continue  # this scenario didn't run
+        took = sum(mins)
+        results.append(took <= limit)
+        print(f"  {'ok  ' if took <= limit else 'MISS'} time budget: {name} ({took:.1f}m of {limit:g}m)")
+    for s, _, i in steps:
+        for b in (i or {}).get("blocked", []):
+            print(f"         {s} blocked {b}")
+    took = [(s, i["minutes"]) for s, _, i in steps if i]
+    print("  step minutes: " + ", ".join(f"{s} {m:.1f}m" for s, m in took))
+    print("  scripts written on the fly (one that recurs across runs is a candidate for a packaged script):")
+    for s, path, i in steps:
+        if i is None:
+            print(f"     {s}: no session log at {path}")
+        else:
+            print(f"     {s}: {', '.join(sorted(i['scripts'])) or 'none'}")
+    if history:
+        counts = Counter(n for _, _, i in steps if i for n in i["scripts"])
+        row = "\t".join([
+            datetime.now().strftime("%Y-%m-%d %H:%M"),
+            label,
+            minutes or "-",
+            total_checks(checks, results),
+            ",".join(f"{s}:{n}" for s, n in blocked.items()) or "0",
+            ", ".join(f"{n} x{c}" if c > 1 else n for n, c in sorted(counts.items())) or "-",
+            ",".join(f"{s}:{m:.1f}" for s, m in took) or "-",
+            ",".join(f"{s}:{step_tokens(p)}" for s, p, i in steps if i) or "-",
+        ])
+        new = not os.path.exists(history) or os.path.getsize(history) == 0
+        with open(history, "a") as f:
+            f.write((HISTORY_HEADER + "\n" if new else "") + row + "\n")
+
+
+def step_tokens(path):
+    """output/input/cache reads for one step's session; input includes cache writes."""
+    t = tokens(path)
+    if not t:
+        return "-"
+    return "/".join(short(n) for n in (t["output"], t["input"] + t["cache_write"], t["cache_read"]))
+
+
+def step_name(events):
+    for d in events:
+        if d["type"] != "user":
+            continue
+        c = d["message"].get("content")
+        text = c if isinstance(c, str) else next((b.get("text", "") for b in c if b.get("type") == "text"), "")
+        name = re.search(r"<command-name>(/\w+)", text)
+        args = re.search(r"<command-args>(.{0,40})", text)
+        return f"{name.group(1) if name else text[:20]} {args.group(1) if args else ''}".strip()
+    return "?"
+
+
+def analyse(path):
+    events = _load(path)
+    pending, tools, counts, slow = {}, defaultdict(float), defaultdict(int), []
+    out_tokens = denied = errors = 0
+    for d in events:
+        t, content = _ts(d["timestamp"]), d.get("message", {}).get("content")
+        if not isinstance(content, list):
+            continue
+        if d["type"] == "assistant":
+            out_tokens += (d["message"].get("usage") or {}).get("output_tokens", 0)
+            for b in content:
+                if b.get("type") == "tool_use":
+                    i = b.get("input", {})
+                    label = str(i.get("command") or i.get("description") or i.get("file_path") or "")[:90]
+                    pending[b["id"]] = (b["name"], t, label)
+            continue
+        for b in content:
+            if b.get("type") != "tool_result" or b.get("tool_use_id") not in pending:
+                continue
+            name, start, label = pending.pop(b["tool_use_id"])
+            key = name
+            if name == "Bash":
+                w = label.split()
+                key = "Bash:" + " ".join(w[:2] if w and w[0] in ("git", "gh", "python3", "timeout") else w[:1])
+            tools[key] += t - start
+            counts[key] += 1
+            slow.append((t - start, name, label))
+            if b.get("is_error"):
+                r = b["content"] if isinstance(b["content"], str) else json.dumps(b["content"])
+                if DENIED.search(r):
+                    denied += 1
+                else:
+                    errors += 1
+    wall = _ts(events[-1]["timestamp"]) - _ts(events[0]["timestamp"]) if events else 0
+    return dict(events=events, wall=wall, tools=tools, counts=counts, slow=slow,
+                out=out_tokens, denied=denied, errors=errors)
+
+
+def timing(folder, last=15):
+    """Where the newest sessions in a Claude Code project folder spent their time."""
+    sessions = [p for p in glob.glob(os.path.join(folder, "*.jsonl")) if _load(p)]
+    sessions = sorted(sessions, key=lambda p: _ts(_load(p)[0]["timestamp"]))[-last:]
+    total = tool_total = denied_total = 0
+    for p in sessions:
+        r = analyse(p)
+        tool_sum = sum(r["tools"].values())
+        total += r["wall"]; tool_total += tool_sum; denied_total += r["denied"]
+        print(f"\n### {step_name(r['events'])}  wall={r['wall']/60:.1f}m  tools={tool_sum/60:.1f}m"
+              f"  model~{(r['wall']-tool_sum)/60:.1f}m  out_tokens={r['out']}"
+              f"  denied={r['denied']} errors={r['errors']}")
+        for k, v in sorted(r["tools"].items(), key=lambda kv: -kv[1])[:5]:
+            print(f"   {k:28s} {v:6.0f}s  x{r['counts'][k]}")
+        for dur, name, label in sorted(r["slow"], reverse=True)[:3]:
+            if dur > 20:
+                print(f"     slow {dur:5.0f}s {name}: {label}")
+        sid = os.path.basename(p)[:-6]
+        for s in sorted(glob.glob(os.path.join(folder, sid, "subagents", "*.jsonl"))):
+            sr = analyse(s)
+            meta = s[:-6] + ".meta.json"
+            kind = json._load(open(meta)).get("agentType", "?") if os.path.exists(meta) else "?"
+            print(f"   subagent {kind}: wall={sr['wall']/60:.1f}m out_tokens={sr['out']}")
+    print(f"\nTOTAL wall {total/60:.1f}m  tools {tool_total/60:.1f}m  model~{(total-tool_total)/60:.1f}m"
+          f"  denied {denied_total}  ({len(sessions)} sessions)")
+
+
 # Checking against Required events in events.md.
 
 def required(text=None):
@@ -547,10 +734,10 @@ def main(argv):
         print(__doc__)
         return 0
     cmd, rest = argv[1], argv[2:]
-    if not _arg(rest, "--trace"):
+    if cmd in ("extract", "check", "summary") and not _arg(rest, "--trace"):
         print("needs --trace FILE", file=sys.stderr)
         return 2
-    trace = Path(_arg(rest, "--trace"))
+    trace = Path(_arg(rest, "--trace", "-"))
     since = _arg(rest, "--since")
     if cmd == "extract":
         logs = [a for i, a in enumerate(rest) if not a.startswith("--") and (i == 0 or rest[i - 1] != "--trace")]
@@ -566,6 +753,16 @@ def main(argv):
             print(f"{status} /{r['skill']} {r['arguments']} ({r['path']}, session {r['session'][:8]})"
                   + "".join(f"\n       not checked: {m}" for m in r["missing"]))
         return 1 if any(r["missing"] for r in results) else 0
+    if cmd == "incidents":
+        report(rest[0], _arg(rest, "--history"), _arg(rest, "--label", ""), _arg(rest, "--minutes", ""),
+               _arg(rest, "--checks", ""), _arg(rest, "--budgets"))
+        return 0
+    if cmd == "sizes":
+        print(" ".join(x or "-" for x in sizes(rest)))
+        return 0
+    if cmd == "timing":
+        timing(rest[0], int(_arg(rest, "--last", 15)))
+        return 0
     if cmd == "summary":
         print(summary(read(trace), since))
         return 0

@@ -389,7 +389,7 @@ check "/spec asks for the size line in the reading step and at the start of each
 check "/idea states the size line for a new capability too" "grep -qF 'Size: full — new capability' '$S/idea/SKILL.md'"
 check "/spec states a new size line when --size measures larger" "grep -qF 'Size: full (was small)' '$S/spec/SKILL.md'"
 check "e2e: the size checks read the /spec sessions' logs, not the final message" \
-  "grep -q 'e2e_timing.py\" --sizes' '$PKG/tests/e2e.sh'"
+  "grep -q 'LOGS\" sizes' '$PKG/tests/e2e.sh'"
 check "e2e: checks that /spec's measured size agrees, or that it switched to the larger process" \
   "grep -q '^check_size_measured()' '$PKG/tests/e2e.sh' && grep -q 'size size-measured' '$PKG/tests/e2e.sh'"
 check "grill rule: the interview's depth follows the size" "grep -qi 'size' '$GR' && grep -q 'pdlc.md' '$GR'"
@@ -459,7 +459,7 @@ check "e2e: passes the project's rules with --settings (a fresh clone isn't a tr
 check "e2e: expands a possibly empty array safely (macOS bash 3.2 with set -u)" \
   "grep -qF '\${settings[@]+' '$E2E'"
 check "e2e: names each step's session log and reports blocked calls and on-the-fly scripts" \
-  "grep -q -- '--session-id' '$E2E' && grep -q -- 'e2e_timing.py\" --incidents' '$E2E'"
+  "grep -q -- '--session-id' '$E2E' && grep -q -- 'LOGS\" incidents' '$E2E'"
 # The run is a chain of scenarios, one file each; e2e.md says what each check is
 # for and how to read a run. scenarios.py check keeps the three in step.
 EM="$PKG/tests/e2e.md"
@@ -515,11 +515,11 @@ check "/build's record has a Process line" "grep -q 'Process:' '$B' && grep -q '
 check "/retro reads the Process lines from the records" \
   "grep -q 'Process' '$R' && grep -q '^## Process' '$S/retro/assets/retro-template.md'"
 check "e2e: keeps the run's trace and checks each scenario's against the events its path requires" \
-  "grep -q 'TRACE_PY=\"\$PKG/tests/logs.py\"' '$E2E' && grep -q 'TRACE_PY\" extract' '$E2E' && grep -q 'check_trace_complete' '$E2E' && ! grep -q 'trace-recorded\\|trace_recorded' '$E2E' '$PKG/tests/e2e.md' && grep -q '| \`trace-complete\`' '$PKG/tests/e2e.md'"
+  "grep -q 'LOGS=\"\$PKG/tests/logs.py\"' '$E2E' && grep -q 'LOGS\" extract' '$E2E' && grep -q 'check_trace_complete' '$E2E' && ! grep -q 'trace-recorded\\|trace_recorded' '$E2E' '$PKG/tests/e2e.md' && grep -q '| \`trace-complete\`' '$PKG/tests/e2e.md'"
 check "e2e: every build scenario checks the spec and build records, and a reader compares them with the trace" \
   "grep -A6 '^check_plan_committed()' '$E2E' | grep -q 'Spec review:' && grep -q '| \`build-record\`' '$PKG/tests/e2e.md' && grep -qi 'Process line agree with' '$PKG/tests/e2e.md' && ! grep -L 'plan-committed' \$(grep -l 'build-record' '$PKG'/tests/scenarios/*.md) | grep -q ."
 check "trace: skill runs and reviews carry their tokens, the e2e history keeps them" \
-  "grep '^| .skill.run.' '$EV' | grep -q 'tokens' && grep '^| .review.' '$EV' | grep -q 'tokens' && grep -q 'step tokens' '$PKG/tests/e2e_timing.py' && grep -qi 'tokens' '$PKG/tests/e2e.md'"
+  "grep '^| .skill.run.' '$EV' | grep -q 'tokens' && grep '^| .review.' '$EV' | grep -q 'tokens' && grep -q 'step tokens' '$PKG/tests/logs.py' && grep -qi 'tokens' '$PKG/tests/e2e.md'"
 check "trace coverage has no gaps" "python3 '$PKG/tests/trace_coverage.py' --strict >/dev/null"
 check "trace coverage: every rule's evidence is a known event, or says what else it reads" \
   "python3 '$PKG/tests/trace_coverage.py' >/dev/null"

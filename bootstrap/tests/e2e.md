@@ -94,7 +94,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `glossary` | The glossary has more than two entries. | `/spec` records the domain's terms as it meets them. | artifact: `specs/glossary.md` |
 | `tests-pass` | The sample project's tests pass at the end (printed as `run: tests-pass`). | /build must leave the suite green. | harness: the test run at the end |
 
-The incident report (`e2e_timing.py --incidents`) adds these, and counts them with
+The incident report (`logs.py incidents`) adds these, and counts them with
 the checks above in the history:
 
 | Report line | What must hold | Why | Evidence |
@@ -138,7 +138,7 @@ change, as for any other bug.
 - Is every blocked call and on-the-fly script either accepted (above) or fixed? (evidence: `blocked`, `script.written`)
 - Does each build record's Workarounds line match what the incident report shows for that build? A block or script the report shows but the record leaves out means `/build` under-reports. (evidence: `workaround`, `blocked`, `script.written`; artifact: the record commits)
 - Does each build record's Process line agree with the trace for that build (`trace.jsonl`, `trace-summary.txt` in the run folder): the tests seen failing first, the review rounds and BLOCKER rules, the workarounds? A Process line that claims more than the trace shows means `/build` reports its process better than it ran it. (evidence: `test.red`, `test.passed-at-once`, `test.green`, `review`, `workaround`; artifact: the record commits)
-- Which scenario was over its budget, and which step in it, and why (the timing report's slow calls and subagents: `e2e_timing.py FOLDER`)? (evidence: `skill.run`)
+- Which scenario was over its budget, and which step in it, and why (the timing report's slow calls and subagents: `logs.py timing FOLDER`)? (evidence: `skill.run`)
 - Which step used the most tokens (`step tokens` in the history, the **Tokens** section of `trace-summary.txt`), and was it a loop: review rounds, red–green steps? Compare with the previous run's history line. (evidence: `skill.run`, `review`)
 
 ## Not covered

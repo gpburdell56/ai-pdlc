@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read the e2e scenarios in tests/scenarios/*.md, for e2e.sh and e2e_timing.py.
+"""Read the e2e scenarios in tests/scenarios/*.md, for e2e.sh and logs.py.
 
 A scenario file is named NN-name.md. Its front matter holds what the run reads:
 

@@ -1,4 +1,4 @@
-"""Tests for tests/e2e_timing.py's incident report: blocked tool calls and
+"""Tests for tests/logs.py's run report (incidents, sizes): blocked tool calls and
 scripts a step wrote on the fly.
 
 Run: python3 -m unittest discover -s tests -p 'test_*.py'
@@ -12,9 +12,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import e2e_timing  # noqa: E402
+import logs  # noqa: E402
 
-SCRIPT = HERE / "e2e_timing.py"
+SCRIPT = HERE / "logs.py"
 CLONE = "/work/pdlc-e2e-test"
 
 
@@ -51,12 +51,12 @@ class Incidents(unittest.TestCase):
     def test_counts_each_blocked_call_once(self):
         with tempfile.TemporaryDirectory() as d:
             p = self.write(d, "a.jsonl", BLOCKED, FAILED, BLOCKED)
-            self.assertEqual(len(e2e_timing.incidents(p)["blocked"]), 2)
+            self.assertEqual(len(logs.incidents(p)["blocked"]), 2)
 
     def test_finds_scripts_written_outside_the_project_code(self):
         with tempfile.TemporaryDirectory() as d:
             p = self.write(d, "a.jsonl", TICK, HEREDOC, DOTFILE, PRODUCT, TEST)
-            self.assertEqual(e2e_timing.incidents(p)["scripts"], ["tick.py", "mutate.py", ".break_check.py"])
+            self.assertEqual(logs.incidents(p)["scripts"], ["tick.py", "mutate.py", ".break_check.py"])
 
     def test_report_misses_on_a_blocked_call_and_appends_history(self):
         with tempfile.TemporaryDirectory() as d:
@@ -65,7 +65,7 @@ class Incidents(unittest.TestCase):
             sessions = Path(d) / "sessions.tsv"
             sessions.write_text(f"13-spec\t{a}\n14-build\t{b}\n15-retro\t{d}/missing.jsonl\n")
             history = Path(d) / "history.tsv"
-            out = subprocess.run([sys.executable, str(SCRIPT), "--incidents", str(sessions),
+            out = subprocess.run([sys.executable, str(SCRIPT), "incidents", str(sessions),
                                   "--history", str(history), "--label", "abc1234 steps 13..15",
                                   "--minutes", "41", "--checks", "17/18"],
                                  capture_output=True, text=True, check=True).stdout
@@ -90,7 +90,7 @@ class Incidents(unittest.TestCase):
             a = self.write(d, "a.jsonl", FAILED)
             sessions = Path(d) / "sessions.tsv"
             sessions.write_text(f"12-idea\t{a}\n")
-            out = subprocess.run([sys.executable, str(SCRIPT), "--incidents", str(sessions)],
+            out = subprocess.run([sys.executable, str(SCRIPT), "incidents", str(sessions)],
                                  capture_output=True, text=True, check=True).stdout
             self.assertIn("ok   no tool call was blocked", out)
 
@@ -113,7 +113,7 @@ class Incidents(unittest.TestCase):
             sessions = Path(d) / "sessions.tsv"
             sessions.write_text(f"4-build\t{a}\n")
             history = Path(d) / "history.tsv"
-            subprocess.run([sys.executable, str(SCRIPT), "--incidents", str(sessions), "--history", str(history)],
+            subprocess.run([sys.executable, str(SCRIPT), "incidents", str(sessions), "--history", str(history)],
                            capture_output=True, text=True, check=True)
             rows = history.read_text().splitlines()
             row = dict(zip(rows[0].split("\t"), rows[1].split("\t")))
@@ -127,7 +127,7 @@ class Incidents(unittest.TestCase):
             sessions.write_text(f"new.1-idea\t{a}\nnew.2-spec\t{b}\nwording.1-spec\t{a}\nretro.1-retro\t{a}\n")
             budgets = self.scenarios(d, new="2.5", wording="1.5", retro=None, skipped="1")
             history = Path(d) / "history.tsv"
-            out = subprocess.run([sys.executable, str(SCRIPT), "--incidents", str(sessions), "--budgets", str(budgets),
+            out = subprocess.run([sys.executable, str(SCRIPT), "incidents", str(sessions), "--budgets", str(budgets),
                                   "--history", str(history), "--checks", "10/10"],
                                  capture_output=True, text=True, check=True).stdout
             self.assertIn("MISS time budget: new (3.1m of 2.5m)", out)
@@ -163,11 +163,8 @@ def size_session(*items):
 
 class Sizes(unittest.TestCase):
     def test_one_size_line_for_all_tests(self):
-        import e2e_timing
         import selection
-        import logs
         self.assertIs(selection.SIZE_LINE, logs.SIZE)
-        self.assertFalse(hasattr(e2e_timing, "SIZE_LINE"))
 
     def sizes(self, *sessions):
         with tempfile.TemporaryDirectory() as d:
@@ -176,7 +173,7 @@ class Sizes(unittest.TestCase):
                 p = Path(d) / f"{i}.jsonl"
                 p.write_text(size_session(*items))
                 paths.append(str(p))
-            return subprocess.run([sys.executable, str(SCRIPT), "--sizes", *paths],
+            return subprocess.run([sys.executable, str(SCRIPT), "sizes", *paths],
                                   capture_output=True, text=True, check=True).stdout.split()
 
     def test_stated_measured_and_no_switch(self):

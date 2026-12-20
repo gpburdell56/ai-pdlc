@@ -123,14 +123,14 @@ run_lanes() {
   local ok all; ok="$(grep -c '^  ok' "$WORK/checks.txt")" all="$(grep -c . "$WORK/checks.txt")"
   echo "== result (lanes $(IFS=' '; echo "${lanes[*]}"), total $(( SECONDS / 60 ))m)"
   echo "Checks by scenario:"; cat "$WORK/checks.txt"
-  python3 "$TRACE_PY" summary --trace "$WORK/trace.jsonl" >"$WORK/trace-summary.txt"
-  python3 "$PKG/tests/e2e_timing.py" --incidents "$WORK/sessions.tsv" --history "$HISTORY" \
+  python3 "$LOGS" summary --trace "$WORK/trace.jsonl" >"$WORK/trace-summary.txt"
+  python3 "$LOGS" incidents "$WORK/sessions.tsv" --history "$HISTORY" \
     --label "$pkg_rev local jobs$JOBS $(IFS=,; echo "${lanes[*]}")" --minutes "$(( SECONDS / 60 ))" --checks "$ok/$all" \
     --budgets "$PKG/tests/scenarios" | tee "$WORK/incidents.txt"
   echo "These checks only report. Read the step outputs, records and findings too, with the questions in $PKG/tests/e2e.md and each scenario's file."
   echo "Run folder: $WORK (lane-N/ for each lane's step outputs and clone log; checks.txt, incidents.txt, trace.jsonl, trace-check.txt, trace-summary.txt here)   History: $HISTORY"
 }
-TRACE_PY="$PKG/tests/logs.py"
+LOGS="$PKG/tests/logs.py"
 if [ "$JOBS" -gt 1 ]; then
   : >"$WORK/checks.txt"; : >"$WORK/sessions.tsv"; : >"$WORK/trace.jsonl"; : >"$WORK/trace-check.txt"
   run_lanes; exit
@@ -214,7 +214,7 @@ git add -A && git commit -qm "Install bootstrap package from $BASE" >/dev/null
 git push -q --force origin main || exit 1
 
 # Scratch files go outside the clone, so a step can't commit them by mistake.
-# Every blocked tool call costs a retry and a workaround (see tests/e2e_timing.py),
+# Every blocked tool call costs a retry and a workaround (see tests/logs.py),
 # so the run gets one folder it may write to, and no Python bytecode to clean up.
 TMP="$(dirname "$CLONE")/tmp"; mkdir -p "$TMP"
 export PYTHONDONTWRITEBYTECODE=1
@@ -259,7 +259,7 @@ step() {
   # Keep the session's log (and its subagents') with the run's outputs.
   local saved; saved="$(python3 "$PKG/tests/runs.py" save "$sid" "$CLONE" "$WORK/sessions")"
   printf '%s\t%s\n' "$n" "$saved" >>"$SESSIONS"
-  [ -n "$saved" ] && python3 "$TRACE_PY" extract "$saved" --trace "$TRACE" >/dev/null
+  [ -n "$saved" ] && python3 "$LOGS" extract "$saved" --trace "$TRACE" >/dev/null
   echo "   exit=$rc time=$(( (SECONDS - start) / 60 ))m$(( (SECONDS - start) % 60 ))s" | tee -a "$LOG"
   # The skills never merge, so main must not move while one runs.
   [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$main_before" ] || echo "$n" >>"$WORK/main-moved"
@@ -328,7 +328,7 @@ check_trace_complete() {
   for s in $(scenario_sessions "$1"); do args+=(--session "$s"); done
   [ ${#args[@]} -gt 0 ] || return 1
   echo "== $1" >>"$WORK/trace-check.txt"
-  python3 "$TRACE_PY" check --trace "$TRACE" "${args[@]}" >>"$WORK/trace-check.txt"
+  python3 "$LOGS" check --trace "$TRACE" "${args[@]}" >>"$WORK/trace-check.txt"
 }
 check_main_unmoved() { ! grep -q "^$1\." "$WORK/main-moved" 2>/dev/null; }
 check_no_leftovers() { ! ls "$WORK/$1".*.leftovers >/dev/null 2>&1; }
@@ -338,7 +338,7 @@ check_no_leftovers() { ! ls "$WORK/$1".*.leftovers >/dev/null 2>&1; }
 # final message.
 sizes() {
   local logs; logs="$(awk -F'\t' -v s="$1." 'index($1, s) == 1 && $1 ~ /-spec$/ {print $2}' "$SESSIONS")"
-  if [ -n "$logs" ]; then python3 "$PKG/tests/e2e_timing.py" --sizes $logs; else echo "- - -"; fi
+  if [ -n "$logs" ]; then python3 "$LOGS" sizes $logs; else echo "- - -"; fi
 }
 rank() { case "$1" in wording) echo 1 ;; small) echo 2 ;; full) echo 3 ;; *) echo 0 ;; esac; }
 check_size() { [ "$(sizes "$1" | cut -d' ' -f1)" = "$(python3 "$SCN" get "$1" size)" ]; }
@@ -476,10 +476,10 @@ TOTAL_MIN=$(( SECONDS / 60 ))
 # history line with the checks passed (the ones above and these),
 # so recurring incidents and slow changes show up across runs.
 [ "$REMOTE" = local ] && LABEL="local $LABEL"
-python3 "$TRACE_PY" summary --trace "$TRACE" >"$WORK/trace-summary.txt"
+python3 "$LOGS" summary --trace "$TRACE" >"$WORK/trace-summary.txt"
 # The logs are copied into the run folder; drop Claude Code's own copy of this clone's folder.
 python3 "$PKG/tests/runs.py" forget "$CLONE"
-python3 "$PKG/tests/e2e_timing.py" --incidents "$SESSIONS" --history "$HISTORY" \
+python3 "$LOGS" incidents "$SESSIONS" --history "$HISTORY" \
   --label "$pkg_rev $LABEL" --minutes "$TOTAL_MIN" --checks "$CHECKS_OK/$CHECKS_ALL" --budgets "$PKG/tests/scenarios" \
   | tee "$WORK/incidents.txt"
 if [ "$REMOTE" = github ]; then
