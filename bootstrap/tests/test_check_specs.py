@@ -405,7 +405,7 @@ class TestFirstTest(unittest.TestCase):
               - Red: (AC1) test_ac1_slug fails: no slugify
               - Green: (AC1) test_ac1_slug
             """)
-        self.assertEqual(out, "TEST-FIRST 1 of 1 tests seen failing first (0 passed at once)\n")
+        self.assertEqual(out, "TEST-FIRST 1 of 1 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
 
     def test_green_without_red_is_listed_and_counted(self):
         out = self.run_plan("""\
@@ -415,7 +415,7 @@ class TestFirstTest(unittest.TestCase):
             - [x] (AC2) an empty title is refused
               - Green: (AC2) test_ac2_empty
             """)
-        self.assertIn("TEST-FIRST 1 of 2 tests seen failing first (0 passed at once)\n", out)
+        self.assertIn("TEST-FIRST 1 of 2 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n", out)
         self.assertIn("  - Green with no Red before it: (AC2) test_ac2_empty\n", out)
 
     def test_red_after_green_does_not_count(self):
@@ -445,7 +445,7 @@ class TestFirstTest(unittest.TestCase):
               - Red: (AC3) 2 test_ac3_* tests fail: no ValueError raised
               - Green: (AC3) test_ac3_empty, test_ac3_blank
             """)
-        self.assertEqual(out, "TEST-FIRST 2 of 2 tests seen failing first (0 passed at once)\n")
+        self.assertEqual(out, "TEST-FIRST 2 of 2 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
 
     def test_passed_at_once(self):
         out = self.run_plan("""\
@@ -454,7 +454,17 @@ class TestFirstTest(unittest.TestCase):
               - Green: (AC1) test_ac1_slug
               - Red: (AC1) test_ac1_unicode passed at once — the slugify above covers it
             """)
-        self.assertEqual(out, "TEST-FIRST 1 of 2 tests seen failing first (1 passed at once)\n")
+        self.assertEqual(out, "TEST-FIRST 1 of 2 tests seen failing first (1 passed at once, 0 of them seen failing with the code broken)\n"
+                              "  - Passed at once, never seen failing: (AC1) test_ac1_unicode\n")
+
+    def test_passed_at_once_then_seen_failing_with_the_code_broken(self):
+        out = self.run_plan("""\
+            - [x] (AC1) a title becomes a slug
+              - Red: (AC1) test_ac1_slug fails: no slugify
+              - Green: (AC1) test_ac1_slug
+              - Red: (AC1) test_ac1_unicode passed at once — the slugify above covers it; fails with its lower() call removed
+            """)
+        self.assertEqual(out, "TEST-FIRST 1 of 2 tests seen failing first (1 passed at once, 1 of them seen failing with the code broken)\n")
 
     def test_the_criterion_must_match(self):
         out = self.run_plan("""\
@@ -466,4 +476,4 @@ class TestFirstTest(unittest.TestCase):
 
     def test_no_test_lines(self):
         out = self.run_plan("- [x] (AC1) docs only\n")
-        self.assertEqual(out, "TEST-FIRST 0 of 0 tests seen failing first (0 passed at once)\n")
+        self.assertEqual(out, "TEST-FIRST 0 of 0 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")

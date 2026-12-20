@@ -32,10 +32,12 @@ Plans (specs/plans/), retros and specs/README.md are ignored.
 
 With --test-first, reads the Red: and Green: lines /build wrote under the
 plan's tasks and prints the counts for the record's Process line, then each
-Green with no Red for the same criterion and test before it:
+Green with no Red for the same criterion and test before it, and each test that
+passed at once and was never seen failing with the code broken (`; fails with`):
 
-    TEST-FIRST <k> of <n> tests seen failing first (<m> passed at once)
+    TEST-FIRST <k> of <n> tests seen failing first (<m> passed at once, <b> of them seen failing with the code broken)
       - Green with no Red before it: (AC2) test_ac2_empty
+      - Passed at once, never seen failing: (AC3) test_ac3_blank
 
 A line may name tests one by one (`test_a, test_b`) or as `3 test_ac3_* tests`.
 """
@@ -453,7 +455,7 @@ def size(root):
 
 
 LEAD = r"^[\s>*-]*`?"
-RED = re.compile(LEAD + r"Red: \(([^)]+)\) (.+?) (fails?|passed at once)\b", re.M)
+RED = re.compile(LEAD + r"Red: \(([^)]+)\) (.+?) (fails?|passed at once)\b(.*)$", re.M)
 GREEN = re.compile(LEAD + r"Green: \(([^)]+)\) (.+?)`?\s*$", re.M)
 COUNTED = re.compile(r"^(\d+) (\S+) tests?$")
 
@@ -472,18 +474,23 @@ def _ids(field):
 
 
 def test_first(plan):
-    """(k seen failing, n tests, m passed at once, [greens with no red before them])."""
+    """(k seen failing, n tests, m passed at once, b of those seen failing with the code broken,
+    [greens with no red before them], [passed at once and never seen failing])."""
     from fnmatch import fnmatchcase
     text = Checker.strip_comments(Path(plan).read_text())
     lines = sorted([(m.start(), "red", m) for m in RED.finditer(text)]
                    + [(m.start(), "green", m) for m in GREEN.finditer(text)], key=lambda x: x[0])
-    reds, k, m_once, missing = [], 0, 0, []
+    reds, k, m_once, broken, missing, unseen = [], 0, 0, 0, [], []
     for _, kind, m in lines:
         ids, tests = _ids(m.group(1)), _tests(m.group(2))
         if kind == "red":
             reds.append((ids, [t for t, _ in tests]))
             if m.group(3) == "passed at once":
                 m_once += sum(c for _, c in tests)
+                if "fails with" in m.group(4):
+                    broken += sum(c for _, c in tests)
+                else:
+                    unseen += [(m.group(1), t) for t, _ in tests]
             else:
                 k += sum(c for _, c in tests)
             continue
@@ -492,15 +499,18 @@ def test_first(plan):
                                            for r in r_tests) for r_ids, r_tests in reds):
                 missing.append((m.group(1), name, count))
     n = k + m_once + sum(c for _, _, c in missing)
-    return k, n, m_once, missing
+    return k, n, m_once, broken, missing, unseen
 
 
 def main(argv):
     if len(argv) > 2 and argv[1] == "--test-first":
-        k, n, once, missing = test_first(argv[2])
-        print(f"TEST-FIRST {k} of {n} tests seen failing first ({once} passed at once)")
+        k, n, once, broken, missing, unseen = test_first(argv[2])
+        print(f"TEST-FIRST {k} of {n} tests seen failing first "
+              f"({once} passed at once, {broken} of them seen failing with the code broken)")
         for ids, name, _ in missing:
             print(f"  - Green with no Red before it: ({ids}) {name}")
+        for ids, name in unseen:
+            print(f"  - Passed at once, never seen failing: ({ids}) {name}")
         return 0
     if len(argv) > 1 and argv[1] == "--size":
         result, reasons = size(argv[2] if len(argv) > 2 else ".")

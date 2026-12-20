@@ -169,8 +169,9 @@ def _scan(path, agent=None):
                     add(t, "size.line", "line", size=m.group(1), was=m.group(2), why=m.group(3).strip())
                 for m in RED.finditer(text):
                     kind = "test.red" if m.group(3).startswith("fail") else "test.passed-at-once"
+                    extra = {"broken": "fails with" in m.group(4)} if kind == "test.passed-at-once" else {}
                     add(t, kind, "line", criterion=m.group(1).strip(), test=_clean(m.group(2)),
-                        reason=m.group(4).strip())
+                        reason=m.group(4).strip(), **extra)
                 for m in GREEN.finditer(text):
                     add(t, "test.green", "line", criterion=m.group(1).strip(), test=_clean(m.group(2)))
                 for m in WORKAROUND.finditer(text):
@@ -541,20 +542,21 @@ def summary(events, since=None):
         lines.append("- none")
 
     lines += ["", "**Test first**"]
-    red = passed = never = 0
+    red = passed = broken = never = 0
     for r, evs in runs:
         seen = {}
         for e in evs:
             if e["event"] in ("test.red", "test.passed-at-once"):
                 seen[e["criterion"]] = e["event"]
+                broken += bool(e.get("broken"))
             elif e["event"] == "test.green":
                 kind = seen.get(e["criterion"])
                 red += kind == "test.red"
                 passed += kind == "test.passed-at-once"
                 never += kind is None
     total = red + passed + never
-    lines.append(f"- Tests seen failing before passing: {red} of {total}; passed at once: {passed}; "
-                 f"never seen failing: {never}")
+    lines.append(f"- Tests seen failing before passing: {red} of {total}; passed at once: {passed} "
+                 f"(seen failing with the code broken: {broken}); never seen failing: {never}")
 
     lines += ["", "**Workarounds**"]
     wk = [e["text"] for e in events if e["event"] == "workaround"]

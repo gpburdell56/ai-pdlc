@@ -434,6 +434,16 @@ class Check(unittest.TestCase):
                          [["test.red", "test.passed-at-once"], ["test.green"], ["task.ticked"]])
 
 
+class PassedAtOnce(unittest.TestCase):
+    def test_a_break_that_made_it_fail_is_recorded(self):
+        tmp = Path(tempfile.mkdtemp())
+        log = (Log().command("build", "001")
+               .say("Red: (AC3) test_ac3 passed at once — AC2's check covers it; fails with that check removed")
+               .say("Red: (AC4) test_ac4 passed at once — AC2's check covers it"))
+        ev = [e for e in tr.extract(log.write(tmp)) if e["event"] == "test.passed-at-once"]
+        self.assertEqual([(e["criterion"], e["broken"]) for e in ev], [("AC3", True), ("AC4", False)])
+
+
 class Summary(unittest.TestCase):
     def test_summary_counts_what_retro_needs(self):
         tmp = Path(tempfile.mkdtemp())
@@ -443,7 +453,7 @@ class Summary(unittest.TestCase):
                      "- Stated size matched the measure: 1 of 1",
                      "- spec-reviewer: 1 run, 2 rounds; BLOCKERs: size ×1",
                      "- acceptance-reviewer: 1 run, 1 round; BLOCKERs: none",
-                     "- Tests seen failing before passing: 1 of 3; passed at once: 1; never seen failing: 1",
+                     "- Tests seen failing before passing: 1 of 3; passed at once: 1 (seen failing with the code broken: 0); never seen failing: 1",
                      "- gh pr edit was refused → edited the body with gh api",
                      "- Blocked tool calls: 1", "- Scripts written on the fly: fix.py",
                      "- /build 001: green without a failing test first: AC4",

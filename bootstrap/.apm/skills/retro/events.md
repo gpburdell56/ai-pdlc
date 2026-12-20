@@ -22,7 +22,7 @@ project without pull requests is checked the same way.
 | `review` | log: a reviewer agent's report (`BLOCKER <rule>` lines and `VERDICT:`) | agent, round, verdict, BLOCKERs by rule, tokens (the reviewer's own log) | /spec, /build |
 | `plan.committed` | log: a `git commit` whose message has a `Plan: specs/plans/…` line (the spec change and its plan) | plan | /spec |
 | `test.red` | line: `Red: (` (the criterion id, the test, why it fails) | criterion, test | /build |
-| `test.passed-at-once` | line: `passed at once —` (and the earlier work that covers it) | criterion, test | /build |
+| `test.passed-at-once` | line: `passed at once —` (the earlier work that covers it, then `; fails with <the break>` once the code was broken to see it fail) | criterion, test, broken | /build |
 | `test.green` | line: `Green: (` (the criterion id and the test) | criterion, test | /build |
 | `task.ticked` | log: an edit to a plan in `specs/plans/` that ticks boxes | plan, boxes | /build |
 | `workaround` | line: `Workaround: ` (what was needed → what was done instead) | text | /build |

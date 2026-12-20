@@ -282,8 +282,6 @@ check "/build's last commit deletes the plan and carries the record" \
 check "pdlc rule: the record of a change is /build's last commit" "grep -qi 'last commit' '$P' && grep -qi 'record' '$P'"
 # A test that passes at once is kept, not proved by breaking the code: the
 # acceptance reviewer checks that every test would fail without its behaviour.
-check "/build keeps a test that passes at once without breaking the code" \
-  "grep -qi 'passes at once' '$S/build/SKILL.md' && ! grep -qi 'break the code' '$S/build/SKILL.md' && grep -qi 'acceptance-reviewer' '$S/build/SKILL.md'"
 check "idea template asks for an assumed answer per open question" \
   "grep -q 'Assumed for now' '$S/idea/assets/idea-template.md' && grep -q 'Assumed for now' '$S/idea/SKILL.md'"
 # TDD and checks
@@ -612,6 +610,13 @@ check "/build writes each Red and Green line under its task in the plan too" \
   "grep -q 'under the task in the plan' '$S/build/SKILL.md' && grep -q '  - Red: (AC' '$P' && grep -q '  - Green: (AC' '$P'"
 check "/build takes the Process line's test counts from check_specs.py --test-first" \
   "grep -q 'check_specs.py --test-first specs/plans/' '$S/build/SKILL.md' && grep -qi 'copy its counts' '$S/build/SKILL.md' && grep -q 'test-first' '$P'"
+# A test that passes at once is seen failing with the code broken, under a timeout,
+# and the code restored; the line says which break, so the trace and the counts know.
+check "/build breaks the code to see a test that passed at once fail, under a timeout, then restores it" \
+  "grep -qi 'break the code temporarily' '$B' && grep -q 'timeout 60' '$B' && grep -q 'Restore the code even if' '$B' && grep -q 'passed at once — .*; fails with' '$B' && ! grep -q \"Don't change the code to watch it fail\" '$B'"
+check "acceptance-reviewer: a test that passed at once with no break that made it fail is a proof BLOCKER" \
+  "grep -q 'fails with' '$PKG/.apm/agents/acceptance-reviewer.agent.md' && ! grep -q 'kept without breaking the code' '$PKG/.apm/agents/acceptance-reviewer.agent.md'"
+check "events.md: test.passed-at-once records whether a break made it fail" "grep '^| .test.passed-at-once.' '$S/retro/events.md' | grep -q 'broken'"
 check "e2e: each build record's test counts match --test-first on the plan it removed" \
   "grep -q '^check_process_counts()' '$E2E' && grep -q '| \`process-counts\`' '$PKG/tests/e2e.md' && ! grep -L 'process-counts' \$(grep -l 'build-record' '$PKG'/tests/scenarios/*.md) | grep -q ."
 check "/build ticks the plan's boxes with the Edit tool, not a script" \
