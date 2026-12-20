@@ -11,6 +11,8 @@ argument-hint: "[NNN | component name] [what changed] | <a new idea>"
 
 The glossary, capability specs and component specs work together as `.claude/rules/specs.md` describes; follow its rules for every file you write here.
 
+Read files with the Read tool and search them with Grep, never with a shell one-liner (`python3 -c`, `cat`, `sed`): a one-liner may need the user's approval each time.
+
 ## Choose what to work on
 
 - Read `specs/constitution.md` and `specs/glossary.md`. If either doesn't exist, stop and tell the user to run `/bootstrap` first. If **Project principles** is empty or the glossary has no entries, run a short grounding interview first, as in `/bootstrap`: the actors and domain terms this work touches, and any principle it depends on. Write each entry the user confirms, on the branch. If the user would rather skip it, new terms go under the interview's deferred questions.
