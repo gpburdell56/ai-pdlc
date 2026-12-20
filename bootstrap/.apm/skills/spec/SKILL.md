@@ -29,12 +29,10 @@ Before committing, measure the change itself: `python3 .claude/skills/spec/scrip
 
 ## Work on a branch
 
-Spec changes are made on a branch, as **Branches and pull requests** in `.claude/rules/pdlc.md` says (including how to find unmerged branches); don't ask before branching, committing or pushing. Before editing anything, look for an unmerged `spec/NNN-*` branch for this capability:
-- One whose plan has no tasks yet came from `/idea`: check it out and continue on it.
-- One whose plan has tasks isn't built yet. If that plan already covers this change, amend it there (see **Write the plan**). Otherwise stack on it: create the new branch from it, say so, and fill in the new plan's **Stacks on** line with it. The new branch carries the base's plan file until the base is built; never edit or delete another branch's plan.
-- None: create `spec/NNN-<change>` (a few words in kebab case, e.g. `spec/001-length-cap`) from the up-to-date default branch.
-- The plan for branch `spec/NNN-<change>` is `specs/plans/NNN-<change>.md`.
-- For a component change, name the branch after the first capability it affects.
+Spec changes are made on a branch, without asking, as **Branches and pull requests** in `.claude/rules/pdlc.md` says: it says how to find the unmerged `spec/NNN-*` branches for this capability and which plan belongs to each. Before editing anything, look for one:
+- Its plan has no tasks yet (it came from `/idea`): check it out and continue on it.
+- Its plan has tasks and already covers this change: amend that plan there (see **Write the plan**). Otherwise stack on it: create the new branch from it, say so, and fill in the new plan's **Stacks on** line with it. The new branch carries the base's plan file until the base is built; never edit or delete another branch's plan.
+- None: create `spec/NNN-<change>` (a few words in kebab case, e.g. `spec/001-length-cap`) from the up-to-date default branch. For a component change, name it after the first capability it affects.
 
 ## Use the glossary
 

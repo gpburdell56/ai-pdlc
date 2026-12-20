@@ -415,6 +415,9 @@ check "pdlc rule: a second change to a capability stacks on its open branch" "gr
 check "pdlc rule: branch, commit, push and pull request without asking; the constitution may require asking" \
   "grep -qi 'without asking' '$P' && grep -qi 'constitution may require' '$P'"
 check "pdlc rule: /spec opens a draft pull request that /build marks ready" "grep -qi 'draft pull request' '$P' && grep -qi 'ready' '$P'"
+# The branch rules are written once, in the pdlc rule; the skills point to them.
+check "finding unmerged branches, a plan's name and rebasing a stack are written only in the pdlc rule" \
+  "[ \"\$(grep -l -- 'git branch -r --no-merged' '$P' '$S'/*/SKILL.md | wc -l | tr -d ' ')\" = 1 ] && [ \"\$(grep -l -- '--force-with-lease' '$P' '$S'/*/SKILL.md | wc -l | tr -d ' ')\" = 1 ] && grep -q -- '--force-with-lease' '$P' && grep -q 'The plan of branch' '$P' && ! grep -q 'The plan of branch\|The plan for branch' '$S/spec/SKILL.md' '$S/build/SKILL.md'"
 check "pdlc rule: stacked pull requests merge in order; squash-merge breaks a stack" \
   "grep -qi 'merge them in order' '$P' && grep -qi 'squash' '$P'"
 check "constitution records the merge method" "grep -qi 'merge method' '$C'"
