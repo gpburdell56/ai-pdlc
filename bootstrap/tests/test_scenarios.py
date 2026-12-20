@@ -39,9 +39,9 @@ class Scenarios(unittest.TestCase):
     def chain(self):
         return self.folder({
             "00-bootstrap.md": scenario(),
-            "01-new.md": scenario("bootstrap", extra="size: full\nbudget: 8\nchecks: issue-filed\n",
+            "01-new.md": scenario("bootstrap", extra="size: full\nchecks: issue-filed\n",
                                   requests=("/idea a slug", "/spec 001", "/build 001 — all tasks")),
-            "02-wording.md": scenario("new", extra="size: wording\nbudget: 1\nchecks: no-new-issue\n",
+            "02-wording.md": scenario("new", extra="size: wording\nchecks: no-new-issue\n",
                                       requests=("/spec 001 reword",)),
             "03-shared.md": scenario("new", requests=("/idea a file name",)),
             "04-retro.md": scenario("shared", requests=("/retro 002",)),
@@ -51,7 +51,6 @@ class Scenarios(unittest.TestCase):
     def test_reads_fields_and_requests(self):
         s = scenarios.load(self.chain())["new"]
         self.assertEqual(s["starts from"], "bootstrap")
-        self.assertEqual(s["budget"], "8")
         self.assertEqual(s["checks"], ["issue-filed"])
         self.assertEqual(s["requests"], ["/idea a slug", "/spec 001", "/build 001 — all tasks"])
         self.assertEqual(scenarios.steps(s), ["1-idea", "2-spec", "3-build"])
@@ -82,14 +81,14 @@ class Scenarios(unittest.TestCase):
     def test_finds_problems(self):
         d = self.folder({
             "00-a.md": scenario(why=False),
-            "01-b.md": scenario("a", extra="size: huge\nbudget: soon\nchecks: issue-filed, made-up\n", look=False),
+            "01-b.md": scenario("a", extra="size: huge\nchecks: issue-filed, made-up\n", look=False),
             "02-c.md": scenario("a", requests=()),
             "03-d.md": scenario("nowhere", full="maybe"),
             "04-e.md": scenario("f"),
             "05-f.md": scenario("a"),
         })
         found = "\n".join(scenarios.problems(d, E2E_SH, E2E_MD + ""))
-        for expected in ["a: no ## Why", "b: no ## What to look for", "b: size huge", "b: budget soon",
+        for expected in ["a: no ## Why", "b: no ## What to look for", "b: size huge",
                          "b: no check named made-up", "c: no requests", "e: starts from f, which isn't before it in the full run",
                          "d: starts from nowhere", "d: in full run maybe"]:
             self.assertIn(expected, found)

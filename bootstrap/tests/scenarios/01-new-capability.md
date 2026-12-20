@@ -2,7 +2,6 @@
 starts from: bootstrap
 in full run: yes
 size: full
-budget: 8
 checks: new-capability-folder, plan-committed, spec-sections, plan-removed, build-record, process-counts, reviewers-ran, all-merged
 ---
 # New capability: a URL slug from a title

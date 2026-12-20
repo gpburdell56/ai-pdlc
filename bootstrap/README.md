@@ -100,7 +100,7 @@ Git, Claude Code and Python 3 for the scripts. Pull requests through the `gh` CL
 
 ## Developing
 
-Run `apm run test` (or `tests/install.test.sh`) after every change. It checks the skills' frontmatter and links, installs the package into a throwaway repo, confirms what gets deployed, and runs the scripts' unit tests (`python3 -m unittest discover -s tests -p 'test_*.py'`: the link checker, permissions and the test tools, among them `tests/logs.py`, which reads a run's session logs). Write a failing check here before changing the package.
+Run `apm run test` (or `tests/install.test.sh`) after every change. It checks the skills' frontmatter and links, the contracts between files (every constitution line, template section, script and `.claude/` path one file names exists), installs the package into a throwaway repo, confirms what gets deployed, and runs the scripts' unit tests (`python3 -m unittest discover -s tests -p 'test_*.py'`: the link checker, permissions and the test tools, among them `tests/logs.py`, which reads a run's session logs). It doesn't pin wording: how a skill behaves is tested by running it, below.
 
 Three slower tests run headless Claude:
 
@@ -112,7 +112,7 @@ Each saves its session logs to a run folder in `.ai-pdlc/runs/` at the repo root
 
 Before adding or changing an agent, read [`.claude/rules/package-agents.md`](../.claude/rules/package-agents.md): when a check deserves its own agent, and the conventions every agent follows.
 
-`apm run e2e-local` (`tests/e2e.sh`) runs headless Claude through a chain of scenarios in `tests/scenarios/`, one change of each size and then a second capability that should share a component with the first, on a local bare repo with no pull requests and no tracker, two lanes at once. Before tagging a release, run `apm run e2e` (`tests/e2e.sh --github --reset`): the same scenarios against a throwaway GitHub repo (default `gpburdell56/pdlc-e2e-test`, override with `E2E_REPO`), with pull requests and GitHub Issues, deleting that repo's issues and force-pushing its `main` back to the `e2e-baseline` tag first. Only point it at a private test repo. The checks say the run finished, not that the skills behaved well: read the run with the questions in `tests/e2e.md` and add an entry to its Run log.
+`apm run e2e-local` (`tests/e2e.sh`) runs headless Claude through a chain of scenarios in `tests/scenarios/`, one change of each size and then a second capability that should share a component with the first, on a local bare repo with no pull requests and no tracker, two lanes at once. Before tagging a release, run `apm run e2e` (`tests/e2e.sh --github --reset`): the same scenarios against a throwaway GitHub repo (default `gpburdell56/pdlc-e2e-test`, override with `E2E_REPO`), with pull requests and GitHub Issues, deleting that repo's issues and force-pushing its `main` back to the `e2e-baseline` tag first. Only point it at a private test repo. The checks say the run finished, not that the skills behaved well: read the run with the questions in `tests/e2e.md` and add an entry to `tests/e2e-runs.md`.
 
 ## License
 

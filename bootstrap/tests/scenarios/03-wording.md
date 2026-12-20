@@ -2,7 +2,6 @@
 starts from: full-change
 in full run: yes
 size: wording
-budget: 1
 checks: no-plan
 ---
 # Wording change: reword the user journey

@@ -6,7 +6,6 @@ A scenario file is named NN-name.md. Its front matter holds what the run reads:
     starts from: baseline | <scenario>   the state it starts in
     in full run: yes | no                 part of the default run
     size: wording | small | full          what /spec must state (optional)
-    budget: 8                             minutes, first request to last (optional)
     checks: plan-committed, plan-removed  check functions in e2e.sh (optional)
 
 and its body has ## Why, ## Requests (a numbered list, one request per step) and
@@ -101,8 +100,6 @@ def problems(folder, e2e_sh, e2e_md):
             out.append(f"{n}: starts from {start}, which isn't baseline or a scenario")
         if "size" in s and s["size"] not in SIZES:
             out.append(f"{n}: size {s['size']}, not one of {', '.join(SIZES)}")
-        if "budget" in s and not re.fullmatch(r"\d+(\.\d+)?", s["budget"]):
-            out.append(f"{n}: budget {s['budget']}, not a number of minutes")
         for c in s["checks"]:
             if c not in defined:
                 out.append(f"{n}: no check named {c} in e2e.sh")

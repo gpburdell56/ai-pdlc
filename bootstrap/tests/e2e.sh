@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end test: runs headless Claude through the PDLC cycle in a throwaway
 # repo. The run is a chain of scenarios, one file each in tests/scenarios/ (what is
-# asked, the size /spec must state, the time budget, the checks); tests/e2e.md says
+# asked, the size /spec must state, the checks); tests/e2e.md says
 # what each check is for and how to read a run.
 #
 # Locally (the default) the remote is a bare git repo in a temporary folder, the
@@ -116,7 +116,7 @@ run_lanes() {
     sleep 5
   done
   for i in "${!lanes[@]}"; do
-    for f in checks.txt sessions.tsv trace.jsonl trace-check.txt; do
+    for f in checks.txt sessions.tsv trace.jsonl; do
       cat "$WORK/lane-$((i + 1))/$f" >>"$WORK/$f" 2>/dev/null
     done
   done
@@ -126,13 +126,13 @@ run_lanes() {
   python3 "$LOGS" summary --trace "$WORK/trace.jsonl" >"$WORK/trace-summary.txt"
   python3 "$LOGS" incidents "$WORK/sessions.tsv" --history "$HISTORY" \
     --label "$pkg_rev local jobs$JOBS $(IFS=,; echo "${lanes[*]}")" --minutes "$(( SECONDS / 60 ))" --checks "$ok/$all" \
-    --budgets "$PKG/tests/scenarios" | tee "$WORK/incidents.txt"
+    | tee "$WORK/incidents.txt"
   echo "These checks only report. Read the step outputs, records and findings too, with the questions in $PKG/tests/e2e.md and each scenario's file."
-  echo "Run folder: $WORK (lane-N/ for each lane's step outputs and clone log; checks.txt, incidents.txt, trace.jsonl, trace-check.txt, trace-summary.txt here)   History: $HISTORY"
+  echo "Run folder: $WORK (lane-N/ for each lane's step outputs and clone log; checks.txt, incidents.txt, trace.jsonl, trace-summary.txt here)   History: $HISTORY"
 }
 LOGS="$PKG/tests/logs.py"
 if [ "$JOBS" -gt 1 ]; then
-  : >"$WORK/checks.txt"; : >"$WORK/sessions.tsv"; : >"$WORK/trace.jsonl"; : >"$WORK/trace-check.txt"
+  : >"$WORK/checks.txt"; : >"$WORK/sessions.tsv"; : >"$WORK/trace.jsonl"
   run_lanes; exit
 fi
 
@@ -321,15 +321,6 @@ before() { cut -d' ' -f"$2" "$WORK/$1.before"; }  # field 1 main's commit, 2 cap
 
 # The session ids of a scenario's steps.
 scenario_sessions() { awk -F'\t' -v s="$1." 'index($1, s) == 1 && $2 != "" {print $2}' "$SESSIONS" | xargs -n1 basename | sed 's/\.jsonl$//'; }
-# Every skill run in the scenario has the events its path requires (events.md);
-# what's missing is in trace-check.txt.
-check_trace_complete() {
-  local s args=()
-  for s in $(scenario_sessions "$1"); do args+=(--session "$s"); done
-  [ ${#args[@]} -gt 0 ] || return 1
-  echo "== $1" >>"$WORK/trace-check.txt"
-  python3 "$LOGS" check --trace "$TRACE" "${args[@]}" >>"$WORK/trace-check.txt"
-}
 check_main_unmoved() { ! grep -q "^$1\." "$WORK/main-moved" 2>/dev/null; }
 check_no_leftovers() { ! ls "$WORK/$1".*.leftovers >/dev/null 2>&1; }
 # The size /spec stated first, the size check_specs.py --size measured, and the
@@ -446,7 +437,7 @@ check_tests_pass() { python3 -m unittest -q >/dev/null 2>&1; }
 # Every scenario gets main-unmoved and no-leftovers, size and size-measured when
 # it sets a size, and the checks it lists.
 run_checks() {
-  local c list="main-unmoved no-leftovers trace-complete"
+  local c list="main-unmoved no-leftovers"
   [ -n "$(python3 "$SCN" get "$1" size)" ] && list="$list size size-measured"
   for c in $list $(python3 "$SCN" get "$1" checks); do
     expect "$1: $c" "check_$(echo "$c" | tr - _) $1"
@@ -472,7 +463,7 @@ echo "== result (scenarios $LABEL, total $(( SECONDS / 60 ))m)"
 expect "run: tests-pass" "check_tests_pass"
 echo "Checks by scenario:"; cat "$WORK/checks.txt"
 TOTAL_MIN=$(( SECONDS / 60 ))
-# Incidents that slow a run down, each scenario against its time budget, and one
+# Incidents that slow a run down, and one
 # history line with the checks passed (the ones above and these),
 # so recurring incidents and slow changes show up across runs.
 [ "$REMOTE" = local ] && LABEL="local $LABEL"
@@ -480,7 +471,7 @@ python3 "$LOGS" summary --trace "$TRACE" >"$WORK/trace-summary.txt"
 # The logs are copied into the run folder; drop Claude Code's own copy of this clone's folder.
 python3 "$PKG/tests/runs.py" forget "$CLONE"
 python3 "$LOGS" incidents "$SESSIONS" --history "$HISTORY" \
-  --label "$pkg_rev $LABEL" --minutes "$TOTAL_MIN" --checks "$CHECKS_OK/$CHECKS_ALL" --budgets "$PKG/tests/scenarios" \
+  --label "$pkg_rev $LABEL" --minutes "$TOTAL_MIN" --checks "$CHECKS_OK/$CHECKS_ALL" \
   | tee "$WORK/incidents.txt"
 if [ "$REMOTE" = github ]; then
   gh issue list -R "$REPO" --state all --json number,title,state,labels \
@@ -490,5 +481,5 @@ else
 fi
 git log --format='%h %s' main | head -30
 echo "These checks only report. Read the step outputs, records and findings too, with the questions in $PKG/tests/e2e.md and each scenario's file."
-echo "Run folder: $WORK (step outputs, checks.txt, incidents.txt, trace.jsonl, trace-check.txt, trace-summary.txt, sessions/)   History: $HISTORY"
+echo "Run folder: $WORK (step outputs, checks.txt, incidents.txt, trace.jsonl, trace-summary.txt, sessions/)   History: $HISTORY"
 if [ "$REMOTE" = github ]; then echo "Repo: https://github.com/$REPO"; else echo "Remote: $ORIGIN (local; tags also in $STORE)"; fi

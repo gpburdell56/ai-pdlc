@@ -119,25 +119,6 @@ class Incidents(unittest.TestCase):
             row = dict(zip(rows[0].split("\t"), rows[1].split("\t")))
             self.assertEqual(row["step tokens (output/input/cache reads)"], "4-build:4.2k/2k/250k")
 
-    def test_budgets_sum_each_scenario_and_count_in_the_history(self):
-        with tempfile.TemporaryDirectory() as d:
-            a = self.write(d, "a.jsonl", TICK, TICK)            # 10:00:00 to 10:01:02, 1.0m
-            b = self.write(d, "b.jsonl", TICK, FAILED, TICK)    # 10:00:00 to 10:02:02, 2.0m
-            sessions = Path(d) / "sessions.tsv"
-            sessions.write_text(f"new.1-idea\t{a}\nnew.2-spec\t{b}\nwording.1-spec\t{a}\nretro.1-retro\t{a}\n")
-            budgets = self.scenarios(d, new="2.5", wording="1.5", retro=None, skipped="1")
-            history = Path(d) / "history.tsv"
-            out = subprocess.run([sys.executable, str(SCRIPT), "incidents", str(sessions), "--budgets", str(budgets),
-                                  "--history", str(history), "--checks", "10/10"],
-                                 capture_output=True, text=True, check=True).stdout
-            self.assertIn("MISS time budget: new (3.1m of 2.5m)", out)
-            self.assertIn("ok   time budget: wording (1.0m of 1.5m)", out)
-            self.assertNotIn("budget: retro", out)    # no budget set
-            self.assertNotIn("budget: skipped", out)  # didn't run
-            rows = history.read_text().splitlines()
-            row = dict(zip(rows[0].split("\t"), rows[1].split("\t")))
-            # the run's checks plus this report's: no blocked call (ok), two budgets (one MISS)
-            self.assertEqual(row["checks"], "12/13")
 
 def text(t):
     return {"type": "assistant", "timestamp": "2026-12-19T10:00:05Z", "cwd": CLONE,

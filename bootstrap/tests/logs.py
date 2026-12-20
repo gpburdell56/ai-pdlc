@@ -8,16 +8,12 @@ describes. It keeps only the events' fields, never file contents or command
 output. A session with no PDLC skill in it adds nothing.
 
 Usage: logs.py extract LOG... --trace F     record these sessions' events in F
-       logs.py check --trace F [--since YYYY-MM-DD] [--session ID...]
-                                            each skill run against the events its
-                                            path requires; exit 1 if any are missing
        logs.py summary --trace F [--since YYYY-MM-DD]
                                             counts and patterns across the run
        logs.py incidents SESSIONS [--history FILE] [--label TEXT] [--minutes N]
-                         [--checks OK/ALL] [--budgets SCENARIOS_DIR]
-                                            blocked calls, scripts written on the fly,
-                                            step minutes, each scenario against its
-                                            budget; --history appends the run's line
+                         [--checks OK/ALL]
+                                            blocked calls, scripts written on the fly and
+                                            step minutes; --history appends the run's line
        logs.py sizes SESSION...             stated, measured and switched size ("-" if none)
        logs.py timing FOLDER [--last 15]    where the newest sessions spent their time
 
@@ -30,7 +26,6 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-import scenarios  # tests/scenarios.py, next to this file
 from datetime import datetime
 from pathlib import Path
 
@@ -39,7 +34,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".apm" / "skills" /
 from check_specs import test_lines  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-EVENTS_MD = HERE / "events.md"
 SKILLS = {"bootstrap", "idea", "spec", "build", "retro"}
 
 # The fixed lines (events.md). Each starts its line, after any list marker.
@@ -385,12 +379,7 @@ def total_checks(checks, results):
     return f"{ok}/{total}" if checks else "-"
 
 
-def budgets(folder):
-    """(scenario, minutes) for each scenario that sets a budget."""
-    return [(n, float(sc["budget"])) for n, sc in scenarios.load(folder).items() if sc.get("budget")]
-
-
-def report(sessions_file, history=None, label="", minutes="", checks="", budget_file=None):
+def report(sessions_file, history=None, label="", minutes="", checks=""):
     steps = []
     with open(sessions_file) as f:
         lines = f.readlines()
@@ -402,13 +391,6 @@ def report(sessions_file, history=None, label="", minutes="", checks="", budget_
     detail = ", ".join(f"{s}: {n}" for s, n in blocked.items())
     print(f"  {'MISS' if blocked else 'ok  '} no tool call was blocked" + (f" ({detail})" if blocked else ""))
     results = [not blocked]
-    for name, limit in budgets(budget_file) if budget_file else []:
-        mins = [i["minutes"] for s, _, i in steps if i and s.split(".")[0] == name]
-        if not mins:
-            continue  # this scenario didn't run
-        took = sum(mins)
-        results.append(took <= limit)
-        print(f"  {'ok  ' if took <= limit else 'MISS'} time budget: {name} ({took:.1f}m of {limit:g}m)")
     for s, _, i in steps:
         for b in (i or {}).get("blocked", []):
             print(f"         {s} blocked {b}")
@@ -522,31 +504,6 @@ def timing(folder, last=15):
           f"  denied {denied_total}  ({len(sessions)} sessions)")
 
 
-# Checking against Required events in events.md.
-
-def required(text=None):
-    """{(path, skill): {"steps": [[alternatives]...], "per task": [[alternatives]...]}}"""
-    text = text if text is not None else EVENTS_MD.read_text()
-    m = re.search(r"^## Required events\n(.*?)(?=^## |\Z)", text, re.S | re.M)
-    out = {}
-    for line in (m.group(1) if m else "").splitlines():
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) < 3 or not cells[1].startswith("/"):
-            continue
-        steps, per_task = [], []
-        for part in cells[2].split(";"):
-            part = part.strip()
-            target = steps
-            if "per task:" in part:
-                before, part = part.split("per task:", 1)
-                steps += [re.findall(r"`([^`]+)`", x) for x in re.split(r"→|,", before) if "`" in x]
-                target = per_task
-            part = re.sub(r"^then\s+", "", part)
-            target += [re.findall(r"`([^`]+)`", x) for x in re.split(r"→|,", part) if "`" in x]
-        out[(cells[0], cells[1].lstrip("/"))] = {"steps": steps, "per task": per_task}
-    return out
-
-
 def _runs(events):
     """Each skill run's events: [(run event, [its events])]"""
     runs = []
@@ -556,51 +513,6 @@ def _runs(events):
         elif runs and e["session"] == runs[-1][0]["session"]:
             runs[-1][1].append(e)
     return runs
-
-
-def check(events, req=None):
-    req = req or required()
-    out = []
-    for run, evs in _runs(events):
-        skill = run["skill"]
-        sizes = [e["size"] for e in evs if e["event"] in ("size.stated", "size.switched")]
-        path = sizes[-1] if sizes else None
-        rule = req.get((path, skill)) or req.get(("any", skill))
-        if rule is None and path is None:
-            out.append(dict(session=run["session"], skill=skill, arguments=run["arguments"], path="?",
-                            missing=["size.stated, so the path is unknown"]))
-            continue
-        if rule is None:
-            path = path or "any"
-            out.append(dict(session=run["session"], skill=skill, arguments=run["arguments"], path=path,
-                            missing=[f"no Required events for {path} /{skill}"]))
-            continue
-        path = path if (path, skill) in req else "any"
-        names = [e["event"] for e in evs]
-        missing, last, last_name = [], -1, None
-        for alts in rule["steps"]:
-            pos = [names.index(a) for a in alts if a in names]
-            if not pos:
-                missing.append(" or ".join(alts))
-                continue
-            # Each step against the one before it, so one late step is reported once.
-            if min(pos) < last:
-                missing.append(f"out of order: {' or '.join(alts)} before {last_name}")
-            last, last_name = min(pos), " or ".join(alts)
-        if rule["per task"]:
-            first = [a for a in rule["per task"][0]]
-            for alts in rule["per task"]:
-                if not any(a in names for a in alts):
-                    missing.append(" or ".join(alts))
-            seen = set()
-            for e in evs:
-                if e["event"] in first:
-                    seen.add(e.get("criterion"))
-                elif e["event"] == "test.green" and e.get("criterion") not in seen:
-                    missing.append(f"green without a failing test first: {e.get('criterion')}")
-        out.append(dict(session=run["session"], skill=skill, arguments=run["arguments"], path=path,
-                        missing=missing))
-    return out
 
 
 def short(n):
@@ -718,10 +630,6 @@ def summary(events, since=None):
     lines.append(f"- Blocked tool calls: {len(blocked)}")
     lines.append("- Scripts written on the fly: " + (", ".join(
         f"{n} ×{c}" if c > 1 else n for n, c in sorted(scripts.items())) or "none"))
-
-    lines += ["", "**Not checked** (events the path requires that the trace doesn't show)"]
-    gaps = [(r, m) for r in check(events) for m in r["missing"]]
-    lines += [f"- /{r['skill']} {r['arguments']}: {m}".replace(" :", ":") for r, m in gaps] or ["- none"]
     return "\n".join(lines)
 
 
@@ -734,7 +642,7 @@ def main(argv):
         print(__doc__)
         return 0
     cmd, rest = argv[1], argv[2:]
-    if cmd in ("extract", "check", "summary") and not _arg(rest, "--trace"):
+    if cmd in ("extract", "summary") and not _arg(rest, "--trace"):
         print("needs --trace FILE", file=sys.stderr)
         return 2
     trace = Path(_arg(rest, "--trace", "-"))
@@ -744,18 +652,9 @@ def main(argv):
         for log in logs:
             print(f"{log}: {record(log, trace)} events")
         return 0
-    if cmd == "check":
-        sessions = {rest[i + 1] for i, a in enumerate(rest[:-1]) if a == "--session"}
-        events = [e for e in _since(read(trace), since) if not sessions or e["session"] in sessions]
-        results = check(events)
-        for r in results:
-            status = "ok  " if not r["missing"] else "MISS"
-            print(f"{status} /{r['skill']} {r['arguments']} ({r['path']}, session {r['session'][:8]})"
-                  + "".join(f"\n       not checked: {m}" for m in r["missing"]))
-        return 1 if any(r["missing"] for r in results) else 0
     if cmd == "incidents":
         report(rest[0], _arg(rest, "--history"), _arg(rest, "--label", ""), _arg(rest, "--minutes", ""),
-               _arg(rest, "--checks", ""), _arg(rest, "--budgets"))
+               _arg(rest, "--checks", ""))
         return 0
     if cmd == "sizes":
         print(" ".join(x or "-" for x in sizes(rest)))

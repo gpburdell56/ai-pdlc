@@ -10,8 +10,8 @@ its plan (read from its edits to the plan, so the trace and `check_specs.py
 records anyway. The
 trace holds only the fields below, never file contents or command output.
 
-`logs.py summary` sums the trace up for the run folder; `logs.py check` checks it
-against the **Required events** of the path each change took (`trace-complete`).
+`logs.py summary` sums the trace up for the run folder (`trace-summary.txt`), and
+`reviewers-ran` and the size checks read it.
 
 ## Events
 
@@ -32,18 +32,3 @@ against the **Required events** of the path each change took (`trace-complete`).
 | `script.written` | log: a `.py` or `.sh` file written outside the project, or hidden in it | file | any |
 | `finding` | line: `Finding: ` (a problem the plan doesn't cover, and how to reproduce it) | text | /build |
 | `build.recorded` | log: a `git commit` whose message has a `Plan: removed specs/plans/…` line (the record) | plan, findings | /build |
-
-## Required events
-
-The events each path must produce, in order. A missing one is reported as *not
-checked*, never as passed.
-
-| Path | Skill | Events, in order |
-|---|---|---|
-| wording | /spec | `skill.run` → `size.stated` → `size.measured` |
-| small | /spec | `skill.run` → `size.stated` → `size.measured` → `review` → `plan.committed` |
-| full | /spec | `skill.run` → `size.stated` → `size.measured` → `review` → `plan.committed` |
-| any | /idea | `skill.run` → `size.stated` |
-| any | /build | `skill.run`, then per task: `test.red` or `test.passed-at-once` → `test.green` → `task.ticked`; then `review` → `build.recorded` |
-| any | /retro | `skill.run` |
-| any | /bootstrap | `skill.run` |

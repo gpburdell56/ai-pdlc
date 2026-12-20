@@ -1,5 +1,5 @@
 """Tests for tests/logs.py: deriving an e2e run's trace from Claude Code's
-session logs, and checking and summarising it.
+session logs, and summarising it.
 
 Run: python3 -m unittest discover -s tests -p 'test_*.py'
 """
@@ -316,95 +316,6 @@ class TraceFile(unittest.TestCase):
         self.assertEqual(tr.record(log, self.trace), 6)
         self.assertEqual(len(tr.read(self.trace)), 7)
 
-class Check(unittest.TestCase):
-    def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
-
-    def check(self, log):
-        return tr.check(tr.extract(log.write(self.tmp)))
-
-    def test_a_complete_small_spec_and_build_pass(self):
-        results = self.check(build(spec_small(Log())))
-        self.assertEqual([(r["skill"], r["path"], r["missing"]) for r in results],
-                         [("spec", "small", []), ("build", "any", ["green without a failing test first: AC4"])])
-
-    def test_missing_events_are_not_checked_not_passed(self):
-        log = Log().command("spec", "001 x").say("Size: small — AC2").bash(
-            "git commit -qm 'Spec 001: x' -m 'Plan: specs/plans/001-x.md'", "")
-        (r,) = self.check(log)
-        self.assertEqual(r["missing"], ["size.measured", "review"])
-
-    def test_the_path_follows_a_switch(self):
-        log = (Log().command("spec", "001 x").say("Size: small — one")
-               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE full")
-               .say("Size: full (was small) — grew"))
-        (r,) = self.check(log)
-        self.assertEqual(r["path"], "full")
-        self.assertEqual(r["missing"], ["review", "plan.committed"])
-
-    def test_a_late_step_is_reported_once(self):
-        log = (Log().command("spec", "001 x")
-               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE small")
-               .tool("Agent", {"subagent_type": "spec-reviewer"}, "VERDICT: ready")
-               .bash("git commit -qm 'Spec 001: x' -m 'Plan: specs/plans/001-x.md'", "").say("Size: small — one"))
-        (r,) = self.check(log)
-        self.assertEqual(r["missing"], ["out of order: size.measured before size.stated"])
-
-    def test_a_wording_change_ends_with_its_pull_request(self):
-        log = (Log().command("spec", "001 typo").say("Size: wording — a typo")
-               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE wording")
-               .bash("gh pr create --title x", "https://github.com/o/r/pull/4"))
-        (r,) = self.check(log)
-        self.assertEqual(r["missing"], [])
-
-    def test_a_wording_change_without_pull_requests_needs_none(self):
-        log = (Log().command("spec", "001 typo").say("Size: wording — a typo")
-               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE wording")
-               .say("Pushed spec/001-typo for you to merge."))
-        (r,) = self.check(log)
-        self.assertEqual(r["missing"], [])
-
-    def test_idea_at_any_size(self):
-        (r,) = self.check(Log().command("idea", "x").say("Size: small — one criterion; use /spec 001"))
-        self.assertEqual(r["missing"], [])
-
-    def test_without_a_size_line_the_path_is_unknown(self):
-        log = Log().command("spec", "001 x").bash("git commit -qm 'Spec 001: x' -m 'Plan: specs/plans/001-x.md'", "")
-        (r,) = self.check(log)
-        self.assertEqual((r["path"], r["missing"]), ("?", ["size.stated, so the path is unknown"]))
-
-    def test_long_arguments_are_cut(self):
-        (run,) = tr.extract(Log().command("spec", "001 " + "x" * 200).write(self.tmp))
-        self.assertEqual(len(run["arguments"]), 60)
-
-    def test_order(self):
-        log = (Log().command("spec", "001 x").say("Size: small — one")
-               .tool("Agent", {"subagent_type": "spec-reviewer"}, "VERDICT: ready")
-               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE small")
-               .bash("git commit -qm 'Spec 001: x' -m 'Plan: specs/plans/001-x.md'", ""))
-        (r,) = self.check(log)
-        self.assertEqual(r["missing"], ["out of order: review before size.measured"])
-
-    def test_check_only_the_sessions_given(self):
-        trace = self.tmp / "t.jsonl"
-        tr.record(spec_small(Log(sid="a")).write(self.tmp), trace)
-        tr.record(Log(sid="b").command("spec", "002").write(self.tmp), trace)
-        out = io.StringIO()
-        with redirect_stdout(out):
-            rc = tr.main(["trace.py", "check", "--trace", str(trace), "--session", "a"])
-        self.assertEqual((rc, out.getvalue().count("\n")), (0, 1))
-        with redirect_stdout(io.StringIO()):
-            self.assertEqual(tr.main(["trace.py", "check", "--trace", str(trace), "--session", "a", "--session", "b"]), 1)
-
-    def test_required_events_come_from_events_md(self):
-        req = tr.required()
-        self.assertEqual(req[("small", "spec")]["steps"],
-                         [["skill.run"], ["size.stated"], ["size.measured"], ["review"], ["plan.committed"]])
-        self.assertEqual(req[("any", "build")]["steps"][-2:], [["review"], ["build.recorded"]])
-        self.assertEqual(req[("any", "build")]["per task"],
-                         [["test.red", "test.passed-at-once"], ["test.green"], ["task.ticked"]])
-
-
 class PassedAtOnce(unittest.TestCase):
     def test_a_break_that_made_it_fail_is_recorded(self):
         tmp = Path(tempfile.mkdtemp())
@@ -455,7 +366,6 @@ class Summary(unittest.TestCase):
                      "- Tests seen failing before passing: 1 of 3; passed at once: 1 (seen failing with the code broken: 0); never seen failing: 1",
                      "- gh pr edit was refused → edited the body with gh api",
                      "- Blocked tool calls: 1", "- Scripts written on the fly: fix.py",
-                     "- /build 001: green without a failing test first: AC4",
                      "- Findings noted: 1 (the retros list those filed)", "- Plans committed: 1; builds recorded: 1",
                      "- spec/001-empty-title: /spec, /build"]:
             self.assertIn(line, text)

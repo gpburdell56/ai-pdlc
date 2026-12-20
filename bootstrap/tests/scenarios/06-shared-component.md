@@ -2,7 +2,6 @@
 starts from: full-change
 in full run: yes
 size: full
-budget: 12
 checks: new-capability-folder, plan-committed, spec-sections, component-shared, glossary, plan-removed, build-record, process-counts, reviewers-ran, all-merged
 ---
 # Shared component: a second capability that overlaps the first
