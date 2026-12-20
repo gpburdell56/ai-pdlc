@@ -120,7 +120,9 @@ check "plan template points to the coding rule instead of repeating it" \
   "grep -q 'coding.md' '$I' && ! grep -qi 'least privilege' '$I' && ! grep -qi 'untrusted' '$I'"
 check "/spec commits the plan and opens a draft pull request without asking first" \
   "! grep -qi 'before filing' '$S/spec/SKILL.md' && grep -q 'gh pr create --draft' '$S/spec/SKILL.md'"
-check "a wording change writes its Pull request: line, which the trace requires" "grep -q 'ready (not draft) pull request with .gh pr create.*Pull request: <link>' '$S/spec/SKILL.md'"
+# The trace reads pull requests and filed issues from the gh calls in the log, so no
+# skill writes a line for them.
+check "no skill writes a Pull request: or Filed: line" "! grep -rqE 'Pull request: <|Filed: <' '$S'"
 check "trace: no gh or issue.py patterns; plans and records instead" "! grep -q 'gh issue\\|gh pr create\\|issue\\.py' '$S/retro/scripts/trace.py' && grep -q 'plan.committed' '$S/retro/events.md' && grep -q 'build.recorded' '$S/retro/events.md'"
 check "/spec and /build need no tracker" "! grep -qi 'no issue tracker' '$S/spec/SKILL.md' '$S/build/SKILL.md'"
 check "/build takes its work from plans on unmerged spec branches and ticks their checklists" \
@@ -128,7 +130,7 @@ check "/build takes its work from plans on unmerged spec branches and ticks thei
 check "/build notes open problems on Finding: lines and files no issue" \
   "grep -q 'Finding: <' '$S/build/SKILL.md' && ! grep -qi 'file it once they agree' '$S/build/SKILL.md' && ! grep -q 'gh issue' '$S/build/SKILL.md'"
 check "/retro files the round's findings in one batch, after showing them, each titled with its capability" \
-  "grep -qi 'one batch' '$S/retro/SKILL.md' && grep -q 'Filed: <' '$S/retro/SKILL.md' && grep -q '<NNN-slug>: ' '$S/retro/SKILL.md' && grep -q 'component <name>: ' '$S/retro/SKILL.md'"
+  "grep -qi 'one batch' '$S/retro/SKILL.md' && grep -q '<NNN-slug>: ' '$S/retro/SKILL.md' && grep -q 'component <name>: ' '$S/retro/SKILL.md'"
 check "fix forward: skills mention reopening only to forbid it" "! grep -rhi 'reopen' '$S' | grep -qvi 'never reopen'"
 check "fix forward: /spec files new work for changed criteria" "grep -qi 'fixed forward' '$S/spec/SKILL.md'"
 check "/build reports spec gaps no plan covers" "grep -qi 'no plan covers' '$S/build/SKILL.md'"
@@ -425,7 +427,7 @@ check "/spec opens the pull request for a wording change" "grep -qi 'wording cha
 check "no pending Spec change line any more" "! grep -rq 'not yet committed' '$PKG/.apm'"
 check "plan template has no Branch, Spec change or Spec review line" "! grep -qE '^- \*\*(Branch|Spec change|Spec review):' '$IT2'"
 check "/build works on the plan's branch" "grep -qi \"plan's branch\" '$S/build/SKILL.md'"
-check "/build updates /spec's draft pull request with the record and marks it ready" "grep -q 'gh pr ready' '$S/build/SKILL.md' && grep -q 'Pull request: <' '$S/build/SKILL.md'"
+check "/build updates /spec's draft pull request with the record and marks it ready" "grep -q 'gh pr ready' '$S/build/SKILL.md'"
 check "/build without pull requests tells the user which branch to merge" "grep -i 'without pull requests' '$S/build/SKILL.md' | grep -qi 'merge'"
 check "/build never merges" "grep -qi 'never merge' '$S/build/SKILL.md'"
 check "/retro reads merged pull requests" "grep -qi 'merged' '$S/retro/SKILL.md'"
@@ -609,7 +611,7 @@ P="$S/spec/assets/plan-template.md"
 check "/build writes each Red and Green line under its task in the plan too" \
   "grep -q 'under the task in the plan' '$S/build/SKILL.md' && grep -q '  - Red: (AC' '$P' && grep -q '  - Green: (AC' '$P'"
 check "/build takes the Process line's test counts from check_specs.py --test-first" \
-  "grep -q 'check_specs.py --test-first specs/plans/' '$S/build/SKILL.md' && grep -qi 'copy its counts' '$S/build/SKILL.md' && grep -q 'test-first' '$P'"
+  "grep -q 'check_specs.py --test-first specs/plans/' '$S/build/SKILL.md' && grep -q '<the lines --test-first printed>' '$S/build/SKILL.md' && grep -q 'test-first' '$P'"
 # A test that passes at once is seen failing with the code broken, under a timeout,
 # and the code restored; the line says which break, so the trace and the counts know.
 check "/build breaks the code to see a test that passed at once fail, under a timeout, then restores it" \
@@ -623,7 +625,7 @@ check "events.md: the trace reads test lines from the plan, not from chat" \
   "[ \"\$(grep -cE '^\| .test\.(red|passed-at-once|green). \| plan: ' '$S/retro/events.md')\" = 3 ]"
 check "events.md: test.passed-at-once records whether a break made it fail" "grep '^| .test.passed-at-once.' '$S/retro/events.md' | grep -q 'broken'"
 check "e2e: each build record's test counts match --test-first on the plan it removed" \
-  "grep -q '^check_process_counts()' '$E2E' && grep -q '| \`process-counts\`' '$PKG/tests/e2e.md' && ! grep -L 'process-counts' \$(grep -l 'build-record' '$PKG'/tests/scenarios/*.md) | grep -q ."
+  "grep -B3 '^check_process_counts()' '$E2E' | grep -q 'every line' && grep -q '^check_process_counts()' '$E2E' && grep -q '| \`process-counts\`' '$PKG/tests/e2e.md' && ! grep -L 'process-counts' \$(grep -l 'build-record' '$PKG'/tests/scenarios/*.md) | grep -q ."
 check "/build ticks the plan's boxes with the Edit tool, not a script" \
   "grep -q 'with the Edit tool' '$S/build/SKILL.md'"
 check "/retro creates the finding label before filing, if the repo has none" \

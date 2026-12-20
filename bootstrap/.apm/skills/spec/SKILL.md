@@ -21,7 +21,7 @@ The glossary, capability specs and component specs work together as `.claude/rul
 ## Size the change
 
 Before anything else, state the size of the change and why on the size line, as **Size of a change** in `.claude/rules/pdlc.md` defines them: wording, small or full. Judge from the request and the current spec; when unsure, it is full. Write the size line as a message of its own as soon as you have read them, before any interview question, edit or measure: the size picks the path you take, so state it before taking it, not only in your final summary. Then follow the matching path:
-- **Wording:** after the size line, edit the spec, run **Validate** and measure the change with `check_specs.py --size` (below). A wording change writes no plan and needs no interview or review: commit the spec on its branch, push, and open a ready (not draft) pull request with `gh pr create`, writing the link on its own line, `Pull request: <link>`, following the stacked pull request rule in `.claude/rules/pdlc.md` if the branch stacks (without pull requests, tell the user the branch to merge). Then stop.
+- **Wording:** after the size line, edit the spec, run **Validate** and measure the change with `check_specs.py --size` (below). A wording change writes no plan and needs no interview or review: commit the spec on its branch, push, and open a ready (not draft) pull request with `gh pr create`, following the stacked pull request rule in `.claude/rules/pdlc.md` if the branch stacks (without pull requests, tell the user the branch to merge). Then stop.
 - **Small:** after the size line, interview only the questions the change opens, then revise the spec, validate and write the plan as usual.
 - **Full:** after the size line, everything below, starting from the build interview.
 
@@ -106,7 +106,7 @@ Each spec change gets **one plan**, `specs/plans/NNN-<change>.md` on its branch,
    Plan: specs/plans/NNN-<change>.md
    ```
 
-   With pull requests, open a draft pull request for the branch: `gh pr create --draft`, titled like the plan, with a body that gives the size, the spec review, the path of the plan and the findings it fixes. For a stacked branch, target the **Stacks on** branch and start the body with "Merge after #<its pull request>", as `.claude/rules/pdlc.md` says. Write the link on its own line, `Pull request: <link>`. Without pull requests, tell the user the branch: `/build` continues on it.
+   With pull requests, open a draft pull request for the branch: `gh pr create --draft`, titled like the plan, with a body that gives the size, the spec review, the path of the plan and the findings it fixes. For a stacked branch, target the **Stacks on** branch and start the body with "Merge after #<its pull request>", as `.claude/rules/pdlc.md` says. Without pull requests, tell the user the branch: `/build` continues on it.
 
 ## Rules
 

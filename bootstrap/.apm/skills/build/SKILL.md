@@ -40,7 +40,7 @@ Then compare the current spec with the code and tests:
 6. **Open problems.** If you find a problem the plan doesn't cover (a bug, an edge case, a follow-up), don't fix it and don't drop it. Say so on its own line, `Finding: <what you saw> — <how to reproduce>`, and keep it for the record. `/retro` files the round's findings.
 7. Tell the user the task is done and ask before starting the next one, unless they asked you to run through all tasks.
 
-When every task is ticked and the plan's Definition of done holds, run `python3 .claude/skills/spec/scripts/check_specs.py --test-first specs/plans/NNN-<change>.md`. It counts the plan's `Red:` and `Green:` lines and lists each `Green:` with no `Red:` before it for the same tests. Copy its counts into the record's **Process** line and name each test it lists there, rather than counting yourself; don't write a `Red:` line after the fact.
+When every task is ticked and the plan's Definition of done holds, run `python3 .claude/skills/spec/scripts/check_specs.py --test-first specs/plans/NNN-<change>.md`. It counts the plan's `Red:` and `Green:` lines and lists the tests not seen failing first. Paste what it prints into the record as it is, rather than counting yourself; don't write a `Red:` line after the fact.
 1. **Independent review.** Ask the `acceptance-reviewer` agent to review the work. Give it the plan's path and the list of changed files, nothing else: don't pass on your reasoning, so its review isn't anchored on yours. For each BLOCKER, fix it with its own red–green–refactor step; if it is outside the plan's scope, write a `Finding:` line instead (as in step 6 above). Then ask the agent again. After two rounds, stop and tell the user what is still open. Apply the SUGGESTIONs you agree with and list the rest for the user. If the agent can't be started, do the review yourself using its checklist in `.claude/agents/acceptance-reviewer.md`, and say in the record that it wasn't independent.
 2. Tick the remaining Definition-of-done boxes, with the Edit tool as for the tasks. Check that every box in the plan is ticked; if one isn't, fix that first or tell the user why it can't be.
 3. **The record.** Make the last commit: it deletes the plan (`git rm specs/plans/NNN-<change>.md`) and its message is the record of the change, with the review result, which `/retro` reads from `git log`:
@@ -49,7 +49,8 @@ When every task is ticked and the plan's Definition of done holds, run `python3 
    Build NNN: <the plan's title>
 
    Review: <rounds> rounds, <verdict> (BLOCKERs: <rules, or none>; suggestions left open: <or none>)
-   Process: <tasks> tasks; <k> of <n> tests seen failing first (<m> passed at once, <b> of them seen failing with the code broken), from --test-first; <w> workarounds; green with no red first: <tests it listed, or none>; passed at once, never seen failing: <tests it listed, or none>
+   Process: <tasks> tasks; <w> workarounds
+   <the lines --test-first printed>
    Tests: <tests added or changed>
    Files: <files changed>
    Workarounds: <one per line, as noted (see Rules), or none>
@@ -60,7 +61,7 @@ When every task is ticked and the plan's Definition of done holds, run `python3 
    ```
 
    Push the branch.
-4. With pull requests: the branch already has the draft pull request `/spec` opened. Add the record to its description below what `/spec` wrote (keep a "Merge after #N" first line only while the branch still stacks), so a squash merge that uses the description keeps both, then mark it ready with `gh pr ready`. Write the link on its own line, `Pull request: <link>`. If it has no pull request (a plan from before drafts were used), open one with `gh pr create`. Never merge.
+4. With pull requests: the branch already has the draft pull request `/spec` opened. Add the record to its description below what `/spec` wrote (keep a "Merge after #N" first line only while the branch still stacks), so a squash merge that uses the description keeps both, then mark it ready with `gh pr ready`. If it has no pull request (a plan from before drafts were used), open one with `gh pr create`. Never merge.
 5. Without pull requests (the constitution's **Pull requests** line says none): after the commit and push in step 3, tell the user which branch to merge.
 
 ## Rules

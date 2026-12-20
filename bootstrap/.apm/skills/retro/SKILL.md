@@ -38,7 +38,7 @@ For each lesson that should change how future work is done, write a **proposed**
 
 ## File the findings
 
-The records' **Findings** lines are open problems no one has filed yet. Drop any that a later change already fixed, and any that duplicate an open `finding` issue (say which). Show the rest to the user in one list and file them in one batch once they agree. If the tracker has no `finding` label yet (`gh label list` on GitHub), create it first (`gh label create finding`). File one issue each, labelled `finding`, titled `<NNN-slug>: <what's wrong>` (or `component <name>: <what's wrong>` for a component), with what was seen, how to reproduce it and the record it came from. Write each link on its own line, `Filed: <link>`. With no tracker, write them in the retro under **Open findings** instead. This is the only time `/retro` changes the tracker.
+The records' **Findings** lines are open problems no one has filed yet. Drop any that a later change already fixed, and any that duplicate an open `finding` issue (say which). Show the rest to the user in one list and file them in one batch once they agree. If the tracker has no `finding` label yet (`gh label list` on GitHub), create it first (`gh label create finding`). File one issue each, labelled `finding`, titled `<NNN-slug>: <what's wrong>` (or `component <name>: <what's wrong>` for a component), with what was seen, how to reproduce it and the record it came from, and list their links in the retro under **Open findings**. With no tracker, write them in the retro under **Open findings** instead. This is the only time `/retro` changes the tracker.
 
 ## Commit
 

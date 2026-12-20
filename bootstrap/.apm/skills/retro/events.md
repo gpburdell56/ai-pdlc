@@ -11,8 +11,7 @@ records anyway. The
 trace holds only the fields below, never file contents or command output.
 
 `/retro` reads the trace's summary; `trace.py check` checks a trace against the
-**Required events** of the path each change took. No path requires `pr.opened`, so a
-project without pull requests is checked the same way.
+**Required events** of the path each change took.
 
 ## Events
 
@@ -33,8 +32,6 @@ project without pull requests is checked the same way.
 | `script.written` | log: a `.py` or `.sh` file written outside the project, or hidden in it | file | any |
 | `finding` | line: `Finding: ` (a problem the plan doesn't cover, and how to reproduce it) | text | /build |
 | `build.recorded` | log: a `git commit` whose message has a `Plan: removed specs/plans/…` line (the record) | plan, findings | /build |
-| `pr.opened` | line: `Pull request: ` (the link to the pull request opened or marked ready) | number | /spec, /build |
-| `issue.filed` | line: `Filed: ` (the link to a finding issue filed) | number | /retro |
 
 ## Required events
 

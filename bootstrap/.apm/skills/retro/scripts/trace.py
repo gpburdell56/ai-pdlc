@@ -41,8 +41,6 @@ LEAD = r"^[^A-Za-z\n]*"
 SIZE = re.compile(LEAD + r"Size: (wording|small|full)\b(?:\s*\(was (wording|small|full)\))?\s*(?:[—–-]+\s*)?(.*)$", re.M)
 WORKAROUND = re.compile(LEAD + r"Workaround: (.+?)\s*$", re.M)
 FINDING = re.compile(LEAD + r"Finding: (.+?)\s*$", re.M)
-FILED = re.compile(LEAD + r"Filed: (\S+)", re.M)
-PULL = re.compile(LEAD + r"Pull request: (\S+)", re.M)
 # The Plan: line of /spec's commit message (the plan it adds) and of /build's record (removed).
 PLAN = re.compile(r"(?<![\w-])Plan: (removed )?(specs/plans/[\w.-]+\.md)")
 MSG_FILE = re.compile(r"(?:\s-F|--file)[ =]['\"]?([^\s'\";&|]+)")
@@ -93,11 +91,6 @@ def _load(path):
 
 def _clean(test):
     return test.strip().strip("`").strip()
-
-
-def _number(link, kind):
-    m = re.search(rf"/{kind}/(\d+)", link)
-    return int(m.group(1)) if m else None
 
 
 def _findings(message):
@@ -173,10 +166,6 @@ def _scan(path, agent=None):
                     add(t, "workaround", "line", text=m.group(1))
                 for m in FINDING.finditer(text):
                     add(t, "finding", "line", text=m.group(1))
-                for m in FILED.finditer(text):
-                    add(t, "issue.filed", "line", number=_number(m.group(1), "issues"))
-                for m in PULL.finditer(text):
-                    add(t, "pr.opened", "line", number=_number(m.group(1), "pull"))
             elif b.get("type") == "tool_use":
                 i = b.get("input", {}) or {}
                 calls[b.get("id")] = (b.get("name"), i)
@@ -510,7 +499,7 @@ def summary(events, since=None):
     lines += [f"- {b}: {', '.join(s)}" for b, s in branches.items()] or ["- no branch recorded"]
     count = Counter(e["event"] for e in events)
     lines.append(f"- Plans committed: {count['plan.committed']}; builds recorded: {count['build.recorded']}")
-    lines.append(f"- Findings noted: {count['finding']}; filed: {count['issue.filed']}")
+    lines.append(f"- Findings noted: {count['finding']} (the retros list those filed)")
 
     lines += ["", "**Sizes**"]
     spec = [evs for r, evs in runs if r["skill"] == "spec"]

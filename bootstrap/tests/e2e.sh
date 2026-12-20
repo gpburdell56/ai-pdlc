@@ -403,16 +403,17 @@ check_build_record() {
   done
   [ "$n" -gt 0 ]
 }
-# Each build record's test counts are the ones check_specs.py --test-first gives for
-# the plan it removed, as that plan stood just before: /build copied them, not counted.
+# Each build record holds every line check_specs.py --test-first prints for the plan
+# it removed, as that plan stood just before: /build pasted them, not counted.
 check_process_counts() {
-  local h p want n=0
+  local h p line msg n=0
   for h in $(record_commits "$1"); do
-    n=$((n + 1))
-    p="$(git log -1 --format=%B "$h" | sed -n 's|^Plan: removed \(specs/plans/[^ ]*\.md\)$|\1|p')"
+    n=$((n + 1)); msg="$(git log -1 --format=%B "$h")"
+    p="$(sed -n 's|^Plan: removed \(specs/plans/[^ ]*\.md\)$|\1|p' <<<"$msg")"
     git show "$h^:$p" >"$WORK/plan-$h.md" 2>/dev/null || return 1
-    want="$(python3 "$PKG/.apm/skills/spec/scripts/check_specs.py" --test-first "$WORK/plan-$h.md" | sed -n 's/^TEST-FIRST //p')"
-    [ -n "$want" ] && grep -qF "$want" <<<"$(git log -1 --format=%B "$h" | grep '^Process:')" || return 1
+    while IFS= read -r line; do
+      grep -qF -- "${line#"${line%%[! ]*}"}" <<<"$msg" || return 1
+    done < <(python3 "$PKG/.apm/skills/spec/scripts/check_specs.py" --test-first "$WORK/plan-$h.md")
   done
   [ "$n" -gt 0 ]
 }
