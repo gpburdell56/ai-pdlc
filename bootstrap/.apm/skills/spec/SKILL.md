@@ -31,7 +31,8 @@ Before committing, measure the change itself: `python3 .claude/skills/spec/scrip
 
 Spec changes are made on a branch, without asking, as **Branches and pull requests** in `.claude/rules/pdlc.md` says: it says how to find the unmerged `spec/NNN-*` branches for this capability and which plan belongs to each. Before editing anything, look for one:
 - Its plan has no tasks yet (it came from `/idea`): check it out and continue on it.
-- Its plan has tasks and already covers this change: amend that plan there (see **Write the plan**). Otherwise stack on it: create the new branch from it, say so, and fill in the new plan's **Stacks on** line with it. The new branch carries the base's plan file until the base is built; never edit or delete another branch's plan.
+- Its plan has tasks and isn't built yet: if this change belongs with it, amend that plan there (see **Write the plan**). If not, stop: tell the user the open change must be built and merged first (`/build NNN`, then their merge), and start nothing.
+- It has no plan (built, or a wording change, waiting for the merge): stop, and ask the user to merge it first.
 - None: create `spec/NNN-<change>` (a few words in kebab case, e.g. `spec/001-length-cap`) from the up-to-date default branch. For a component change, name it after the first capability it affects.
 
 ## Use the glossary
@@ -93,7 +94,7 @@ Each spec change gets **one plan**, `specs/plans/NNN-<change>.md` on its branch,
    Plan: specs/plans/NNN-<change>.md
    ```
 
-   With pull requests, open a draft pull request for the branch the way the constitution's **Pull requests** line says (on GitHub, `gh pr create --draft`), titled like the plan, with a body that gives the size, the spec review, the path of the plan and the findings it fixes. For a stacked branch, target the **Stacks on** branch and start the body with "Merge after #<its pull request>", as `.claude/rules/pdlc.md` says. Without pull requests, tell the user the branch: `/build` continues on it.
+   With pull requests, open a draft pull request for the branch the way the constitution's **Pull requests** line says (on GitHub, `gh pr create --draft`), titled like the plan, with a body that gives the size, the spec review, the path of the plan and the findings it fixes. Without pull requests, tell the user the branch: `/build` continues on it.
 
 ## Rules
 

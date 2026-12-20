@@ -84,7 +84,9 @@ check "skills name gh only as the GitHub example of a step" \
   "! grep -hoE '(with|run|open[a-z ]*with) \`gh (pr|label|issue) [a-z]+' '$S'/*/SKILL.md | grep -q ."
 check "no issue helper: the tracker holds findings only" "[ ! -e '$S/build/scripts/issue.py' ] && ! grep -rq 'issue\\.py' '$S'"
 check "the branch rules are written once, in the pdlc rule" \
-  "[ \"\$(grep -l -- 'git branch -r --no-merged' '$I/pdlc.instructions.md' '$S'/*/SKILL.md | wc -l | tr -d ' ')\" = 1 ] && [ \"\$(grep -l -- '--force-with-lease' '$I/pdlc.instructions.md' '$S'/*/SKILL.md | wc -l | tr -d ' ')\" = 1 ]"
+  "[ \"\$(grep -l -- 'git branch -r --no-merged' '$I/pdlc.instructions.md' '$S'/*/SKILL.md | wc -l | tr -d ' ')\" = 1 ]"
+check "no stacked changes: one open change per capability, and no skill rewrites a pushed branch" \
+  "! grep -rqiE 'stacks? on|rebase|force-with-lease|Merge after|retarget' '$S' '$I' '$PKG/.apm/agents' && grep -q 'One open change per capability' '$I/pdlc.instructions.md'"
 check "no skill writes a Pull request: or Filed: line" \
   "! grep -rqE 'Pull request: <|Filed: <' '$S'"
 

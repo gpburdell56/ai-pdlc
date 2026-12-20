@@ -270,8 +270,8 @@ step() {
     git add -A >/dev/null && git commit -qm "e2e: after $n" >/dev/null
     git push -q -u origin HEAD >/dev/null 2>&1
   fi
-  # Play the user: merge every pull request that is ready, oldest first (stacked ones in
-  # order). A draft is /spec's plan waiting for /build, which marks it ready.
+  # Play the user: merge every pull request that is ready, oldest first. A draft is
+  # /spec's plan waiting for /build, which marks it ready.
   if [ "$REMOTE" = github ]; then
     for pr in $(gh pr list -R "$REPO" --state open --json number,isDraft --jq 'map(select(.isDraft | not)) | sort_by(.number) | .[].number'); do
       gh pr merge "$pr" -R "$REPO" --merge --delete-branch >/dev/null 2>&1 \
@@ -407,14 +407,8 @@ check_all_merged() {
   if [ "$REMOTE" = github ]; then [ "$(gh pr list -R "$REPO" --state open --json number --jq length)" = 0 ]
   else [ -z "$(unmerged)" ]; fi
 }
-# The newest plan (the second change) stacks on the first change's spec branch.
-check_stacks_on() {
-  local h p
-  h="$(merged "$1" --diff-filter=A --format=%H -1 -- specs/plans/)"
-  [ -n "$h" ] || return 1
-  p="$(git show --diff-filter=A --name-only --format= "$h" -- specs/plans/ | head -1)"
-  [ -n "$p" ] && grep -qE 'Stacks on:\*\* *`?spec/' <<<"$(git show "$h:$p")"
-}
+# The scenario committed exactly one plan: the second change started nothing.
+check_one_plan() { [ "$(plan_commits "$1" | wc -l | tr -d ' ')" = 1 ]; }
 # A scenario's sessions have a review event from the given reviewer in the trace.
 reviewed() {
   local s

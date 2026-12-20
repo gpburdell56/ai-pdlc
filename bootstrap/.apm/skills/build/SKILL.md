@@ -12,7 +12,6 @@ argument-hint: "[NNN] [branch]"
 - Capability: `specs/NNN-*/` if $ARGUMENTS starts with a number, otherwise the most recently changed capability folder (say which).
 - Read `specs/constitution.md` for the test, lint and typecheck commands.
 - Find the plans to build: the unmerged `spec/NNN-*` branches for the capability, found as **Branches and pull requests** in `.claude/rules/pdlc.md` says, or the branch given in $ARGUMENTS. Skip a branch without a plan, and a plan with no tasks (an idea `/spec` hasn't planned yet). If there's no plan to build, say so and suggest `/spec NNN`.
-- Build the oldest first, in stack order: if a plan's **Stacks on** line names a branch whose plan still exists, build that one first, then rebase this branch as that rule says. If the base has merged, update the draft pull request to target the default branch and drop its "Merge after" line.
 - Fetch and check out the plan's branch, without asking. If the working tree has uncommitted changes, stop and tell the user.
 - The plan lists the criteria and decisions its spec change touches by id, with where to work, the commands and a task checklist. Read their wording in the spec on its branch; the commit that added the plan is the spec change (`git log --diff-filter=A -1 --format=%h -- specs/plans/NNN-<change>.md`), and `git show <that commit> -- specs/` shows what changed.
 - Read the component spec of each component the plan uses or changes (`specs/components/<name>.md`) and rely on its guarantees; use glossary terms from `specs/glossary.md` for names in code and tests.
@@ -61,7 +60,7 @@ When every task is ticked and the plan's Definition of done holds, run `python3 
    ```
 
    Push the branch.
-4. With pull requests: the branch already has the draft pull request `/spec` opened. Add the record to its description below what `/spec` wrote (keep a "Merge after #N" first line only while the branch still stacks), so a squash merge that uses the description keeps both, then mark it ready, the way the constitution's **Pull requests** line says (on GitHub, `gh pr edit` and `gh pr ready`). If it has no pull request (a plan from before drafts were used), open one. Never merge.
+4. With pull requests: the branch already has the draft pull request `/spec` opened. Add the record to its description below what `/spec` wrote, so a squash merge that uses the description keeps both, then mark it ready, the way the constitution's **Pull requests** line says (on GitHub, `gh pr edit` and `gh pr ready`). If it has no pull request (a plan from before drafts were used), open one. Never merge.
 5. Without pull requests (the constitution's **Pull requests** line says none): after the commit and push in step 3, tell the user which branch to merge.
 
 ## Rules

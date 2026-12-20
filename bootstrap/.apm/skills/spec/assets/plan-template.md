@@ -16,7 +16,6 @@
 - **Capability spec:** `specs/NNN-slug/spec.md` on this branch (the spec wins if it and this plan ever disagree)
 - **Component specs:** <`specs/components/<name>.md` for each component this work uses or changes, or "none">
 - **Glossary:** `specs/glossary.md`; use its names in code and tests
-- **Stacks on:** <the unmerged spec branch this one was cut from, or "none">
 - **What changed:** the spec change is the commit that added this plan; `git log --diff-filter=A -1 --format=%h -- <this file>` finds it, and `git show <hash> -- specs/` shows what changed, old wording included
 - **Fixes findings:** <`#N — title` for each open `finding` issue this change fixes, or "none">
 

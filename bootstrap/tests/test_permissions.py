@@ -38,12 +38,15 @@ class Rules(unittest.TestCase):
         allow, _ = permissions.rules(github=True, commands=[])
         self.assertFalse(any("merge:" in r and "gh pr" in r for r in allow))
 
-    def test_denies_nothing_build_needs(self):
-        # /build force-pushes with --force-with-lease after rebasing a stacked
-        # branch; a prefix rule for "git push --force" would also deny that.
-        _, deny = permissions.rules(github=True, commands=[])
-        for command in ("git push --force-with-lease", "git push -u origin spec/001-x", "gh pr create"):
-            self.assertFalse(any(command.startswith(r[len("Bash("):-len(":*)")]) for r in deny), command)
+    def test_denies_force_pushes_and_nothing_the_skills_need(self):
+        # No skill rewrites a pushed branch, so force pushes are denied, with or without gh.
+        for github in (False, True):
+            _, deny = permissions.rules(github=github, commands=[])
+            denied = lambda c: any(c.startswith(r[len("Bash("):-len(":*)")]) for r in deny)
+            for command in ("git push --force", "git push --force-with-lease", "git push -f origin x"):
+                self.assertTrue(denied(command), command)
+            for command in ("git push -u origin spec/001-x", "git push", "gh pr create"):
+                self.assertFalse(denied(command), command)
 
     def test_project_commands_are_allowed(self):
         allow, _ = permissions.rules(github=False, commands=["python3 -m unittest", " npm test "])

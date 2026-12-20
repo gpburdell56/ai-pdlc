@@ -11,9 +11,8 @@ a project command, such as the test, lint or typecheck command, once per flag.
 
 The deny rules keep the skills' promises: Claude never merges a pull request or
 deletes an issue. Prefix rules only match a command that starts that way, so they
-are a guard, not a guarantee. Force pushes aren't denied: /build force-pushes
-with --force-with-lease after rebasing a stacked branch, and a rule for
-"git push --force" would deny that too.
+are a guard, not a guarantee. No skill rewrites a pushed branch, so force
+pushes are denied too.
 """
 import argparse
 import json
@@ -30,7 +29,7 @@ SCRIPTS = [".claude/skills/spec/scripts/check_specs.py"]
 # /spec opens draft pull requests; /build adds the record and marks them ready.
 GH = ["auth status", "repo view", "issue view", "issue list", "issue create", "label list", "label create",
       "search issues", "pr create", "pr edit", "pr ready", "pr list", "pr view"]
-DENY = []
+DENY = ["git push --force", "git push -f"]
 GH_DENY = ["gh pr merge", "gh issue delete", "gh repo delete"]
 
 

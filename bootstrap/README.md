@@ -47,9 +47,8 @@ flowchart TD
     size -- wording --> wording("/spec NNN<br/>branch, edit, validate,<br/>check_specs.py --size")
     wording --> wordpr["Commit, push, open a pull request:<br/>no plan, no review"]
     wordpr --> merge
-    branch -- yes --> stack["Stack: branch from it"]
+    branch -- "yes: it isn't built" --> wait["Amend its plan if the change<br/>belongs with it; otherwise wait:<br/>/build it and merge first"]
     branch -- no --> fresh["Branch spec/NNN-change<br/>from the default branch"]
-    stack --> interview
     fresh --> interview("build interview: components,<br/>architecture, testability")
 
     interview --> shared{"Does a second capability need<br/>behaviour another one has?"}

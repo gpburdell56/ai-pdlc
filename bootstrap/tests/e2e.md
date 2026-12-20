@@ -54,7 +54,7 @@ full run has pushed the tag they start from:
 
 | Scenario | What it represents | Size |
 |---|---|---|
-| [stacked](scenarios/08-stacked.md) | Two changes to one capability, the second filed before the first is built | small |
+| [one-open-change](scenarios/08-one-open-change.md) | A second change to a capability while its first is unbuilt: it waits | small |
 | [declined-permissions](scenarios/09-declined-permissions.md) | A user who says no to the permission rules `/bootstrap` offers | |
 
 
@@ -80,7 +80,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `plan-removed` | Every plan the scenario committed has a `Plan: removed <the same path>` record on main, and main has no `specs/plans/*.md`. | Work reaches `main` only through a reviewed pull request, and a plan never outlives its build. |
 | `build-record` | Every build record (`Plan: removed …`) the scenario merged has a **Review** line, a **Process** line (`Process: 3 tasks; …`) and a **Workarounds** line ("none" counts). | The acceptance-reviewer ran before the work was handed over, and `/retro` reads what `/build` did and had to get around on any machine, without anyone's trace. |
 | `process-counts` | Each build record holds every line `check_specs.py --test-first` prints for the plan the record removed, as it stood in the commit before (`TEST-FIRST 3 of 4 tests seen failing first (1 passed at once, 1 of them seen failing with the code broken)`, and any tests it lists). | `/build` pastes its test-first counts from the `Red:` and `Green:` lines in the plan, so the record can't claim more than was written down as it went. |
-| `stacks-on` | The newest plan the scenario committed has a **Stacks on** line that names a `spec/` branch. | A change planned before the one before it is built must stack on its branch, so they merge in order. |
+| `one-plan` | The scenario committed exactly one plan. | A capability has one open change at a time; a second change waits and starts nothing. |
 | `reviewers-ran` | The trace has a review from the spec-reviewer and one from the acceptance-reviewer in the scenario's sessions. | The independent reviews ran, not a self-review. |
 | `all-merged` | No pull request is left open. The script merges only ready ones, so a draft left means `/build` never marked it ready. Locally: no skill branch is left unmerged; the script merges only branches whose plan is gone. | Every plan was built, recorded and handed to the user. |
 | `retro-written` | A new retro file appeared under `specs/*/retros/`. | /retro writes its lessons down for a human to review. |
