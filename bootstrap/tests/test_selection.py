@@ -81,6 +81,11 @@ class Selection(unittest.TestCase):
         for tool in ("Write", "Edit", "Bash", "Agent"):
             self.assertIn(tool, blocked)
 
+    def test_the_note_says_the_session_can_only_read(self):
+        # Told nothing, a case hunted for shell and edit tools and stopped with no size line.
+        note = selection.command("x")[2]
+        self.assertIn("can only read", note)
+
     def test_report(self):
         results = [
             {"case": "a", "expected": "small", "stated": "small", "line": "Size: small — x", "seconds": 12.0},

@@ -44,7 +44,8 @@ PKG = HERE.parent
 SIZE_LINE = logs.SIZE
 NOTE = ("(Headless test run: nobody can answer questions. Where the skill says to ask the user, "
         "state the question, choose a sensible answer yourself, say what you chose, and continue. "
-        "Run every command from the repo root.)")
+        "Run every command from the repo root. This session can only read: it can't run commands, branch or "
+        "edit, so don't look for tools to do that; follow the skill as far as reading allows.)")
 DISALLOWED = ["Write", "Edit", "NotebookEdit", "Bash", "Agent"]
 
 
