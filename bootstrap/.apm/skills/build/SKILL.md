@@ -28,10 +28,10 @@ argument-hint: "[NNN] [branch]"
 4. Run lint and typecheck, if configured in the constitution.
 5. Tick the task in the plan's checklist (`- [ ]` to `- [x]`) with the Edit tool, not a script, and commit it with the tests and code, so a later session picks up from the ticked boxes. If you learned something that changes the spec, or you'd have to go against one of its **Decisions**, don't edit the spec yourself: stop, tell the user, and suggest `/spec NNN <change>`.
 6. **Open problems.** If you find a problem the plan doesn't cover (a bug, an edge case, a follow-up, or an instruction of the package that didn't fit the work), don't fix it and don't drop it. Say so on its own line, `Finding: <what you saw> — <how to reproduce>`, and keep it for the record. `/retro` files the round's findings.
-7. Tell the user the task is done and ask before starting the next one, unless they asked you to run through all tasks.
+7. Say in one line that the task is done, and go on to the next without asking. Stop only on a problem these steps say to stop for: a suite that was already failing, a test you can't get to fail or pass, or a criterion or decision in the way. The user can interrupt at any time; the ticked and committed tasks are where the next session starts.
 
 When every task is ticked and the plan's Definition of done holds, run `python3 .claude/skills/spec/scripts/check_specs.py --test-first specs/plans/NNN-<change>.md`. It counts the plan's `Red:` and `Green:` lines and lists the tests not seen failing first. Paste what it prints into the record as it is, rather than counting yourself; don't write a `Red:` line after the fact.
-1. **Independent review.** Ask the `acceptance-reviewer` agent to review the work. Give it the plan's path and the list of changed files, nothing else: don't pass on your reasoning, so its review isn't anchored on yours. For each BLOCKER, fix it with its own red–green–refactor step; if it is outside the plan's scope, write a `Finding:` line instead (as in step 6 above). Then ask the agent again. After two rounds, stop and tell the user what is still open. Apply the SUGGESTIONs you agree with and list the rest for the user. If the agent can't be started, do the review yourself using its checklist in `.claude/agents/acceptance-reviewer.md`, and say in the record that it wasn't independent.
+1. **Independent review.** Ask the `acceptance-reviewer` agent to review the work. Give it the plan's path and the list of changed files, nothing else: don't pass on your reasoning, so its review isn't anchored on yours. For each BLOCKER, fix it with its own red–green–refactor step, or, for an Implementation section that doesn't describe the code, by updating that section (see Rules); if it is outside the plan's scope or needs `/spec`, write a `Finding:` line instead (as in step 6 above). Then ask the agent again. After two rounds, show the user each BLOCKER still open and ask whether they accept it. Write each BLOCKER they accept as a `Finding:` line for the record, name it in the **Review** line, and go on to the record and the pull request: the user decides at the merge. If they don't accept one, stop and tell them what it needs. Apply the SUGGESTIONs you agree with and list the rest for the user. If the agent can't be started, do the review yourself using its checklist in `.claude/agents/acceptance-reviewer.md`, and say in the record that it wasn't independent.
 2. Tick the remaining Definition-of-done boxes, with the Edit tool as for the tasks. Check that every box in the plan is ticked; if one isn't, fix that first or tell the user why it can't be.
 3. **The record.** Make the last commit: it deletes the plan (`git rm specs/plans/NNN-<change>.md`) and its message is the record of the change, with the review result, which `/retro` reads from `git log`:
 
@@ -39,7 +39,7 @@ When every task is ticked and the plan's Definition of done holds, run `python3 
    Build NNN: <the plan's title>
 
    Review: <rounds> rounds, <verdict> (BLOCKERs: <rules, or none>; suggestions left open: <or none>)
-   Process: <tasks> tasks
+   Process: <tasks> tasks (<n> added: <each added task, or none>)
    <the lines --test-first printed>
    Tests: <tests added or changed>
    Files: <files changed>
@@ -58,5 +58,6 @@ When every task is ticked and the plan's Definition of done holds, run `python3 
 - No production code without a failing test that requires it.
 - Never weaken or delete a test to make it pass. If a test is wrong, say why and fix it as its own red step.
 - If the suite was already failing before you started, stop and report it.
-- Don't edit `spec.md`, and don't file or edit issues. Commit only on the plan's branch; never merge it.
+- In the plan, besides the `Red:` and `Green:` lines and the ticks, you may add or split a task for a criterion or guarantee the plan already lists, such as a missing test, a test to change or the Implementation update. Mark it `(added)` after its ids, as in `- [ ] (AC3) (added) …`. Don't change the plan's criteria, decisions, size, scope or findings: they repeat the spec change, and changing them is `/spec`'s.
+- In the specs, change only the **Implementation** section of the capability spec or of a component spec the plan uses, to describe the code as built, and commit it with the work. Leave the rest of each spec and the glossary as they are: if the code needs a criterion, guarantee, journey step or decision changed, stop and tell the user to run `/spec NNN`, which amends the plan on this branch. Don't file or edit issues. Commit only on the plan's branch; never merge it.
 - When the planned changes for the capability are built and the definition of done holds (the base list in `.claude/rules/pdlc.md` plus the additions in the constitution), suggest `/retro NNN` once their pull requests are merged.

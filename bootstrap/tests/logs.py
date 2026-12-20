@@ -13,7 +13,8 @@ Usage: logs.py extract LOG... --trace F     record these sessions' events in F
        logs.py incidents SESSIONS [--history FILE] [--label TEXT] [--minutes N]
                          [--checks OK/ALL]
                                             blocked calls, scripts written on the fly and
-                                            step minutes; --history appends the run's line
+                                            step minutes, and each /build task's minutes and
+                                            tokens; --history appends the run's line
        logs.py sizes SESSION...             stated, measured and switched size ("-" if none)
        logs.py timing FOLDER [--last 15]    where the newest sessions spent their time
 
@@ -341,7 +342,52 @@ def record(log, trace):
 # The e2e run report: incidents, sizes, timing and the history line.
 
 HISTORY_HEADER = ("date\tlabel\tminutes\tchecks\tblocked\tscripts\tstep minutes"
-                  "\tstep tokens (output/input/cache reads)")
+                  "\tstep tokens (output/input/cache reads)\ttask minutes")
+TASK = re.compile(r"^\s*- \[[xX]\] \(([^)]*)\)", re.M)
+
+
+def task_costs(path):
+    """What each task /build ticked took, in order: minutes and tokens (subagents' included)
+    from the previous task's tick, or the session's start, to its own; then what came after
+    the last one (the review and the record) as "after the tasks". A task is named by the
+    ids it starts with; ticking any other box (the Definition of done) is not a task."""
+    path = Path(path)
+    entries = _load(path)
+    if not entries:
+        return []
+    ticks, calls = [], {}
+    for d in entries:
+        content = d.get("message", {}).get("content")
+        for b in content if isinstance(content, list) else []:
+            if not isinstance(b, dict):
+                continue
+            if b.get("type") == "tool_use" and b.get("name") in ("Edit", "Write"):
+                calls[b.get("id")] = b.get("input") or {}
+            elif b.get("type") == "tool_result" and b.get("tool_use_id") in calls and not b.get("is_error"):
+                i = calls.pop(b["tool_use_id"])
+                if "specs/plans/" not in str(i.get("file_path", "")):
+                    continue
+                before = set(TASK.findall(str(i.get("old_string", ""))))
+                new = [ids for ids in TASK.findall(str(i.get("new_string", i.get("content", "")))) if ids not in before]
+                if new:
+                    ids = re.findall(r"[A-Z]+\d+", new[0])
+                    ticks.append((_ts(d["timestamp"]), "+".join(ids) or new[0]))
+    if not ticks:
+        return []
+    usage = [(t, e["_u"]) for t, e in _scan(path) if e["event"] == "_usage"]
+    sub = path.with_suffix("") / "subagents"
+    for p in sorted(sub.glob("*.jsonl")) if sub.is_dir() else []:
+        usage += [(t, e["_u"]) for t, e in _scan(p, agent="sub") if e["event"] == "_usage"]
+    start, end = _ts(entries[0]["timestamp"]), max(_ts(d["timestamp"]) for d in entries)
+    bounds = [(start, None)] + ticks + [(max(end, ticks[-1][0]), "after the tasks")]
+    out = []
+    for (t0, _), (t1, name) in zip(bounds, bounds[1:]):
+        spent = None
+        for t, u in usage:
+            if t0 < t <= t1 or (t == t0 == start):
+                spent = _add_tokens(spent, u)
+        out.append({"task": name, "minutes": round((t1 - t0) / 60, 1), "tokens": spent})
+    return out
 
 
 def incidents(path):
@@ -393,6 +439,13 @@ def report(sessions_file, history=None, label="", minutes="", checks=""):
             print(f"         {s} blocked {b}")
     took = [(s, i["minutes"]) for s, _, i in steps if i]
     print("  step minutes: " + ", ".join(f"{s} {m:.1f}m" for s, m in took))
+    tasks = [(s, task_costs(p)) for s, p, i in steps if i]
+    tasks = [(s, ts) for s, ts in tasks if ts]
+    if tasks:
+        print("  build tasks (minutes, output tokens): " + "; ".join(
+            f"{s}: " + ", ".join(f"{t['task']} {t['minutes']:.1f}m "
+                                 f"{short(t['tokens']['output']) if t['tokens'] else '-'}" for t in ts)
+            for s, ts in tasks))
     print("  scripts written on the fly (one that recurs across runs is a candidate for a packaged script):")
     for s, path, i in steps:
         if i is None:
@@ -410,10 +463,13 @@ def report(sessions_file, history=None, label="", minutes="", checks=""):
             ", ".join(f"{n} x{c}" if c > 1 else n for n, c in sorted(counts.items())) or "-",
             ",".join(f"{s}:{m:.1f}" for s, m in took) or "-",
             ",".join(f"{s}:{step_tokens(p)}" for s, p, i in steps if i) or "-",
+            ";".join(f"{s}:" + ",".join(f"{'rest' if t['task'] == 'after the tasks' else t['task']}={t['minutes']:.1f}"
+                                         for t in ts) for s, ts in tasks) or "-",
         ])
-        new = not os.path.exists(history) or os.path.getsize(history) == 0
-        with open(history, "a") as f:
-            f.write((HISTORY_HEADER + "\n" if new else "") + row + "\n")
+        old = Path(history).read_text().splitlines() if os.path.exists(history) else []
+        if old and old[0] != HISTORY_HEADER and old[0].startswith("date\t"):
+            old[0] = HISTORY_HEADER  # a column was added: the older rows just lack it
+        Path(history).write_text("\n".join((old or [HISTORY_HEADER]) + [row]) + "\n")
 
 
 def step_tokens(path):

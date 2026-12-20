@@ -130,7 +130,7 @@ change, as for any other bug.
 - Is every blocked call and on-the-fly script either accepted (above) or fixed?
 - Does each build record's Findings list what the incident report shows the package didn't cover for that build? A block or script the report shows that no finding mentions may be a gap to propose a fix for.
 - Does each build record's Process line agree with the trace for that build (`trace.jsonl`, `trace-summary.txt` in the run folder): the tests seen failing first, the review rounds and BLOCKER rules? A Process line that claims more than the trace shows means `/build` reports its process better than it ran it.
-- Which scenario was slowest, and which step in it, and why (the timing report's slow calls and subagents: `logs.py timing FOLDER`)? Compare the step minutes with the previous run's history line.
+- Which scenario was slowest, and which step in it, and why (the timing report's slow calls and subagents: `logs.py timing FOLDER`)? Compare the step minutes with the previous run's history line. Within a /build step, which task took longest (`build tasks` in incidents.txt, `task minutes` in the history), and what in its plan line, test or blocked calls made it slow?
 - Which step used the most tokens (`step tokens` in the history, the **Tokens** section of `trace-summary.txt`), and was it a loop: review rounds, red–green steps? Compare with the previous run's history line.
 
 ## Not covered
@@ -145,6 +145,10 @@ scenario whose state it needs.
 - A repo that squash-merges with a blank message (/bootstrap's warning).
 - A spec-reviewer BLOCKER sent back to the interview.
 - A tracker other than GitHub Issues.
+- `/spec #N` on a filed finding (needs a tracker, so a GitHub run): routed by the
+  issue's title, listed under Fixes findings, closed by `/build`'s record.
+- `/build` stopping on a spec BLOCKER and `/spec NNN` amending that plan on its branch;
+  a BLOCKER the user accepts becoming a Finding (the harness always declines).
 
 A run never has a real user: every question is answered by the model and every
 confirmation approved, and the script merges each pull request unread.

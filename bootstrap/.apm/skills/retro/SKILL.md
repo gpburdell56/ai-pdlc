@@ -12,7 +12,7 @@ argument-hint: "[NNN]"
 - Capability: `specs/NNN-*/` if given, otherwise the most recently changed folder (say which).
 - Find the date of the most recent file in `retros/`, if any, and read only that one (to see whether earlier proposals were acted on). Don't read older retros.
 - From git on the default branch (only merged work), since the last retro:
-  - The records: `git log --since=<last retro date> --format='%h %s%n%b' -- specs/NNN-*/ specs/plans/`. `/spec`'s commits (`Spec NNN: …`) give each change's **Size** and **Spec review**; `/build`'s last commits (`Build NNN: …`) give the review result (**Review**), the **Process** line and **Findings**. BLOCKERs that keep recurring point to a rule or skill to improve.
+  - The records: `git log --since=<last retro date> --format='%h %s%n%b' -- specs/NNN-*/ specs/plans/`. `/spec`'s commits (`Spec NNN: …`) give each change's **Size**, **Spec review** and **Findings** (BLOCKERs the user accepted); `/build`'s last commits (`Build NNN: …`) give the review result (**Review**), the **Process** line and **Findings**. BLOCKERs that keep recurring point to a rule or skill to improve.
   - How the spec changed: `git log -p -- specs/NNN-*/spec.md`.
   - How each plan changed while it was built: `git log -p --follow -- specs/plans/<name>.md` for the plans named in the records (tasks added or dropped show where planning was wrong).
   - The code: `git log --oneline -- <the capability's code paths>`.

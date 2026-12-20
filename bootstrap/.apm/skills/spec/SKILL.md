@@ -14,8 +14,9 @@ The glossary, capability specs and component specs work together as `.claude/rul
 ## Choose what to work on
 
 - Read `specs/constitution.md` and `specs/glossary.md`. If either doesn't exist, stop and tell the user to run `/bootstrap` first. If **Project principles** is empty or the glossary has no entries, run a short grounding interview first, as in `/bootstrap`: the actors and domain terms this work touches, and any principle it depends on. Write each entry the user confirms, on the branch. If the user would rather skip it, new terms go under the interview's deferred questions.
+- If $ARGUMENTS names an issue in the tracker, by its id as the tracker writes it (`#12` on GitHub, `PROJ-12` on Jira) or its link, read it with the tracker's tool (on GitHub, `gh issue view 12`). Its title's `NNN-slug:` (or `component <name>:`) prefix gives the capability, and its body, with the rest of $ARGUMENTS, is the change to make. The change fixes it: list it under **Fixes findings** in the plan. If it has no such prefix, route it as new work (below).
 - If $ARGUMENTS starts with a number, use `specs/NNN-*/`. If it names a component, use `specs/components/<name>.md`. With no $ARGUMENTS, use the most recently changed capability folder, and say which one you picked.
-- Otherwise $ARGUMENTS is new work. Read the Summary of each `specs/NNN-*/spec.md` (only the Summary). If one covers the area, propose changing that capability and confirm with the user. If none does, it is a new capability, always full (`Size: full — new capability`): pick the next number, the highest among the `specs/NNN-*` folders and the unmerged `spec/NNN-*` branches plus one, zero-padded to three digits (the first is `001`), and a short kebab-case slug for the capability, not the change (`slugs`, not `add-slug-length-cap`).
+- Otherwise $ARGUMENTS is new work. Read the Summary of each `specs/NNN-*/spec.md` (only the Summary). If exactly one clearly covers the area, change that capability: say which one and why in one line, and go on. If more than one could, or it isn't clear, ask the user which. If none does, it is a new capability, always full (`Size: full — new capability`): pick the next number, the highest among the `specs/NNN-*` folders and the unmerged `spec/NNN-*` branches plus one, zero-padded to three digits (the first is `001`), and a short kebab-case slug for the capability, not the change (`slugs`, not `add-slug-length-cap`).
 - Do **Work on a branch** (below) first, then read, as they are on that branch, `spec.md` if it exists and the component specs it references; then write the size line (**Size the change**, below) before anything else.
 - If the constitution names an **Issue tracker**, list the open `finding` issues whose title starts with this capability's folder name (or `component <name>:`): the change may fix one. Without a tracker, skip this.
 
@@ -31,7 +32,7 @@ Before committing, measure the change itself: `python3 .claude/skills/spec/scrip
 ## Work on a branch
 
 Spec changes are made on a branch, without asking, as **Branches and pull requests** in `.claude/rules/pdlc.md` says: it says how to find the unmerged `spec/NNN-*` branches for this capability and which plan belongs to each. Before editing anything, look for one:
-- Its plan has tasks and isn't built yet: if this change belongs with it, amend that plan there (see **Write the plan**). If not, stop: tell the user the open change must be built and merged first (`/build NNN`, then their merge), and start nothing.
+- Its plan is still on the branch (not built yet, or `/build` stopped before its last commit, as that branch's last commit or the user says): if this change belongs with it, such as a criterion or decision `/build` said must change, amend that plan there (see **Write the plan**). If not, stop: tell the user the open change must be built and merged first (`/build NNN`, then their merge), and start nothing.
 - It has no plan (built, or a wording change, waiting for the merge): stop, and ask the user to merge it first.
 - None: create `spec/NNN-<change>` (a few words in kebab case, e.g. `spec/001-length-cap`) from the up-to-date default branch. For a component change, name it after the first capability it affects.
 
@@ -55,16 +56,16 @@ The answers become the spec's Summary and Goals, the journey and the acceptance 
 1. Read the code the capability touches, so the implementation fits the real codebase.
 2. **Build interview.** Interview the user as `.claude/rules/grill.md` describes, until the build is settled: the components it uses or needs (existing component specs, code it shares with other capabilities), the architecture (where the code lives, data and API shapes, libraries, how it fits the existing patterns) and testability (how each criterion will be proved, what needs a seam or a fake, what is hard to test). Turn the domain interview's answers into the journey and acceptance criteria as you go, and ask where one is too vague to test. Each answer with more than one reasonable option becomes a **Decision**.
 3. Create the capability folder (`specs/NNN-slug/`). Write `spec.md` only once no branch is open: every question is answered or deferred with an **Assumed for now** answer. Write it from [assets/spec-template.md](assets/spec-template.md):
-   - **User journey**, **acceptance criteria** and **Decisions** (each with its alternatives and a one-line reason) follow `.claude/rules/specs.md`. Keep the journey to about 10 steps. Record only choices a reader would otherwise question or that constrain the code, and confirm open choices with the user rather than deciding silently.
+   - **User journey**, **acceptance criteria** and **Decisions** (each with its alternatives and a one-line reason) follow `.claude/rules/specs.md`. Keep the journey to about 10 steps. Record only choices a reader would otherwise question or that constrain the code, and ask the user about open choices rather than deciding them silently.
    - **Implementation:** the components it uses (links to their specs, by glossary name), the code that belongs to this capability alone, data and API shapes, risks, and the table of code and tests for each criterion.
-4. Run **Validate** (below), present a summary and ask the user to confirm the scope in conversation. Then **write the plan**.
+4. Run **Validate** (below). Then **write the plan**, which asks the user once, after the review.
 
 ## Revise a capability spec (spec.md exists)
 
 1. Apply the change the user describes ($ARGUMENTS or the conversation). If the change raises open questions, or touches components, architecture or testability, run a build interview limited to what the change touches. Update journey, criteria, decisions and implementation together so they stay consistent. Rewrite criteria in place so they describe the behaviour wanted now; delete criteria that no longer apply (their tests are changed by a task in the plan).
 2. If the change alters a decision, edit its line under **Decisions** with the new choice and reason. Say what it replaced in the plan (below).
 3. If the change needs a shared component to behave differently, revise the component spec first (below), then this spec.
-4. Run **Validate**, show the user the diff summary and confirm in conversation. Then **write the plan**.
+4. Run **Validate**. Then **write the plan**, which asks the user once, after the review.
 
 ## Shared components
 
@@ -92,19 +93,21 @@ Each spec change gets **one plan**, `specs/plans/NNN-<change>.md` on its branch,
    - An open `finding` describes a problem this change fixes: list it under **Fixes findings**. `/build`'s record closes it.
    Tell the user what you found and what you'll do about each.
 2. **Draft the plan** from [assets/plan-template.md](assets/plan-template.md), filling each section as its comment says.
-3. **Independent review.** Ask the `spec-reviewer` agent to review the change. Give it the capability folder (or component spec), the plan's path and the open findings you listed (number and title), nothing else: it reads the change and the plan from the branch, and you don't pass on your reasoning, so its review isn't anchored on yours. Fix every BLOCKER in the spec or the plan and run **Validate** again for spec fixes. A BLOCKER that turns on a choice the interview didn't settle (e.g. a criterion that contradicts a decision, where either could be right) goes back to the interview as an open branch; don't pick the answer while fixing. Then ask the agent again. After two rounds, stop and tell the user what is still open; don't commit while a BLOCKER is open unless the user accepts it, and name it in the **Spec review** line. For SUGGESTIONs, apply the ones you agree with and list the rest for the user. If the agent can't be started, do the review yourself using its checklist in `.claude/agents/spec-reviewer.md`, and tell the user it wasn't independent.
-4. Show the user the plan, the duplicate check and the review result.
-5. **Commit the spec change and the plan together** on the branch, and push it. The commit message is the record `/retro` reads:
+3. **Independent review.** Ask the `spec-reviewer` agent to review the change. Give it the capability folder (or component spec), the plan's path and the open findings you listed (number and title), nothing else: it reads the change and the plan from the branch, and you don't pass on your reasoning, so its review isn't anchored on yours. Fix every BLOCKER in the spec or the plan and run **Validate** again for spec fixes. A BLOCKER that turns on a choice the interview didn't settle (e.g. a criterion that contradicts a decision, where either could be right) goes back to the interview as an open branch; don't pick the answer while fixing. Then ask the agent again. After two rounds, stop and tell the user what is still open; don't commit while a BLOCKER is open unless the user accepts it. Name an accepted BLOCKER in the **Spec review** line and write it as a `Finding: <what is wrong> — <where>` line for the commit's **Findings**, so `/retro` files it. For SUGGESTIONs, apply the ones you agree with and list the rest for the user. If the agent can't be started, do the review yourself using its checklist in `.claude/agents/spec-reviewer.md`, and tell the user it wasn't independent.
+4. **Confirm once.** Show the user a summary of the spec change (for a revision, the diff summary), with what the review changed, the plan, the duplicate check and the review result, and ask them to confirm the scope in conversation. If they change something, update the spec and the plan and validate again; ask the reviewer again only if a criterion, decision or the plan's scope changed.
+5. Once the user confirms, **commit the spec change and the plan together** on the branch, and push it. The commit message is the record `/retro` reads:
 
    ```
    Spec NNN: <what changes, in a few words>
 
    Size: <wording|small|full> — <why, from your latest size line>
    Spec review: <rounds> rounds, <verdict> (BLOCKERs: <rules, or none>)
+   Findings:
+   - <one per BLOCKER the user accepted, or none>
    Plan: specs/plans/NNN-<change>.md
    ```
 
-   Open no pull request: `/build` opens it once the work is built. Tell the user the branch; `/build` continues on it.
+   Open no pull request: `/build` opens it once the work is built. Tell the user the branch, and offer to start `/build NNN` on it now, in this session. If they say yes, run it as that skill says; if not, they run it later, or someone else does.
 
 ## Rules
 

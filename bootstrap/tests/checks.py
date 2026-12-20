@@ -125,11 +125,31 @@ def contracts():
         for s in sections:
             check(f"{tpl} has the {s} section the link checker reads",
                   re.search(rf"^## {s}$", text(S / "spec" / "assets" / f"{tpl}.md"), re.M) is not None)
+    check("/build marks a task it adds (added), as the plan template says",
+          "(added)" in text(S / "build" / "SKILL.md") and "(added)" in text(S / "spec" / "assets" / "plan-template.md")
+          and "(added)" in text(A / "acceptance-reviewer.agent.md"))
+    # An accepted BLOCKER is a Finding in its commit, and /retro files the Findings of both commits.
+    spec_record = re.search(r"Spec NNN: .*?```", text(S / "spec" / "SKILL.md"), re.S)
+    check("/spec's commit has the Findings section /retro reads",
+          spec_record is not None and re.search(r"^\s*Findings:$", spec_record.group(0), re.M) is not None)
+    check("/retro reads the Findings of /spec's and /build's commits",
+          re.search(r"Spec NNN: …`\) give[^.;]*\*\*Findings\*\*", text(S / "retro" / "SKILL.md")) is not None)
+    check("/build records a BLOCKER the user accepts as a Finding",
+          re.search(r"accept[^.]*BLOCKER[^.]*Finding|BLOCKER[^.]*accept[^.]*Finding", text(S / "build" / "SKILL.md"))
+          is not None)
     # Every command a skill runs from the package is allowed by the rules /bootstrap offers.
     skills = "\n".join(text(p) for p in S.glob("*/SKILL.md"))
     rules = text(S / "bootstrap" / "scripts" / "permissions.py")
     for script in sorted(set(re.findall(r"python3 (\.claude/skills/[a-z]+/scripts/[a-z_]+\.py)", skills))):
         check(f"permission rules allow {script}", script in rules or script.endswith("/permissions.py"))
+    # Every rule a reviewer case expects is one an agent tells its reviewer to use.
+    rule_names = set()
+    for f in A.glob("*.agent.md"):
+        for line in re.findall(r"^Use the rule names (.*)$", text(f), re.M):
+            rule_names |= set(re.findall(r"`([a-z-]+)`", line))
+    for case in sorted((PKG / "tests" / "reviewer" / "cases").glob("*/expect")):
+        for rule in sorted({r for line in text(case).split() for r in line[1:].split("|")}):
+            check(f"reviewer case {case.parent.name}: an agent names the rule {rule}", rule in rule_names)
     named = run("git", "grep", "-hoE", r"docs/proposals/[a-z0-9-]+\.md", "--", ".", ":!docs/proposals",
                 cwd=PKG.parent).stdout.split()
     check("every docs/proposals/ file the repo names exists",
@@ -166,6 +186,25 @@ def decisions():
     check("the pdlc rule's Principles state only what no other rule or skill says",
           len(re.findall(r"^\d\.", section(I / "pdlc.instructions.md", "Principles"), re.M)) <= 5
           and not re.search(r"principles \d", text(S / "spec" / "SKILL.md")))
+    check("/build may change a spec's Implementation section only, and /spec amends a plan /build stopped on",
+          "**Implementation**" in text(S / "build" / "SKILL.md")
+          and "spec-edit" in text(A / "acceptance-reviewer.agent.md")
+          and not mentions(r"Don't edit `spec\.md`|amended while it isn't built|isn't built yet", S / "build",
+                           S / "spec", I, flags=0))
+    check("/build runs every task without asking between them",
+          not mentions(r"ask before starting the next|before starting the next (one|task)", S / "build"))
+    check("/spec offers to start /build once the plan is committed",
+          re.search(r"[Oo]ffer to (start|run) `/build", text(S / "spec" / "SKILL.md")) is not None)
+    spec_md = S / "spec" / "SKILL.md"
+    check("/spec asks to confirm the change once, after the spec review",
+          not re.search(r"confirm", section(spec_md, "Create a capability spec (no spec.md yet)")
+                        + section(spec_md, "Revise a capability spec (spec.md exists)"), re.I)
+          and "confirm" in section(spec_md, "Write the plan"))
+    check("/spec picks the capability new work belongs to, and asks only when it is unclear",
+          not re.search(r"propose changing that capability and confirm", text(S / "spec" / "SKILL.md")))
+    check("/spec takes a finding issue as its input, and lists it under Fixes findings",
+          re.search(r"^- If \$ARGUMENTS names an issue.*\*\*Fixes findings\*\*",
+                    section(S / "spec" / "SKILL.md", "Choose what to work on"), re.M) is not None)
     check("no skill writes a Pull request: or Filed: line", not mentions(r"Pull request: <|Filed: <", S, flags=0))
 
 

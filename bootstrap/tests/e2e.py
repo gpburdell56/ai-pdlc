@@ -226,6 +226,8 @@ class Run:
         self.note = (
             "(Headless test run: nobody can answer questions. Where the skill says to ask the user, state the "
             "question, choose a sensible answer yourself, say what you chose, and continue. "
+            "When /spec offers to start /build, say no: this run starts it as its next step. "
+            "When asked to accept a BLOCKER still open after the review rounds, say no. "
             f"{tracker} Run every command from the repo root (the current directory), without cd or git -C. "
             f"Put temporary files, such as commit messages, finding bodies and helper scripts, in {self.tmp}. "
             "Keep each shell command plain, because commands with ${...}, { ...; } groups, shell variables or "

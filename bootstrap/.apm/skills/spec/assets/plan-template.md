@@ -42,13 +42,14 @@
 ## How to work
 - **Run the tests:** `<test command from specs/constitution.md>`
 - **Lint / typecheck:** `<command, or "none configured">`
-- Test first, as `/build` and `.claude/rules/coding.md` say. Don't change the specs or work outside this plan's scope: if the spec looks wrong or a decision gets in the way, stop and tell the user. A problem this plan doesn't cover becomes a `Finding:` line for the record, not a fix in this change.
+- Test first, as `/build` and `.claude/rules/coding.md` say. In the specs, change only the Implementation section, to describe the code as built. Don't work outside this plan's scope: if a criterion or decision gets in the way, stop and tell the user to run `/spec`. A problem this plan doesn't cover becomes a `Finding:` line for the record, not a fix in this change.
 
 ## Tasks
 <!-- Ordered, small; each is one or a few red → green → refactor cycles and names its AC ids.
      Include tasks to change or remove the tests of criteria that changed or were removed.
      /build writes each Red: and Green: line under its task, so that
-     `check_specs.py --test-first` can count them for the record:
+     `check_specs.py --test-first` can count them for the record. A task /build adds for a
+     criterion listed here is marked (added) after its ids:
      - [x] (AC3) …
        - Red: (AC3) test_ac3_rejects_empty_title fails: no ValueError raised
        - Green: (AC3) test_ac3_rejects_empty_title -->

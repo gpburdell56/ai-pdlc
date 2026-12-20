@@ -84,6 +84,35 @@ class Incidents(unittest.TestCase):
             # wall time of each step's session, first to last entry
             self.assertEqual(row["step minutes"], "13-spec:1.0,14-build:1.0")
             self.assertIn("13-spec 1.0m", out)
+            self.assertEqual(row["task minutes"], "-")  # no /build ticked a task
+
+    def test_report_gives_each_build_tasks_minutes_and_tokens(self):
+        with tempfile.TemporaryDirectory() as d:
+            tick = ("Edit", {"file_path": CLONE + "/specs/plans/002-x.md", "old_string": "- [ ] (AC1) Do it",
+                             "new_string": "- [x] (AC1) Do it"}, "ok", False)
+            b = self.write(d, "b.jsonl", TEST, tick, TEST)
+            sessions = Path(d) / "sessions.tsv"
+            sessions.write_text(f"14-build\t{b}\n")
+            history = Path(d) / "history.tsv"
+            out = subprocess.run([sys.executable, str(SCRIPT), "incidents", str(sessions), "--history", str(history)],
+                                 capture_output=True, text=True, check=True).stdout
+            self.assertIn("  build tasks (minutes, output tokens): 14-build: AC1 1.0m -, after the tasks 1.0m -", out)
+            rows = history.read_text().splitlines()
+            row = dict(zip(rows[0].split("\t"), rows[1].split("\t")))
+            self.assertEqual(row["task minutes"], "14-build:AC1=1.0,rest=1.0")
+
+    def test_an_old_history_gets_the_new_header(self):
+        with tempfile.TemporaryDirectory() as d:
+            a = self.write(d, "a.jsonl", TEST)
+            sessions = Path(d) / "sessions.tsv"
+            sessions.write_text(f"13-spec\t{a}\n")
+            history = Path(d) / "history.tsv"
+            history.write_text("date\tlabel\n2026-01-01\told\n")
+            subprocess.run([sys.executable, str(SCRIPT), "incidents", str(sessions), "--history", str(history)],
+                           check=True, capture_output=True)
+            rows = history.read_text().splitlines()
+            self.assertEqual(rows[0], logs.HISTORY_HEADER)
+            self.assertEqual(rows[1], "2026-01-01\told")
 
     def test_report_is_ok_with_no_blocked_call(self):
         with tempfile.TemporaryDirectory() as d:

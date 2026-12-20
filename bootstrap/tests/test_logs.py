@@ -279,6 +279,40 @@ class Tokens(unittest.TestCase):
         self.assertIn("- not recorded", text)
 
 
+def tick(log, line):
+    """/build ticks one line of the plan."""
+    return log.tool("Edit", {"file_path": "/p/specs/plans/001-empty-title.md", "old_string": f"- [ ] {line}",
+                             "new_string": f"- [x] {line}"}, "ok")
+
+
+class TaskCosts(unittest.TestCase):
+    """What each of /build's tasks took: from the previous tick, or the start, to its own."""
+
+    def test_minutes_and_tokens_per_task_then_the_rest(self):
+        folder = tempfile.mkdtemp()
+        log = Log().command("build", "001").spend("m1", 10, 0, 100, 20)
+        tick(log, "(AC2) Change the AC2 test").spend("m2", 1, 0, 0, 5).spend("m2", 1, 0, 0, 5).spend("m3", 1, 0, 0, 7)
+        tick(log, "(AC3, AC4) (added) A Title of spaces").spend("m4", 2, 0, 0, 30)
+        tick(log, "Every task above is ticked").spend("m5", 0, 0, 0, 1)
+        tasks = tr.task_costs(log.write(folder))
+        self.assertEqual([(t["task"], t["minutes"], t["tokens"]["output"]) for t in tasks],
+                         [("AC2", 3.0, 20), ("AC3+AC4", 5.0, 12), ("after the tasks", 4.0, 31)])
+
+    def test_a_reviewers_tokens_count_where_they_were_spent(self):
+        folder = tempfile.mkdtemp()
+        log = Log().command("build", "001")
+        tick(log, "(AC2) Change").spend("m1", 0, 0, 0, 1)
+        p = log.write(folder)
+        (Path(folder) / "s1" / "subagents").mkdir(parents=True)
+        sub = Log().spend("x1", 0, 0, 0, 100)  # 10:01, before the tick at 10:03
+        sub.write(Path(folder) / "s1" / "subagents").rename(Path(folder) / "s1" / "subagents" / "agent-a1.jsonl")
+        self.assertEqual([(t["task"], t["tokens"]["output"]) for t in tr.task_costs(p)],
+                         [("AC2", 100), ("after the tasks", 1)])
+
+    def test_a_session_with_no_tasks_ticked_has_none(self):
+        self.assertEqual(tr.task_costs(spec_small(Log()).write(tempfile.mkdtemp())), [])
+
+
 class SkillLines(unittest.TestCase):
     def test_builds_example_lines_are_read_as_their_events(self):
         text = (HERE.parent / ".apm" / "skills" / "build" / "SKILL.md").read_text()
