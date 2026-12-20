@@ -56,12 +56,12 @@ When every task is ticked and the plan's Definition of done holds, run `python3 
    Workarounds: <one per line, as noted (see Rules), or none>
    Findings:
    - <one per Finding: line, or none>
-   Closes #<finding> (one line for each finding the plan fixes)
+   Closes <finding> (one line for each finding the plan fixes, as the tracker links it: `#12` on GitHub or GitLab, `PROJ-12` on Jira)
    Plan: removed specs/plans/NNN-<change>.md
    ```
 
    Push the branch.
-4. With pull requests: the branch already has the draft pull request `/spec` opened. Add the record to its description below what `/spec` wrote (keep a "Merge after #N" first line only while the branch still stacks), so a squash merge that uses the description keeps both, then mark it ready with `gh pr ready`. If it has no pull request (a plan from before drafts were used), open one with `gh pr create`. Never merge.
+4. With pull requests: the branch already has the draft pull request `/spec` opened. Add the record to its description below what `/spec` wrote (keep a "Merge after #N" first line only while the branch still stacks), so a squash merge that uses the description keeps both, then mark it ready, the way the constitution's **Pull requests** line says (on GitHub, `gh pr edit` and `gh pr ready`). If it has no pull request (a plan from before drafts were used), open one. Never merge.
 5. Without pull requests (the constitution's **Pull requests** line says none): after the commit and push in step 3, tell the user which branch to merge.
 
 ## Rules

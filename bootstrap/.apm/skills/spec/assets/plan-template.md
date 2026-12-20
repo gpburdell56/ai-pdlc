@@ -60,7 +60,7 @@
 - [ ] The acceptance review is done and its BLOCKERs are fixed
 <!-- Add one box for each item in the constitution's "Definition of done: additions", if any. -->
 
-Then `/build`'s last commit deletes this file, with the record as its message: tests added, files changed, the review result, the Process line, workarounds, findings, and `Closes #N` for each finding above. The pull request `/spec` opened as a draft gets the record and is marked ready; without pull requests, the user is told which branch to merge.
+Then `/build`'s last commit deletes this file, with the record as its message: tests added, files changed, the review result, the Process line, workarounds, findings, and a `Closes` line for each finding above. The pull request `/spec` opened as a draft gets the record and is marked ready; without pull requests, the user is told which branch to merge.
 
 ## Out of scope
 <!-- What not to do here, including nearby criteria that belong to other changes. -->

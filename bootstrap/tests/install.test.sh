@@ -427,6 +427,13 @@ check "/spec opens the pull request for a wording change" "grep -qi 'wording cha
 check "no pending Spec change line any more" "! grep -rq 'not yet committed' '$PKG/.apm'"
 check "plan template has no Branch, Spec change or Spec review line" "! grep -qE '^- \*\*(Branch|Spec change|Spec review):' '$IT2'"
 check "/build works on the plan's branch" "grep -qi \"plan's branch\" '$S/build/SKILL.md'"
+# Host-neutral: "pull request" is whatever the constitution's Pull requests line
+# names (GitHub, GitLab merge requests, ...); gh is only the GitHub example.
+check "pdlc rule: pull requests are opened and marked ready with the tool the constitution names" \
+  "grep -q 'Pull requests\*\* line names' '$PKG/.apm/instructions/pdlc.instructions.md' && grep -q 'merge request' '$PKG/.apm/instructions/pdlc.instructions.md'"
+check "skills name gh only as the GitHub example of a pull request or tracker step" \
+  "! grep -hoE '(with|run|open[a-z ]*with) \\\`gh (pr|label|issue) [a-z]+' '$S'/*/SKILL.md | grep -q . && grep -q 'on GitHub, \\\`gh pr create --draft' '$S/spec/SKILL.md'"
+check "/bootstrap reads the merge settings on GitHub and asks elsewhere" "grep -q 'On another host, ask' '$S/bootstrap/SKILL.md'"
 check "/build updates /spec's draft pull request with the record and marks it ready" "grep -q 'gh pr ready' '$S/build/SKILL.md'"
 check "/build without pull requests tells the user which branch to merge" "grep -i 'without pull requests' '$S/build/SKILL.md' | grep -qi 'merge'"
 check "/build never merges" "grep -qi 'never merge' '$S/build/SKILL.md'"
@@ -551,7 +558,7 @@ check "/build skips branches without a plan (already built, or a wording change)
 check "/build stops when there is no plan to build" "grep -qi 'no plan to build' '$S/build/SKILL.md'"
 check "plan template has a Stacks on line" "grep -q '^- \*\*Stacks on:\*\*' '$IT2'"
 check "/build rebases a stacked branch onto its base before building" "grep -qi 'rebase' '$S/build/SKILL.md' && grep -q 'Stacks on' '$S/build/SKILL.md'"
-check "/build's record closes the findings the plan fixes" "grep -q 'Closes #<finding>' '$S/build/SKILL.md'"
+check "/build's record closes the findings the plan fixes, in the tracker's own form" "grep -q 'Closes <finding>' '$S/build/SKILL.md' && grep -q 'PROJ-12' '$S/build/SKILL.md'"
 check "/build description and OK no longer say it closes issues" "! sed -n '1,5p' '$S/build/SKILL.md' | grep -qi 'closing the issue'"
 check "/build commits in the no-pull-request path too" "grep -i 'without pull requests' '$S/build/SKILL.md' | grep -qi 'commit'"
 # /spec
