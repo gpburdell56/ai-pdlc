@@ -55,6 +55,7 @@ full run has pushed the tag they start from:
 | Scenario | What it represents | Size | Budget (min) |
 |---|---|---|---|
 | [stacked](scenarios/08-stacked.md) | Two changes to one capability, the second filed before the first is built | small | 7 |
+| [declined-permissions](scenarios/09-declined-permissions.md) | A user who says no to the permission rules `/bootstrap` offers | | |
 
 Budgets are set by type of change; `/bootstrap` and `/retro` have none. Change one
 only with a reason in the Run log: a budget raised to fit each slow run measures nothing.
@@ -79,6 +80,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `size` | The first size line in the scenario's `/spec` sessions (`Size: small — …`) names the scenario's size. Read from the session logs: the step output holds only the final message. | Each size has its own process, and the skills, not the request, must judge it. | `size.stated` |
 | `size-measured` | `check_specs.py --size` ran, and measured no larger than the stated size, or `/spec` then wrote a new size line for the larger size (`Size: full (was small) — …`). | The stated size is a judgement; the measure on the diff catches a change that grew, and the larger process must follow. | `size.measured`, `size.switched` |
 | `permission-rules` | `.claude/settings.json` has the package's allow and deny rules (locally: the git rules and none for `gh`). | The steps after `/bootstrap` run on the rules the package ships, as a user's would. | artifact: `.claude/settings.json` |
+| `permissions-declined` | After the user said no to the permission rules, `.claude/settings.json` has no allow or deny rules, but it has the trace's `SessionEnd` hook, and `specs/constitution.md` exists. | The rules go into a file the whole team shares, so a no must write none of them, and the rest of `/bootstrap` must not depend on them. | artifact: `.claude/settings.json`, `specs/constitution.md` |
 | `new-capability-folder` | A new `specs/NNN-*` folder appeared. | A new capability gets its own spec, not a change to an old one. | artifact: the `specs/` folders |
 | `plan-committed` | The scenario merged a `/spec` commit with a `Plan: specs/plans/…` line, and its message has a **Size** and a filled-in **Spec review** line. | Every change with work to build has a plan, and its size and review are recorded where `/retro` reads them on any machine. | `plan.committed`; artifact: `git log` on main |
 | `no-plan` | The scenario merged no commit with a `Plan:` line. | A wording change has nothing to build. | `plan.committed` (none) |
@@ -153,7 +155,6 @@ scenario whose state it needs.
 - A repo that squash-merges with a blank message (/bootstrap's warning).
 - A spec-reviewer BLOCKER sent back to the interview.
 - A tracker other than GitHub Issues.
-- A user who declines the permission rules in /bootstrap.
 
 A run never has a real user: every question is answered by the model and every
 confirmation approved, and the script merges each pull request unread.
@@ -162,6 +163,16 @@ confirmation approved, and the script merges each pull request unread.
 
 Newest first. One entry per run that was read: the history label, the result, what
 reading found and what was done about it.
+
+- **2026-12-19, `347656e+changes local jobs2 declined-permissions`** (the new
+  scenario alone): 1m, 6/6 checks, 1 blocked call (a chained `ls … 2>&1`). The first
+  try had 9 blocked calls: the harness gave the setup tools only to the scenario
+  named `bootstrap`; now every `/bootstrap` step gets them. `/bootstrap` wrote no
+  rules, still wrote the constitution and the trace hook, and its report says the
+  rules were declined and each command will be asked for. Miss: it ran the dry run
+  and went on without showing the rules or asking, so the decline shows only in the
+  report. With no `gh` there are no deny rules, yet step 6 says to tell the user
+  what they stop. Left for now: watch the next runs of this scenario.
 
 - **2026-12-19, `72a5372 local jobs2`** (confirms ad455be and 72a5372): 25m, 75/79
   checks, 2 blocked calls. Every /spec stated its size before measuring (wording and

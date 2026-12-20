@@ -228,7 +228,7 @@ NOTE="(Headless test run: nobody can answer questions. Where the skill says to a
 # Every step gets plain shell tools, the reviewer agents and scripts in $TMP.
 # git, gh and the package's scripts come from the rules /bootstrap writes to
 # .claude/settings.json, as they would for a user, so a command those rules miss
-# shows up as blocked in the incident report. Only /bootstrap itself, which
+# shows up as blocked in the incident report. Only a /bootstrap step, which
 # writes them, gets the commands it needs from here.
 BASE_TOOLS=("Agent" "Bash(python3 $TMP/*)" "Bash(timeout:*)" "Bash(ls:*)" "Bash(find:*)" "Bash(cat:*)"
   "Bash(grep:*)" "Bash(sed:*)" "Bash(cp:*)" "Bash(mv:*)" "Bash(mkdir:*)" "Bash(echo:*)" "Bash(printf:*)"
@@ -245,7 +245,7 @@ step() {
   local main_before; main_before="$(git ls-remote origin refs/heads/main | cut -f1)"
   local sid; sid="$(uuidgen | tr '[:upper:]' '[:lower:]')"
   local tools=("${BASE_TOOLS[@]}") settings=()
-  [ "$scenario" = bootstrap ] && tools+=("${SETUP_TOOLS[@]}")
+  case "$*" in /bootstrap*) tools+=("${SETUP_TOOLS[@]}") ;; esac
   # Claude Code ignores a project's allow rules until someone trusts the folder,
   # as a user does the first time they open their repo. Each run's clone is new
   # and untrusted, so pass the rules /bootstrap wrote explicitly.
@@ -359,6 +359,11 @@ check_permission_rules() {
   else  # no pull requests and no tracker: git rules, and none for gh
     grep -q 'git commit' .claude/settings.json 2>/dev/null && ! grep -q 'Bash(gh ' .claude/settings.json
   fi
+}
+# The user said no to the rules: /bootstrap wrote none, and still set up the rest.
+check_permissions_declined() {
+  [ -f specs/constitution.md ] && grep -q SessionEnd .claude/settings.json 2>/dev/null &&
+    ! grep -qE '"(allow|deny)"' .claude/settings.json
 }
 check_new_capability_folder() { [ "$(capability_count)" -gt "$(before "$1" 2)" ]; }
 # The scenario's records are the messages of the commits it merged into main.

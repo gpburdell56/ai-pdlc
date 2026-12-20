@@ -646,6 +646,10 @@ check "selection.py starts its cases from the local store when there is one" \
   "grep -q 'E2E_STORE' '$PKG/tests/selection.py' && grep -q 'e2e-remote.git' '$PKG/tests/selection.py'"
 check "CLAUDE.md, README and e2e.md say local is the default and --github is the check before a release" \
   "grep -q 'e2e.sh --github --reset' '$PKG/../CLAUDE.md' && grep -q 'e2e.sh --github --reset' '$PKG/README.md' && grep -q 'e2e.sh --github --reset' '$PKG/tests/e2e.md' && ! grep -q 'E2E_REMOTE=local' '$PKG/../CLAUDE.md' '$PKG/README.md' '$PKG/tests/e2e.md'"
+check "e2e: every /bootstrap step gets the setup tools, whatever its scenario is called" \
+  "grep -qF 'case \"\$*\" in /bootstrap*) tools+=(\"\${SETUP_TOOLS[@]}\")' '$E2E' && ! grep -q '\[ \"\$scenario\" = bootstrap \]' '$E2E'"
+check "e2e: a scenario outside the full run declines the permission rules; /bootstrap still finishes and writes none" \
+  "grep -q '^checks: permissions-declined' '$PKG/tests/scenarios/09-declined-permissions.md' && grep -q '^in full run: no' '$PKG/tests/scenarios/09-declined-permissions.md' && grep -q '^check_permissions_declined()' '$E2E' && ! grep -q 'declines the permission rules' '$PKG/tests/e2e.md'"
 check "e2e: shared-component starts from full-change, so it runs alongside wording, small and retro-001" \
   "grep -q '^starts from: full-change' '$PKG/tests/scenarios/06-shared-component.md'"
 check "e2e.md says how to run locally and in parallel" "grep -q 'Locally' '$PKG/tests/e2e.md' && grep -q -- '--jobs' '$PKG/tests/e2e.md'"
