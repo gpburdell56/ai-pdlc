@@ -3,6 +3,28 @@
 What reading each e2e run found (see [e2e.md](e2e.md) for how to read one). Newest first. One entry per run that was read: the history label, the result, what
 reading found and what was done about it.
 
+- **2026-12-19, `e2eaf75 local jobs2`** (first run after the trace left the package,
+  host-neutral pull requests, one open change per capability, /idea folded into /spec,
+  the shorter /spec; selection 10/10 before it): 23m, 62/63 checks, 5 blocked calls.
+  - Every check but the blocked calls passed, shared-component included: /spec 002
+    extracted the component, moved 001 onto it, and both reviews and records are in place.
+  - /bootstrap: no hook, merge method recorded, force pushes denied, next step
+    `/spec <one-line description>`. /spec on a new idea stated `Size: full — new
+    capability` first and created 001; headless, the domain and build interviews are
+    settled silently, so their order can't be read from the output.
+  - Test first: 15 of 17, and 36 of 41, seen failing first; every test that passed at
+    once (2 and 5) was seen failing with the code broken. The records paste
+    `--test-first` as it printed.
+  - /retro 001 worked from the records alone and kept the user's words; no mention of
+    a trace.
+  - Blocked: `python3 -c` chained with the suite or a commit (3, accepted one-offs; the
+    records list them as Workarounds), a `git log -p | grep` pipe in /retro, and a
+    `cat >` heredoc into `$TMP` in /spec 002.
+  - Scripts on the fly: /spec writes small Python helpers to make several replacements
+    in a spec at once (full-change 2, shared-component 4). Style, not a missing
+    package script; watch whether it recurs.
+  - Not run: `one-open-change` and `declined-permissions` (outside the full run).
+
 - **2026-12-19, `ec41638 local jobs2`** (confirms 6993e51 test-first from the plan,
   4021d65 local by default, 0283b90 break the code for a test that passed at once):
   31m, 63/78 checks, 9 blocked calls. Most misses come from two causes, not from the
