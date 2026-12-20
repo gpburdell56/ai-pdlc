@@ -616,6 +616,9 @@ check "/build breaks the code to see a test that passed at once fail, under a ti
   "grep -qi 'break the code temporarily' '$B' && grep -q 'timeout 60' '$B' && grep -q 'Restore the code even if' '$B' && grep -q 'passed at once — .*; fails with' '$B' && ! grep -q \"Don't change the code to watch it fail\" '$B'"
 check "acceptance-reviewer: a test that passed at once with no break that made it fail is a proof BLOCKER" \
   "grep -q 'fails with' '$PKG/.apm/agents/acceptance-reviewer.agent.md' && ! grep -q 'kept without breaking the code' '$PKG/.apm/agents/acceptance-reviewer.agent.md'"
+# "From a clean start" made /build reach for python3 -B, which the test command's rule
+# doesn't cover (blocked 4 times in one run).
+check "/build reruns a restored test with the test command, not a clean start" "! grep -q 'clean start' '$B'"
 check "events.md: the trace reads test lines from the plan, not from chat" \
   "[ \"\$(grep -cE '^\| .test\.(red|passed-at-once|green). \| plan: ' '$S/retro/events.md')\" = 3 ]"
 check "events.md: test.passed-at-once records whether a break made it fail" "grep '^| .test.passed-at-once.' '$S/retro/events.md' | grep -q 'broken'"

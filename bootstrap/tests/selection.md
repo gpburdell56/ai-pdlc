@@ -13,7 +13,7 @@ run has pushed the `e2e-after-<scenario>` tags:
     python3 bootstrap/tests/selection.py --only unsure idea-redirect
 
 Most cases start from `small`: capability 001 (slugs) is built, with its 50-character
-cap and the error message that includes the title. Cases about a component start
+cap and the error message that starts with "No Slug for this Title:". Cases about a component start
 from `shared-component`, once 002 has extracted one. Write requests that make sense
 in that state whatever the earlier run's wording was. Add a case for every sizing
 mistake a run or a user finds.
