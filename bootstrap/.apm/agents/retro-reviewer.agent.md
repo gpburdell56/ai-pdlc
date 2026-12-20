@@ -18,7 +18,7 @@ The prompt gives you: the change's branch, the plan's path and the commit that r
 - The records, on the branch since it left the default branch: `git log --format='%h %s%n%b' origin/<default branch>..HEAD`. `/spec`'s commit (`Spec NNN: …`) gives the **Size**, **Spec review** and **Findings** (BLOCKERs the user accepted); `/build`'s last commit (`Build NNN: …`) gives the **Review**, **Process** and test-first lines, and **Findings**; each task's commit is between them.
 - The plan as `/build` finished it: `git show <the commit that removed it>^:<plan path>`, and as `/spec` wrote it: `git log -p --follow -- <plan path>`. Tasks marked `(added)` show where planning missed something.
 - How the spec changed while it was built: `git log -p origin/<default branch>..HEAD -- specs/`.
-- The session counts: `python3 .claude/skills/retro/scripts/session_stats.py <branch>`. Minutes and tokens per skill run and per task, review rounds and their BLOCKER rules, blocked commands, scripts written on the fly. If it says there are no logs, use the records alone and say so.
+- The session counts: `python3 .claude/skills/retro/scripts/session_stats.py <branch>`. Minutes and tokens per skill run and per task, the rules each review round reported, and for each run and task the scripts it wrote, its test runs in order (failed, passed), and its failed and blocked commands (the program only). Use them to say which run or task a script, a loop or a failure belongs to, and what led to a further review round; they hold no one's words, so say so when the cause isn't in them. If it says there are no logs, use the records alone and say so.
 - The link checker as a health check: `python3 .claude/skills/spec/scripts/check_specs.py`.
 
 ## Judge

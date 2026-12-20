@@ -47,6 +47,11 @@ REASON = re.compile(r"^\s+- (.+)$", re.M)
 # A resumed subagent (SendMessage) reports back in a task notification, not a tool result.
 NOTIFICATION = re.compile(r"<task-notification>.*?<task-id>([^<]+)</task-id>.*?<result>(.*?)</result>", re.S)
 BLOCKER = re.compile(r"^\s*BLOCKER (\S+)", re.M)
+RULE = re.compile(r"^\s*(BLOCKER|SUGGESTION|FINDING|PROPOSAL) ([\w-]+)", re.M)
+TEST_RUN = re.compile(r"\b(?:unittest|pytest|(?:npm|pnpm|yarn) (?:run )?test|go test|cargo test|jest|vitest|make test)\b")
+EXIT = re.compile(r"Exit code (\d+)")
+TEST_FAILED = re.compile(r"^(?:FAILED|ERRORS?)\b|^=+ .*\b\d+ (?:failed|errors?)\b|\b\d+ failing\b", re.M)
+SUBCOMMANDS = {"git", "gh", "python", "python3", "npm", "pnpm", "yarn", "uv", "pip", "cargo", "go", "make"}
 VERDICT = re.compile(r"VERDICT: (.+)")
 # Claude Code's own wording when it refuses a tool call (not a command's own errors).
 DENIED = re.compile(r"requires? approval|Permission to use \w+ has been denied|can.t be checked before it runs"
@@ -122,7 +127,8 @@ def _scan(path, agent=None):
         verdict = (None if not v else "ready" if last.lower().startswith("ready")
                    else last[:40] if re.match(r"\d+ findings?, \d+ proposals?", last) else "changes needed")
         add(t, "review", "log", agent_name=name, verdict=verdict, _tid=tid, _time=t,
-            blockers=dict(Counter(r.split(":")[0] for r in BLOCKER.findall(result))))
+            blockers=dict(Counter(r.split(":")[0] for r in BLOCKER.findall(result))),
+            rules=list(dict.fromkeys(f"{s} {r}" for s, r in RULE.findall(result))))
 
     def script(t, p):
         inside = not p.startswith("/") or (cwd and p.startswith(cwd.rstrip("/") + "/"))
@@ -179,9 +185,19 @@ def _scan(path, agent=None):
                     if DENIED.search(result):
                         label = command or str(i.get("file_path") or "")
                         add(t, "blocked", "log", tool=name, command=label.splitlines()[0][:80] if label else "")
+                    elif name == "Bash" and agent is None:
+                        code = EXIT.search(result)
+                        if TEST_RUN.search(command):
+                            add(t, "test.run", "log", passed=False)
+                        else:
+                            add(t, "command.failed", "log", command=program(command),
+                                exit=int(code.group(1)) if code else None)
                     continue
                 if agent is not None:
                     continue
+                if name == "Bash" and TEST_RUN.search(command):
+                    # Piped through tail, a failing run exits 0: its runner's summary says it failed.
+                    add(t, "test.run", "log", passed=not TEST_FAILED.search(result))
                 if name == "Bash":
                     # One command may both measure and commit: each is read on its own.
                     if "check_specs.py" in command and "--size" in command:
@@ -220,6 +236,18 @@ def _scan(path, agent=None):
                     if agent_id:
                         reviewers[agent_id] = (i["subagent_type"], b["tool_use_id"])
     return events
+
+
+def program(command):
+    """A command as the retro may see it: the program, and its subcommand for git, gh,
+    python -m and the like; never its arguments."""
+    words = command.split()
+    if not words:
+        return ""
+    first = os.path.basename(words[0])
+    if first in SUBCOMMANDS and len(words) > 1 and re.fullmatch(r"-?[a-z][a-z0-9-]*", words[1]):
+        return f"{first} {words[1]}"
+    return first
 
 
 def tokens(log):
@@ -340,7 +368,8 @@ def task_costs(path):
                     ticks.append((_ts(d["timestamp"]), "+".join(ids) or new[0]))
     if not ticks:
         return []
-    usage = [(t, e["_u"]) for t, e in _scan(path) if e["event"] == "_usage"]
+    scanned = _scan(path)
+    usage = [(t, e["_u"]) for t, e in scanned if e["event"] == "_usage"]
     sub = path.with_suffix("") / "subagents"
     for p in sorted(sub.glob("*.jsonl")) if sub.is_dir() else []:
         usage += [(t, e["_u"]) for t, e in _scan(p, agent="sub") if e["event"] == "_usage"]
@@ -352,8 +381,31 @@ def task_costs(path):
         for t, u in usage:
             if t0 < t <= t1 or (t == t0 == start):
                 spent = _add_tokens(spent, u)
-        out.append({"task": name, "minutes": round((t1 - t0) / 60, 1), "tokens": spent})
+        inside = [e for t, e in scanned if t0 < t <= t1 or (t == t0 == start)]
+        out.append({"task": name, "minutes": round((t1 - t0) / 60, 1), "tokens": spent, **facts(inside)})
     return out
+
+
+def facts(events):
+    """What a run or a task wrote, ran and failed, from its events: names and counts only."""
+    return {"scripts": list(dict.fromkeys(e["file"] for e in events if e["event"] == "script.written")),
+            "tests": ["passed" if e["passed"] else "failed" for e in events if e["event"] == "test.run"],
+            "failed": [f"{e['command']} (exit {e['exit']})" if e.get("exit") is not None else e["command"]
+                       for e in events if e["event"] == "command.failed"],
+            "blocked": [" ".join(e["command"].split()[:2]) or e["tool"] for e in events if e["event"] == "blocked"]}
+
+
+def _facts(f):
+    """The facts of a run or task as text, or "" when there are none."""
+    parts = []
+    if f.get("scripts"):
+        parts.append("scripts: " + ", ".join(f["scripts"]))
+    if f.get("tests"):
+        parts.append("test runs: " + ", ".join(f["tests"]))
+    for key in ("failed", "blocked"):
+        if f.get(key):
+            parts.append(f"{key}: " + ", ".join(f"{c} ×{n}" if n > 1 else c for c, n in Counter(f[key]).items()))
+    return f" ({'; '.join(parts)})" if parts else ""
 
 
 def incidents(path):
@@ -432,15 +484,16 @@ def report(paths, branch):
                 by_agent.setdefault(e["agent"], []).append(e)
             parts = []
             for agent, rounds in by_agent.items():
-                rules = Counter()
-                for r in rounds:
-                    rules.update(r.get("blockers") or {})
-                listed = ", ".join(f"{k} ×{v}" for k, v in sorted(rules.items())) or "none"
+                listed = "; ".join(f"round {n}: {', '.join(r.get('rules') or []) or 'none'}"
+                                   for n, r in enumerate(rounds, 1))
                 parts.append(f"{agent} {len(rounds)} round{'s' * (len(rounds) != 1)} "
-                             f"(BLOCKERs: {listed}), {rounds[-1].get('verdict') or 'no verdict'}")
+                             f"({listed}), {rounds[-1].get('verdict') or 'no verdict'}")
             name = _name(run)
+            later = [r["ts"] for r in runs if r["ts"] > run["ts"]]
+            mine = [e for e in events if e["ts"] >= run["ts"] and (not later or e["ts"] < later[0])]
+            own = facts(mine) if run["skill"] != "build" or not task_costs(path) else {}
             out.append(f"- {name}: {run.get('minutes', 0):.1f} min, {_tokens(run.get('tokens'))}"
-                       + "".join(f"; {p}" for p in parts))
+                       + "".join(f"; {p}" for p in parts) + _facts(own))
         tasks = task_costs(path)
         if tasks:
             build = next((r for r in runs if r["skill"] == "build"), None)
@@ -448,7 +501,7 @@ def report(paths, branch):
             out.append(f"- Tasks of {name}: " + ", ".join(
                 f"{t['task']} {t['minutes']:.1f} min "
                 f"{short(t['tokens']['output']) + ' output' if t['tokens'] else 'tokens not recorded'}"
-                for t in tasks))
+                + _facts(t) for t in tasks))
         found = incidents(path)
         blocked.update(" ".join(b.split(": ", 1)[-1].split()[:2]) or b.split(":")[0] for b in found["blocked"])
         scripts.update(found["scripts"])

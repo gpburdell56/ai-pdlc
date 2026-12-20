@@ -19,7 +19,7 @@ If the constitution names an **Issue tracker**, list the open `finding` issues w
 
 ## 3. Write `retros/<change>.md`
 
-Create `specs/NNN-slug/retros/<change>.md`, `<change>` being the branch name without `spec/` (for a component change, in the folder of the capability its branch is named after), from [assets/retro-template.md](assets/retro-template.md), with the agent's text for each section. Put each PROPOSAL under **Proposed changes** as a fenced diff, and say for a `package` one that it must be made in the package's own repo and released: edits to `.claude/` in this project are replaced on the next install.
+Create `specs/NNN-slug/retros/<change>.md`, `<change>` being the branch name without `spec/`, number included (`spec/001-length-cap` → `retros/001-length-cap.md`; for a component change, in the folder of the capability its branch is named after), from [assets/retro-template.md](assets/retro-template.md), with the agent's text for each section. Put each PROPOSAL under **Proposed changes** as a fenced diff, and say for a `package` one that it must be made in the package's own repo and released: edits to `.claude/` in this project are replaced on the next install.
 
 **Do not edit `spec.md`, `specs/constitution.md`, `CLAUDE.md` or `.claude/`.** A human reviews and applies the proposals.
 

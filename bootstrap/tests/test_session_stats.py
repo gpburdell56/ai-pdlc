@@ -26,8 +26,13 @@ def project(folder):
     """A project folder with /spec and /build on the change's branch, and a session on another."""
     spec = spec_small(Log(sid="a")).bash(f"echo {SECRET} > /tmp/x", SECRET)
     spec.command("spec", f"001 also {SECRET}")
+    spec.tool("Write", {"file_path": "/tmp/edit_spec.py", "content": SECRET}, "ok")
     spec.write(folder)
     b = build(Log(sid="b"))
+    b.bash("python3 -m unittest tests.test_slug", f"Exit code 1\nFAILED {SECRET}", error=True)
+    b.bash("python3 -m unittest 2>&1 | tail -3", "FAILED (failures=1)")  # tail exits 0: the output says
+    b.bash("python3 -m unittest", "OK")
+    b.bash(f"ls {SECRET.upper()}", "Exit code 2\nNo such file", error=True)
     tick(b, "(AC3) (added) A Title of spaces")
     b.tool("Write", {"file_path": "/p/textkit/slug.py", "content": SECRET}, "ok")
     b.bash(f"git ls-tree -r origin/{SECRET}", "This command requires approval", error=True)
@@ -57,13 +62,25 @@ class Report(unittest.TestCase):
         text = self.report(project(tempfile.mkdtemp()))
         self.assertIn(f"Sessions on {BRANCH} on this machine: 2", text)
         self.assertIn("- /spec 001: ", text)
-        self.assertIn("spec-reviewer 2 rounds (BLOCKERs: size ×1), ready", text)
-        self.assertIn("acceptance-reviewer 1 round (BLOCKERs: none), ready", text)
+        self.assertIn("spec-reviewer 2 rounds (round 1: BLOCKER size, SUGGESTION language; round 2: none), ready", text)
+        self.assertIn("acceptance-reviewer 1 round (round 1: none), ready", text)
         self.assertIn("Tasks of /build 001: AC2 ", text)
         self.assertIn("AC3 ", text)
         self.assertIn("after the tasks ", text)
         self.assertIn("Blocked commands: gh pr ×1, git ls-tree ×1", text)
-        self.assertIn("Scripts written on the fly: fix.py", text)
+        self.assertIn("Scripts written on the fly: edit_spec.py, fix.py", text)
+
+    def test_each_run_and_task_says_what_it_wrote_ran_and_failed(self):
+        text = self.report(project(tempfile.mkdtemp()))
+        specs = [l for l in text.splitlines() if l.startswith("- /spec 001: ")]
+        self.assertIn("scripts: edit_spec.py", specs[-1])  # the second /spec run wrote it
+        self.assertNotIn("scripts:", specs[0])
+        tasks = next(l for l in text.splitlines() if l.startswith("- Tasks of /build 001: "))
+        ac3 = tasks.split("AC3 ", 1)[1]
+        self.assertIn("scripts: fix.py", ac3)
+        self.assertIn("test runs: failed, failed, passed", ac3)
+        self.assertIn("failed: ls (exit 2)", ac3)
+        self.assertIn("blocked: gh pr", ac3)
 
     def test_never_prints_what_the_sessions_saw(self):
         text = self.report(project(tempfile.mkdtemp()))
@@ -77,7 +94,7 @@ class Report(unittest.TestCase):
         (Log(sid="r").command("retro", "001")
          .tool("Agent", {"subagent_type": "retro-reviewer", "prompt": "Retro"},
                "FINDING record abc123 x — y\nVERDICT: 1 findings, 0 proposals")).write(folder)
-        self.assertIn("retro-reviewer 1 round (BLOCKERs: none), 1 findings, 0 proposals", self.report(folder))
+        self.assertIn("retro-reviewer 1 round (round 1: FINDING record), 1 findings, 0 proposals", self.report(folder))
 
     def test_no_logs_is_one_line_and_not_an_error(self):
         r = subprocess.run([sys.executable, str(SCRIPT), BRANCH, "--project-dir", tempfile.mkdtemp()],

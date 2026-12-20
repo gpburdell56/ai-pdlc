@@ -163,7 +163,8 @@ class Extract(unittest.TestCase):
                .bash("git commit -qm 'Spec 001: x' -m 'Plan: specs/plans/001-x.md'", "nothing to commit", error=True)
                .bash("git commit -qm 'Spec 001: wording'", "")
                .bash("git log --grep 'Plan: specs/plans/001-x.md'", "abc Spec 001"))
-        self.assertEqual([e["event"] for e in self.events(log)], ["skill.run"])
+        self.assertEqual([e["event"] for e in self.events(log)], ["skill.run", "command.failed"])
+        self.assertEqual(self.events(log)[1]["command"], "git commit")
 
     def test_a_blocker_rule_with_a_location_counts_as_its_rule(self):
         log = Log().command("spec", "001").tool("Agent", {"subagent_type": "spec-reviewer"},

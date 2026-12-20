@@ -184,5 +184,19 @@ class Tags(unittest.TestCase):
         self.assertEqual(self.r.source(), self.store)
 
 
+class Note(unittest.TestCase):
+    def test_the_headless_user_accepts_a_blocker_left_open_as_a_finding(self):
+        # Declining left /spec with nothing committed and /build building on it (run 2026-12-20).
+        source = Path(e2e.__file__).read_text()
+        self.assertIn("accept a BLOCKER still open after the review rounds, say yes", source)
+        self.assertNotIn("still open after the review rounds, say no", source)
+
+
+class RetroNames(unittest.TestCase):
+    def test_a_retro_is_named_after_its_branch_with_its_number(self):
+        self.assertTrue(e2e.retro_named("specs/001-slugs/retros/001-length-cap.md"))
+        self.assertFalse(e2e.retro_named("specs/001-slugs/retros/length-cap.md"))  # run 2026-12-20
+
+
 if __name__ == "__main__":
     unittest.main()

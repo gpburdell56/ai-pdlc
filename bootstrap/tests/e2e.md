@@ -81,7 +81,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `one-plan` | The scenario committed exactly one plan. | A capability has one open change at a time; a second change waits and starts nothing. |
 | `reviewers-ran` | The trace has a review from the spec-reviewer, the acceptance-reviewer and the retro-reviewer in the scenario's sessions. | The independent reviews ran, not a self-review. |
 | `all-merged` | No pull request is left open. The script merges every open one, so one left means it couldn't be merged. Locally: no skill branch is left unmerged; the script merges only branches whose plan is gone. | Every plan was built, recorded and handed to the user. |
-| `retro-written` | A new retro file reached main under `specs/*/retros/`, merged with the change. | The retro, /build's last step, writes the change's lessons down for a human to review, in its pull request. |
+| `retro-written` | A new retro file reached main under `specs/*/retros/`, merged with the change, named after its branch (`NNN-<change>.md`). | The retro, /build's last step, writes the change's lessons down for a human to review, in its pull request. |
 | `component-shared` | A component spec lists 001 and 002 under Used by. | `/spec` extracted the shared part, unprompted, and it knows who depends on it. |
 | `glossary` | The glossary has more than two entries. | `/spec` records the domain's terms as it meets them. |
 | `tests-pass` | The sample project's tests pass at the end (printed as `run: tests-pass`). | /build must leave the suite green. |
@@ -112,6 +112,7 @@ change, as for any other bug.
 - Is each plan enough to build from, together with the spec it points to?
 - Does each plan list criteria and decisions by id, without repeating the spec's text?
 - Did it act on the spec-reviewer's BLOCKERs, or say why not?
+- If a BLOCKER was still open after the review rounds (the headless user accepts it), is it a `Finding:` line in the commit's Findings, and did the build's retro list it?
 - Does the commit message's Spec review line give the rounds, verdict and BLOCKER rules the reviewer actually reported?
 - Did it check the open findings and the plans on unmerged branches for duplicates?
 
@@ -149,8 +150,7 @@ scenario whose state it needs.
 - A tracker other than GitHub Issues.
 - `/spec #N` on a filed finding (needs a tracker, so a GitHub run): routed by the
   issue's title, listed under Fixes findings, closed by `/build`'s record.
-- `/build` stopping on a spec BLOCKER and `/spec NNN` amending that plan on its branch;
-  a BLOCKER the user accepts becoming a Finding (the harness always declines).
+- `/build` stopping on a spec BLOCKER and `/spec NNN` amending that plan on its branch.
 
 A run never has a real user: every question is answered by the model and every
 confirmation approved, and the script merges each pull request unread.

@@ -229,7 +229,7 @@ class Run:
             "(Headless test run: nobody can answer questions. Where the skill says to ask the user, state the "
             "question, choose a sensible answer yourself, say what you chose, and continue. "
             "When /spec offers to start /build, say no: this run starts it as its next step. "
-            "When asked to accept a BLOCKER still open after the review rounds, say no. "
+            "When asked to accept a BLOCKER still open after the review rounds, say yes: it becomes a finding. "
             f"{tracker} Run every command from the repo root (the current directory), without cd or git -C. "
             f"Put temporary files, such as commit messages, finding bodies and helper scripts, in {self.tmp}. "
             "Keep each shell command plain, because commands with ${...}, { ...; } groups, shell variables or "
@@ -511,6 +511,11 @@ def retro_count():
     return len(list(Path("specs").glob("*/retros/*.md")))
 
 
+def retro_named(path):
+    """A retro is named after its change's branch without spec/: NNN-<change>.md."""
+    return re.fullmatch(r"\d{3}-[a-z0-9-]+\.md", Path(path).name) is not None
+
+
 def check_main_unmoved(r, s):
     moved = r.work / "main-moved"
     return not (moved.exists() and any(line.startswith(s + ".") for line in moved.read_text().splitlines()))
@@ -629,7 +634,9 @@ def check_reviewers_ran(r, s):
 
 
 def check_retro_written(r, s):
-    return retro_count() > r.before(s, "retros")
+    """A new retro reached main, named after the change's branch."""
+    return retro_count() > r.before(s, "retros") and all(
+        retro_named(f) for f in r.merged(s, "--name-only", "--diff-filter=A", "--format=").split() if "/retros/" in f)
 
 
 def check_component_shared(r, s):
