@@ -454,15 +454,20 @@ def size(root):
     return "wording", reasons or ["no criterion, decision or Implementation changed"]
 
 
-LEAD = r"^[\s>*-]*`?"
-RED = re.compile(LEAD + r"Red: \(([^)]+)\) (.+?) (fails?|passed at once)\b(.*)$", re.M)
-GREEN = re.compile(LEAD + r"Green: \(([^)]+)\) (.+?)`?\s*$", re.M)
+# The Red: and Green: lines /build writes under its plan's tasks. trace.py reads them
+# with test_lines() too, so the record's counts and the trace read them alike.
+LEAD = r"^[^A-Za-z\n]*"
+RED = re.compile(LEAD + r"Red: \(([^)]+)\) (.+?) (fails?|passed at once)\b[:\s—–-]*(.*)$", re.M)
+GREEN = re.compile(LEAD + r"Green: \(([^)]+)\) (.+?)\s*$", re.M)
+BROKEN = re.compile(r"\bfails? (with|when)\b")
+AFTER = re.compile(r"\.\s.*$|;\s.*$|\s[—–]\s.*$")  # prose after a line's tests
 COUNTED = re.compile(r"^(\d+) (\S+) tests?$")
 
 
 def _tests(field):
     """[(name or pattern, how many tests it stands for)] from a Red or Green line."""
-    m = COUNTED.match(field.strip())
+    field = re.sub(r"\s+(both|each|all)$", "", field.strip(" `."))
+    m = COUNTED.match(field)
     if m:
         return [(m.group(2), int(m.group(1)))]
     names = [n.strip(" `") for n in re.split(r",\s*|\s+and\s+", field) if n.strip(" `")]
@@ -473,31 +478,47 @@ def _ids(field):
     return set(re.findall(r"\b(?:AC|G)\d+\b", field))
 
 
+def test_lines(text):
+    """Each Red: and Green: line in text, in order: dicts with kind (red, once or green),
+    criterion, tests (as written), [(name or pattern, count)], reason and, for once, broken."""
+    found = []
+    for m in RED.finditer(text):
+        once = m.group(3) == "passed at once"
+        line = {"kind": "once" if once else "red", "criterion": m.group(1).strip(), "test": m.group(2).strip(" `"),
+                "tests": _tests(m.group(2)), "reason": m.group(4).strip(), "at": m.start()}
+        if once:
+            line["broken"] = bool(BROKEN.search(m.group(4)))
+        found.append(line)
+    for m in GREEN.finditer(text):
+        field = AFTER.sub("", m.group(2)).strip(" `.")
+        found.append({"kind": "green", "criterion": m.group(1).strip(), "test": field,
+                      "tests": _tests(field), "at": m.start()})
+    return sorted(found, key=lambda x: x["at"])
+
+
 def test_first(plan):
     """(k seen failing, n tests, m passed at once, b of those seen failing with the code broken,
     [greens with no red before them], [passed at once and never seen failing])."""
     from fnmatch import fnmatchcase
     text = Checker.strip_comments(Path(plan).read_text())
-    lines = sorted([(m.start(), "red", m) for m in RED.finditer(text)]
-                   + [(m.start(), "green", m) for m in GREEN.finditer(text)], key=lambda x: x[0])
     reds, k, m_once, broken, missing, unseen = [], 0, 0, 0, [], []
-    for _, kind, m in lines:
-        ids, tests = _ids(m.group(1)), _tests(m.group(2))
-        if kind == "red":
-            reds.append((ids, [t for t, _ in tests]))
-            if m.group(3) == "passed at once":
-                m_once += sum(c for _, c in tests)
-                if "fails with" in m.group(4):
-                    broken += sum(c for _, c in tests)
-                else:
-                    unseen += [(m.group(1), t) for t, _ in tests]
+    for line in test_lines(text):
+        ids, tests, count = _ids(line["criterion"]), line["tests"], sum(c for _, c in line["tests"])
+        if line["kind"] == "red":
+            k += count
+        elif line["kind"] == "once":
+            m_once += count
+            if line["broken"]:
+                broken += count
             else:
-                k += sum(c for _, c in tests)
+                unseen += [(line["criterion"], t) for t, _ in tests]
+        if line["kind"] != "green":
+            reds.append((ids, [t for t, _ in tests]))
             continue
-        for name, count in tests:
+        for name, c in tests:
             if not any(ids & r_ids and any(name == r or fnmatchcase(name, r) or fnmatchcase(r, name)
                                            for r in r_tests) for r_ids, r_tests in reds):
-                missing.append((m.group(1), name, count))
+                missing.append((line["criterion"], name, c))
     n = k + m_once + sum(c for _, _, c in missing)
     return k, n, m_once, broken, missing, unseen
 

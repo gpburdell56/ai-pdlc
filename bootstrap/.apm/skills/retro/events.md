@@ -4,7 +4,10 @@ What the PDLC trace records, and where each event comes from. Claude Code's
 session log is the one record of a session; `scripts/trace.py` reads it at the end
 of each session and writes these events to `.ai-pdlc/trace.jsonl` (gitignored). A
 `line` event comes from a fixed line a skill writes in its visible output, which
-the user sees too; a `log` event from what the session log records anyway. The
+the user sees too; a `plan` event from a fixed line `/build` adds under a task in
+its plan (read from its edits to the plan, so the trace and `check_specs.py
+--test-first` read the same lines); a `log` event from what the session log
+records anyway. The
 trace holds only the fields below, never file contents or command output.
 
 `/retro` reads the trace's summary; `trace.py check` checks a trace against the
@@ -21,9 +24,9 @@ project without pull requests is checked the same way.
 | `size.switched` | line: `(was ` (a new size line after the measure grew) | size, was, why | /spec |
 | `review` | log: a reviewer agent's report (`BLOCKER <rule>` lines and `VERDICT:`) | agent, round, verdict, BLOCKERs by rule, tokens (the reviewer's own log) | /spec, /build |
 | `plan.committed` | log: a `git commit` whose message has a `Plan: specs/plans/…` line (the spec change and its plan) | plan | /spec |
-| `test.red` | line: `Red: (` (the criterion id, the test, why it fails) | criterion, test | /build |
-| `test.passed-at-once` | line: `passed at once —` (the earlier work that covers it, then `; fails with <the break>` once the code was broken to see it fail) | criterion, test, broken | /build |
-| `test.green` | line: `Green: (` (the criterion id and the test) | criterion, test | /build |
+| `test.red` | plan: `Red: (` (the criterion id, the test, why it fails) | criterion, test | /build |
+| `test.passed-at-once` | plan: `passed at once —` (the earlier work that covers it, then `; fails with <the break>` once the code was broken to see it fail) | criterion, test, broken | /build |
+| `test.green` | plan: `Green: (` (the criterion id and the test) | criterion, test | /build |
 | `task.ticked` | log: an edit to a plan in `specs/plans/` that ticks boxes | plan, boxes | /build |
 | `workaround` | line: `Workaround: ` (what was needed → what was done instead) | text | /build |
 | `blocked` | log: a tool call refused for permission | tool, command | any |

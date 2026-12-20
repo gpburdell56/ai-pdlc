@@ -466,6 +466,17 @@ class TestFirstTest(unittest.TestCase):
             """)
         self.assertEqual(out, "TEST-FIRST 1 of 2 tests seen failing first (1 passed at once, 1 of them seen failing with the code broken)\n")
 
+    def test_the_forms_build_writes(self):
+        out = self.run_plan("""\
+            - [x] (AC4) long titles
+              - Red: (AC4) 2 test_ac4_* tests fail: no cut
+              - Green: (AC4) 2 test_ac4_* tests. Next, the break for the two that passed at once
+              - Red: (AC4) test_ac4_c and test_ac4_d passed at once — G3 cuts at 50; both fail with the limit raised to 60
+              - Green: (AC4) test_ac4_c and test_ac4_d
+              - Red: (AC4) test_ac4_e passed at once — G3 cuts at 50; fails when the cut keeps the hyphen
+            """)
+        self.assertEqual(out, "TEST-FIRST 2 of 5 tests seen failing first (3 passed at once, 3 of them seen failing with the code broken)\n")
+
     def test_the_criterion_must_match(self):
         out = self.run_plan("""\
             - [x] (AC1) a title becomes a slug

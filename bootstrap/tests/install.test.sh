@@ -616,6 +616,8 @@ check "/build breaks the code to see a test that passed at once fail, under a ti
   "grep -qi 'break the code temporarily' '$B' && grep -q 'timeout 60' '$B' && grep -q 'Restore the code even if' '$B' && grep -q 'passed at once — .*; fails with' '$B' && ! grep -q \"Don't change the code to watch it fail\" '$B'"
 check "acceptance-reviewer: a test that passed at once with no break that made it fail is a proof BLOCKER" \
   "grep -q 'fails with' '$PKG/.apm/agents/acceptance-reviewer.agent.md' && ! grep -q 'kept without breaking the code' '$PKG/.apm/agents/acceptance-reviewer.agent.md'"
+check "events.md: the trace reads test lines from the plan, not from chat" \
+  "[ \"\$(grep -cE '^\| .test\.(red|passed-at-once|green). \| plan: ' '$S/retro/events.md')\" = 3 ]"
 check "events.md: test.passed-at-once records whether a break made it fail" "grep '^| .test.passed-at-once.' '$S/retro/events.md' | grep -q 'broken'"
 check "e2e: each build record's test counts match --test-first on the plan it removed" \
   "grep -q '^check_process_counts()' '$E2E' && grep -q '| \`process-counts\`' '$PKG/tests/e2e.md' && ! grep -L 'process-counts' \$(grep -l 'build-record' '$PKG'/tests/scenarios/*.md) | grep -q ."

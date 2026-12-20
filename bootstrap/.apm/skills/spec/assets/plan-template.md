@@ -46,7 +46,7 @@
 
 ## Tasks
 <!-- Ordered, small; each is one or a few red → green → refactor cycles and names its AC ids.
-     /build adds each Red: and Green: line it writes under its task, so that
+     /build writes each Red: and Green: line under its task, so that
      `check_specs.py --test-first` can count them for the record:
      - [x] (AC3) …
        - Red: (AC3) test_ac3_rejects_empty_title fails: no ValueError raised

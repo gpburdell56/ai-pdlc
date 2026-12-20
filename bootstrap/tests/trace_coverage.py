@@ -8,7 +8,7 @@ events table, which the per-run check uses. Evidence names events in backticks,
 or says what else it reads ("artifact: ...", "harness: ..."), parts separated by ";".
 
 Errors: a check with no evidence, or a name that isn't an event.
-Gaps: an event no rule uses; a `line` event no writer is told to write (its
+Gaps: an event no rule uses; a `line` or `plan` event no writer is told to write (its
 skill's instructions, or a shared rule, contain the line's start); a `log` event
 the extractor (.apm/skills/retro/scripts/trace.py) doesn't produce.
 
@@ -40,7 +40,7 @@ def events(text):
         kind, _, rest = source.partition(":")
         line = re.search(r"`([^`]+)`", rest)
         out[name.strip("`")] = {"source": kind.strip(),
-                                **({"line": line.group(1)} if kind.strip() == "line" and line else {}),
+                                **({"line": line.group(1)} if kind.strip() in ("line", "plan") and line else {}),
                                 "writers": [w.strip().lstrip("/") for w in writers.split(",")]}
     return out
 
@@ -81,7 +81,7 @@ def coverage(events_md, consumers, skills, rules, extractor):
     for n, e in ev.items():
         if n not in used:
             gaps.append(f"`{n}`: no evaluation rule uses it")
-        if e["source"] == "line":
+        if e["source"] in ("line", "plan"):
             writers = skills.values() if e["writers"] in (["any"], ["every skill"]) \
                 else [skills.get(w, "") for w in e["writers"]]
             if not any(e["line"] in t for t in [*writers, rules]):

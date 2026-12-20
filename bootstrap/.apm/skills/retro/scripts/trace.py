@@ -27,6 +27,10 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
+# /build's Red: and Green: lines are read as check_specs.py --test-first reads them.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "spec" / "scripts"))
+from check_specs import test_lines  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 EVENTS_MD = HERE.parent / "events.md"
 TRACE = Path(".ai-pdlc") / "trace.jsonl"
@@ -35,8 +39,6 @@ SKILLS = {"bootstrap", "idea", "spec", "build", "retro"}
 # The fixed lines (events.md). Each starts its line, after any list marker.
 LEAD = r"^[^A-Za-z\n]*"
 SIZE = re.compile(LEAD + r"Size: (wording|small|full)\b(?:\s*\(was (wording|small|full)\))?\s*(?:[—–-]+\s*)?(.*)$", re.M)
-RED = re.compile(LEAD + r"Red: \(([^)]+)\) (.+?) (fails?|passed at once)\b[:\s—–-]*(.*)$", re.M)
-GREEN = re.compile(LEAD + r"Green: \(([^)]+)\) (.+?)\s*$", re.M)
 WORKAROUND = re.compile(LEAD + r"Workaround: (.+?)\s*$", re.M)
 FINDING = re.compile(LEAD + r"Finding: (.+?)\s*$", re.M)
 FILED = re.compile(LEAD + r"Filed: (\S+)", re.M)
@@ -167,13 +169,6 @@ def _scan(path, agent=None):
                 text = b.get("text", "")
                 for m in SIZE.finditer(text):
                     add(t, "size.line", "line", size=m.group(1), was=m.group(2), why=m.group(3).strip())
-                for m in RED.finditer(text):
-                    kind = "test.red" if m.group(3).startswith("fail") else "test.passed-at-once"
-                    extra = {"broken": "fails with" in m.group(4)} if kind == "test.passed-at-once" else {}
-                    add(t, kind, "line", criterion=m.group(1).strip(), test=_clean(m.group(2)),
-                        reason=m.group(4).strip(), **extra)
-                for m in GREEN.finditer(text):
-                    add(t, "test.green", "line", criterion=m.group(1).strip(), test=_clean(m.group(2)))
                 for m in WORKAROUND.finditer(text):
                     add(t, "workaround", "line", text=m.group(1))
                 for m in FINDING.finditer(text):
@@ -219,7 +214,15 @@ def _scan(path, agent=None):
                             add(t, "build.recorded", "log", plan=m.group(2), findings=_findings(message))
                         elif m:
                             add(t, "plan.committed", "log", plan=m.group(2))
-                elif name == "Edit" and "/specs/plans/" in "/" + str(i.get("file_path", "")).lstrip("/"):
+                elif name in ("Edit", "Write") and "/specs/plans/" in "/" + str(i.get("file_path", "")).lstrip("/"):
+                    # The Red: and Green: lines this edit adds under the plan's tasks.
+                    old = set(str(i.get("old_string", "")).splitlines())
+                    added = "\n".join(l for l in str(i.get("new_string", i.get("content", ""))).splitlines()
+                                      if l not in old)
+                    for line in test_lines(added):
+                        kind = {"red": "test.red", "once": "test.passed-at-once", "green": "test.green"}[line["kind"]]
+                        extra = {k: line[k] for k in ("reason", "broken") if k in line}
+                        add(t, kind, "plan", criterion=line["criterion"], test=_clean(line["test"]), **extra)
                     boxes = (str(i.get("new_string", "")).lower().count("[x]")
                              - str(i.get("old_string", "")).lower().count("[x]"))
                     if boxes > 0:
