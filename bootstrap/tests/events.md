@@ -21,7 +21,7 @@ trace holds only the fields below, never file contents or command output.
 | `size.stated` | line: `Size: ` (the size line) | size, why | /spec |
 | `size.measured` | log: `SIZE <size>` from `check_specs.py --size` | size, reasons | /spec |
 | `size.switched` | line: `(was ` (a new size line after the measure grew) | size, was, why | /spec |
-| `review` | log: a reviewer agent's report (`BLOCKER <rule>` lines and `VERDICT:`) | agent, round, verdict, BLOCKERs by rule, tokens (the reviewer's own log) | /spec, /build |
+| `review` | log: a reviewer agent's report (`BLOCKER <rule>` lines and `VERDICT:`; the retro-reviewer's `FINDING` and `PROPOSAL` lines and `VERDICT: <n> findings, <m> proposals`) | agent, round, verdict (ready, changes needed, or the retro-reviewer's counts), BLOCKERs by rule, tokens (the reviewer's own log) | /spec, /build, /retro |
 | `plan.committed` | log: a `git commit` whose message has a `Plan: specs/plans/…` line (the spec change and its plan) | plan | /spec |
 | `test.red` | plan: `Red: (` (the criterion id, the test, why it fails) | criterion, test | /build |
 | `test.passed-at-once` | plan: `passed at once —` (the earlier work that covers it, then `; fails with <the break>` once the code was broken to see it fail) | criterion, test, broken | /build |

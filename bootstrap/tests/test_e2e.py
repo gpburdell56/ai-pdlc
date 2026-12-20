@@ -135,5 +135,54 @@ class Records(unittest.TestCase):
         self.assertFalse(e2e.check_no_leftovers(self.run_, "s"))
 
 
+class Tags(unittest.TestCase):
+    """A scenario's tag goes to the lane's own remote; to the store only if its checks passed."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.store, origin, clone = self.tmp / "store.git", self.tmp / "origin.git", self.tmp / "clone"
+        git(self.tmp, "init", "-q", "--bare", "-b", "main", str(self.store))
+        git(self.tmp, "clone", "-q", str(self.store), str(clone))
+        git(clone, "config", "user.email", "t@example.com")
+        git(clone, "config", "user.name", "t")
+        git(clone, "commit", "-q", "--allow-empty", "-m", "baseline")
+        git(clone, "push", "-q", "origin", "HEAD:main")
+        git(self.tmp, "clone", "-q", "--bare", str(self.store), str(origin))
+        git(clone, "remote", "set-url", "origin", str(origin))
+        self.old = os.getcwd()
+        os.chdir(clone)
+        self.r = object.__new__(e2e.Run)
+        self.r.remote, self.r.store, self.r.log = "local", self.store, self.tmp / "e2e.log"
+
+    def tearDown(self):
+        os.chdir(self.old)
+
+    def tags(self, repo):
+        return git(self.tmp, "--git-dir", str(repo), "tag").split()
+
+    def test_a_scenario_that_passed_reaches_the_store(self):
+        self.r.keep_tag("small", passed=True)
+        self.assertIn("e2e-after-small", self.tags(self.tmp / "origin.git"))
+        self.assertIn("e2e-after-small", self.tags(self.store))
+
+    def test_one_that_missed_stays_in_the_lane_and_the_store_keeps_its_last_good_tag(self):
+        self.r.keep_tag("small", passed=True)
+        good = git(self.tmp, "--git-dir", str(self.store), "rev-parse", "e2e-after-small")
+        git(Path.cwd(), "commit", "-q", "--allow-empty", "-m", "a bad run")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.r.keep_tag("small", passed=False)
+        self.assertEqual(git(self.tmp, "--git-dir", str(self.store), "rev-parse", "e2e-after-small"), good)
+        self.assertNotEqual(git(self.tmp, "--git-dir", str(self.tmp / "origin.git"), "rev-parse", "e2e-after-small"),
+                            good)
+
+    def test_a_forked_lane_copies_its_parents_remote(self):
+        os.environ["E2E_SOURCE"] = str(self.tmp / "origin.git")
+        try:
+            self.assertEqual(self.r.source(), self.tmp / "origin.git")
+        finally:
+            del os.environ["E2E_SOURCE"]
+        self.assertEqual(self.r.source(), self.store)
+
+
 if __name__ == "__main__":
     unittest.main()

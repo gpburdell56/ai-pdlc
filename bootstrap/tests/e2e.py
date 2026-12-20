@@ -29,7 +29,8 @@ Env:  E2E_REPO     GitHub repo to use (default gpburdell56/pdlc-e2e-test). Its n
                    commit with only the sample project.
       E2E_REMOTE   local (default) or github.
       E2E_STORE    local runs: the bare repo each run copies its remote from and
-                   pushes its e2e-after-* tags to (default .ai-pdlc/e2e-remote.git at
+                   pushes the e2e-after-* tag of each scenario whose checks all passed
+                   to, so a bad run keeps the last good state (default .ai-pdlc/e2e-remote.git at
                    the repo root; cloned from E2E_REPO with gh the first time).
       E2E_HISTORY  file the run appends one line to: date, commit, scenarios,
                    minutes, checks passed, blocked calls, on-the-fly scripts and each
@@ -163,7 +164,8 @@ class Run:
                 self.store.parent.mkdir(parents=True, exist_ok=True)
                 sh("gh", "repo", "clone", self.repo, str(self.store), "--", "--bare", "-q", check=True)
             self.say(f"== preparing {self.clone} (remote: {self.origin}, local)", log=False)
-            git("clone", "-q", "--bare", str(self.store), str(self.origin), check=True)
+            git("clone", "-q", "--bare", str(self.source()), str(self.origin), check=True)
+            (self.work / "origin.txt").write_text(str(self.origin))  # a lane that forks from this one copies it
             git("clone", "-q", str(self.origin), str(self.clone), check=True)
         os.chdir(self.clone)
         base = f"e2e-after-{start}" if self.partial else "e2e-baseline"
@@ -233,6 +235,25 @@ class Run:
             "Keep each shell command plain, because commands with ${...}, { ...; } groups, shell variables or "
             f"backslash line breaks are refused: write anything longer as a script in {self.tmp} and run it "
             "with python3.)")
+
+    def source(self):
+        """Where a local run copies its remote from: the store, or for a lane that forks
+        from another lane, that lane's own remote (E2E_SOURCE), which has this run's tags."""
+        return Path(os.environ["E2E_SOURCE"]) if os.environ.get("E2E_SOURCE") else self.store
+
+    def keep_tag(self, name, passed):
+        """Tag the scenario's end state: in the lane's own remote always, so the next run of the
+        lane and the lanes that fork from it start there; in the store only when every check of
+        the scenario passed, so a bad run can't replace the last good state there."""
+        tag = f"e2e-after-{name}"
+        git("tag", "-f", tag)
+        ok("git", "push", "-q", "--force", "origin", tag)
+        if self.remote != "local":
+            return
+        if passed:
+            ok("git", "push", "-q", "--force", str(self.store), f"refs/tags/{tag}")
+        else:
+            self.say(f"   kept the store's {tag}: a check of {name} missed")
 
     # One step: one headless session running one request of a scenario.
 
@@ -378,14 +399,14 @@ class Run:
         s = scenarios.load()[name]
         for step, request in zip(scenarios.steps(s), s["requests"]):
             self.step(name, step, request)
-        # A later run can start from here (SCENARIOS=<the next one>).
-        tag = f"e2e-after-{name}"
-        git("tag", "-f", tag)
-        ok("git", "push", "-q", "--force", "origin", tag)
-        if self.remote == "local":
-            ok("git", "push", "-q", "--force", str(self.store), f"refs/tags/{tag}")
+        # A later run, or a lane that forks from here, starts from this state
+        # (SCENARIOS=<the next one>); the store gets it only once its checks pass.
+        git("tag", "-f", f"e2e-after-{name}")
+        ok("git", "push", "-q", "--force", "origin", f"e2e-after-{name}")
         (self.work / f"{name}.done").write_text("")  # a lane that forks from here may start (--jobs)
+        before = self.checks_ok, self.checks_all
         self.run_checks(name)
+        self.keep_tag(name, passed=self.checks_ok - before[0] == self.checks_all - before[1])
 
     def report(self, label, checks):
         """The incidents that slow a run down, and one history line with the checks
@@ -454,6 +475,8 @@ class Run:
                 lane = self.work / f"lane-{i + 1}"
                 env = {**os.environ, "E2E_REMOTE": "local", "SCENARIOS": ",".join(names),
                        "E2E_HISTORY": str(lane / "history.tsv")}
+                if parent is not None:  # fork from the parent lane's remote, which has this run's tag
+                    env["E2E_SOURCE"] = (self.work / f"lane-{parent + 1}" / "origin.txt").read_text().strip()
                 with open(self.work / f"lane-{i + 1}.log", "w") as log:
                     procs[i] = subprocess.Popen([sys.executable, __file__, "--jobs", "1", str(lane)], env=env,
                                                 stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)

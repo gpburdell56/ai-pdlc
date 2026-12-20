@@ -35,7 +35,8 @@ The full run, in file order. Each starts from the state the scenario it names
 leaves; in one clone it runs on the state the one before it leaves, which includes
 that. With `--jobs`, it runs from exactly that state. Run one alone with
 `SCENARIOS=<name>`, from the tag an earlier run pushed (locally, the tags are in
-`.ai-pdlc/e2e-remote.git`).
+`.ai-pdlc/e2e-remote.git`, which gets a scenario's tag only when all its checks passed,
+so it keeps the last good state; a lane that forks copies its parent lane's remote).
 
 | Scenario | What it represents | Size |
 |---|---|---|
