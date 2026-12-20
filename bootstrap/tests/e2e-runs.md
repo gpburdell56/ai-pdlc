@@ -7,6 +7,20 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-20, `573329a local jobs2`** (confirms a09519f and 573329a): 26m, 60/61
+  checks, 2 blocked calls.
+  - **Confirmed:** every /spec wrote its size line first (`size`, `size-measured`
+    pass in all five); every spec committed; the retros are named `NNN-<change>.md`;
+    the retro-reviewer used the per-task facts (it explained the second spec round
+    by its round-1 BLOCKERs, and listed the SUGGESTIONs of each round). No review
+    ended with a BLOCKER open, so the accepted-BLOCKER path didn't run.
+  - **A miscount the retro found:** 002's retro saw "passed" test runs where the
+    plan's Red lines said 8 and 7 tests failed. /build had piped the output through
+    `sort | uniq -c`, so the line read `   1 FAILED (errors=8)`; session_stats.py now
+    allows counts before `FAILED` (test first).
+  - **Blocked:** `python3 -c` in /spec, twice (reading a spec, printing a plan). It
+    was blocked in /spec in the run before too: a candidate for the permission
+    rules, or for /spec to read with the Read tool.
 - **2026-12-20, `b575370 local jobs2`** (first run of e2e.py, of the retro per change
   with the retro-reviewer and session_stats.py, and of /build running its tasks
   through): 24m, 56/61 checks, 2 blocked calls.

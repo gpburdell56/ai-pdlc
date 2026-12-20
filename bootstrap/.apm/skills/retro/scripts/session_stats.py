@@ -50,7 +50,7 @@ BLOCKER = re.compile(r"^\s*BLOCKER (\S+)", re.M)
 RULE = re.compile(r"^\s*(BLOCKER|SUGGESTION|FINDING|PROPOSAL) ([\w-]+)", re.M)
 TEST_RUN = re.compile(r"\b(?:unittest|pytest|(?:npm|pnpm|yarn) (?:run )?test|go test|cargo test|jest|vitest|make test)\b")
 EXIT = re.compile(r"Exit code (\d+)")
-TEST_FAILED = re.compile(r"^(?:FAILED|ERRORS?)\b|^=+ .*\b\d+ (?:failed|errors?)\b|\b\d+ failing\b", re.M)
+TEST_FAILED = re.compile(r"^[\s\d]*(?:FAILED|ERRORS?)\b|^=+ .*\b\d+ (?:failed|errors?)\b|\b\d+ failing\b", re.M)
 SUBCOMMANDS = {"git", "gh", "python", "python3", "npm", "pnpm", "yarn", "uv", "pip", "cargo", "go", "make"}
 VERDICT = re.compile(r"VERDICT: (.+)")
 # Claude Code's own wording when it refuses a tool call (not a command's own errors).

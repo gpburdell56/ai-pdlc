@@ -31,6 +31,8 @@ def project(folder):
     b = build(Log(sid="b"))
     b.bash("python3 -m unittest tests.test_slug", f"Exit code 1\nFAILED {SECRET}", error=True)
     b.bash("python3 -m unittest 2>&1 | tail -3", "FAILED (failures=1)")  # tail exits 0: the output says
+    b.bash("python3 -m unittest 2>&1 | grep -E '^(FAIL|Ran)' | sort | uniq -c",
+           "   1 FAILED (errors=8)\n   1 Ran 8 tests")  # counted lines (run 573329a)
     b.bash("python3 -m unittest", "OK")
     b.bash(f"ls {SECRET.upper()}", "Exit code 2\nNo such file", error=True)
     tick(b, "(AC3) (added) A Title of spaces")
@@ -78,7 +80,7 @@ class Report(unittest.TestCase):
         tasks = next(l for l in text.splitlines() if l.startswith("- Tasks of /build 001: "))
         ac3 = tasks.split("AC3 ", 1)[1]
         self.assertIn("scripts: fix.py", ac3)
-        self.assertIn("test runs: failed, failed, passed", ac3)
+        self.assertIn("test runs: failed, failed, failed, passed", ac3)
         self.assertIn("failed: ls (exit 2)", ac3)
         self.assertIn("blocked: gh pr", ac3)
 
