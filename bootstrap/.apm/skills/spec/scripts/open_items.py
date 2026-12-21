@@ -22,6 +22,8 @@ import subprocess
 
 DECISION = re.compile(r"^(Filed|Not filed|Dismissed|Open): (.+)$")
 PREFIX = re.compile(r"^(component [^:]+|package|\d{3}-[a-z0-9-]+):")
+# An item may start with its kind before its title: "finding — package: …", "proposal (package): …".
+LEAD = re.compile(r"^(?:finding|proposal)\b\s*(?:\((constitution|package|promote)\))?\s*(?:—|:)?\s*")
 CLOSES = re.compile(r"^Closes:? (.+)$", re.M)
 
 
@@ -67,9 +69,13 @@ def key_of(kind, text):
 
 
 def in_scope(title, retro_nnn, scope, package):
+    lead = LEAD.match(title)
+    if lead:
+        title = title[lead.end():]
     m = PREFIX.match(title)
-    if m:
-        return m.group(1) == scope or (package and m.group(1) == "package")
+    if m or (lead and lead.group(1) == "package"):
+        owner = m.group(1) if m else "package"
+        return owner == scope or (package and owner == "package")
     return scope[:3].isdigit() and retro_nnn == scope[:3]
 
 

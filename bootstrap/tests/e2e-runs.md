@@ -7,6 +7,32 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-20, `6c34051 local jobs2`** (tests 936f52a, 67ee954 and 6c34051 with no
+  tracker): 24m, 61/61 checks, 0 blocked calls in the main sessions.
+  - **Confirmed:** every /spec and /retro ran `open_items.py` (component too, in
+    shared-component) and none listed issues; each retro is an empty `Retro NNN:`
+    commit whose Decisions are `Open:` lines, as with no tracker they should be.
+  - **Bug, found by Retro 002 itself:** `open_items.py 002-file-names --package`
+    printed none while Retro 001 held five open package items. The retros wrote the
+    kind before the title (`Open: finding — package: …`, `Open: proposal (package):
+    …`), and the script read a scope prefix only at the start. Fixed: the script skips
+    a leading kind and reads `(package)` as the scope (test from these lines), and the
+    retro template and /retro say each item starts with its issue title.
+  - **Path:** shared-component's retro-reviewer ran the script as
+    `.claude/skills/retro/scripts/open_items.py`; the agent now names its full path.
+  - **67ee954, partly:** round 1 still raised `consistency` in new-capability (and
+    full-change, one of three BLOCKERs), but small and shared-component passed in one
+    round. Watch.
+  - **Harness gap, not fixed:** new-capability's spec-reviewer made a `python3 -c`
+    call (to check `'İ'.lower()`), which was denied; the "no tool call was blocked"
+    check reads only the main sessions, so it passed. Retro 001 filed it, and that
+    session_stats' summary says "Blocked commands: none" while its /spec line lists
+    the block. Both open.
+  - **Retro proposals, open:** name a BLOCKER fixed after the last round "fixed, not
+    re-reviewed"; check new nouns against the glossary before the review (glossary
+    BLOCKER in round 1 of new-capability and full-change); a `Size measured:` line in
+    /spec's record.
+
 - **2026-12-20, `5902057 local jobs2`** (confirms db89dbc): 27m, 60/61 checks, 1
   blocked call.
   - **Confirmed:** new-capability's first Red failed on a stub ("stub returns the

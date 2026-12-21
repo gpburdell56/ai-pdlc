@@ -72,6 +72,22 @@ class OpenItems(unittest.TestCase):
         with_package = self.run_script("001-slugs", "--package")
         self.assertIn("#6 package: shorter Process line", with_package)
 
+    def test_a_leading_kind_is_read_as_the_retros_wrote_it(self):
+        # As retros wrote them in e2e run 6c34051: a list item, a kind, then the title or the kind's scope.
+        self.commit(retro("001", "- Open: finding — package: session_stats.py miscounts blocked commands",
+                          "- Open: proposal (package): `.claude/skills/spec/SKILL.md` step 5, add a Size measured line",
+                          "- Open: proposal (promote): `specs/constitution.md`, add a principle",
+                          "- Open: finding — 001-slugs: a slug can be empty"))
+        out = self.run_script("002-file-names", "--package")
+        self.assertIn("session_stats.py miscounts", out)
+        self.assertIn("Size measured line", out)
+        self.assertNotIn("add a principle", out)
+        self.assertNotIn("a slug can be empty", out)
+        own = self.run_script("001-slugs")
+        self.assertIn("add a principle", own)
+        self.assertIn("a slug can be empty", own)
+        self.assertNotIn("Size measured line", own)
+
     def test_reads_only_decisions_lines_of_retro_commits(self):
         self.commit("Spec 001: x\n\nOpen: not a decision\nFiled: #9 001-slugs: not a retro")
         self.commit(retro("001"))
