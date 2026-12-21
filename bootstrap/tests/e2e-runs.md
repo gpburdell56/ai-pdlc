@@ -7,6 +7,28 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-20, `ebb92b7 local jobs2`** (tests 470fc36 to ebb92b7: reviewer blocks
+  counted, break_run.py, package items upstream with the fallback, tests-counted,
+  git-writes-clean, the glossary warning): 33m, 65/69 checks, 11 blocked calls.
+  - **Confirmed:** /build ran `break_run.py` 15 times, all BROKEN then RESTORED (#1);
+    the one `break_ac6.py` only wrapped it, to pass a break of several lines, and
+    Retro 002 proposed the fix itself. With no `gh`, package items fell back to
+    `Open: package: …` lines. git-writes-clean passed in every scenario. Every step
+    prints "Ignoring 24 permissions.allow entries … not been trusted": expected, e2e.py
+    passes the rules with `--settings` (all of today's runs show it).
+  - **Fixed:** `tests-counted` missed small: the change edited a test helper four tests
+    call; tests calling a changed helper now count (test from this run).
+    `break_run.py -e` reads `\n` in the old and new text. /retro runs `gh repo view`
+    only when the constitution names `gh` (4 blocked calls). The three reviewers read
+    files with Read, Grep and Glob and run one command per Bash call (5 blocked:
+    `cat`, `ls`, `echo` and chains, which the rules don't allow in a subagent).
+  - **Lapse, watch:** shared-component's /spec wrote no size line (size, size-measured).
+  - **Recurs:** /spec wrote `check_examples.py` and `examples.py` to work out expected
+    outputs for its examples (as `check_lower.py` in 6c34051); a retro proposed a
+    script. Round-1 `consistency` BLOCKERs are back in full-change (×2) and
+    new-capability, so 67ee954 helps but doesn't settle it. The glossary warning fired
+    ('words', 'slug', 'folder'); one glossary BLOCKER was about meaning, not case.
+
 - **2026-12-20, `d5db8e4 local jobs2`** (confirms d5db8e4 and 2d7df2a): 28m, 61/61
   checks, 0 blocked calls.
   - **Confirmed:** every /build committed its ticked Definition of done before the

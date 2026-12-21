@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Break the code, run a test, and restore the code whatever happens.
 
-Usage: python3 .claude/skills/build/scripts/break_run.py [--timeout SECONDS] FILE OLD NEW -- TEST COMMAND...
+Usage: python3 .claude/skills/build/scripts/break_run.py [-e] [--timeout SECONDS] FILE OLD NEW -- TEST COMMAND...
 
 For a test that passed at once: /build sees it fail another way, by removing the
 behaviour it covers. This replaces OLD, which must occur exactly once in FILE, with
 NEW (empty removes it), runs the test command under a timeout (default 60 seconds; a
 hang counts as failing), then puts FILE back byte for byte, also when the run errors,
-hangs or is interrupted. It prints what the test printed, its last lines, and:
+hangs or is interrupted. With -e, \\n and \\t in OLD and NEW stand for a new line and a
+tab (\\\\ for a backslash), for a break of several lines. It prints what the test
+printed, its last lines, and:
 
   BROKEN: the test failed (exit N)           exit 0: the break makes the test fail
   BROKEN: the test timed out after Ns        exit 0: a hang counts as failing
@@ -19,6 +21,7 @@ Run the test again afterwards, with the test command, to show the restore took.
 """
 import argparse
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -34,10 +37,14 @@ def main(argv):
     cut = argv.index("--")
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--timeout", type=float, default=60)
+    ap.add_argument("-e", action="store_true", help="read \\n, \\t and \\\\ in OLD and NEW")
     ap.add_argument("file")
     ap.add_argument("old")
     ap.add_argument("new")
     args, command = ap.parse_args(argv[:cut]), argv[cut + 1:]
+    if args.e:
+        unescape = lambda s: re.sub(r"\\([nt\\])", lambda m: {"n": "\n", "t": "\t", "\\": "\\"}[m.group(1)], s)
+        args.old, args.new = unescape(args.old), unescape(args.new)
 
     path = Path(args.file)
     original = path.read_bytes()

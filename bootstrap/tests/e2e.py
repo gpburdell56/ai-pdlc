@@ -607,8 +607,9 @@ def check_process_counts(r, s):
     return bool(commits)
 
 
-def _test_functions(source):
-    """{qualified name: its code} for each test function in a Python source, or {} if it doesn't parse."""
+def _functions(source):
+    """{qualified name: (its code, the names it uses)} for each function in a Python
+    source, or {} if it doesn't parse."""
     import ast
     try:
         tree = ast.parse(source)
@@ -620,10 +621,20 @@ def _test_functions(source):
         for child in ast.iter_child_nodes(node):
             if isinstance(child, ast.ClassDef):
                 walk(child, prefix + child.name + ".")
-            elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and child.name.startswith("test"):
-                found[prefix + child.name] = ast.dump(child)
+            elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                used = {n.id for n in ast.walk(child) if isinstance(n, ast.Name)}
+                used |= {n.attr for n in ast.walk(child) if isinstance(n, ast.Attribute)}
+                found[prefix + child.name] = (ast.dump(child), used)
     walk(tree, "")
     return found
+
+
+def _tests_changed(before, after):
+    """How many test functions are new or changed, or call a helper in the file that changed."""
+    helpers = {name.rsplit(".", 1)[-1] for name, (code, _) in after.items()
+               if not name.rsplit(".", 1)[-1].startswith("test") and before.get(name, (None,))[0] != code}
+    return sum(1 for name, (code, used) in after.items() if name.rsplit(".", 1)[-1].startswith("test")
+               and (before.get(name, (None,))[0] != code or used & helpers))
 
 
 def check_tests_counted(r, s):
@@ -641,9 +652,8 @@ def check_tests_counted(r, s):
         changed = 0
         for f in git("diff", "--name-only", base, h).split():
             if f.endswith(".py") and "test" in Path(f).name:
-                before = _test_functions(git("show", f"{base}:{f}", check=False))
-                after = _test_functions(git("show", f"{h}:{f}", check=False))
-                changed += sum(1 for name, code in after.items() if before.get(name) != code)
+                changed += _tests_changed(_functions(git("show", f"{base}:{f}", check=False)),
+                                          _functions(git("show", f"{h}:{f}", check=False)))
         if changed != int(total.group(1)):
             return False
     return bool(commits)

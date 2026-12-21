@@ -21,7 +21,7 @@ Ask the user two questions: what went well, and what was painful. They may skip 
 
 List what is open in this project: `python3 .claude/skills/spec/scripts/open_items.py <NNN-slug> --package`, and for each component the change used, `python3 .claude/skills/spec/scripts/open_items.py component <name>`. It reads the earlier retros' Decisions lines and the `Closes` lines from git, and doesn't read the project's tracker.
 
-Then see whether the package's repo can be reached: `gh repo view <package repo>` (it is private to its collaborators, so it fails without access, without `gh`, or signed out). If it can, list its open issues: `gh issue list -R <package repo> --state open --limit 200 --json number,title`.
+Then see whether the package's repo can be reached. If the constitution's **Issue tracker** or **Pull requests** line names `gh`, run `gh repo view <package repo>` (it is private to its collaborators, so it fails without access or signed out); otherwise, as in a project that doesn't use `gh`, it can't be reached, and you run no `gh` command. If it can, list its open issues: `gh issue list -R <package repo> --state open --limit 200 --json number,title`.
 
 Ask the `retro-reviewer` agent for the retro. Give it the branch, the plan's path and the commit that removed it, the user's answers word for word, what `open_items.py` printed, and the package's open issues (number and title) or "the package's repo can't be reached", nothing else: it reads the records, the specs, the earlier retros and the session counts itself, and you don't pass on your reasoning, so its retro isn't anchored on yours. If the agent can't be started, do the retro yourself from `.claude/agents/retro-reviewer.md`, and say in the retro that it wasn't independent.
 

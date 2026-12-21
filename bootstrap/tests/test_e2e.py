@@ -169,6 +169,24 @@ class Records(unittest.TestCase):
         self.run_.merge_local()
         self.assertTrue(e2e.check_tests_counted(self.run_, "s"))
 
+    def test_tests_that_call_a_changed_helper_count_as_changed(self):
+        # e2e run ebb92b7: a change to assert_rejected changed the 4 tests that call it.
+        Path("tests").mkdir()
+        Path("tests/test_title.py").write_text(
+            "def check(t):\n    assert t\n\ndef test_ac1_rejects_empty():\n    check(1)\n\n"
+            "def test_other():\n    assert True\n")
+        git(self.clone, "add", "-A")
+        git(self.clone, "commit", "-qm", "tests")
+        git(self.clone, "push", "-q", "origin", "HEAD")
+        self.run_.snapshot("s")
+        self.spec()
+        Path("tests/test_title.py").write_text(
+            "def check(t):\n    assert t, 'no title'\n\ndef test_ac1_rejects_empty():\n    check(1)\n\n"
+            "def test_other():\n    assert True\n")
+        self.build()
+        self.run_.merge_local()
+        self.assertTrue(e2e.check_tests_counted(self.run_, "s"))
+
     def test_a_test_first_total_that_misses_a_test_added_is_a_miss(self):
         self.spec()
         Path("tests").mkdir()

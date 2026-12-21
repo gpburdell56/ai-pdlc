@@ -49,6 +49,14 @@ class BreakRun(unittest.TestCase):
         self.assertIn("BROKEN: the test timed out after 2s", r.stdout)
         self.assertEqual((self.root / "code.py").read_text(), CODE)
 
+    def test_e_reads_backslash_n_as_a_new_line_in_old_and_new(self):
+        # e2e run ebb92b7: /build wrote a wrapper script to pass a break of several lines.
+        r = self.run_script("-e", "code.py", "    if n > 50:\\n        return 50\\n", "    pass\\n",
+                            "--", sys.executable, "check.py")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("BROKEN", r.stdout)
+        self.assertEqual((self.root / "code.py").read_text(), CODE)
+
     def test_old_text_must_occur_exactly_once_and_nothing_changes_otherwise(self):
         for old in ("missing", "n"):
             r = self.run_script("code.py", old, "x", "--", sys.executable, "check.py")
