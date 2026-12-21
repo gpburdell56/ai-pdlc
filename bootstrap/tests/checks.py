@@ -200,6 +200,10 @@ def decisions():
           and "spec-edit" in text(A / "acceptance-reviewer.agent.md")
           and not mentions(r"Don't edit `spec\.md`|amended while it isn't built|isn't built yet", S / "build",
                            S / "spec", I, flags=0))
+    build_md = S / "build" / "SKILL.md"
+    check("/build commits the ticked Definition of done before the record's git rm, and finds unticked boxes with Grep",
+          re.search(r"commit the ticked plan[^.]*before[^.]*git rm", text(build_md), re.I) is not None
+          and re.search(r"Grep[^.]*`- \[ \]`", text(build_md)) is not None)
     check("/build runs every task without asking between them",
           not mentions(r"ask before starting the next|before starting the next (one|task)", S / "build"))
     check("/spec offers to start /build once the plan is committed",

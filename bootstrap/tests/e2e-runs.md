@@ -7,6 +7,30 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-20, `2d7df2a` on GitHub** (tests 936f52a, 67ee954, 6c34051 and 2d7df2a
+  with a tracker and pull requests): 38m, 59/60 checks, 4 blocked calls, all in /build.
+  - **Confirmed:** the retros filed 9 issues (#85–#97, between the pull requests; labelled `finding` or
+    `proposal`, created with `gh label list`/`create` first) and recorded each as
+    `Filed: #N <issue title>`; `open_items.py 002-file-names --package` lists the eight
+    package and 002 items, and the later retros wrote `seen again: #85/#88/#89/#95`
+    instead of filing them again. The only `gh` calls were `issue create`, `label
+    list`/`create` and `pr create`: no skill listed issues. Five pull requests, none
+    merged by a skill.
+  - **67ee954 confirmed:** no spec review raised `consistency` in round 1; one raised
+    `glossary`.
+  - **Package bug, fixed:** every /build's record commit failed first: `git rm` of the
+    plan refused, because the ticked Definition-of-done boxes weren't committed
+    (#94; Retro 002 then dismissed the same thing as "not a new problem", headless).
+    /build now commits the ticked plan before the `git rm`. Two of the blocked calls
+    were `python3 -c` to list unticked boxes (#85): /build now greps for `- [ ]`.
+  - **Open, filed:** #88 `--test-first` misreads some Red lines; #89 break scripts
+    (`break_*.py`) again; #90 `make_pr_body.py` to build the pull request body;
+    #91 show the user each BLOCKER fixed after the last round; #95 a `Measured:` size
+    line; #87 an AC3 gap in 001 (the project, not the package). Retro 001 also wrote
+    `file_issues.py` to file five issues with long bodies.
+  - **Not tested:** `/spec #N` and a `Closes #N` record: no scenario fixes a filed
+    finding.
+
 - **2026-12-20, `6c34051 local jobs2`** (tests 936f52a, 67ee954 and 6c34051 with no
   tracker): 24m, 61/61 checks, 0 blocked calls in the main sessions.
   - **Confirmed:** every /spec and /retro ran `open_items.py` (component too, in
