@@ -7,6 +7,20 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-21, `c41637c local jobs2`** (tests c41637c: commands as the rules write
+  them, two Red line forms): 24m, 67/69 checks, 2 blocked calls.
+  - **Confirmed:** blocked calls went from 11 locally and 31 on GitHub to 2, with
+    none from a reviewer, and no script was written on the fly in any step. The
+    run was also the fastest since the lanes began.
+  - **Accepted, watch:** both blocks were no-op probes, `python3 -c "print(1)"` and
+    `python3 -c pass`, which no work depended on; the session said it skipped the
+    command since the rules refuse it.
+  - **Fixed:** `--test-first` took a later Red line that an earlier pattern matched
+    (`test_ac1_exported` after `4 test_ac1_* tests`) as the same tests failing again
+    (28 of 29). A Red line is now a repeat only when it names the same tests or says
+    "still" or "again"; two Reds with the same pattern are different tests. Tests
+    first; all 13 records of today's runs now count what their changes added.
+
 - **2026-12-21, `fa0a900` GitHub** (tests ebb92b7 and fa0a900 on GitHub: package
   items sent upstream, Seen again, the reviewer one-command rule): 43m, 66/68 checks,
   31 blocked calls.

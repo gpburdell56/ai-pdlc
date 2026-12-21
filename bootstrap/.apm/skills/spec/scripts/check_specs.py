@@ -521,7 +521,8 @@ def test_lines(text):
         else:
             tests = _tests(field)
         line = {"kind": "once" if once else "red", "criterion": m.group(1).strip(), "test": field.strip(" `"),
-                "tests": tests, "reason": reason, "at": m.start()}
+                "tests": tests, "reason": reason, "at": m.start(),
+                "again": bool(re.search(r"\b(still|again)\b", m.group(0)))}
         if once:
             line["broken"] = bool(BROKEN.search(m.group(4)))
         found.append(line)
@@ -544,8 +545,11 @@ def test_first(plan):
 
     for line in test_lines(text):
         ids, tests, count = _ids(line["criterion"]), line["tests"], sum(c for _, c in line["tests"])
-        if line["kind"] == "red" and tests and all(seen(ids, t) for t, _ in tests):
-            continue  # the same tests failing again, as in "still fail": counted once
+        again = line["kind"] == "red" and tests and all(
+            ("*" not in t and any(ids & r_ids and t in r_tests for r_ids, r_tests in reds))  # named as before
+            or (line["again"] and seen(ids, t)) for t, _ in tests)        # or "still fail(s)"
+        if again:
+            continue  # the same tests failing again: counted once
         if line["kind"] == "red":
             k += count
         elif line["kind"] == "once":

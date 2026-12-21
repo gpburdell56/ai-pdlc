@@ -500,6 +500,29 @@ class TestFirstTest(unittest.TestCase):
             """)
         self.assertEqual(out, "TEST-FIRST 3 of 3 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
 
+    def test_a_later_red_a_pattern_matches_is_a_new_test(self):
+        # e2e run c41637c's 002-file-names: read as "failing again", so 28 of 29.
+        out = self.run_plan("""\
+            - [x] (AC1) a title becomes a name
+              - Red: (AC1) 2 test_ac1_* tests fail: stub returns ""
+              - Green: (AC1) 2 test_ac1_* tests
+            - [x] (AC1) it is exported
+              - Red: (AC1) test_ac1_exported fails: no such name
+              - Green: (AC1) test_ac1_exported
+            """)
+        self.assertEqual(out, "TEST-FIRST 3 of 3 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
+
+    def test_two_reds_with_the_same_pattern_are_different_tests(self):
+        # e2e run ebb92b7's 001-length-cap, read by the fix for c41637c: 4 of 8.
+        out = self.run_plan("""\
+            - [x] (AC3) cut
+              - Red: (AC3) 3 test_ac3_* tests (a, b, c) fail: not shortened
+              - Green: (AC3) 3 test_ac3_* tests
+              - Red: (AC3) 4 test_ac3_* tests (d, e, f, g) fail: not cut
+              - Green: (AC3) 4 test_ac3_* tests
+            """)
+        self.assertEqual(out, "TEST-FIRST 7 of 7 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
+
     def test_a_count_with_its_file(self):
         out = self.run_plan("""\
             - [x] (AC1) a title becomes a file name
