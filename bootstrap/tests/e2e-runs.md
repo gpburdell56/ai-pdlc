@@ -7,6 +7,16 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-20, `d5db8e4 local jobs2`** (confirms d5db8e4 and 2d7df2a): 28m, 61/61
+  checks, 0 blocked calls.
+  - **Confirmed:** every /build committed its ticked Definition of done before the
+    record: 7 `git rm` calls, none failed; no `python3 -c` call in any step. The
+    retros' items start with their issue title (`Open: package: …`, `Open:
+    002-file-names: …`), and `open_items.py --package` lists them. A `Closes` line
+    with an item's text closed one: Retro 001's open `word_count` docstring finding
+    was fixed in full-change, and the next retro saw it closed.
+  - **Recurs:** break scripts in three of four builds (#89 on GitHub).
+
 - **2026-12-20, `2d7df2a` on GitHub** (tests 936f52a, 67ee954, 6c34051 and 2d7df2a
   with a tracker and pull requests): 38m, 59/60 checks, 4 blocked calls, all in /build.
   - **Confirmed:** the retros filed 9 issues (#85–#97, between the pull requests; labelled `finding` or
