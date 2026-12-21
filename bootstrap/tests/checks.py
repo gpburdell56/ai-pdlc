@@ -201,6 +201,8 @@ def decisions():
           and "spec-edit" in text(A / "acceptance-reviewer.agent.md")
           and not mentions(r"Don't edit `spec\.md`|amended while it isn't built|isn't built yet", S / "build",
                            S / "spec", I, flags=0))
+    check("/spec fixes the checker's lower-case glossary warnings before the review",
+          "`glossary/lower-case`" in section(S / "spec" / "SKILL.md", "Validate (after every create or revise)"))
     build_md = S / "build" / "SKILL.md"
     check("/build breaks the code for a test that passed at once with break_run.py, not a script of its own",
           "python3 .claude/skills/build/scripts/break_run.py" in text(build_md)

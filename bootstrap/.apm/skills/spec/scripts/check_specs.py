@@ -316,6 +316,30 @@ class Checker:
                 self.report("ERROR", "glossary/component-not-defined", cpath, 1,
                             "this component has no glossary entry of type component")
 
+    def check_terms(self, path, text):
+        """A glossary term written in lower case, outside code and links: the rules say to use
+        each term exactly as written, so it is either the term, mis-written, or a plain word
+        that reads as the term."""
+        terms = [term for _, term, _, _ in self.glossary if term[:1].isupper() and not term.isupper()]
+        if not terms:
+            return
+        blank = lambda m: " " * len(m.group(0))
+        prose = re.sub(r"`[^`\n]*`|\[[^\]\n]*\]\([^)\n]*\)", blank, text)
+        # A term written as it is, also inside a longer one ("Title groups" holds "groups"), is fine.
+        for term in sorted((t for _, t, _, _ in self.glossary), key=len, reverse=True):
+            prose = re.sub(r"(?<![\w-])" + re.escape(term) + r"(?:s|es)?(?![\w-])", blank, prose)
+        reported = set()
+        for term in terms:
+            lower = term.lower()
+            rx = re.compile(r"(?<![\w-])" + re.escape(lower) + r"(?:s|es)?(?![\w-])")
+            for m in rx.finditer(prose):
+                line = self.line_of(text, m.start())
+                if (line, m.group(0)) not in reported:
+                    reported.add((line, m.group(0)))
+                    self.report("WARN", "glossary/lower-case", path, line,
+                                f"'{m.group(0)}' reads as the glossary term '{term}': write it as the term, "
+                                "or use a plain word that isn't one")
+
     def check_links(self):
         files = [p for p, _ in self.capabilities.values()] + [p for p, _ in self.components.values()]
         if self.glossary_path.is_file():
@@ -356,6 +380,8 @@ class Checker:
             self.check_ids(path, text)
             self.check_reuse(path, text)
             self.check_implementation(path, text, "G")
+        for path, text in [*self.capabilities.values(), *self.components.values()]:
+            self.check_terms(path, text)
         self.check_components()
         self.check_glossary()
         self.check_links()

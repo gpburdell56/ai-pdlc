@@ -181,6 +181,36 @@ class CheckSpecsTest(SpecTree):
                                  capture_output=True, text=True).returncode, ""
         self.assertEqual(rc, 2)
 
+    # -- glossary terms as written --------------------------------------------
+    # e2e runs: the spec-reviewer's round 1 raised `glossary` for "words" where the glossary has Word.
+    def test_a_term_in_lower_case_is_a_warning(self):
+        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** the slug is empty")
+        out = self.assertReports("glossary/lower-case", severity="WARN", code=0)
+        self.assertIn("'slug'", out)
+        self.assertIn("'Slug'", out)
+
+    def test_a_plural_and_a_term_of_several_words_in_lower_case_are_warnings(self):
+        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty",
+                  "- **Then** no slugs are made, and the title normaliser is not called")
+        out = self.assertReports("glossary/lower-case", severity="WARN", code=0)
+        self.assertIn("'slugs'", out)
+        self.assertIn("'title normaliser'", out)
+
+    def test_a_term_inside_a_longer_term_written_as_is_is_not_a_warning(self):
+        # e2e run 2d7df2a: "Title groups" (a component) holds "groups" (the term Group).
+        self.edit("specs/glossary.md", "| Editor | actor | A person who writes posts. | |",
+                  "| Editor | actor | A person who writes posts. | |\n| Normaliser | domain term | x. | |")
+        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty",
+                  "- **Then** the Title normaliser gives nothing")
+        rc, out = self.run_check()
+        self.assertNotIn("glossary/lower-case", out)
+
+    def test_a_term_in_code_or_a_link_is_not_a_warning(self):
+        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty",
+                  "- **Then** `slug` is empty, as [the slug rules](../components/title-normaliser.md) say")
+        rc, out = self.run_check()
+        self.assertNotIn("glossary/lower-case", out)
+
     # -- ids ------------------------------------------------------------------
     def test_duplicate_criterion_id(self):
         self.edit("specs/001-slugs/spec.md", "### AC2 — nothing usable", "### AC1 — nothing usable")
