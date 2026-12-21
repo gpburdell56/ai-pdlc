@@ -7,6 +7,29 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-21, `fa0a900` GitHub** (tests ebb92b7 and fa0a900 on GitHub: package
+  items sent upstream, Seen again, the reviewer one-command rule): 43m, 66/68 checks,
+  31 blocked calls.
+  - **Confirmed:** with the test repo standing in for the package's repo, the retros
+    sent 8 package issues (#101–#112, the template filled, no project details) and
+    then commented "Seen again" on #101 and #102 instead of opening them again (5
+    comments). Project findings were filed and recorded as `Filed: #100`. #101 and
+    #105 can be fixed from the issue alone: #105 came with an exact repro and a
+    diff. No `break_*.py`: ai-pdlc #1 is done.
+  - **Fixed:** the reviewers ran `git -C <clone>` and `python3 <clone>/.claude/...`
+    (20 of the blocks), likely because Claude Code tells agents their folder resets
+    between calls; they now write commands from the project's root, as the rules do.
+    The pdlc rule now gives every session the same forms (#101, #102, #110), and
+    says to change files with Edit and Write: /build wrote `g23.py`, `t3.py` and
+    `t4.py`, and /spec `splice.py`, only to edit files. `check_specs.py
+    --test-first` misread `3 tests fail: a, b, c` (counted 1; new-capability's
+    tests-counted miss, 12 of 14) and a note after a count (#105); tests first for both.
+  - **Recurs:** `make_pr_body.py` (ai-pdlc #2, filed again as #106); the main
+    sessions' `python3 -c` (now covered by the rule).
+  - **Proposals sent, worth moving to ai-pdlc:** #103 (spec-reviewer flags
+    Implementation steps no criterion needs), #111 (record what each BLOCKER was),
+    #112 (name each script written on the fly in its task's commit).
+
 - **2026-12-20, `ebb92b7 local jobs2`** (tests 470fc36 to ebb92b7: reviewer blocks
   counted, break_run.py, package items upstream with the fallback, tests-counted,
   git-writes-clean, the glossary warning): 33m, 65/69 checks, 11 blocked calls.

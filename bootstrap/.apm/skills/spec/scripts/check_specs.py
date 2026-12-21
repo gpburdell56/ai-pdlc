@@ -494,6 +494,7 @@ COUNTED = re.compile(r"^(\d+) (.+?) tests?(?: in \S+)?$")  # "4 a_* and b_* test
 def _tests(field):
     """[(name or pattern, how many tests it stands for)] from a Red or Green line."""
     field = re.sub(r"\s+(both|each|all)$", "", field.strip(" `."))
+    field = re.sub(r"\s*\([^)]*\)$", "", field)  # "3 test_ac1_* tests (a, b)": a note, not tests
     m = COUNTED.match(field)
     names = [n.strip(" `") for n in re.split(r",\s*|\s+and\s+", m.group(2) if m else field) if n.strip(" `")]
     if m:  # the count stands for all the patterns together
@@ -511,8 +512,16 @@ def test_lines(text):
     found = []
     for m in RED.finditer(text):
         once = m.group(3) == "passed at once"
-        line = {"kind": "once" if once else "red", "criterion": m.group(1).strip(), "test": m.group(2).strip(" `"),
-                "tests": _tests(m.group(2)), "reason": m.group(4).strip(), "at": m.start()}
+        field, reason = m.group(2), m.group(4).strip()
+        bare = re.fullmatch(r"(\d+) tests?", field.strip(" `."))
+        if bare:  # "3 tests fail: a, b, c — why": the names come after the count
+            named = _tests(AFTER.sub("", reason))
+            tests = [(n, int(bare.group(1)) if i == 0 else 0) for i, (n, _) in enumerate(named)] \
+                or [(field, int(bare.group(1)))]
+        else:
+            tests = _tests(field)
+        line = {"kind": "once" if once else "red", "criterion": m.group(1).strip(), "test": field.strip(" `"),
+                "tests": tests, "reason": reason, "at": m.start()}
         if once:
             line["broken"] = bool(BROKEN.search(m.group(4)))
         found.append(line)

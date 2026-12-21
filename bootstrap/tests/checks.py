@@ -205,7 +205,9 @@ def decisions():
           "`glossary/lower-case`" in section(S / "spec" / "SKILL.md", "Validate (after every create or revise)"))
     build_md = S / "build" / "SKILL.md"
     check("every reviewer reads files with its own tools and runs one command per Bash call",
-          all("one command per Bash call" in text(f) for f in A.glob("*.agent.md")))
+          all("one command per Bash call" in text(f) and "never `git -C" in text(f) for f in A.glob("*.agent.md")))
+    check("the pdlc rule gives the command forms the allow rules match",
+          all(s in text(I / "pdlc.instructions.md") for s in ("git -C", "python3 -c", "one per call")))
     check("/retro runs gh only in a project whose constitution names it",
           re.search(r"line names `gh`, run `gh repo view", text(S / "retro" / "SKILL.md")) is not None)
     check("/build breaks the code for a test that passed at once with break_run.py, not a script of its own",

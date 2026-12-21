@@ -482,6 +482,24 @@ class TestFirstTest(unittest.TestCase):
             """)
         self.assertEqual(out, "TEST-FIRST 6 of 6 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
 
+    def test_a_bare_count_with_the_names_after_it(self):
+        # e2e run fa0a900's 001-slugs: counted as 1 test, so the record said 12 of 14.
+        out = self.run_plan("""\
+            - [x] (AC2) accents stay
+              - Red: (AC2) 3 tests fail: test_ac2_a, test_ac2_b, test_ac2_c — marks split groups
+              - Green: (AC2) test_ac2_a, test_ac2_b, test_ac2_c
+            """)
+        self.assertEqual(out, "TEST-FIRST 3 of 3 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
+
+    def test_a_count_with_a_note_after_it(self):
+        # Test repo issue #105, sent by Retro 001 in e2e run fa0a900: it read "2 of 5".
+        out = self.run_plan("""\
+            - [x] (AC1) a task
+              - Red: (AC1) 3 test_ac1_* tests (a, b) fail: x
+              - Green: (AC1) 3 test_ac1_* tests
+            """)
+        self.assertEqual(out, "TEST-FIRST 3 of 3 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
+
     def test_a_count_with_its_file(self):
         out = self.run_plan("""\
             - [x] (AC1) a title becomes a file name
