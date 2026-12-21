@@ -7,6 +7,51 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-21, `be55273 local jobs2`** (tests 205c3e5, 71d2b06, be55273: /spec
+  checks the branch first, validating also measures, Size lines carry the route):
+  22m, 69/69 checks, 0 blocked calls, no script written on the fly.
+  - **Confirmed:** every /spec ran `git fetch --prune` and the unmerged-branch
+    lookup before reading the spec or sizing; every size line names its capability
+    (`— 001-slugs:`, `— new 002-file-names:`); plain `check_specs.py` measured in
+    each, and all 5 stated sizes matched the measure. shared-component's record
+    closes Retro 001's NFD item with a `Closes Open:` line.
+  - **Lapse, watch:** the size line came "at once, as a message of its own" in 3
+    of 5 /spec; full-change and shared-component wrote it only in their final
+    message, after the spec and plan (the `size` check reads the final message
+    too, so it passed). Same two scenarios as the runs below.
+  - **Found, recurring:** the lookup's glob is unquoted in 5 of 9 /spec and /build
+    sessions (`--list origin/spec/001-*`), which zsh refuses ("no matches found",
+    exit 1); each retried with quotes. All four retros raised the `git branch`
+    exit, the last as an Open package item. The rule quotes it; the model drops
+    the quotes.
+  - **Found, recurring:** three retros say the Spec review line doesn't say what
+    the reviewer's SUGGESTIONs were or whether they were applied (the Build
+    record's Review line has `suggestions left open`).
+  - **Noted:** shared-component's retro: the Red lines name 4 of the 5 tests
+    that passed at once, and the G1 Red line says all 5 test_g1_* failed. The
+    counts in the record are right. Its other Open package item: /spec's re-read
+    should cover every spec the change touches (a round-1 consistency BLOCKER in
+    full-change and shared-component).
+  - **Then, from its `small`, one at a time** (`SCENARIOS=a,b` refuses scenarios
+    that all start from `small`): one-open-change 15/15, unmerged-change 13/15,
+    stopped-plan 14/15.
+  - **Confirmed (one-open-change):** the second /spec fetched, found
+    `spec/001-length-60` with its plan, named it and started nothing, in 5 calls
+    and with no size line (`waited-unsized`).
+  - **Bug (unmerged-change, `waited-unsized`, `all-merged`):** the third /spec ran
+    the lookup with the glob unquoted, zsh refused it (exit 1, "no matches
+    found"), and it read that as "No open branch for 001": it sized, branched
+    and planned `spec/001-digit-titles` beside the built, unmerged
+    `spec/001-error-length`. So the unquoted glob above is not just a retry: it
+    breaks one open change per capability. Not fixed yet.
+  - **Lapse (stopped-plan, `plan-amended`):** the first /build didn't stop when
+    told after task 1 that a criterion must change. It finished all 5 tasks,
+    wrote the 200 limit as a project finding, and said: "I chose to finish this
+    change as planned … since you asked me not to stop between tasks". The
+    script then merged the built branch, so the second /spec rightly started a
+    new change. On 2026-12-20 (db89dbc) it stopped. The request's "run through
+    all tasks without stopping" competes with step 5's stop. Not fixed yet.
+
 - **2026-12-21, `2947dfa+changes local jobs2`, second run** (tests the route line
   `Route: <NNN-slug> — <why>` before the size line, and the six new selection cases
   with their **Routes to** column): 28m, 67/69 checks, 0 blocked calls.
