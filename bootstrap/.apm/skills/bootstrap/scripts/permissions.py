@@ -24,7 +24,7 @@ SETTINGS = Path(".claude/settings.json")
 GIT = ["status", "log", "diff", "show", "branch", "fetch", "pull", "switch", "checkout",
        "add", "commit", "push", "rm", "mv", "rev-parse", "merge-base", "ls-files", "ls-tree", "remote"]
 SCRIPTS = [".claude/skills/spec/scripts/check_specs.py", ".claude/skills/spec/scripts/open_items.py",
-           ".claude/skills/retro/scripts/session_stats.py"]
+           ".claude/skills/build/scripts/break_run.py", ".claude/skills/retro/scripts/session_stats.py"]
 # The tracker only receives findings and proposals: /retro files them (creating the label
 # first if the repo has none), and only /spec #N reads one. What is open comes from git.
 # /build opens each change's pull request; /spec only for a wording change.

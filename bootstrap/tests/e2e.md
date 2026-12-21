@@ -97,8 +97,8 @@ the checks above in the history:
 | scripts written on the fly | None, or only accepted ones. Printed per step, kept in the history's `scripts` column. | A step that writes its own helper has found a gap in the skills; one that recurs should become a packaged script. |
 
 Accepted incidents, which need no fix: one-off `python3 -c` checks (a user would
-also be asked about each), and a script that breaks the code for a Red, runs the
-test and restores the code (`/build` allows it, e.g. `break_ac2.py`).
+also be asked about each). A `break_*.py` script is no longer one: `/build` breaks the
+code for a test that passed at once with the packaged `break_run.py`.
 
 ## Reading a run
 

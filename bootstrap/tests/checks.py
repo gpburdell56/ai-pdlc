@@ -201,6 +201,9 @@ def decisions():
           and not mentions(r"Don't edit `spec\.md`|amended while it isn't built|isn't built yet", S / "build",
                            S / "spec", I, flags=0))
     build_md = S / "build" / "SKILL.md"
+    check("/build breaks the code for a test that passed at once with break_run.py, not a script of its own",
+          "python3 .claude/skills/build/scripts/break_run.py" in text(build_md)
+          and not re.search(r"short script that breaks the code", text(build_md)))
     check("/build commits the ticked Definition of done before the record's git rm, and finds unticked boxes with Grep",
           re.search(r"commit the ticked plan[^.]*before[^.]*git rm", text(build_md), re.I) is not None
           and re.search(r"Grep[^.]*`- \[ \]`", text(build_md)) is not None)
@@ -288,6 +291,7 @@ def install(work):
     check("deploys skill assets", (c / "skills" / "bootstrap" / "assets" / "constitution.md").is_file())
     check("deploys the link checker", (c / "skills" / "spec" / "scripts" / "check_specs.py").is_file())
     check("deploys the open items script", (c / "skills" / "spec" / "scripts" / "open_items.py").is_file())
+    check("deploys the break-and-run script", (c / "skills" / "build" / "scripts" / "break_run.py").is_file())
     settings = c / "settings.json"
     check("deploys no trace and no hook",
           not (c / "skills" / "retro" / "scripts" / "trace.py").exists()
