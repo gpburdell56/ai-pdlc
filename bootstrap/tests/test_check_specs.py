@@ -439,6 +439,27 @@ class TestFirstTest(unittest.TestCase):
         self.assertIn("Green with no Red before it: (AC4) test_ac4_only_digits", out)
         self.assertNotIn("(AC3)", out)
 
+    def test_a_count_of_several_patterns_and_a_red_again(self):
+        # From the plan of e2e run 2d7df2a's 001-length-cap (issue #88 in the test repo).
+        out = self.run_plan("""\
+            - [x] (AC3) long titles are cut
+              - Red: (AC3) test_ac3_drops_last and test_ac3_keeps_leading fail: no limit
+              - Green: (AC3) test_ac3_drops_last, test_ac3_keeps_leading
+              - Red: (AC3) 4 test_ac3_over_long_* and test_ac3_cut_* tests fail: comes back whole
+              - Green: (AC3) test_ac3_over_long_is_cut, test_ac3_cut_keeps_marks
+              - Red: (AC3) test_ac3_cut_one_mark and test_ac3_cut_several_marks still fail with a plain cut: marks lost
+              - Green: (AC3) test_ac3_cut_one_mark, test_ac3_cut_several_marks
+            """)
+        self.assertEqual(out, "TEST-FIRST 6 of 6 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
+
+    def test_a_count_with_its_file(self):
+        out = self.run_plan("""\
+            - [x] (AC1) a title becomes a file name
+              - Red: (AC1) 6 test_ac1_* tests in tests/test_file_name.py fail: stub returns ""
+              - Green: (AC1) 6 test_ac1_* tests
+            """)
+        self.assertEqual(out, "TEST-FIRST 6 of 6 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
+
     def test_a_green_matched_by_a_red_pattern(self):
         out = self.run_plan("""\
             - [x] (AC3) bad titles are refused

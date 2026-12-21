@@ -457,20 +457,21 @@ def size(root):
 # The Red: and Green: lines /build writes under its plan's tasks. The test harness's
 # log reader uses test_lines() too, so the record's counts and its checks read them alike.
 LEAD = r"^[^A-Za-z\n]*"
-RED = re.compile(LEAD + r"Red: \(([^)]+)\) (.+?) (fails?|passed at once)\b[:\s—–-]*(.*)$", re.M)
+RED = re.compile(LEAD + r"Red: \(([^)]+)\) (.+?)(?: (?:still|both|all|each|now))? (fails?|passed at once)\b[:\s—–-]*(.*)$",
+                 re.M)
 GREEN = re.compile(LEAD + r"Green: \(([^)]+)\) (.+?)\s*$", re.M)
 BROKEN = re.compile(r"\bfails? (with|when)\b")
 AFTER = re.compile(r"\.\s.*$|;\s.*$|\s[—–]\s.*$")  # prose after a line's tests
-COUNTED = re.compile(r"^(\d+) (\S+) tests?$")
+COUNTED = re.compile(r"^(\d+) (.+?) tests?(?: in \S+)?$")  # "4 a_* and b_* tests in tests/x.py"
 
 
 def _tests(field):
     """[(name or pattern, how many tests it stands for)] from a Red or Green line."""
     field = re.sub(r"\s+(both|each|all)$", "", field.strip(" `."))
     m = COUNTED.match(field)
-    if m:
-        return [(m.group(2), int(m.group(1)))]
-    names = [n.strip(" `") for n in re.split(r",\s*|\s+and\s+", field) if n.strip(" `")]
+    names = [n.strip(" `") for n in re.split(r",\s*|\s+and\s+", m.group(2) if m else field) if n.strip(" `")]
+    if m:  # the count stands for all the patterns together
+        return [(n, int(m.group(1)) if i == 0 else 0) for i, n in enumerate(names)]
     return [(n, 1) for n in names]
 
 
@@ -502,8 +503,14 @@ def test_first(plan):
     from fnmatch import fnmatchcase
     text = Checker.strip_comments(Path(plan).read_text())
     reds, k, m_once, broken, missing, unseen = [], 0, 0, 0, [], []
+    def seen(ids, name):
+        return any(ids & r_ids and any(name == r or fnmatchcase(name, r) or fnmatchcase(r, name) for r in r_tests)
+                   for r_ids, r_tests in reds)
+
     for line in test_lines(text):
         ids, tests, count = _ids(line["criterion"]), line["tests"], sum(c for _, c in line["tests"])
+        if line["kind"] == "red" and tests and all(seen(ids, t) for t, _ in tests):
+            continue  # the same tests failing again, as in "still fail": counted once
         if line["kind"] == "red":
             k += count
         elif line["kind"] == "once":
@@ -516,8 +523,7 @@ def test_first(plan):
             reds.append((ids, [t for t, _ in tests]))
             continue
         for name, c in tests:
-            if not any(ids & r_ids and any(name == r or fnmatchcase(name, r) or fnmatchcase(r, name)
-                                           for r in r_tests) for r_ids, r_tests in reds):
+            if not seen(ids, name):
                 missing.append((line["criterion"], name, c))
     n = k + m_once + sum(c for _, _, c in missing)
     return k, n, m_once, broken, missing, unseen
