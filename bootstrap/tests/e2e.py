@@ -554,10 +554,11 @@ def check_new_capability_folder(r, s):
 
 
 def check_plan_committed(r, s):
-    """/spec committed a plan, and its message has the Size and Spec review lines."""
+    """/spec committed a plan, and its message has the Size, Measured and Spec review lines."""
     commits = r.plan_commits(s)
     return bool(commits) and all(
-        re.search(r"^Size: ", m, re.M) and re.search(r"^Spec review: *\d", m, re.M)
+        re.search(r"^Size: ", m, re.M) and re.search(r"^Measured: .*SIZE ", m, re.M)
+        and re.search(r"^Spec review: *\d", m, re.M)
         for m in (git("log", "-1", "--format=%B", h) for h in commits))
 
 

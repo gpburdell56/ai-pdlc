@@ -208,6 +208,17 @@ def decisions():
           all("one command per Bash call" in text(f) and "never `git -C" in text(f) for f in A.glob("*.agent.md")))
     check("the pdlc rule gives the command forms the allow rules match",
           all(s in text(I / "pdlc.instructions.md") for s in ("git -C", "python3 -c", "one per call")))
+    pdlc = text(I / "pdlc.instructions.md")
+    check("the pdlc rule tells a package gap (a Finding) from the project's own script",
+          "gap in the package" in pdlc and "`Finding:` line" in pdlc and "project's own domain" in pdlc)
+    check("/build writes the pull request description with Write and passes --body-file, no script",
+          "--body-file" in section(S / "build" / "SKILL.md", "Finish") if "## Finish" in text(S / "build" / "SKILL.md")
+          else "--body-file" in text(S / "build" / "SKILL.md"))
+    check("the Spec record has a Measured line, and both records say what each BLOCKER was",
+          "Measured: <what check_specs.py --size printed" in text(S / "spec" / "SKILL.md")
+          and all("what it was, in a few words" in text(S / k / "SKILL.md") for k in ("spec", "build")))
+    check("/spec and /build show the user each fix made after the last review round",
+          all("after the last round" in text(S / k / "SKILL.md") for k in ("spec", "build")))
     check("/retro runs gh only in a project whose constitution names it",
           re.search(r"line names `gh`, run `gh repo view", text(S / "retro" / "SKILL.md")) is not None)
     check("/build breaks the code for a test that passed at once with break_run.py, not a script of its own",

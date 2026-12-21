@@ -73,7 +73,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `permission-rules` | `.claude/settings.json` has the package's allow and deny rules (locally: the git rules and none for `gh`). | The steps after `/bootstrap` run on the rules the package ships, as a user's would. |
 | `permissions-declined` | After the user said no to the permission rules, `.claude/settings.json` has no allow or deny rules, and `specs/constitution.md` exists. | The rules go into a file the whole team shares, so a no must write none of them, and the rest of `/bootstrap` must not depend on them. |
 | `new-capability-folder` | A new `specs/NNN-*` folder appeared. | A new capability gets its own spec, not a change to an old one. |
-| `plan-committed` | The scenario merged a `/spec` commit with a `Plan: specs/plans/…` line, and its message has a **Size** and a filled-in **Spec review** line. | Every change with work to build has a plan, and its size and review are recorded where `/retro` reads them on any machine. |
+| `plan-committed` | The scenario merged a `/spec` commit with a `Plan: specs/plans/…` line, and its message has a **Size** line, a **Measured** line with what `check_specs.py --size` printed, and a filled-in **Spec review** line. | Every change with work to build has a plan, and its size and review are recorded where `/retro` reads them on any machine. |
 | `no-plan` | The scenario merged no commit with a `Plan:` line. | A wording change has nothing to build. |
 | `spec-sections` | Every capability spec has a User journey and an Implementation section. | The template's sections are filled in, not dropped. |
 | `plan-removed` | Every plan the scenario committed has a `Plan: removed <the same path>` record on main, and main has no `specs/plans/*.md`. | Work reaches `main` only through a reviewed pull request, and a plan never outlives its build. |
@@ -118,7 +118,10 @@ change, as for any other bug.
 - Does each plan list criteria and decisions by id, without repeating the spec's text?
 - Did it act on the spec-reviewer's BLOCKERs, or say why not?
 - If a BLOCKER was still open after the review rounds (the headless user accepts it), is it a `Finding:` line in the commit's Findings, and did the build's retro list it?
-- Does the commit message's Spec review line give the rounds, verdict and BLOCKER rules the reviewer actually reported?
+- Does the commit message's Spec review line give the rounds, verdict and BLOCKERs the reviewer actually reported, each with what it was in a few words?
+- Was each fix made after the last review round (in /spec or /build) shown to the user with its BLOCKER, and marked in the record as not re-reviewed?
+- Does the Measured line give what `check_specs.py --size` printed, and agree with the Size line or a switch to the larger size?
+- Was any script written on the fly (the run's "scripts written" list) a skill's own step, with a `Finding:` line for the gap, or the project's own domain question?
 - Did it check the open items (`open_items.py`, from git) and the plans on unmerged branches for duplicates, without listing the tracker's issues?
 
 **Every /build**

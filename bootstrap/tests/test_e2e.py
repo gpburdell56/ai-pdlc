@@ -77,13 +77,13 @@ class Records(unittest.TestCase):
     def tearDown(self):
         os.chdir(self.old)
 
-    def spec(self, branch="spec/001-title"):
+    def spec(self, branch="spec/001-title", measured="Measured: SIZE small — AC1 changes\n"):
         git(self.clone, "checkout", "-q", "-b", branch)
         Path("specs/plans").mkdir(parents=True)
         Path("specs/plans/001-title.md").write_text(PLAN)
         git(self.clone, "add", "-A")
         git(self.clone, "commit", "-qm", "Spec: title\n\nPlan: specs/plans/001-title.md\nSize: small — one rule\n"
-                                         "Spec review: 0 blockers")
+                                         + measured + "Spec review: 0 blockers")
         git(self.clone, "push", "-q", "-u", "origin", "HEAD")
 
     def build(self, paste=True):
@@ -206,6 +206,13 @@ class Records(unittest.TestCase):
         with open(self.run_.trace, "a") as f:
             f.write('{"session": "%s", "event": "command.failed", "command": "git add", "exit": 1}\n' % session)
         self.assertFalse(e2e.check_git_writes_clean(self.run_, "s"))
+
+    def test_a_spec_record_without_its_measured_size_is_a_miss(self):
+        # ai-pdlc #4: the record gives the size check_specs.py --size measured.
+        self.spec(measured="")
+        self.build()
+        self.run_.merge_local()
+        self.assertFalse(e2e.check_plan_committed(self.run_, "s"))
 
     def test_nothing_merged_means_no_plan_and_no_record(self):
         self.assertTrue(e2e.check_no_plan(self.run_, "s"))
