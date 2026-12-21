@@ -105,7 +105,7 @@ Each spec change gets **one plan**, `specs/plans/NNN-<change>.md` on its branch,
 
    Size: <wording|small|full> — <why, from your latest size line>
    Measured: <the SIZE line and reasons check_specs.py printed last, on one line>
-   Spec review: <rounds> rounds, <verdict> (BLOCKERs: <for each, its rule: what it was, in a few words, and the round it was fixed in or "fixed after the last round, not re-reviewed">; or none)
+   Spec review: <rounds> rounds, <verdict> (BLOCKERs: <for each, its rule: what it was, in a few words, and the round it was fixed in or "fixed after the last round, not re-reviewed">, or none; suggestions left open: <each, in a few words, or none>)
    Findings:
    - <one per BLOCKER the user accepted, or none>
    Plan: specs/plans/NNN-<change>.md
