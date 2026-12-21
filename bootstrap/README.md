@@ -10,7 +10,7 @@ apm install <owner>/ai-pdlc/bootstrap#bootstrap-v0.2.0
 
 If the repo has no `.claude/` or `CLAUDE.md` yet, add `--target claude` (the package doesn't restrict targets, so APM needs to detect or be told which agent you use).
 
-Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use for open problems (findings), if any, creates `specs/constitution.md`, `specs/glossary.md` and `specs/README.md`, interviews you for the project's principles and first glossary entries, and adds `@specs/constitution.md` to your `CLAUDE.md`, all on a `pdlc/bootstrap` branch with a pull request for you to merge. It never overwrites existing files.
+Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use for open problems (findings) and lessons to apply (proposals), if any, creates `specs/constitution.md`, `specs/glossary.md` and `specs/README.md`, interviews you for the project's principles and first glossary entries, and adds `@specs/constitution.md` to your `CLAUDE.md`, all on a `pdlc/bootstrap` branch with a pull request for you to merge. It never overwrites existing files.
 
 ## What gets installed
 
@@ -83,7 +83,7 @@ flowchart TD
 
 ## Requirements
 
-Git, Claude Code and Python 3 for the scripts. Pull requests through the `gh` CLI are optional: without them the skills tell you which branch to merge. An issue tracker is optional and holds only findings: GitHub Issues through the `gh` CLI, or Jira, Linear or another tracker through its MCP server. `/retro` shows you the round's findings before filing them; without a tracker it keeps them in the retro.
+Git, Claude Code and Python 3 for the scripts. Pull requests through the `gh` CLI are optional: without them the skills tell you which branch to merge. An issue tracker is optional and holds only findings and proposals: GitHub Issues through the `gh` CLI, or Jira, Linear or another tracker through its MCP server. `/retro` asks you about each finding and proposal before filing it; without a tracker it records them as `Open:` lines in its commit.
 
 ## Principles
 
@@ -93,7 +93,7 @@ Git, Claude Code and Python 3 for the scripts. Pull requests through the `gh` CL
 - Every behaviour change starts with a failing test.
 - Rules shared by every project live in the package and update with it; `specs/constitution.md` holds only this project's facts and added rules, and may tighten the package rules but never contradict them. When two layers disagree, the higher one wins: package rules, constitution, glossary, component specs, capability specs, tests, code.
 - Approvals happen in conversation; `/retro` proposes but never applies changes to shared rules.
-- The tracker holds only `finding` issues. Planned work is the open `spec/*` branches, each carrying its plan, so the process works the same on any tracker, or none, and with or without pull requests.
+- The tracker holds only `finding` and `proposal` issues, and the skills only file them: what is still open comes from git (the retros' Decisions lines and the `Closes` lines), so it reads the same with any tracker or none. Planned work is the open `spec/*` branches, each carrying its plan, so the process works the same on any tracker, or none, and with or without pull requests.
 - The record of each change is in git, where the whole team and `/retro` read it: `/spec`'s commit message has the size and the spec review, `/build`'s last commit message has the acceptance review, the process and findings. The package keeps no other log, and adds no hook: `/retro` reads only counts from Claude Code's own session logs, on the machine they were made on; skills state their decisions on fixed lines (`Size:`, and `Red:` and `Green:` in the plan) so the record and the test harness can read them back.
 
 ## Developing

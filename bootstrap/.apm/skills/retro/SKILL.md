@@ -15,7 +15,7 @@ Ask the user two questions: what went well, and what was painful. They may skip 
 
 ## 2. Review
 
-If the constitution names an **Issue tracker**, list the `finding` and `proposal` issues, open and closed, whose title starts with this capability's folder name (or `component <name>:`), and the open `proposal` issues for the package (titled `package: …`). Ask the `retro-reviewer` agent for the retro. Give it the branch, the plan's path and the commit that removed it, the user's answers word for word, and the issues you listed (number, title, and open, done or not planned), nothing else: it reads the records, the specs, the earlier retros and the session counts itself, and you don't pass on your reasoning, so its retro isn't anchored on yours. If the agent can't be started, do the retro yourself from `.claude/agents/retro-reviewer.md`, and say in the retro that it wasn't independent.
+List what is open and what was dismissed: `python3 .claude/skills/spec/scripts/open_items.py <NNN-slug> --package`, and for each component the change used, `python3 .claude/skills/spec/scripts/open_items.py component <name>`. It reads the earlier retros' Decisions lines and the `Closes` lines from git, the same with any tracker or none, and doesn't read the tracker. Ask the `retro-reviewer` agent for the retro. Give it the branch, the plan's path and the commit that removed it, the user's answers word for word, and the script's output, nothing else: it reads the records, the specs, the earlier retros and the session counts itself, and you don't pass on your reasoning, so its retro isn't anchored on yours. If the agent can't be started, do the retro yourself from `.claude/agents/retro-reviewer.md`, and say in the retro that it wasn't independent.
 
 ## 3. Decide, once
 
@@ -29,7 +29,7 @@ File what the user chose to file, in one batch. If the tracker has no `finding` 
 - a finding labelled `finding`, titled `<NNN-slug>: <what's wrong>` (or `component <name>: …`), with what was seen, how to reproduce it and the commit it came from;
 - a proposal labelled `proposal`, titled `<NNN-slug>: <the lesson>` for the constitution or a decision to promote, or `package: <the lesson>` for the package, with the diff and the changes it was seen in.
 
-A proposal's issue is closed as done when it is applied, and as not planned when the user rejects it: the tracker keeps its status. Use the tracker's own tool (the GitHub commands above are an example); this is the only time a skill changes the tracker. With no tracker, file nothing.
+Git keeps their status, not the tracker: a commit whose message says `Closes #N` closes one (the commit that fixes a finding or applies a proposal), and a later retro's `Dismissed:` line rejects one. Use the tracker's own tool (the GitHub commands above are an example); this is the only time a skill changes the tracker, and only `/spec #N` reads it. With no tracker, file nothing.
 
 ## 5. Commit
 

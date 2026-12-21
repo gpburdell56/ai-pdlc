@@ -1,0 +1,13 @@
+Retro 001: turn a Title into a Slug
+
+Branch: spec/001-slugify · Pull request: none
+
+Outcome: slugify was built as planned.
+
+Went well: not answered
+Painful: not answered
+
+What the records and logs show: one review round, every test seen failing first.
+
+Decisions:
+Filed: #12 001-slugs: slugify(None) raises TypeError instead of ValueError

@@ -162,14 +162,21 @@ class Reviewer(unittest.TestCase):
             self.assertIn("Dismissed: slugify(None)", git("log", "--format=%B", "--grep=^Retro 001:", "origin/main"))
             self.assertEqual(git("show", "--format=", "--name-only", "origin/main").strip(), "")
 
-    def test_retro_prompt_names_the_branch_the_plan_the_answers_and_the_open_findings(self):
+    def test_retro_prompt_names_the_branch_the_plan_the_answers_and_what_open_items_lists(self):
         cases = reviewer.cases()
-        text = reviewer.prompt(cases["retro-finding-already-open"])
-        self.assertIn("spec/001-empty-title-error", text)
-        self.assertIn("specs/plans/001-empty-title-error.md", text)
-        self.assertIn("What went well:", text)
-        self.assertIn("#12", text)
-        self.assertIn("Issues for this capability: none.", reviewer.prompt(cases["retro-record-finding"]))
+        with tempfile.TemporaryDirectory() as d:
+            repo = reviewer.prepare(cases["retro-finding-already-open"], Path(d), lambda r: None)
+            text = reviewer.prompt(cases["retro-finding-already-open"], repo)
+            self.assertIn("spec/001-empty-title-error", text)
+            self.assertIn("specs/plans/001-empty-title-error.md", text)
+            self.assertIn("What went well:", text)
+            self.assertIn("- Filed: #12 001-slugs: slugify(None)", text)  # filed in an earlier retro, not closed
+            repo = reviewer.prepare(cases["retro-record-finding"], Path(d), lambda r: None)
+            self.assertIn("Open findings and proposals for 001-slugs and the package:\nnone",
+                          reviewer.prompt(cases["retro-record-finding"], repo))
+
+    def test_no_case_stands_in_for_the_tracker(self):
+        self.assertFalse(any((c / "open-findings").exists() for c in reviewer.cases().values()))
 
     def test_command_lets_the_retro_reviewer_count_the_sessions(self):
         cmd = reviewer.command("Retro.", agent="retro-reviewer")

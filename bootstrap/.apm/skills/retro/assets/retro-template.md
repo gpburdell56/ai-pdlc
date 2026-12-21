@@ -13,7 +13,7 @@ What the records and logs show:
      that passed at once; tasks added while building; how the spec changed while it was built;
      minutes and tokens per task, blocked commands and scripts written on the fly (session counts,
      or "no session logs on this machine"). Against the earlier retros where something recurs:
-     an open issue seen again is one line, "seen again: #N". -->
+     an open item seen again is one line, "seen again: #N" or "seen again: <the item>". -->
 
 Decisions:
 <!-- One line for each finding and each new proposal, as the user answered:

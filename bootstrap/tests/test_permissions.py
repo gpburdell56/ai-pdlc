@@ -20,6 +20,7 @@ class Rules(unittest.TestCase):
         allow, _ = permissions.rules(github=False, commands=[])
         for rule in ("Bash(git commit:*)", "Bash(git push:*)", "Bash(git rm:*)", "Bash(git ls-tree:*)",
                      "Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)",
+                     "Bash(python3 .claude/skills/spec/scripts/open_items.py:*)",
                      "Bash(python3 .claude/skills/retro/scripts/session_stats.py:*)"):
             self.assertIn(rule, allow)
         self.assertFalse(any("issue.py" in r for r in allow))
@@ -27,9 +28,11 @@ class Rules(unittest.TestCase):
 
     def test_github_adds_the_finding_and_pull_request_commands(self):
         allow, deny = permissions.rules(github=True, commands=[])
-        for rule in ("Bash(gh issue create:*)", "Bash(gh issue list:*)", "Bash(gh pr create:*)",
+        for rule in ("Bash(gh issue create:*)", "Bash(gh issue view:*)", "Bash(gh pr create:*)",
                      "Bash(gh label create:*)"):
             self.assertIn(rule, allow)  # /retro creates the finding or proposal label when the repo has none
+        for rule in ("Bash(gh issue list:*)", "Bash(gh search issues:*)"):
+            self.assertNotIn(rule, allow)  # what is open comes from git (open_items.py)
         for rule in ("Bash(gh issue edit:*)", "Bash(gh issue comment:*)"):
             self.assertNotIn(rule, allow)  # /build no longer touches the tracker; /retro only files
         self.assertIn("Bash(gh pr merge:*)", deny)

@@ -239,6 +239,16 @@ def decisions():
           and not re.search(r"^## Gather", text(S / "retro" / "SKILL.md"), re.M))
     check("/spec and /build write no Pull request: or Filed: line (only the retro, written after both, may)",
           not mentions(r"Pull request: <|Filed: <", S / "spec", S / "build", flags=0))
+    # The tracker only receives issues: what is open comes from git, the same with any tracker or none.
+    open_items = "python3 .claude/skills/spec/scripts/open_items.py"
+    check("/spec and /retro take what is open from open_items.py, not from the tracker",
+          open_items in text(S / "spec" / "SKILL.md") and open_items in retro_skill)
+    check("no skill, rule or agent lists or searches the tracker's issues",
+          not mentions(r"issue list|search issues|list the [^.]*issues|open, done or not planned|closed as done"
+                       r"|tracker keeps", S, I, A))
+    check("the retro-reviewer and spec-reviewer are given the open items, not issues",
+          "open_items.py" in retro_agent and "open `finding` issues" not in retro_agent
+          and "open `finding` issues" not in text(A / "spec-reviewer.agent.md"))
 
 
 def harness():
@@ -273,6 +283,7 @@ def install(work):
         check(f"deploys .claude/skills/{s}/SKILL.md", (c / "skills" / s / "SKILL.md").is_file())
     check("deploys skill assets", (c / "skills" / "bootstrap" / "assets" / "constitution.md").is_file())
     check("deploys the link checker", (c / "skills" / "spec" / "scripts" / "check_specs.py").is_file())
+    check("deploys the open items script", (c / "skills" / "spec" / "scripts" / "open_items.py").is_file())
     settings = c / "settings.json"
     check("deploys no trace and no hook",
           not (c / "skills" / "retro" / "scripts" / "trace.py").exists()

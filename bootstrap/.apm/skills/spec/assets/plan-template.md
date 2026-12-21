@@ -17,7 +17,7 @@
 - **Component specs:** <`specs/components/<name>.md` for each component this work uses or changes, or "none">
 - **Glossary:** `specs/glossary.md`; use its names in code and tests
 - **What changed:** the spec change is the commit that added this plan; `git log --diff-filter=A -1 --format=%h -- <this file>` finds it, and `git show <hash> -- specs/` shows what changed, old wording included
-- **Fixes findings:** <`#N — title` for each open `finding` issue this change fixes, or "none">
+- **Fixes findings:** <each open item this change fixes, as open_items.py lists it (`#N title`, or the item's text), or "none">
 
 ## Acceptance criteria
 <!-- Every criterion this change adds, changes or removes, by id and the short name it has in the spec

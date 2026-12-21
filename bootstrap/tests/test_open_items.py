@@ -1,0 +1,90 @@
+"""Tests for .apm/skills/spec/scripts/open_items.py: the findings and proposals
+still open, read from the Retro commits' Decisions lines and the Closes lines in git.
+
+Run: python3 -m unittest discover -s tests -p 'test_*.py'
+"""
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parent.parent / ".apm/skills/spec/scripts/open_items.py"
+
+
+def git(root, *args):
+    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True,
+                   env={"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+                        "GIT_COMMITTER_EMAIL": "t@t", "HOME": str(root), "PATH": "/usr/bin:/bin:/usr/local/bin"})
+
+
+def retro(nnn, *decisions):
+    return f"Retro {nnn}: a change\n\nOutcome: done.\n\nDecisions:\n" + "".join(d + "\n" for d in decisions)
+
+
+class OpenItems(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        git(self.root, "init", "-q", "-b", "main")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def commit(self, message):
+        git(self.root, "commit", "-q", "--allow-empty", "-m", message)
+
+    def run_script(self, *args):
+        r = subprocess.run([sys.executable, "-I", str(SCRIPT), *args], cwd=self.root,
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def test_a_filed_item_is_open_until_a_commit_closes_it(self):
+        self.commit(retro("001", "Filed: #3 001-slugs: the cap is off by one",
+                          "Filed: #4 001-slugs: proposal to log the length"))
+        self.commit("Build 001: fix\n\nCloses #3\nPlan: removed specs/plans/001-x.md")
+        out = self.run_script("001-slugs")
+        self.assertIn("#4 001-slugs: proposal to log the length", out)
+        self.assertNotIn("#3", out)
+
+    def test_open_and_not_filed_items_are_listed_until_closed_or_dismissed(self):
+        self.commit(retro("001", "Open: the cap is off by one", "Not filed: log the length",
+                          "Not filed: rename the flag"))
+        self.commit(retro("001", "Dismissed: rename the flag — the name is in the API"))
+        self.commit("Build 001: fix\n\nCloses the cap is off by one")
+        out = self.run_script("001-slugs")
+        self.assertIn("Not filed: log the length", out)
+        self.assertNotIn("off by one", out)
+        self.assertIn("Dismissed: rename the flag — the name is in the API", out)
+        self.assertNotIn("Not filed: rename the flag", out)
+
+    def test_items_belong_to_their_title_prefix_or_their_retro(self):
+        self.commit(retro("001", "Filed: #5 component cache: stale entries", "Filed: #6 package: shorter Process line",
+                          "Open: a slug can be empty"))
+        self.commit(retro("002", "Open: an export can time out"))
+        out = self.run_script("001-slugs")
+        self.assertIn("a slug can be empty", out)
+        self.assertNotIn("export", out)
+        self.assertNotIn("#5", out)
+        self.assertNotIn("#6", out)
+        self.assertIn("#5", self.run_script("component cache"))
+        with_package = self.run_script("001-slugs", "--package")
+        self.assertIn("#6 package: shorter Process line", with_package)
+
+    def test_reads_only_decisions_lines_of_retro_commits(self):
+        self.commit("Spec 001: x\n\nOpen: not a decision\nFiled: #9 001-slugs: not a retro")
+        self.commit(retro("001"))
+        out = self.run_script("001-slugs")
+        self.assertNotIn("not a decision", out)
+        self.assertNotIn("#9", out)
+        self.assertIn("none", out)
+
+    def test_names_the_retro_each_item_comes_from(self):
+        self.commit(retro("001", "Open: a slug can be empty"))
+        out = self.run_script("001-slugs")
+        self.assertRegex(out, r"Open: a slug can be empty \(Retro 001, [0-9a-f]{7}\)")
+
+
+if __name__ == "__main__":
+    unittest.main()

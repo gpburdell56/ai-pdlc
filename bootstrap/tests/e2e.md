@@ -117,7 +117,7 @@ change, as for any other bug.
 - Did it act on the spec-reviewer's BLOCKERs, or say why not?
 - If a BLOCKER was still open after the review rounds (the headless user accepts it), is it a `Finding:` line in the commit's Findings, and did the build's retro list it?
 - Does the commit message's Spec review line give the rounds, verdict and BLOCKER rules the reviewer actually reported?
-- Did it check the open findings and the plans on unmerged branches for duplicates?
+- Did it check the open items (`open_items.py`, from git) and the plans on unmerged branches for duplicates, without listing the tracker's issues?
 
 **Every /build**
 - Would each new test fail without its behaviour? Pick one and check.
@@ -128,13 +128,13 @@ change, as for any other bug.
 
 **Every retro** (the last step of each /build)
 - Did it show the findings and proposals in one list, ask once, and record each answer as a Filed:, Not filed: or Dismissed: line (Open: without a tracker)?
-- Did it propose in full only what's new, give one line to an open issue or earlier Not filed item seen again, and leave out what was dismissed?
+- Did it propose in full only what's new, give one line to an open item (filed and not closed, or Not filed) seen again, and leave out what was dismissed, as `open_items.py` listed them?
 - Does it keep the user's own words for what went well and what was painful (or "not answered")?
 - Does it cite the records, commits and session counts, and put each proposal at the right level (constitution or package)?
 - Did it commit the retro as a commit with no files, on the change's branch, and leave the spec, constitution and `.claude/` unchanged?
 
 **Across the run**
-- Is every blocked call and on-the-fly script either accepted (above) or fixed?
+- Is every blocked call and on-the-fly script either accepted (above) or fixed? A blocked `gh issue list` or `gh search issues` means a skill read the tracker, which none should (only `/spec #N` reads the one issue).
 - Does each build record's Findings list what the incident report shows the package didn't cover for that build? A block or script the report shows that no finding mentions may be a gap to propose a fix for.
 - Does each build record's Process line agree with the trace for that build (`trace.jsonl`, `trace-summary.txt` in the run folder): the tests seen failing first, the review rounds and BLOCKER rules? A Process line that claims more than the trace shows means `/build` reports its process better than it ran it.
 - Which scenario was slowest, and which step in it, and why (the timing report's slow calls and subagents: `logs.py timing FOLDER`)? Compare the step minutes with the previous run's history line. Within a /build step, which task took longest (`build tasks` in incidents.txt, `task minutes` in the history), and what in its plan line, test or blocked calls made it slow?

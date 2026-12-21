@@ -23,12 +23,13 @@ SETTINGS = Path(".claude/settings.json")
 
 GIT = ["status", "log", "diff", "show", "branch", "fetch", "pull", "switch", "checkout",
        "add", "commit", "push", "rm", "mv", "rev-parse", "merge-base", "ls-files", "ls-tree", "remote"]
-SCRIPTS = [".claude/skills/spec/scripts/check_specs.py", ".claude/skills/retro/scripts/session_stats.py"]
-# The tracker holds only findings and proposals: /spec and /retro read them, /retro files
-# them (creating the label first if the repo has none), and nothing else changes it.
+SCRIPTS = [".claude/skills/spec/scripts/check_specs.py", ".claude/skills/spec/scripts/open_items.py",
+           ".claude/skills/retro/scripts/session_stats.py"]
+# The tracker only receives findings and proposals: /retro files them (creating the label
+# first if the repo has none), and only /spec #N reads one. What is open comes from git.
 # /build opens each change's pull request; /spec only for a wording change.
-GH = ["auth status", "repo view", "issue view", "issue list", "issue create", "label list", "label create",
-      "search issues", "pr create", "pr list", "pr view"]
+GH = ["auth status", "repo view", "issue view", "issue create", "label list", "label create",
+      "pr create", "pr list", "pr view"]
 DENY = ["git push --force", "git push -f"]
 GH_DENY = ["gh pr merge", "gh issue delete", "gh repo delete"]
 

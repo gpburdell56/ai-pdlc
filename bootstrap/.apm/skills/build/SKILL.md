@@ -45,7 +45,7 @@ When every task is ticked and the plan's Definition of done holds, run `python3 
    Files: <files changed>
    Findings:
    - <one per Finding: line, or none>
-   Closes <finding> (one line for each finding the plan fixes, as the tracker links it: `#12` on GitHub or GitLab, `PROJ-12` on Jira)
+   Closes <item> (one line for each item under the plan's **Fixes findings**: its id as the tracker links it, `#12` on GitHub or GitLab, `PROJ-12` on Jira, or for one never filed its text as the retro wrote it)
    Plan: removed specs/plans/NNN-<change>.md
    ```
 

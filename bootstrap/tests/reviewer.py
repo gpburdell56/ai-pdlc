@@ -14,8 +14,9 @@ ticked plan) is committed on top as /build's work, and the agent gets the prompt
 /build gives it, the plan's path and the changed files. A case with a `record` file
 is for the retro-reviewer: on top of that, the record commit (that message) removes
 the plan, the branch has an origin, and the agent gets what /retro gives it: the
-branch, the plan, `answers` and `open-findings` if the case has them; an `earlier-retro`
-is committed on main first, as the message of a Retro commit; `expect` then
+branch, the plan, `answers` if the case has them, and what open_items.py lists in the
+case repo; an `earlier-retro` is committed on main first, as the message of a Retro
+commit (its Decisions lines are what open_items.py reads); `expect` then
 lists FINDING rules and PROPOSAL kinds. The test
 builds each case in a fresh git repo with the current package installed, runs
 the spec-reviewer agent itself (claude --agent) with the prompt /spec gives it,
@@ -148,15 +149,20 @@ def plan(case):
     return p
 
 
-def prompt(case):
+def open_items(repo):
+    """What /retro gives the retro-reviewer from git: the open and dismissed items."""
+    return subprocess.run([sys.executable, "-I", str(PKG / ".apm/skills/spec/scripts/open_items.py"), "001-slugs",
+                           "--package"], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def prompt(case, repo=None):
     """What /spec gives the spec-reviewer: the folder, the plan's path and the open findings;
     what /build gives the acceptance-reviewer: the plan's path and the changed files."""
     if agent(case) == "retro-reviewer":
         answers = (case / "answers").read_text().strip() if (case / "answers").is_file() else "not answered"
-        found = (case / "open-findings").read_text().strip() if (case / "open-findings").is_file() else "none."
         return (f"Look back on this change. The branch: {branch(case)}. The plan: specs/plans/{plan(case).name}, "
                 f"removed by the commit HEAD. The user's answers, word for word: {answers} "
-                f"Issues for this capability: {found}")
+                f"What open_items.py lists for this capability and the package:\n{open_items(repo)}")
     if agent(case) == "acceptance-reviewer":
         return (f"Review the finished work. The plan: specs/plans/{plan(case).name}. "
                 f"Changed files: {', '.join(built_files(case))}.")
@@ -189,7 +195,7 @@ def main(argv=None):
         name, case = item
         repo = prepare(case, repos)
         sid = str(uuid.uuid4())
-        out = subprocess.run(command(prompt(case), claude, sid, agent(case)), cwd=repo, capture_output=True, text=True,
+        out = subprocess.run(command(prompt(case, repo), claude, sid, agent(case)), cwd=repo, capture_output=True, text=True,
                              stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
         report = out.stdout
         runs.save(sid, repo, work / "sessions" / name)
