@@ -407,7 +407,7 @@ class IndexTest(SpecTree):
 
 
 class SizeTest(SpecTree):
-    """--size compares specs/ with the last commit and names the size of the change."""
+    """--size compares specs/ with where the branch left the default branch and names the size of the change."""
 
     def run_size(self):
         result = subprocess.run([sys.executable, "-I", str(SCRIPT), "--size", str(self.root)],
@@ -422,6 +422,33 @@ class SizeTest(SpecTree):
 
     def test_no_change_is_wording(self):
         self.assertSize("wording")
+
+    def on_a_branch_from_origin(self, default="main"):
+        """The tree pushed to an origin's default branch, and a spec/ branch from it."""
+        origin = self.root / "origin.git"
+        subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True)
+        (self.root / ".git" / "info" / "exclude").write_text("origin.git/\n")
+        git(self.root, "remote", "add", "origin", str(origin))
+        git(self.root, "push", "-q", "origin", f"HEAD:{default}")
+        git(self.root, "fetch", "-q", "origin")
+        git(self.root, "remote", "set-head", "origin", default)
+        git(self.root, "checkout", "-qb", "spec/001-change")
+
+    def test_an_amended_plan_is_measured_from_where_the_branch_left_the_default_branch(self):
+        # Cold read 2026-12-21: amending measured only the amendment, against the
+        # first /spec commit on the branch, so a change that had grown to full read small.
+        self.on_a_branch_from_origin()
+        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** a ValueError is raised")
+        self.commit("Spec 001: AC2 raises")
+        self.edit("specs/001-slugs/spec.md", "lowercase words joined by hyphens", "lowercase words joined by underscores")
+        out = self.assertSize("full")
+        self.assertIn("AC1, AC2", out)
+
+    def test_a_branch_whose_change_is_committed_is_still_measured(self):
+        self.on_a_branch_from_origin(default="trunk")
+        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** a ValueError is raised")
+        self.commit("Spec 001: AC2 raises")
+        self.assertIn("AC2", self.assertSize("small"))
 
     def test_journey_text_only_is_wording(self):
         self.edit("specs/001-slugs/spec.md", "types a title and gets", "enters a title and receives")

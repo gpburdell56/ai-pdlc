@@ -30,7 +30,9 @@ without reading every spec:
     001-slugs: Slugs — <summary> (components: title-normaliser)
     component title-normaliser: Title normaliser — <summary> (used by: 001-slugs)
 
-With --size, only compares specs/ with the last commit and prints the size
+With --size, only compares specs/ with where the branch left the origin's
+default branch (with no origin, the last commit), so an amended plan is
+measured with the commit it amends, and prints the size
 of the change (the sizes are defined in .claude/rules/pdlc.md), then one line
 per reason:
 
@@ -471,16 +473,34 @@ def _changed(old, new):
     return sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
 
 
+def _base(root):
+    """Where the branch left the origin's default branch, or HEAD with no origin: the
+    change is everything since then, an amended plan's first /spec commit included."""
+    def git(*args):
+        r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    default = git("symbolic-ref", "--short", "refs/remotes/origin/HEAD")
+    for ref in [default] if default else ["origin/main", "origin/master"]:
+        base = git("merge-base", "HEAD", ref)
+        if base:
+            return base
+    return "HEAD"
+
+
 def size(root):
-    """Return (size, reasons) for the uncommitted change to specs/."""
+    """Return (size, reasons) for the change to specs/ since the branch left the default branch."""
     root = Path(root).resolve()
     status = subprocess.run(["git", "status", "--porcelain", "-uall", "--", "specs"], cwd=root,
                             capture_output=True, text=True)
     if status.returncode != 0:
         return "full", ["not a git repository, so the change can't be measured"]
+    base = _base(root)
+    committed = subprocess.run(["git", "diff", "--name-only", base, "HEAD", "--", "specs"], cwd=root,
+                               capture_output=True, text=True).stdout.splitlines() if base != "HEAD" else []
+    paths = dict.fromkeys([line[3:].split(" -> ")[-1].strip('"') for line in status.stdout.splitlines()]
+                          + committed)
     reasons, full, capabilities, components = [], False, [], []
-    for line in status.stdout.splitlines():
-        path = line[3:].split(" -> ")[-1].strip('"')
+    for path in paths:
         parts = Path(path).parts
         if "plans" in parts or "retros" in parts or path == "specs/README.md":
             continue
@@ -497,7 +517,7 @@ def size(root):
     for path in components:
         # A component is sized like a capability, except that a small change
         # can't touch one: any change to what it guarantees is full.
-        shown = subprocess.run(["git", "show", f"HEAD:{path}"], cwd=root, capture_output=True, text=True)
+        shown = subprocess.run(["git", "show", f"{base}:{path}"], cwd=root, capture_output=True, text=True)
         current = root / path
         name = Path(path).stem
         if shown.returncode != 0 or not current.is_file():
@@ -517,7 +537,7 @@ def size(root):
         reasons.append(f"{len(capabilities)} capability specs changed")
     criteria = []
     for path in capabilities:
-        shown = subprocess.run(["git", "show", f"HEAD:{path}"], cwd=root, capture_output=True, text=True)
+        shown = subprocess.run(["git", "show", f"{base}:{path}"], cwd=root, capture_output=True, text=True)
         current = root / path
         if shown.returncode != 0 or not current.is_file():
             full = True

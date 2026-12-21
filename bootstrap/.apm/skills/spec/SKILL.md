@@ -29,7 +29,7 @@ Once you have routed the request, checked the branch and read the spec, and befo
 - **Small:** after the size line, interview only the questions the change opens, then revise the spec, validate and write the plan as usual.
 - **Full:** after the size line, everything below, starting from the domain interview.
 
-**Validate** also measures the change itself: `check_specs.py` ends with a `SIZE` line and its reasons, from the diff against the last commit. If it reports a larger size than you stated, say so on a new size line, such as `Size: full (was small) — <what grew>`, and switch to the full path for what is left: interview the questions you skipped, update the spec, validate again, then write the plan.
+**Validate** also measures the change itself: `check_specs.py` ends with a `SIZE` line and its reasons, from the diff against where the branch left the default branch, so an amended plan's earlier `/spec` commit counts too. If it reports a larger size than you stated, say so on a new size line, such as `Size: full (was small) — <what grew>`, and switch to the full path for what is left: interview the questions you skipped, update the spec, validate again, then write the plan.
 
 ## Work on a branch
 
