@@ -152,6 +152,12 @@ def branch(case):
     return f.read_text().strip() if f.is_file() else "spec/" + plan(case).stem
 
 
+def folder(case):
+    """The capability folder the case's change adds or changes: 001-slugs unless it has its own."""
+    found = sorted(p.name for p in (case / "changes" / "specs").glob("[0-9][0-9][0-9]-*") if p.is_dir())
+    return found[0] if found else "001-slugs"
+
+
 def plan(case):
     (p,) = (case / "changes" / "specs" / "plans").glob("*.md")
     return p
@@ -177,7 +183,7 @@ def prompt(case, repo=None):
         return (f"Review the finished work. The plan: specs/plans/{plan(case).name}. "
                 f"Changed files: {', '.join(built_files(case))}.")
     issue = (case / "issue").read_text().strip() if (case / "issue").is_file() else ""
-    return ("Review this spec change and its plan. The capability folder that changed: specs/001-slugs/. "
+    return (f"Review this spec change and its plan. The capability folder that changed: specs/{folder(case)}/. "
             f"The plan: specs/plans/{plan(case).name}. Open findings for this capability: none."
             + (f" The issue the change was asked for (/spec was run on it): {issue}" if issue else ""))
 

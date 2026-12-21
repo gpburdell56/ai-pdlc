@@ -118,6 +118,10 @@ class Reviewer(unittest.TestCase):
         self.assertIn("Open findings", text)
         self.assertNotIn("## Tasks", text)  # the plan is read from the repo, not pasted
 
+    def test_prompt_names_the_capability_folder_the_case_changes(self):
+        text = reviewer.prompt(reviewer.cases()["new-capability-plan-misses-criterion"])
+        self.assertIn("The capability folder that changed: specs/002-word-counts/.", text)
+
     def test_a_case_with_an_issue_gives_it_as_the_issue_the_change_was_asked_for(self):
         cases = reviewer.cases()
         text = reviewer.prompt(cases["fixes-the-asked-issue"])
