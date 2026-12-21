@@ -409,9 +409,19 @@ def _facts(f):
 
 
 def incidents(path):
-    """The blocked tool calls (each counted once), the scripts a session wrote, and its minutes."""
+    """The blocked tool calls (each counted once), its subagents' included and named, the
+    scripts a session wrote, and its minutes."""
     found = [e for _, e in _scan(path)]
-    blocked = [f"{e['tool']}: {e['command']}" for e in found if e["event"] == "blocked"]
+    sub = Path(path).with_suffix("") / "subagents"
+    for p in sorted(sub.glob("*.jsonl")) if sub.is_dir() else []:
+        meta = p.with_suffix(".meta.json")
+        try:
+            agent = json.loads(meta.read_text()).get("agentType", "agent") if meta.exists() else "agent"
+        except ValueError:
+            agent = "agent"
+        found += [e for _, e in _scan(p, agent=agent) if e["event"] == "blocked"]
+    blocked = [f"{e['agent'] + ' ' if e.get('agent') else ''}{e['tool']}: {e['command']}"
+               for e in found if e["event"] == "blocked"]
     scripts = list(dict.fromkeys(e["file"] for e in found if e["event"] == "script.written"))
     times = [_ts(d["timestamp"]) for d in _load(path)]
     minutes = (max(times) - min(times)) / 60 if times else 0.0

@@ -72,6 +72,19 @@ class Report(unittest.TestCase):
         self.assertIn("Blocked commands: gh pr ×1, git ls-tree ×1", text)
         self.assertIn("Scripts written on the fly: edit_spec.py, fix.py", text)
 
+    def test_the_summary_counts_a_reviewers_blocked_command_as_its_run_line_does(self):
+        proj = Path(tempfile.mkdtemp())
+        log = Log(sid="s9", branch=BRANCH).command("spec", "001 x").write(proj)
+        sub = Log(sid="s9", branch=BRANCH).bash("python3 -c 'print(1)'", "Permission to use Bash has been denied",
+                                                error=True)
+        (proj / "s9" / "subagents").mkdir(parents=True)
+        p = sub.write(proj / "s9" / "subagents")
+        p.rename(p.with_name("agent-a1.jsonl"))
+        (p.with_name("agent-a1.meta.json")).write_text('{"agentType": "spec-reviewer"}')
+        text = self.report(proj)
+        self.assertIn("blocked: python3 -c", text)
+        self.assertIn("Blocked commands: python3 -c ×1", text)
+
     def test_each_run_and_task_says_what_it_wrote_ran_and_failed(self):
         text = self.report(project(tempfile.mkdtemp()))
         specs = [l for l in text.splitlines() if l.startswith("- /spec 001: ")]

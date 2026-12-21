@@ -242,6 +242,16 @@ class Extract(unittest.TestCase):
         ev = tr.extract(main)
         self.assertEqual([(e["event"], e.get("agent")) for e in ev], [("skill.run", None), ("blocked", "spec-reviewer")])
 
+    def test_incidents_count_a_subagents_blocked_call(self):
+        # e2e run 6c34051: a spec-reviewer's python3 -c was denied and the blocked-call check passed.
+        main = Log().command("spec", "001 x").write(self.tmp)
+        sub = Log(sid="s1").bash("python3 -c 'print(1)'", "Permission to use Bash has been denied", error=True)
+        (self.tmp / "s1" / "subagents").mkdir(parents=True)
+        p = sub.write(self.tmp / "s1" / "subagents")
+        p.rename(p.with_name("agent-a1.jsonl"))
+        (p.with_name("agent-a1.meta.json")).write_text('{"agentType": "spec-reviewer"}')
+        self.assertEqual(tr.incidents(main)["blocked"], ["spec-reviewer Bash: python3 -c 'print(1)'"])
+
 
 def tokens_log(folder):
     """/spec with one reviewer subagent, then /build, in one session; message m1 and x1 logged twice."""
