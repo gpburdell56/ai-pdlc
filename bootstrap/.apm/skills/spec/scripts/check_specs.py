@@ -584,8 +584,9 @@ def test_lines(text):
         once = m.group(3) == "passed at once"
         field, reason = m.group(2), m.group(4).strip()
         bare = re.fullmatch(r"(\d+) tests?", field.strip(" `."))
-        if bare:  # "3 tests fail: a, b, c — why": the names come after the count
-            named = _tests(AFTER.sub("", reason))
+        if bare:  # "3 tests fail: a, b, c — why", or "3 tests fail (a, b, c): why": the names come after the count
+            listed = re.match(r"\(([^)]*)\)", reason)
+            named = _tests(listed.group(1) if listed else AFTER.sub("", reason))
             tests = [(n, int(bare.group(1)) if i == 0 else 0) for i, (n, _) in enumerate(named)] \
                 or [(field, int(bare.group(1)))]
         else:

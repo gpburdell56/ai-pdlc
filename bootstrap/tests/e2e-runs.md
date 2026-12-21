@@ -55,7 +55,19 @@ are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's number
     change as planned … since you asked me not to stop between tasks". The
     script then merged the built branch, so the second /spec rightly started a
     new change. On 2026-12-20 (db89dbc) it stopped. The request's "run through
-    all tasks without stopping" competes with step 5's stop. Not fixed yet.
+    all tasks without stopping" competes with step 5's stop. Fixed in 9140738:
+    step 5 also stops when the user names a spec change, and step 7 says
+    running without stopping never overrides these stops. Re-run on 9140738:
+    14/15. The first /build stopped after task 1 (1.1m, was 5.2m), without
+    touching the spec; the second /spec amended the plan on
+    `spec/001-max-length` with a new size line; the second /build went on from
+    the ticked task (`plan-amended` ok).
+  - **Bug (stopped-plan re-run, `tests-counted`):** the record said 15 tests
+    for 13. `--test-first` misread `Red: (AC6) 4 tests fail (a, b, c, d): why`,
+    a bare count with the names in brackets: two names kept a bracket, matched
+    no Green, and were counted again. /build caught the total and wrote it as a
+    `Finding:`. Fixed with a unit test for the form; the run's plan now counts
+    13.
 
 - **2026-12-21, `2947dfa+changes local jobs2`, second run** (tests the route line
   `Route: <NNN-slug> — <why>` before the size line, and the six new selection cases

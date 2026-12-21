@@ -576,6 +576,15 @@ class TestFirstTest(unittest.TestCase):
             """)
         self.assertEqual(out, "TEST-FIRST 3 of 3 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
 
+    def test_a_bare_count_with_the_names_in_brackets_after_it(self):
+        # e2e run 9140738's stopped-plan: two names kept a bracket, so 15 for 13.
+        out = self.run_plan("""\
+            - [x] (AC6) a task
+              - Red: (AC6) 3 tests fail (test_ac6_a, test_ac6_b, test_ac6_c): no ValueError raised, or the wrong one
+              - Green: (AC6) test_ac6_a, test_ac6_b, test_ac6_c
+            """)
+        self.assertEqual(out, "TEST-FIRST 3 of 3 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
+
     def test_a_count_with_a_note_after_it(self):
         # Test repo issue #105, sent by Retro 001 in e2e run fa0a900: it read "2 of 5".
         out = self.run_plan("""\
