@@ -9,7 +9,7 @@ argument-hint: "[NNN] [branch]"
 
 ## Choose the work
 
-- Capability: `specs/NNN-*/` if $ARGUMENTS starts with a number, otherwise the most recently changed capability folder (say which).
+- Capability: `specs/NNN-*/` if $ARGUMENTS starts with a number. Otherwise the one with a plan to build: the unmerged `spec/*` branches that still have a plan, found as below for every capability. If there is one, build it and say which; if there are several, ask the user which; if none, say so and suggest `/spec`.
 - Read `specs/constitution.md` for the test, lint and typecheck commands.
 - Find the plans to build: the unmerged `spec/NNN-*` branches for the capability, found as **Branches and pull requests** in `.claude/rules/pdlc.md` says, or the branch given in $ARGUMENTS. Skip a branch without a plan. If there's no plan to build, say so and suggest `/spec NNN`.
 - Fetch and check out the plan's branch, without asking. If the working tree has uncommitted changes, stop and tell the user.
