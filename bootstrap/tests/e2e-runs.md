@@ -43,7 +43,12 @@ are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's number
     found"), and it read that as "No open branch for 001": it sized, branched
     and planned `spec/001-digit-titles` beside the built, unmerged
     `spec/001-error-length`. So the unquoted glob above is not just a retry: it
-    breaks one open change per capability. Not fixed yet.
+    breaks one open change per capability. Fixed in 11e163e: the rule's lookup
+    is plain `git branch -r --no-merged origin/<default branch>`, and a check
+    keeps globs out of it. Re-run on 11e163e: 15/15. All three sessions ran the
+    lookup as written, none failed, and the third /spec found
+    `origin/spec/001-error-length` without a plan, said it waits for the merge
+    and stopped in 5 calls (0.2m), with no size line.
   - **Lapse (stopped-plan, `plan-amended`):** the first /build didn't stop when
     told after task 1 that a criterion must change. It finished all 5 tasks,
     wrote the 200 limit as a project finding, and said: "I chose to finish this
