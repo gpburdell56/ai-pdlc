@@ -153,6 +153,7 @@ def contracts():
     for f in A.glob("*.agent.md"):
         for line in re.findall(r"^Use the rule names (.*)$", text(f), re.M):
             rule_names |= set(re.findall(r"`([a-z-]+)`", line))
+    rule_names.add("seen")  # the retro-reviewer's SEEN line, not a rule
     for case in sorted((PKG / "tests" / "reviewer" / "cases").glob("*/expect")):
         for rule in sorted({r for line in text(case).split() for r in line[1:].split("|")}):
             check(f"reviewer case {case.parent.name}: an agent names the rule {rule}", rule in rule_names)
@@ -231,13 +232,26 @@ def decisions():
     package_text = "\n".join(text(f) for f in (PKG / ".apm").rglob("*.md"))
     check("no skill, rule or agent writes or reads a retros/ folder",
           "retros/" not in package_text)
-    check("the retro is the message of the Retro commit; /retro only lists and files issues",
+    check("the retro is the message of the Retro commit; /retro edits no pull request",
           re.search(r"message of the `Retro NNN: [^`]*` commit", retro_skill) is not None
-          and not re.search(r"issue comment|pr edit|request.s description|a comment", retro_skill))
-    check("/retro asks once, for findings and proposals, with file, not now or no",
-          all(w in retro_skill for w in ("`proposal`", "not now", "Filed:", "Not filed:", "Dismissed:")))
-    check("the retro-reviewer reads earlier retros from git and every earlier Dismissed and Not filed line",
-          "--grep" in retro_agent and "Dismissed:" in retro_agent and "Not filed:" in retro_agent)
+          and not re.search(r"pr edit|request.s description", retro_skill))
+    # Package items go back to the package's repo, for its collaborators; else the project's tracker.
+    check("/retro names the package's repo once and sends package items there after asking",
+          retro_skill.count("**Package repo:** `gpburdell56/ai-pdlc`") == 1
+          and all(w in retro_skill for w in ("gh repo view", "Sent:", "Seen again:", "no project details")))
+    pkg_issue = text(S / "retro" / "assets" / "package-issue.md")
+    check("a package issue says everything a reader outside the project needs",
+          all(f"**{s}:**" in pkg_issue for s in ("Package", "Where", "What happened", "Expected",
+                                                 "To reproduce with the package alone", "Evidence", "Change"))
+          and "assets/package-issue.md" in retro_skill)
+    check("/retro falls back to the project's tracker, labelled package, when the package's repo can't be reached",
+          re.search(r"can't be reached[^.]*project's tracker[^.]*`package`", retro_skill) is not None)
+    check("/retro asks once, for each finding and proposal, with file, not now or no",
+          all(w in retro_skill for w in ("`proposal`", "not now", "Filed:", "Open:")))
+    check("no Dismissed or Not filed bookkeeping, and no promote proposals",
+          not mentions(r"Dismissed:|Not filed:|promote", S, I, A))
+    check("the retro-reviewer reads earlier retros from git and is given the package's open issues",
+          "--grep" in retro_agent and "package's repo" in retro_agent and re.search(r"^SEEN ", retro_agent, re.M))
     check("the tracker holds finding and proposal issues",
           "`proposal`" in text(I / "pdlc.instructions.md") and "`proposal`" in text(S / "bootstrap" / "SKILL.md"))
     check("/build's last step runs the retro as /retro says; the retro-reviewer reads the records, not /retro",
@@ -250,9 +264,11 @@ def decisions():
     open_items = "python3 .claude/skills/spec/scripts/open_items.py"
     check("/spec and /retro take what is open from open_items.py, not from the tracker",
           open_items in text(S / "spec" / "SKILL.md") and open_items in retro_skill)
-    check("no skill, rule or agent lists or searches the tracker's issues",
-          not mentions(r"issue list|search issues|list the [^.]*issues|open, done or not planned|closed as done"
-                       r"|tracker keeps", S, I, A))
+    listing = re.compile(r"issue list|search issues|list the [^.]*issues|open, done or not planned|closed as done"
+                         r"|tracker keeps")
+    check("no skill, rule or agent lists the project's tracker (only the package's repo, in /retro)",
+          not mentions(listing.pattern, S / "spec", S / "build", S / "bootstrap", I, A, suffixes=(".md",))
+          and all("-R <package repo>" in line for line in retro_skill.splitlines() if listing.search(line)))
     check("the retro-reviewer and spec-reviewer are given the open items, not issues",
           "open_items.py" in retro_agent and "open `finding` issues" not in retro_agent
           and "open `finding` issues" not in text(A / "spec-reviewer.agent.md"))

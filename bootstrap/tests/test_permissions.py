@@ -32,10 +32,12 @@ class Rules(unittest.TestCase):
         for rule in ("Bash(gh issue create:*)", "Bash(gh issue view:*)", "Bash(gh pr create:*)",
                      "Bash(gh label create:*)"):
             self.assertIn(rule, allow)  # /retro creates the finding or proposal label when the repo has none
-        for rule in ("Bash(gh issue list:*)", "Bash(gh search issues:*)"):
-            self.assertNotIn(rule, allow)  # what is open comes from git (open_items.py)
-        for rule in ("Bash(gh issue edit:*)", "Bash(gh issue comment:*)"):
-            self.assertNotIn(rule, allow)  # /build no longer touches the tracker; /retro only files
+        # /retro lists the package repo's open issues and comments "seen again" on one, after asking;
+        # the project's own open items come from git (open_items.py).
+        for rule in ("Bash(gh issue list:*)", "Bash(gh issue comment:*)"):
+            self.assertIn(rule, allow)
+        for rule in ("Bash(gh issue edit:*)", "Bash(gh issue close:*)", "Bash(gh search issues:*)"):
+            self.assertNotIn(rule, allow)
         self.assertIn("Bash(gh pr merge:*)", deny)
         self.assertIn("Bash(gh issue delete:*)", deny)
 

@@ -69,6 +69,7 @@ import scenarios  # noqa: E402
 
 CHECK_SPECS = PKG / ".apm" / "skills" / "spec" / "scripts" / "check_specs.py"
 SIZES = {"wording": 1, "small": 2, "full": 3}
+PACKAGE_REPO = "gpburdell56/ai-pdlc"  # as /retro names it; a run points it elsewhere
 # Every step gets plain shell tools, the reviewer agents and scripts in the run's tmp
 # folder. git, gh and the package's scripts come from the rules /bootstrap writes to
 # .claude/settings.json, as they would for a user, so a command those rules miss
@@ -198,6 +199,12 @@ class Run:
             sys.exit(r.stdout + r.stderr)
         if (PKG / ".apm/skills/spec/SKILL.md").read_text() != Path(".claude/skills/spec/SKILL.md").read_text():
             sys.exit(f"installed skills don't match {PKG}; see {self.work}/install.log")
+        # A run never sends issues to the real package repo: on GitHub the test repo stands in for
+        # it; locally gh isn't available, so /retro takes the fallback to the project's tracker.
+        retro = Path(".claude/skills/retro/SKILL.md")
+        stand_in = self.repo if self.remote == "github" else "pdlc-e2e/no-such-package-repo"
+        retro.write_text(retro.read_text().replace(f"**Package repo:** `{PACKAGE_REPO}`",
+                                                   f"**Package repo:** `{stand_in}`"))
         # A later start refreshes the permission rules as a user would by running
         # /bootstrap again: it only adds the rules the current package has and they lack.
         if self.partial:
@@ -218,8 +225,8 @@ class Run:
         self.tmp.mkdir(exist_ok=True)
         os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
         if self.remote == "github":
-            tracker = ("Treat every confirmation as approved, including filing findings and creating the "
-                       f"finding label in this repo. The issue tracker, for findings, is GitHub Issues for "
+            tracker = ("Treat every confirmation as approved, including filing findings, sending package issues and "
+                       f"creating labels in this repo, which also stands in for the package's repo. The issue tracker, for findings, is GitHub Issues for "
                        f"{self.repo}, reached with the gh CLI.")
         else:
             tracker = ("Treat every confirmation as approved. This project has no issue tracker and no pull "
@@ -436,7 +443,7 @@ class Run:
         else:
             # Without a tracker, the retros' Decisions lines are where findings and proposals are kept.
             for line in git("log", "--format=%B", "--grep=^Retro [0-9]", "main").splitlines():
-                if re.match(r"(Filed|Not filed|Dismissed|Open): ", line):
+                if re.match(r"(Filed|Sent|Seen again|Open): ", line):
                     print(line[:160])
         print("\n".join(git("log", "--format=%h %s", "main").splitlines()[:30]))
         print(f"These checks only report. Read the step outputs, records and findings too, with the questions "

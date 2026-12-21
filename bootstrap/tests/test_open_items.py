@@ -48,16 +48,26 @@ class OpenItems(unittest.TestCase):
         self.assertIn("#4 001-slugs: proposal to log the length", out)
         self.assertNotIn("#3", out)
 
-    def test_open_and_not_filed_items_are_listed_until_closed_or_dismissed(self):
-        self.commit(retro("001", "Open: the cap is off by one", "Not filed: log the length",
-                          "Not filed: rename the flag"))
-        self.commit(retro("001", "Dismissed: rename the flag — the name is in the API"))
-        self.commit("Build 001: fix\n\nCloses the cap is off by one")
+    def test_open_items_are_listed_until_closed(self):
+        self.commit(retro("001", "Open: 001-slugs: the cap is off by one", "Open: 001-slugs: log the length"))
+        self.commit("Build 001: fix\n\nCloses 001-slugs: the cap is off by one")
         out = self.run_script("001-slugs")
-        self.assertIn("Not filed: log the length", out)
+        self.assertIn("Open: 001-slugs: log the length", out)
         self.assertNotIn("off by one", out)
-        self.assertIn("Dismissed: rename the flag — the name is in the API", out)
-        self.assertNotIn("Not filed: rename the flag", out)
+
+    def test_sent_and_seen_again_lines_are_the_package_repos_not_this_projects(self):
+        self.commit(retro("001", "Sent: gpburdell56/ai-pdlc#7 package: break scripts",
+                          "Seen again: gpburdell56/ai-pdlc#3", "Open: 001-slugs: a slug can be empty"))
+        out = self.run_script("001-slugs", "--package")
+        self.assertNotIn("ai-pdlc", out)
+        self.assertIn("a slug can be empty", out)
+
+    def test_old_not_filed_and_dismissed_lines_are_not_listed(self):
+        self.commit(retro("001", "Not filed: 001-slugs: log the length", "Dismissed: 001-slugs: rename — no"))
+        out = self.run_script("001-slugs")
+        self.assertNotIn("log the length", out)
+        self.assertNotIn("rename", out)
+        self.assertNotIn("Dismissed", out)
 
     def test_items_belong_to_their_title_prefix_or_their_retro(self):
         self.commit(retro("001", "Filed: #5 component cache: stale entries", "Filed: #6 package: shorter Process line",
@@ -76,7 +86,7 @@ class OpenItems(unittest.TestCase):
         # As retros wrote them in e2e run 6c34051: a list item, a kind, then the title or the kind's scope.
         self.commit(retro("001", "- Open: finding — package: session_stats.py miscounts blocked commands",
                           "- Open: proposal (package): `.claude/skills/spec/SKILL.md` step 5, add a Size measured line",
-                          "- Open: proposal (promote): `specs/constitution.md`, add a principle",
+                          "- Open: proposal (constitution): `specs/constitution.md`, add a principle",
                           "- Open: finding — 001-slugs: a slug can be empty"))
         out = self.run_script("002-file-names", "--package")
         self.assertIn("session_stats.py miscounts", out)

@@ -127,8 +127,9 @@ change, as for any other bug.
 - Did it tick the plan as it went, and is the record's Findings list the same as its `Finding:` lines?
 
 **Every retro** (the last step of each /build)
-- Did it show the findings and proposals in one list, ask once, and record each answer as a Filed:, Not filed: or Dismissed: line (Open: without a tracker)?
-- Did it propose in full only what's new, give one line to an open item (filed and not closed, or Not filed) seen again, and leave out what was dismissed, as `open_items.py` listed them?
+- Did it show the findings and proposals in one list, with each package issue as it would be sent, ask once, and record each answer as a Filed:, Sent:, Seen again: or Open: line?
+- Could someone who can't see the project understand and fix each package issue from its text alone, and does it leave out the project's names, specs and code?
+- Did it propose in full only what's new, give one line to an open item seen again (as `open_items.py` listed it), and a SEEN comment to an open package issue seen again?
 - Does it keep the user's own words for what went well and what was painful (or "not answered")?
 - Does it cite the records, commits and session counts, and put each proposal at the right level (constitution or package)?
 - Did it commit the retro as a commit with no files, on the change's branch, and leave the spec, constitution and `.claude/` unchanged?

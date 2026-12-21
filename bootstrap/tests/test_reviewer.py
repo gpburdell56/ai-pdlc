@@ -154,13 +154,24 @@ class Reviewer(unittest.TestCase):
             self.assertEqual(git("log", "--format=%s", "origin/main").strip(), "base")
 
     def test_an_earlier_retro_is_a_commit_on_main(self):
-        case = reviewer.cases()["retro-dismissed-not-again"]
-        self.assertIn("-record", (case / "expect").read_text().split())
+        case = reviewer.cases()["retro-finding-already-open"]
         with tempfile.TemporaryDirectory() as d:
             repo = reviewer.prepare(case, Path(d), lambda r: None)
             git = lambda *a: subprocess.run(["git", *a], cwd=repo, capture_output=True, text=True).stdout
-            self.assertIn("Dismissed: slugify(None)", git("log", "--format=%B", "--grep=^Retro 001:", "origin/main"))
+            self.assertIn("Filed: #12 001-slugs:", git("log", "--format=%B", "--grep=^Retro 001:", "origin/main"))
             self.assertEqual(git("show", "--format=", "--name-only", "origin/main").strip(), "")
+
+    def test_the_retro_prompt_gives_the_package_repos_open_issues_or_says_it_cant_be_reached(self):
+        cases = reviewer.cases()
+        with tempfile.TemporaryDirectory() as d:
+            repo = reviewer.prepare(cases["retro-seen-in-package"], Path(d), lambda r: None)
+            self.assertIn("#5 /build's record commit fails", reviewer.prompt(cases["retro-seen-in-package"], repo))
+            repo = reviewer.prepare(cases["retro-record-finding"], Path(d), lambda r: None)
+            self.assertIn("The package's repo can't be reached.", reviewer.prompt(cases["retro-record-finding"], repo))
+
+    def test_seen_is_expected_as_a_seen_line(self):
+        self.assertEqual(reviewer.judge("SEEN 5 again\nVERDICT: 0 findings, 0 proposals", ["+seen", "-record"]), [])
+        self.assertEqual(reviewer.judge("VERDICT: 0 findings, 0 proposals", ["+seen"]), ["no SEEN line"])
 
     def test_retro_prompt_names_the_branch_the_plan_the_answers_and_what_open_items_lists(self):
         cases = reviewer.cases()

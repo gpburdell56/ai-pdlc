@@ -4,26 +4,27 @@
 Usage: python3 .claude/skills/spec/scripts/open_items.py <NNN-slug | component <name>> [--package]
 
 Git holds the state, so it reads the same with any tracker or none. Each `Retro NNN:`
-commit ends with Decisions lines, one per finding and proposal:
-  Filed: #N <title>   Not filed: <item>   Dismissed: <item> — <reason>   Open: <item>
-and a commit that fixes one says `Closes <#N, or the item as the retro wrote it>`.
-An item is open from its Filed, Not filed or Open line until a commit closes it or a
-later line about it replaces it (a later Dismissed, say). An item belongs to the
-capability or component its title starts with (`001-slugs:`, `component cache:`), or
-else to the capability of the retro it is in. --package adds the `package:` items.
+commit ends with Decisions lines; this project's items are
+  Filed: #N <title>   (in the project's tracker)   Open: <title>   (not filed)
+and a commit that fixes one says `Closes <#N, or the title as the retro wrote it>`.
+An item is open from its line until a commit closes it or a later line about it
+replaces it. `Sent:` and `Seen again:` lines are the package repo's issues, not this
+project's, and are left out. An item belongs to the capability or component its title
+starts with (`001-slugs:`, `component cache:`), or else to the capability of the retro
+it is in. --package adds the `package:` items kept here (the package's repo couldn't
+be reached).
 
 Reads the commits of HEAD and of the remote's default branch. Prints the open items,
-then the dismissed ones (not to raise again unless a change shows something new),
 each with the retro it comes from, or "none".
 """
 import argparse
 import re
 import subprocess
 
-DECISION = re.compile(r"^(Filed|Not filed|Dismissed|Open): (.+)$")
+DECISION = re.compile(r"^(Filed|Open): (.+)$")
 PREFIX = re.compile(r"^(component [^:]+|package|\d{3}-[a-z0-9-]+):")
 # An item may start with its kind before its title: "finding — package: …", "proposal (package): …".
-LEAD = re.compile(r"^(?:finding|proposal)\b\s*(?:\((constitution|package|promote)\))?\s*(?:—|:)?\s*")
+LEAD = re.compile(r"^(?:finding|proposal)\b\s*(?:\((constitution|package)\))?\s*(?:—|:)?\s*")
 CLOSES = re.compile(r"^Closes:? (.+)$", re.M)
 
 
@@ -65,7 +66,7 @@ def decisions(body):
 def key_of(kind, text):
     if kind == "Filed":
         return text.split()[0], text.split(" ", 1)[1] if " " in text else ""
-    return None, text.split(" — ")[0].strip() if kind == "Dismissed" else text
+    return None, text
 
 
 def in_scope(title, retro_nnn, scope, package):
@@ -103,12 +104,8 @@ def main():
             items = {k: v for k, v in items.items() if k != (ident or title) and v[3] != title}
             items[ident or title] = (kind, text, f"Retro {m.group(1)}, {h}", title)
 
-    open_ = [v for v in items.values() if v[0] != "Dismissed"]
-    dismissed = [v for v in items.values() if v[0] == "Dismissed"]
     print(f"Open findings and proposals for {scope}" + (" and the package" if args.package else "") + ":")
-    print("\n".join(f"- {k}: {t} ({w})" for k, t, w, _ in open_) or "none")
-    print("Dismissed, not to raise again unless a change shows something new:")
-    print("\n".join(f"- {k}: {t} ({w})" for k, t, w, _ in dismissed) or "none")
+    print("\n".join(f"- {k}: {t} ({w})" for k, t, w, _ in items.values()) or "none")
 
 
 if __name__ == "__main__":

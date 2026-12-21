@@ -17,8 +17,8 @@ The rules shared by every project that uses the PDLC — order of authority, pri
 ## Project principles
 
 <!-- Rules that hold in this project only, e.g. "All public functions have type hints" or
-     "Every API change is backwards compatible". Decisions that apply beyond one capability
-     are promoted here by /retro. Leave empty until there is one. -->
+     "Every API change is backwards compatible". A lesson /retro proposes for this project
+     comes here once the user applies it. Leave empty until there is one. -->
 
 ## Definition of done: additions
 

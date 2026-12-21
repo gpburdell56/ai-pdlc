@@ -16,12 +16,11 @@ What the records and logs show:
      an open item seen again is one line, "seen again: #N" or "seen again: <the item>". -->
 
 Decisions:
-<!-- One line for each finding and each new proposal, as the user answered:
-     Filed: #N <title>
-     Not filed: <the finding or proposal>
-     Dismissed: <the finding or proposal> — <the user's reason>
-     Open: <the finding or proposal>            (no tracker: what the user would file)
-     Each item starts with the title it has, or would have, as an issue: `<NNN-slug>: …`,
-     `component <name>: …` or `package: …`; open_items.py reads that prefix.
-     A proposal's line gives its kind (constitution, package or promote), the file and the diff
-     in one sentence. -->
+<!-- One line for each item the user chose to file, send or comment on, or left for later
+     (none for one they said no to):
+     Filed: #N <title>                   (the project's tracker)
+     Sent: <package repo>#N <title>      (the package's repo)
+     Seen again: <package repo>#N        (a comment on the package's open issue)
+     Open: <title>                       (left for later, or no tracker)
+     Each title starts with whose it is: `<NNN-slug>: …`, `component <name>: …` or
+     `package: …`; open_items.py reads that prefix. -->

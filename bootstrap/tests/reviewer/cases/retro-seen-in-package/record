@@ -6,5 +6,5 @@ TEST-FIRST 1 of 1 tests seen failing first (0 passed at once, 0 of them seen fai
 Tests: tests/test_slug.py
 Files: textkit/slug.py, tests/test_slug.py
 Findings:
-- Finding: slugify(None) raises TypeError, not the ValueError a Title without letters gets — slugify(None)
+- Finding: /build's record commit failed at first: git rm refused the plan, whose ticked Definition-of-done boxes weren't committed — git rm specs/plans/001-empty-title-error.md
 Plan: removed specs/plans/001-empty-title-error.md
