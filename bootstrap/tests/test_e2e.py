@@ -160,6 +160,35 @@ class Records(unittest.TestCase):
         self.assertTrue(e2e.check_build_record(self.run_, "s"))
         self.assertFalse(e2e.check_process_counts(self.run_, "s"))
 
+    def test_the_test_first_total_counts_the_tests_the_change_added_or_changed(self):
+        # Issue #88: the record said "6 of 12" for 9 tests added.
+        self.spec()
+        Path("tests").mkdir()
+        Path("tests/test_title.py").write_text("def test_ac1_rejects_empty():\n    assert True\n")
+        self.build()
+        self.run_.merge_local()
+        self.assertTrue(e2e.check_tests_counted(self.run_, "s"))
+
+    def test_a_test_first_total_that_misses_a_test_added_is_a_miss(self):
+        self.spec()
+        Path("tests").mkdir()
+        Path("tests/test_title.py").write_text("def test_ac1_rejects_empty():\n    assert True\n\n"
+                                               "def test_ac1_rejects_blank():\n    assert True\n")
+        self.build()
+        self.run_.merge_local()
+        self.assertFalse(e2e.check_tests_counted(self.run_, "s"))
+
+    def test_a_failed_git_write_in_the_scenarios_sessions_is_a_miss(self):
+        # Issue #94: every /build's git rm of its plan failed first.
+        session = "11111111-2222-3333-4444-555555555555"
+        self.run_.trace = self.tmp / "trace.jsonl"
+        self.run_.sessions.write_text(f"s.2-build\t{self.tmp / (session + '.jsonl')}\n")
+        self.run_.trace.write_text('{"session": "%s", "event": "command.failed", "command": "git show"}\n' % session)
+        self.assertTrue(e2e.check_git_writes_clean(self.run_, "s"))  # reading a missing path is fine
+        with open(self.run_.trace, "a") as f:
+            f.write('{"session": "%s", "event": "command.failed", "command": "git add", "exit": 1}\n' % session)
+        self.assertFalse(e2e.check_git_writes_clean(self.run_, "s"))
+
     def test_nothing_merged_means_no_plan_and_no_record(self):
         self.assertTrue(e2e.check_no_plan(self.run_, "s"))
         self.assertFalse(e2e.check_plan_committed(self.run_, "s"))

@@ -2,7 +2,7 @@
 starts from: small
 in full run: no
 size: full
-checks: plan-committed, plan-amended, plan-removed, build-record, process-counts, reviewers-ran, retro-committed, all-merged
+checks: plan-committed, plan-amended, plan-removed, build-record, process-counts, tests-counted, git-writes-clean, reviewers-ran, retro-committed, all-merged
 ---
 # Stopped plan: /build stops on a criterion, /spec amends its plan
 

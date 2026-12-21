@@ -2,7 +2,7 @@
 starts from: wording
 in full run: yes
 size: small
-checks: plan-committed, plan-removed, build-record, process-counts, reviewers-ran, retro-committed, all-merged
+checks: plan-committed, plan-removed, build-record, process-counts, tests-counted, git-writes-clean, reviewers-ran, retro-committed, all-merged
 ---
 # Small change: one criterion on a built capability
 

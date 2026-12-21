@@ -607,6 +607,59 @@ def check_process_counts(r, s):
     return bool(commits)
 
 
+def _test_functions(source):
+    """{qualified name: its code} for each test function in a Python source, or {} if it doesn't parse."""
+    import ast
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return {}
+    found = {}
+
+    def walk(node, prefix):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.ClassDef):
+                walk(child, prefix + child.name + ".")
+            elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and child.name.startswith("test"):
+                found[prefix + child.name] = ast.dump(child)
+    walk(tree, "")
+    return found
+
+
+def check_tests_counted(r, s):
+    """Each build record's TEST-FIRST total is the number of tests the change added or
+    changed, read from its diff: the count /build pasted adds up (issue #88)."""
+    commits = r.record_commits(s)
+    for h in commits:
+        msg = git("log", "-1", "--format=%B", h)
+        plan = re.search(r"^Plan: removed (specs/plans/\S+\.md)$", msg, re.M)
+        total = re.search(r"^TEST-FIRST \d+ of (\d+) ", msg, re.M)
+        first = git("log", "--reverse", "--format=%H", f"--grep=^Plan: {plan.group(1)}$", h).split() if plan else []
+        if not (total and first):
+            return False
+        base = f"{first[0]}^"
+        changed = 0
+        for f in git("diff", "--name-only", base, h).split():
+            if f.endswith(".py") and "test" in Path(f).name:
+                before = _test_functions(git("show", f"{base}:{f}", check=False))
+                after = _test_functions(git("show", f"{h}:{f}", check=False))
+                changed += sum(1 for name, code in after.items() if before.get(name) != code)
+        if changed != int(total.group(1)):
+            return False
+    return bool(commits)
+
+
+GIT_WRITES = ("git add", "git rm", "git mv", "git commit", "git push")
+
+
+def check_git_writes_clean(r, s):
+    """No git add, rm, mv, commit or push failed in the scenario's sessions: each one a
+    skill runs goes through the first time (issue #94: git rm refused the plan)."""
+    sessions = {Path(p).stem for _, p in r.steps_of(s)}
+    return not any(e.get("event") == "command.failed" and e.get("session") in sessions
+                   and e.get("command") in GIT_WRITES for e in logs.read(r.trace))
+
+
 def check_all_merged(r, s):
     """Nothing is left open: on GitHub, a pull request step() couldn't merge; locally, a
     branch whose plan /build never removed."""
