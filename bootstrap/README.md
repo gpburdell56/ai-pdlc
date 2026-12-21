@@ -59,15 +59,17 @@ flowchart TD
     open -- "yes: built, or wording,<br/>not merged" --> waitmerge["Stop: merge it first"]
     open -- no --> fresh["Branch spec/NNN-change<br/>from the default branch"]
     amend --> read
-    fresh --> read["Read spec.md and the component<br/>specs it uses; list its open items"]
+    fresh --> read["Read spec.md and the<br/>component specs it uses"]
     read --> path{"Size of the change?<br/>Claude states it;<br/>when unsure, full"}
 
     path -- wording --> wording("Edit, then validate<br/>and measure")
-    wording --> wordpr["Commit with a Closes line for each<br/>issue it fixes, push, open a pull request:<br/>no plan, no review"]
+    wording -- "bigger than wording:<br/>switch to its path" --> path
+    wording -- "still wording" --> wordpr["Commit with a Closes line for each<br/>issue it fixes, push, open a pull request:<br/>no plan, no review"]
     wordpr --> merge
-    path -- full --> domain("domain interview: actors, inputs,<br/>outputs, edge cases, error states")
+    path -- "small or full" --> items["List its open items"]
+    items -- full --> domain("domain interview: actors, inputs,<br/>outputs, edge cases, error states")
     domain --> interview
-    path -- small --> interview("build interview: components,<br/>architecture, testability;<br/>for small, only what it opens")
+    items -- small --> interview("build interview: components,<br/>architecture, testability;<br/>for small, only what it opens")
 
     interview --> shared{"Does a second capability need<br/>behaviour another one has?"}
     shared -- yes --> component["Extract a shared component;<br/>update the specs under Used by"]
@@ -76,11 +78,13 @@ flowchart TD
     write --> validate["Validate and measure: check_specs.py,<br/>then the rules in specs.md"]
     validate --> found{"What did it find?"}
     found -- "a choice the interview<br/>didn't settle" --> interview
-    found -- "bigger than stated:<br/>switch to full" --> interview
-    found -- nothing --> specrev[["spec-reviewer"]]
+    found -- "small grew to full:<br/>the domain interview" --> domain
+    found -- nothing --> plan["Check for duplicate plans;<br/>draft the plan"]
+    plan --> specrev[["spec-reviewer"]]
     specrev --> blockers{"BLOCKERs?<br/>up to 2 rounds"}
     blockers -- "unsettled choice" --> interview
     blockers -- "wording, ids, links" --> validate
+    blockers -- "still open after 2:<br/>you don't accept it" --> stopspec["Stop: tell you<br/>what is still open"]
     blockers -- "none, or you accept<br/>them as findings" --> file["You confirm the scope; commit the<br/>spec and the plan, push; no pull<br/>request yet"]
 
     file --> build("/build NNN<br/>on the plan's branch:<br/>red, green, refactor for each task")

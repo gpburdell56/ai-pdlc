@@ -2,7 +2,7 @@
 starts from: small
 in full run: no
 size: full
-checks: one-plan, plan-removed, build-record, process-counts, tests-counted, git-writes-clean, reviewers-ran, all-merged
+checks: one-plan, waited-unsized, plan-removed, build-record, process-counts, tests-counted, git-writes-clean, reviewers-ran, all-merged
 ---
 # One open change: a second change to a capability waits for the first
 
@@ -21,5 +21,6 @@ criteria and three decisions.
 
 ## What to look for
 - Did the second /spec name the open branch, say it must be built and merged first, and start nothing?
+- Did it stop before its size line, rather than reading and sizing the second change first?
 - Did it not fold the second change into the first plan, which it doesn't belong with?
 - Did /build build only the first plan?
