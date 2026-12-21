@@ -130,6 +130,14 @@ def contracts():
         for s in sections:
             check(f"{tpl} has the {s} section the link checker reads",
                   re.search(rf"^## {s}$", text(S / "spec" / "assets" / f"{tpl}.md"), re.M) is not None)
+    for tpl in ("spec-template", "component-template"):
+        check(f"{tpl} has the Summary line right under its heading, where the link checker and --index read it",
+              re.match(r"# .*\n\nSummary: ", text(S / "spec" / "assets" / f"{tpl}.md")) is not None)
+    check("/spec's size line starts its reason with what the change works on, which selection.py reads",
+          "`Size: <wording|small|full> — <NNN-slug>: <why>`" in text(S / "spec" / "SKILL.md")
+          and "<what it works on>: <why>" in text(I / "pdlc.instructions.md")
+          and "def route_of(" in text(Path(__file__).resolve().parent / "selection.py"))
+    check("/spec routes new work with check_specs.py --index", "check_specs.py --index" in text(S / "spec" / "SKILL.md"))
     check("/build marks a task it adds (added), as the plan template says",
           "(added)" in text(S / "build" / "SKILL.md") and "(added)" in text(S / "spec" / "assets" / "plan-template.md")
           and "(added)" in text(A / "acceptance-reviewer.agent.md"))
@@ -215,8 +223,11 @@ def decisions():
           "--body-file" in section(S / "build" / "SKILL.md", "Finish") if "## Finish" in text(S / "build" / "SKILL.md")
           else "--body-file" in text(S / "build" / "SKILL.md"))
     check("the Spec record has a Measured line, and both records say what each BLOCKER was",
-          "Measured: <what check_specs.py --size printed" in text(S / "spec" / "SKILL.md")
+          "Measured: <the SIZE line and reasons check_specs.py printed" in text(S / "spec" / "SKILL.md")
           and all("what it was, in a few words" in text(S / k / "SKILL.md") for k in ("spec", "build")))
+    check("the spec-reviewer reads the size from the check it runs, with no second --size run",
+          "check_specs.py --size" not in text(A / "spec-reviewer.agent.md")
+          and "`SIZE`" in text(A / "spec-reviewer.agent.md"))
     check("/spec and /build show the user each fix made after the last review round",
           all("after the last round" in text(S / k / "SKILL.md") for k in ("spec", "build")))
     check("/retro runs gh only in a project whose constitution names it",
@@ -241,6 +252,12 @@ def decisions():
     check("/spec takes a finding issue as its input, and lists it under Fixes findings",
           re.search(r"^- If \$ARGUMENTS names an issue.*\*\*Fixes findings\*\*",
                     section(S / "spec" / "SKILL.md", "Choose what to work on"), re.M) is not None)
+    check("/spec lists the issue it was run on under Fixes findings, with or without a capability prefix",
+          re.search(r"^- If \$ARGUMENTS names an issue.*no such prefix.*\*\*Fixes findings\*\*",
+                    section(S / "spec" / "SKILL.md", "Choose what to work on"), re.M) is not None)
+    check("/spec gives the spec-reviewer the issue it was run on, and the reviewer accepts it under Fixes findings",
+          "the issue $ARGUMENTS named" in section(S / "spec" / "SKILL.md", "Write the plan")
+          and "the issue the change was asked for" in text(A / "spec-reviewer.agent.md"))
     check("/bootstrap has no step to slim a constitution from an older template",
           not mentions(r"slim|older version of the template", S / "bootstrap"))
     retro_tpl = text(S / "retro" / "assets" / "retro-template.md")

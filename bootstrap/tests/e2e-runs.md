@@ -7,6 +7,38 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-21, `2947dfa+changes local jobs2`, second run** (tests the route line
+  `Route: <NNN-slug> — <why>` before the size line, and the six new selection cases
+  with their **Routes to** column): 28m, 67/69 checks, 0 blocked calls.
+  - **Confirmed:** every /spec but one wrote its route line, right: `new 001-slugs`,
+    `001-slugs` (named, and by its Summary), `new 002-file-names`. Selection: 16/17
+    sized and routed; the miss (`small-one-criterion`, named by number, no route
+    line) is fixed by saying the line is for every request.
+  - **Lapse, recurring:** full-change's /spec wrote no route or size line and no
+    interview: it read, branched, edited, then measured, and said the measure
+    "matches" a size it never stated (`size`, `size-measured`). Third run in a row
+    with a skipped size line (ebb92b7, the run below). Selection on
+    `wording-plain`, 6 copies at a time: the current skill 11/16 over the day
+    (0/3 once, then 11/12), the committed one 12/12. Each miss writes no text until
+    its final message, which leaves out both lines. Not fixed yet.
+
+- **2026-12-21, `2947dfa+changes local jobs2`** (tests the Summary line under each
+  spec's heading, `check_specs.py --index` for routing, and the **Files read**
+  section of trace-summary.txt): 25m, 67/69 checks, 0 blocked calls, no script
+  written on the fly.
+  - **Confirmed:** every spec and the component written in the run has a `Summary:`
+    line under its heading, and each /spec that routed new work ran `--index`
+    instead of reading the specs. Files read: 311k chars in 103 reads (2530e2f:
+    341k in 106). The test repo has at most two capabilities, so routing barely
+    shows yet; the rest is spec.md read whole (102k chars, 18 reads by five
+    readers), /build reading retro/SKILL.md (26k) and plan-template.md (18k).
+    Reviewer cases, with the fixtures moved to the Summary line: 14/14.
+  - **Lapse, watch:** shared-component's /spec again wrote no size line before
+    its work (`size`, `size-measured`; also in ebb92b7), only `**Size:** full` in
+    its last message. Its first calls were the glossary read and `--index`. Not
+    changed yet: if it recurs, the routing step's new-capability case should say
+    to write `Size: full — new capability` at once.
+
 - **2026-12-21, `2530e2f local jobs2`** (tests 5bd7b8c and 2530e2f: records say what
   each BLOCKER was, the Measured line, unreviewed fixes shown, the scripts rule):
   30m, 68/69 checks, 0 blocked calls, no script written on the fly.

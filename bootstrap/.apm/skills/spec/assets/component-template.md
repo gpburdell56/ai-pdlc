@@ -1,9 +1,6 @@
 # Component: <Name>
 
-> Shared component used by more than one capability. Its glossary entry is in `specs/glossary.md`. Capability specs reference this file and never restate its behaviour; change this spec first, then the capabilities under **Used by**. Current state only; history is in git.
-
-## Purpose
-<!-- One or two sentences: what it does and why it is shared. Use glossary terms. -->
+Summary: <one or two sentences on this one line, in glossary terms: what it does and why it is shared>
 
 ## Interface
 <!-- The contract callers rely on: functions, endpoints, events, data shapes, errors. -->

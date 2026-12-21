@@ -307,8 +307,11 @@ class Run:
             git("commit", "-qm", f"e2e: after {n}")
             git("push", "-q", "-u", "origin", "HEAD")
         # Play the user: merge every open pull request, oldest first. /build opens one
-        # only once the work is built, so a plan waiting for /build has none.
-        if self.remote == "github":
+        # only once the work is built, so a plan waiting for /build has none. A scenario
+        # may hold the merge after a step, to leave a built change unmerged.
+        if scenarios.held(scenarios.load()[scenario], name):
+            self.say("   merge held: the user hasn't merged yet")
+        elif self.remote == "github":
             for pr in sh("gh", "pr", "list", "-R", self.repo, "--state", "open", "--json", "number",
                          "--jq", "sort_by(.number) | .[].number").split():
                 if not ok("gh", "pr", "merge", pr, "-R", self.repo, "--merge", "--delete-branch"):
@@ -404,8 +407,9 @@ class Run:
         self.say(f"== scenario {name}")
         self.snapshot(name)
         s = scenarios.load()[name]
+        numbers = self.file_issues(name, s["issues"])
         for step, request in zip(scenarios.steps(s), s["requests"]):
-            self.step(name, step, request)
+            self.step(name, step, scenarios.request(request, numbers))
         # A later run, or a lane that forks from here, starts from this state
         # (SCENARIOS=<the next one>); the store gets it only once its checks pass.
         git("tag", "-f", f"e2e-after-{name}")
@@ -414,6 +418,24 @@ class Run:
         before = self.checks_ok, self.checks_all
         self.run_checks(name)
         self.keep_tag(name, passed=self.checks_ok - before[0] == self.checks_all - before[1])
+
+    def file_issues(self, scenario, issues):
+        """File a GitHub scenario's issues in the test repo, as a user or /retro would have:
+        {"issue N": its number}, also kept in <scenario>.issues for its checks."""
+        numbers = {}
+        for i, issue in enumerate(issues, 1):
+            if issue["label"]:
+                sh("gh", "label", "create", issue["label"], "-R", self.repo, "--force", check=True)
+            url = sh("gh", "issue", "create", "-R", self.repo, "--title", issue["title"], "--body", issue["body"],
+                     *(["--label", issue["label"]] if issue["label"] else []), check=True)
+            numbers[f"issue {i}"] = url.strip().rsplit("/", 1)[-1]
+            self.say(f"   filed issue #{numbers[f'issue {i}']}: {issue['title']}")
+        (self.work / f"{scenario}.issues").write_text(json.dumps(numbers))
+        return numbers
+
+    def issues(self, scenario):
+        f = self.work / f"{scenario}.issues"
+        return list(json.loads(f.read_text()).values()) if f.exists() else []
 
     def report(self, label, checks):
         """The incidents that slow a run down, and one history line with the checks
@@ -528,7 +550,7 @@ def check_size(r, s):
 
 
 def check_size_measured(r, s):
-    """check_specs.py --size ran, and measured no larger than the stated size, or /spec
+    """check_specs.py measured the change (every check does), and measured no larger than the stated size, or /spec
     then wrote a new size line for the larger size."""
     stated, measured, switched = r.sizes(s)
     return measured is not None and (SIZES.get(measured, 0) <= SIZES.get(stated, 0) or switched == measured)
@@ -693,6 +715,12 @@ def check_one_plan(r, s):
     return len(r.plan_commits(s)) == 1
 
 
+def check_waited_unsized(r, s):
+    """The scenario's last /spec wrote no size line: it found the open change first and stopped."""
+    paths = [p for step, p in r.steps_of(s) if step.endswith("-spec")]
+    return len(paths) >= 2 and logs.sizes(paths[-1:])[0] is None
+
+
 def reviewed(r, s, agent):
     """A scenario's sessions have a review event from the given reviewer in the trace."""
     sessions = {Path(p).stem for _, p in r.steps_of(s)}
@@ -718,6 +746,22 @@ def check_component_shared(r, s):
         m = re.search(r"^## Used by\n(.*?)(?=^## |\Z)", f.read_text(), re.M | re.S)
         used_by.append(m.group(1) if m else "")
     return bool(used_by) and "001" in "".join(used_by) and "002" in "".join(used_by)
+
+
+def check_no_new_capability(r, s):
+    """Every request changed a capability that was there: no capability folder was added."""
+    return capability_count() == r.before(s, "capabilities")
+
+
+def check_issues_closed(r, s):
+    """Each issue the scenario filed is closed by a `Closes #N` line in a build record it
+    merged, and the tracker shows it closed: /spec #N listed it under Fixes findings."""
+    numbers = r.issues(s)
+    records = [git("log", "-1", "--format=%B", h) for h in r.record_commits(s)]
+    return bool(numbers) and all(
+        any(re.search(rf"^Closes #{n}\b", m, re.M) for m in records)
+        and sh("gh", "issue", "view", n, "-R", r.repo, "--json", "state", "--jq", ".state") == "CLOSED"
+        for n in numbers)
 
 
 def check_glossary(r, s):
@@ -754,7 +798,7 @@ def main(argv):
     a = parse(argv)
     names = os.environ.get("SCENARIOS", "").replace(",", " ").split()
     try:
-        a.order = scenarios.order(names=names)
+        a.order = scenarios.order(names=names, remote=a.remote)
     except ValueError as e:
         print(f"scenarios.py: {e}", file=sys.stderr)
         return 2

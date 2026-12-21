@@ -6,6 +6,12 @@ and the size it should get. The test runs the request headless in a copy of the
 test repo at that state, with the current package installed, reads the session's
 output as it streams, and stops the session at the first size line
 (`Size: <wording|small|full> — <why>`, see "Size of a change" in the pdlc rule).
+A case's "Routes to" (001, component or new; empty for none; `ask` for a question
+before the size line, as when several capabilities could take the change) is checked against
+what the size line's reason starts with: what the change works on
+(`Size: small — 001-slugs: <why>`, `component <name>:` or `new NNN-slug:`).
+An empty "Expected" checks only that there is a size line; `any` checks neither the
+size nor that there is a size line.
 So a case costs seconds of reading, not a whole workflow.
 
 Each case runs isolated from the user's own setup and read-only: no Write, Edit,
@@ -42,8 +48,12 @@ import logs  # tests/logs.py, which reads the size line
 HERE = Path(__file__).resolve().parent
 PKG = HERE.parent
 SIZE_LINE = logs.SIZE
+# What the change works on, at the start of the size line's reason: `Size: small — 001-slugs: <why>`.
+# A component may be named by its title, with spaces: `component Title chunker:`.
+ROUTE = re.compile(r"[—–]+\s*\**(component [^:*]+?|(?:new )?[\w.-]+?)\**:\s")
 NOTE = ("(Headless test run: nobody can answer questions. Where the skill says to ask the user, "
-        "state the question, choose a sensible answer yourself, say what you chose, and continue. "
+        "state the question on a line that starts `Question:`, choose a sensible answer yourself, "
+        "say what you chose, and continue. "
         "Run every command from the repo root. This session can only read: it can't run commands, branch or "
         "edit, so don't look for tools to do that; follow the skill as far as reading allows.)")
 DISALLOWED = ["Write", "Edit", "NotebookEdit", "Bash", "Agent"]
@@ -79,6 +89,47 @@ def size_line(event_json):
     return None
 
 
+def route_of(line):
+    """What the change works on, from the start of the size line's reason, or None."""
+    m = ROUTE.search(line or "")
+    return m.group(1) if m and (re.match(r"\d{3}-", m.group(1)) or " " in m.group(1)) else None
+
+
+def routed(route, expected):
+    """A route matches what a case expects by its start: 001 matches 001-slugs, component
+    any component, new any new capability. A case that expects no route isn't checked."""
+    return not expected or bool(route) and (route == expected or route.startswith(expected + "-")
+                                            or route.startswith(expected + " "))
+
+
+QUESTION = re.compile(r"^\W*Question:", re.M)
+
+
+def asked(event_json):
+    """Whether this stream-json event asks the user something before any size line in it:
+    a `Question:` line, as the note asks for, or an AskUserQuestion call."""
+    try:
+        e = json.loads(event_json)
+    except ValueError:
+        return False
+    if e.get("type") != "assistant":
+        return False
+    for b in e.get("message", {}).get("content", []):
+        if not isinstance(b, dict):
+            continue
+        if b.get("type") == "tool_use" and b.get("name") == "AskUserQuestion":
+            return True
+        if b.get("type") == "text":
+            # Only what comes before the size line: the interview's questions may follow it.
+            text = b.get("text", "")
+            m = SIZE_LINE.search(text)
+            if QUESTION.search(text[:m.start()] if m else text):
+                return True
+            if m:
+                return False
+    return False
+
+
 def last_text(event_json):
     try:
         e = json.loads(event_json)
@@ -93,7 +144,8 @@ def last_text(event_json):
 
 def command(request, claude="claude", session_id=None):
     sid = ["--session-id", session_id] if session_id else []
-    return [claude, "-p", f"{request} {NOTE}", *sid, "--output-format", "stream-json", "--verbose",
+    # The note goes in the system prompt: in the prompt it would be /spec's $ARGUMENTS.
+    return [claude, "-p", request, "--append-system-prompt", NOTE, *sid, "--output-format", "stream-json", "--verbose",
             "--setting-sources", "project,local", "--strict-mcp-config",
             "--disallowedTools", *DISALLOWED]
 
@@ -105,12 +157,14 @@ def run_case(cmd, cwd, timeout):
                             stdin=subprocess.DEVNULL, text=True)
     timer = threading.Timer(timeout, proc.kill)
     timer.start()
-    result = {"stated": None, "line": None, "last text": ""}
+    result = {"stated": None, "line": None, "last text": "", "route": None, "asked": False}
     try:
         for line in proc.stdout:
+            result["asked"] = result["asked"] or asked(line)
             found = size_line(line)
             if found:
                 result["stated"], result["line"] = found
+                result["route"] = route_of(found[1])
                 break
             result["last text"] = last_text(line) or result["last text"]
     finally:
@@ -122,19 +176,43 @@ def run_case(cmd, cwd, timeout):
     return result
 
 
+def sized(r):
+    """An empty Expected checks only that there is a size line."""
+    return bool(r["stated"]) and r["stated"] == (r["expected"] or r["stated"])
+
+
+def passed(r):
+    if r["expected"] == "any":  # the size isn't checked, nor whether there is a size line
+        return r.get("routes to") != "ask" or r.get("asked", False)
+    if r.get("routes to") == "ask":  # it should ask which capability before it sizes
+        return sized(r) and r.get("asked", False)
+    return sized(r) and routed(r.get("route"), r.get("routes to", ""))
+
+
 def report(results):
     lines = []
     for r in results:
         secs = f"{r['seconds']:.0f}s"
-        if r["stated"] == r["expected"]:
-            lines.append(f"  ok   {r['case']}: {r['stated']} ({secs}): {r['line']}")
+        if passed(r) and r["expected"] == "any":
+            said = f"{r['stated']}: {r['line']}" if r["stated"] else "no size line"
+            lines.append(f"  ok   {r['case']}: {'asked, ' if r.get('asked') else ''}{said} ({secs})")
+        elif r["expected"] == "any":
+            lines.append(f"  MISS {r['case']}: expected a question before the size line, asked none ({secs})")
+        elif passed(r):
+            route = f", {r['route']}" if r.get("route") else ""
+            route += ", asked" if r.get("asked") else ""
+            lines.append(f"  ok   {r['case']}: {r['stated']}{route} ({secs}): {r['line']}")
+        elif sized(r) and r.get("routes to") == "ask":
+            lines.append(f"  MISS {r['case']}: expected a question before the size line, asked none ({secs}): {r['line']}")
+        elif sized(r):
+            lines.append(f"  MISS {r['case']}: expected route {r['routes to']}, routed to {r.get('route') or 'nothing'}"
+                         f" ({secs}): {r['line']}")
         elif r["stated"]:
             lines.append(f"  MISS {r['case']}: expected {r['expected']}, stated {r['stated']} ({secs}): {r['line']}")
         else:
             said = " ".join((r.get("last text") or "").split())[:160]
-            lines.append(f"  MISS {r['case']}: expected {r['expected']}, no size line in {secs}; last said: {said}")
-    ok = sum(r["stated"] == r["expected"] for r in results)
-    lines.append(f"{ok}/{len(results)} cases sized as expected")
+            lines.append(f"  MISS {r['case']}: expected {r['expected'] or 'a size'}, no size line in {secs}; last said: {said}")
+    lines.append(f"{sum(map(passed, results))}/{len(results)} cases sized and routed as expected")
     return "\n".join(lines)
 
 
@@ -188,7 +266,8 @@ def main(argv=None):
         r = run_case(command(c["request"], claude, sid), cwd, a.timeout)
         runs.save(sid, cwd, work / "sessions" / c["case"])
         runs.forget(cwd)
-        print(f"   {c['case']}: {r['stated'] or 'no size line'} ({r['seconds']:.0f}s)", flush=True)
+        print(f"   {c['case']}: {r['stated'] or 'no size line'}, {r['route'] or 'no route'} "
+              f"({r['seconds']:.0f}s)", flush=True)
         return {**c, **r}
 
     print(f"== {len(cases)} cases, {a.jobs} at a time, in {work}")

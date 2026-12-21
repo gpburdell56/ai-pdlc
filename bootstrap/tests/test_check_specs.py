@@ -28,6 +28,8 @@ GLOSSARY = """\
 SPEC_001 = """\
 # Capability 001: Slugs
 
+Summary: An Editor turns a title into a Slug for the post's URL.
+
 > Related: `specs/002-filenames/spec.md`
 
 ## User journey
@@ -65,6 +67,8 @@ SPEC_001 = """\
 SPEC_002 = """\
 # Capability 002: File names
 
+Summary: An Editor saves a document and gets a unique file name.
+
 > Related: `specs/001-slugs/spec.md`
 
 ## User journey
@@ -88,6 +92,8 @@ SPEC_002 = """\
 
 COMPONENT = """\
 # Component: Title normaliser
+
+Summary: Turns any title into plain ASCII words, for every capability that names things.
 
 ## Guarantees
 
@@ -176,6 +182,19 @@ class CheckSpecsTest(SpecTree):
         self.assertNotIn("ERROR", out)
         self.assertNotIn("WARN", out)
 
+    def test_a_check_also_measures_the_change(self):
+        # Validate and measure are one step: the check ends with the --size block.
+        self.edit("specs/001-slugs/spec.md", "types a title and gets", "enters a title and receives")
+        rc, out = self.run_check()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("0 error(s), 0 warning(s)\nSIZE wording\n", out)
+
+    def test_a_check_with_errors_still_measures_the_change(self):
+        self.edit("specs/001-slugs/spec.md", "### AC1 — basic title", "### AC9 — basic title")
+        rc, out = self.run_check()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("\nSIZE ", out)
+
     def test_missing_specs_folder_is_a_usage_error(self):
         rc, out = subprocess.run([sys.executable, "-I", str(SCRIPT), str(self.root / "nowhere")],
                                  capture_output=True, text=True).returncode, ""
@@ -210,6 +229,35 @@ class CheckSpecsTest(SpecTree):
                   "- **Then** `slug` is empty, as [the slug rules](../components/title-normaliser.md) say")
         rc, out = self.run_check()
         self.assertNotIn("glossary/lower-case", out)
+
+    # -- the Summary line -----------------------------------------------------
+    # /spec routes new work by each spec's Summary line, read with --index, not the whole spec.
+    def test_capability_without_a_summary_line(self):
+        self.edit("specs/002-filenames/spec.md", "Summary: An Editor saves a document and gets a unique file name.\n\n", "")
+        out = self.assertReports("summary/missing")
+        self.assertIn("specs/002-filenames/spec.md:", out)
+
+    def test_component_without_a_summary_line(self):
+        self.edit("specs/components/title-normaliser.md",
+                  "Summary: Turns any title into plain ASCII words, for every capability that names things.\n\n", "")
+        self.assertReports("summary/missing")
+
+    def test_an_empty_summary_line_is_missing(self):
+        self.edit("specs/002-filenames/spec.md", "Summary: An Editor saves a document and gets a unique file name.",
+                  "Summary:")
+        self.assertReports("summary/missing")
+
+    def test_a_summary_section_is_a_warning_to_move_it(self):
+        # Specs written from the template before the Summary line have a ## Summary section.
+        self.edit("specs/002-filenames/spec.md", "Summary: An Editor saves a document and gets a unique file name.\n\n",
+                  "## Summary\nAn Editor saves a document and gets a unique file name.\n\n")
+        self.assertReports("summary/section", severity="WARN", code=0)
+
+    def test_a_purpose_section_is_a_warning_to_move_it(self):
+        self.edit("specs/components/title-normaliser.md",
+                  "Summary: Turns any title into plain ASCII words, for every capability that names things.\n\n",
+                  "## Purpose\nTurns any title into plain ASCII words.\n\n")
+        self.assertReports("summary/section", severity="WARN", code=0)
 
     # -- ids ------------------------------------------------------------------
     def test_duplicate_criterion_id(self):
@@ -319,6 +367,43 @@ class CheckSpecsTest(SpecTree):
         self.write("specs/003-template/spec.md", (assets / "spec-template.md").read_text())
         rc, out = self.run_check()
         self.assertNotIn("Traceback", out)
+
+
+class IndexTest(SpecTree):
+    """--index prints one line per capability and component: what /spec routes new work by."""
+
+    def run_index(self):
+        result = subprocess.run([sys.executable, "-I", str(SCRIPT), "--index", str(self.root)],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result.stdout.splitlines()
+
+    def test_one_line_per_capability_and_component(self):
+        self.assertEqual(self.run_index(), [
+            "INDEX 2 capabilities, 1 component; next folder number 003",
+            "001-slugs: Slugs — An Editor turns a title into a Slug for the post's URL. (components: title-normaliser)",
+            "002-filenames: File names — An Editor saves a document and gets a unique file name. "
+            "(components: title-normaliser)",
+            "component title-normaliser: Title normaliser — Turns any title into plain ASCII words, "
+            "for every capability that names things. (used by: 001-slugs, 002-filenames)",
+        ])
+
+    def test_a_summary_section_is_read_too(self):
+        self.edit("specs/002-filenames/spec.md", "Summary: An Editor saves a document and gets a unique file name.\n\n",
+                  "## Summary\nAn Editor saves a document\nand gets a unique file name.\n\n")
+        self.assertIn("002-filenames: File names — An Editor saves a document and gets a unique file name. "
+                      "(components: title-normaliser)", self.run_index())
+
+    def test_no_summary_and_no_components(self):
+        self.write("specs/003-tags/spec.md", "# Capability 003: Tags\n\n## Implementation\n")
+        lines = self.run_index()
+        self.assertEqual(lines[0], "INDEX 3 capabilities, 1 component; next folder number 004")
+        self.assertIn("003-tags: Tags — (no summary)", lines)
+
+    def test_an_empty_tree(self):
+        for f in ("specs/001-slugs/spec.md", "specs/002-filenames/spec.md", "specs/components/title-normaliser.md"):
+            (self.root / f).unlink()
+        self.assertEqual(self.run_index(), ["INDEX 0 capabilities, 0 components; next folder number 001"])
 
 
 class SizeTest(SpecTree):

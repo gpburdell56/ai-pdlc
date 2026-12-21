@@ -335,6 +335,25 @@ def summary(events, since=None):
     lines.append(f"- Tests seen failing before passing: {red} of {total}; passed at once: {passed} "
                  f"(seen failing with the code broken: {broken}); never seen failing: {never}")
 
+    lines += ["", "**Files read** (what each Read returned, the runs' subagents included)"]
+    reads = [e for e in events if e["event"] == "file.read"]
+    if reads:
+        partial = sum(bool(e.get("partial")) for e in reads)
+        lines.append(f"- {short(sum(e['chars'] for e in reads))} chars in {len(reads)} reads, "
+                     f"{partial} of them partial (offset or limit)")
+        by_file = defaultdict(list)
+        for e in reads:
+            by_file[e["file"]].append(e)
+        top = sorted(by_file.items(), key=lambda kv: -sum(e["chars"] for e in kv[1]))[:15]
+        for name, evs in top:
+            n, p = len(evs), sum(bool(e.get("partial")) for e in evs)
+            who = Counter(e.get("agent") or "/" + e["skill"] for e in evs)
+            lines.append(f"- {name}: {n} read{'s' * (n != 1)}, {short(sum(e['chars'] for e in evs))} chars"
+                         + (f", {p} partial" if p else "")
+                         + " (" + ", ".join(f"{k} {v}" for k, v in sorted(who.items(), key=lambda kv: (-kv[1], kv[0]))) + ")")
+    else:
+        lines.append("- none")
+
     lines += ["", "**Incidents**"]
     blocked = [e for e in events if e["event"] == "blocked"]
     scripts = Counter(e["file"] for e in events if e["event"] == "script.written")

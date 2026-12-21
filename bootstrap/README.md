@@ -38,42 +38,62 @@ Diamonds are decisions, rounded boxes are skills you run, double-edged boxes are
 flowchart TD
     start(["New work"]) --> setup{"specs/ set up?"}
     setup -- no --> boot("/bootstrap<br/>grounding interview: principles,<br/>actors, terms; pull request<br/>on pdlc/bootstrap, you merge it")
-    boot --> size
-    setup -- yes --> size{"Size of the change?<br/>Claude states it;<br/>when unsure, full"}
+    boot --> input
+    setup -- yes --> input{"/spec: what does<br/>the request name?"}
 
-    size -- full --> domain("/spec<br/>domain interview: actors, inputs,<br/>outputs, edge cases, error states")
-    domain --> branch
-    size -- small --> branch{"/spec<br/>unmerged spec branch<br/>for this capability?"}
-    size -- wording --> wording("/spec NNN<br/>branch, edit, validate,<br/>check_specs.py --size")
-    wording --> wordpr["Commit, push, open a pull request:<br/>no plan, no review"]
+    input -- "an issue: #12, PROJ-12" --> issue["Read the issue; the change<br/>closes it"]
+    issue -- "title starts NNN-slug:" --> open
+    issue -- "no prefix" --> index
+    input -- "NNN or a component" --> open
+    input -- nothing --> what["Ask you what to change"]
+    what --> input
+    input -- "a description" --> index{"check_specs.py --index:<br/>whose Summary line covers it?"}
+    index -- one --> open
+    index -- "several, or unclear" --> ask["Ask you which"]
+    ask --> open
+    index -- none --> newcap["New capability:<br/>next number; always full"]
+    newcap --> fresh
+    open{"Unmerged spec branch<br/>for this capability?"}
+    open -- "yes: its plan is there,<br/>and this change belongs with it" --> amend["Amend that plan<br/>on its branch"]
+    open -- "yes: its plan is there,<br/>for something else" --> wait["Stop: /build it<br/>and merge it first"]
+    open -- "yes: built, or wording,<br/>not merged" --> waitmerge["Stop: merge it first"]
+    open -- no --> fresh["Branch spec/NNN-change<br/>from the default branch"]
+    amend --> read
+    fresh --> read["Read spec.md and the component<br/>specs it uses; list its open items"]
+    read --> path{"Size of the change?<br/>Claude states it;<br/>when unsure, full"}
+
+    path -- wording --> wording("Edit, then validate<br/>and measure")
+    wording --> wordpr["Commit with a Closes line for each<br/>issue it fixes, push, open a pull request:<br/>no plan, no review"]
     wordpr --> merge
-    branch -- "yes: it isn't built" --> wait["Amend its plan if the change<br/>belongs with it; otherwise wait:<br/>/build it and merge first"]
-    branch -- no --> fresh["Branch spec/NNN-change<br/>from the default branch"]
-    fresh --> interview("build interview: components,<br/>architecture, testability")
+    path -- full --> domain("domain interview: actors, inputs,<br/>outputs, edge cases, error states")
+    domain --> interview
+    path -- small --> interview("build interview: components,<br/>architecture, testability;<br/>for small, only what it opens")
 
     interview --> shared{"Does a second capability need<br/>behaviour another one has?"}
     shared -- yes --> component["Extract a shared component;<br/>update the specs under Used by"]
     shared -- no --> write
     component --> write["Write or revise spec.md"]
-    write --> validate["Validate: check_specs.py,<br/>then the rules in specs.md"]
-    validate --> unsettled{"A choice the<br/>interview didn't settle?"}
-    unsettled -- yes --> interview
-    unsettled -- no --> measure{"check_specs.py --size:<br/>bigger than stated?"}
-    measure -- "yes: switch to full" --> interview
-    measure -- no --> specrev[["spec-reviewer"]]
-    specrev --> blockers{"BLOCKERs?"}
+    write --> validate["Validate and measure: check_specs.py,<br/>then the rules in specs.md"]
+    validate --> found{"What did it find?"}
+    found -- "a choice the interview<br/>didn't settle" --> interview
+    found -- "bigger than stated:<br/>switch to full" --> interview
+    found -- nothing --> specrev[["spec-reviewer"]]
+    specrev --> blockers{"BLOCKERs?<br/>up to 2 rounds"}
     blockers -- "unsettled choice" --> interview
     blockers -- "wording, ids, links" --> validate
-    blockers -- none --> file["Commit the spec and the plan,<br/>push; no pull request yet"]
+    blockers -- "none, or you accept<br/>them as findings" --> file["You confirm the scope; commit the<br/>spec and the plan, push; no pull<br/>request yet"]
 
     file --> build("/build NNN<br/>on the plan's branch:<br/>red, green, refactor for each task")
     build -. "problem outside the plan" .-> finding["Finding: line,<br/>filed by the retro"]
+    build -. "a criterion or decision<br/>must change: stop" .-> input
     build --> accrev[["acceptance-reviewer"]]
     accrev -- "BLOCKER, up to 2 rounds" --> build
-    accrev -- ready --> close["Last commit deletes the plan,<br/>its message is the record;<br/>then /build opens the pull request"]
-    close --> retro("/retro, /build's last step:<br/>asks you two questions; files the<br/>findings once you agree; commits the retro<br/>on the branch, in the pull request")
+    accrev -- "still open after 2:<br/>you don't accept it" --> stopbuild["Stop: it needs<br/>/spec or more work"]
+    accrev -- "ready, or you accept<br/>the rest as findings" --> close["Last commit deletes the plan,<br/>its message is the record, with a<br/>Closes line for each finding it fixes;<br/>then /build opens the pull request"]
+    close --> retro("/retro, /build's last step:<br/>asks you two questions")
     retro --> retrorev[["retro-reviewer"]]
-    retrorev --> merge{{"You merge the pull request:<br/>spec, tests, code and retro together"}}
+    retrorev --> filing["You choose once which findings and<br/>proposals to file; it files them and<br/>commits the retro on the branch"]
+    filing --> merge{{"You merge the pull request:<br/>spec, tests, code and retro together"}}
 
     classDef agent fill:#eef,stroke:#447;
     classDef you fill:#efe,stroke:#474;
@@ -89,7 +109,7 @@ Git, Claude Code and Python 3 for the scripts. Pull requests through the `gh` CL
 
 - One spec per capability, kept indefinitely. It holds the current state only; each change's tasks are in its plan on its branch, the record of each change is in its commit messages, open problems are `finding` issues in your tracker, and history is in git. Each spec stays within the size limits (defaults in the `pdlc` rule, tuned in the constitution); `/spec` proposes a split when it doesn't.
 - `/build` always reads the spec's current version.
-- The process fits the change. A **wording** change is edited and validated with no plan; a **small** change (one criterion; no decision, glossary, component or constitution change) goes straight to `/spec NNN <change>` with a short interview; anything else is **full**. Claude states the size up front, and `check_specs.py --size` checks it against the actual diff before committing.
+- The process fits the change. A **wording** change is edited and validated with no plan; a **small** change (one criterion; no decision, glossary, component or constitution change) goes straight to `/spec NNN <change>` with a short interview; anything else is **full**. Claude states the size up front, and `check_specs.py` measures the actual diff each time it validates the spec.
 - Every behaviour change starts with a failing test.
 - Rules shared by every project live in the package and update with it; `specs/constitution.md` holds only this project's facts and added rules, and may tighten the package rules but never contradict them. When two layers disagree, the higher one wins: package rules, constitution, glossary, component specs, capability specs, tests, code.
 - Approvals happen in conversation; `/retro` proposes but never applies changes to shared rules.

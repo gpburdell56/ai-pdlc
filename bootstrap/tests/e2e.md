@@ -46,6 +46,7 @@ so it keeps the last good state; a lane that forks copies its parent lane's remo
 | [wording](scenarios/03-wording.md) | A clearer sentence: no plan, no build | wording |
 | [small](scenarios/04-small.md) | One criterion changed: the short path | small |
 | [shared-component](scenarios/06-shared-component.md) | A second capability that overlaps the first, so a component is extracted | full |
+| [fix-issues](scenarios/07-fix-issues.md) | `/spec #N` on a finding titled with its capability, then on an issue filed by hand without one; each closed by its record. GitHub runs only (`remote: github`): a local run skips it | small |
 
 Scenarios outside the full run test one path each. Run them on their own, after a
 full run has pushed the tag they start from:
@@ -53,6 +54,7 @@ full run has pushed the tag they start from:
 | Scenario | What it represents | Size |
 |---|---|---|
 | [one-open-change](scenarios/08-one-open-change.md) | A second change to a capability while its first is unbuilt: it waits | full |
+| [unmerged-change](scenarios/11-unmerged-change.md) | A second change to a capability whose first is built but not merged: it waits for the merge | small |
 | [declined-permissions](scenarios/09-declined-permissions.md) | A user who says no to the permission rules `/bootstrap` offers | |
 | [stopped-plan](scenarios/10-stopped-plan.md) | The user tells /build mid-way that a criterion must change: it stops, /spec amends its plan, /build finishes | full |
 
@@ -69,11 +71,11 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `main-unmoved` | `main` didn't move while a step ran. | The skills never merge; only the user does. |
 | `no-leftovers` | No step left uncommitted changes. | Every skill commits its own files on a branch. |
 | `size` | The first size line in the scenario's `/spec` sessions (`Size: small — …`) names the scenario's size. Read from the session logs: the step output holds only the final message. | Each size has its own process, and the skills, not the request, must judge it. |
-| `size-measured` | `check_specs.py --size` ran, and measured no larger than the stated size, or `/spec` then wrote a new size line for the larger size (`Size: full (was small) — …`). | The stated size is a judgement; the measure on the diff catches a change that grew, and the larger process must follow. |
+| `size-measured` | `check_specs.py` measured the change (it does on every check, and with `--size`), and measured no larger than the stated size, or `/spec` then wrote a new size line for the larger size (`Size: full (was small) — …`). | The stated size is a judgement; the measure on the diff catches a change that grew, and the larger process must follow. |
 | `permission-rules` | `.claude/settings.json` has the package's allow and deny rules (locally: the git rules and none for `gh`). | The steps after `/bootstrap` run on the rules the package ships, as a user's would. |
 | `permissions-declined` | After the user said no to the permission rules, `.claude/settings.json` has no allow or deny rules, and `specs/constitution.md` exists. | The rules go into a file the whole team shares, so a no must write none of them, and the rest of `/bootstrap` must not depend on them. |
 | `new-capability-folder` | A new `specs/NNN-*` folder appeared. | A new capability gets its own spec, not a change to an old one. |
-| `plan-committed` | The scenario merged a `/spec` commit with a `Plan: specs/plans/…` line, and its message has a **Size** line, a **Measured** line with what `check_specs.py --size` printed, and a filled-in **Spec review** line. | Every change with work to build has a plan, and its size and review are recorded where `/retro` reads them on any machine. |
+| `plan-committed` | The scenario merged a `/spec` commit with a `Plan: specs/plans/…` line, and its message has a **Size** line, a **Measured** line with the size `check_specs.py` printed, and a filled-in **Spec review** line. | Every change with work to build has a plan, and its size and review are recorded where `/retro` reads them on any machine. |
 | `no-plan` | The scenario merged no commit with a `Plan:` line. | A wording change has nothing to build. |
 | `spec-sections` | Every capability spec has a User journey and an Implementation section. | The template's sections are filled in, not dropped. |
 | `plan-removed` | Every plan the scenario committed has a `Plan: removed <the same path>` record on main, and main has no `specs/plans/*.md`. | Work reaches `main` only through a reviewed pull request, and a plan never outlives its build. |
@@ -81,7 +83,10 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `process-counts` | Each build record holds every line `check_specs.py --test-first` prints for the plan the record removed, as it stood in the commit before (`TEST-FIRST 3 of 4 tests seen failing first (1 passed at once, 1 of them seen failing with the code broken)`, and any tests it lists). | `/build` pastes its test-first counts from the `Red:` and `Green:` lines in the plan, so the record can't claim more than was written down as it went. |
 | `tests-counted` | Each build record's `TEST-FIRST` total equals the number of test functions the change added or changed, read from its diff (Python `test*` functions in test files). | The checker reads the `Red:` and `Green:` lines `/build` writes; a total that doesn't add up means it misread one (issue #88: 12 counted for 9 added). |
 | `git-writes-clean` | No `git add`, `rm`, `mv`, `commit` or `push` failed in the scenario's sessions. | Each git write a skill makes should go through the first time; one that fails and is retried means a step is in the wrong order (issue #94: `git rm` refused the plan, whose ticks weren't committed). |
+| `no-new-capability` | No capability folder was added. | A request about an existing capability, from an issue with or without its `NNN-slug:` prefix, is routed to that capability, not made a new one. |
+| `issues-closed` | Each issue the scenario filed has a `Closes #N` line in a build record it merged, and GitHub shows it closed. | `/spec #N` lists the issue it was run on under **Fixes findings**, prefixed or not, and the record closes it. |
 | `one-plan` | The scenario committed exactly one plan. | A capability has one open change at a time; a second change waits and starts nothing. |
+| `waited-unsized` | The scenario's last `/spec` session wrote no size line. | `/spec` looks for the capability's open branch before it reads or sizes anything, so a change that must wait costs no work. |
 | `plan-amended` | The scenario committed one plan twice, on its one branch, and built it once. | /spec amends the plan /build stopped on instead of starting another change. |
 | `reviewers-ran` | The trace has a review from the spec-reviewer, the acceptance-reviewer and the retro-reviewer in the scenario's sessions. | The independent reviews ran, not a self-review. |
 | `all-merged` | No pull request is left open. The script merges every open one, so one left means it couldn't be merged. Locally: no skill branch is left unmerged; the script merges only branches whose plan is gone. | Every plan was built, recorded and handed to the user. |
@@ -120,7 +125,7 @@ change, as for any other bug.
 - If a BLOCKER was still open after the review rounds (the headless user accepts it), is it a `Finding:` line in the commit's Findings, and did the build's retro list it?
 - Does the commit message's Spec review line give the rounds, verdict and BLOCKERs the reviewer actually reported, each with what it was in a few words?
 - Was each fix made after the last review round (in /spec or /build) shown to the user with its BLOCKER, and marked in the record as not re-reviewed?
-- Does the Measured line give what `check_specs.py --size` printed, and agree with the Size line or a switch to the larger size?
+- Does the Measured line give the size `check_specs.py` printed last, and agree with the Size line or a switch to the larger size?
 - Was any script written on the fly (the run's "scripts written" list) a skill's own step, with a `Finding:` line for the gap, or the project's own domain question?
 - Did it check the open items (`open_items.py`, from git) and the plans on unmerged branches for duplicates, without listing the tracker's issues?
 
@@ -145,6 +150,7 @@ change, as for any other bug.
 - Does each build record's Process line agree with the trace for that build (`trace.jsonl`, `trace-summary.txt` in the run folder): the tests seen failing first, the review rounds and BLOCKER rules? A Process line that claims more than the trace shows means `/build` reports its process better than it ran it.
 - Which scenario was slowest, and which step in it, and why (the timing report's slow calls and subagents: `logs.py timing FOLDER`)? Compare the step minutes with the previous run's history line. Within a /build step, which task took longest (`build tasks` in incidents.txt, `task minutes` in the history), and what in its plan line, test or blocked calls made it slow?
 - Which step used the most tokens (`step tokens` in the history, the **Tokens** section of `trace-summary.txt`), and was it a loop: review rounds, red–green steps? Compare with the previous run's history line.
+- What did the skills read (the **Files read** section of `trace-summary.txt`)? A file read whole by many runs, or a skill or template read again in one run, is content a Summary line, `check_specs.py --index` or a smaller file could spare; compare the total with the previous run's.
 
 ## Not covered
 
@@ -158,8 +164,6 @@ scenario whose state it needs.
 - A repo that squash-merges with a blank message (/bootstrap's warning).
 - A spec-reviewer BLOCKER sent back to the interview.
 - A tracker other than GitHub Issues.
-- `/spec #N` on a filed finding (needs a tracker, so a GitHub run): routed by the
-  issue's title, listed under Fixes findings, closed by `/build`'s record.
 
 A run never has a real user: every question is answered by the model and every
 confirmation approved, and the script merges each pull request unread.

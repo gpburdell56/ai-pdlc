@@ -118,6 +118,12 @@ class Reviewer(unittest.TestCase):
         self.assertIn("Open findings", text)
         self.assertNotIn("## Tasks", text)  # the plan is read from the repo, not pasted
 
+    def test_a_case_with_an_issue_gives_it_as_the_issue_the_change_was_asked_for(self):
+        cases = reviewer.cases()
+        text = reviewer.prompt(cases["fixes-the-asked-issue"])
+        self.assertIn("The issue the change was asked for (/spec was run on it): #12 001-slugs:", text)
+        self.assertNotIn("The issue the change was asked for", reviewer.prompt(cases["finding-not-open"]))
+
     def test_command_runs_the_agent_read_only_and_isolated(self):
         cmd = reviewer.command("Review this.")
         self.assertEqual(cmd[cmd.index("--agent") + 1], "spec-reviewer")

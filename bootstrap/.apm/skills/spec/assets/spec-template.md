@@ -1,9 +1,6 @@
 # Capability NNN: <Name>
 
-> Living spec: it describes the current state of this capability. Terms are defined in `specs/glossary.md`; use them exactly and don't define terms here. Shared components are specified in `specs/components/` and referenced, not restated. Tasks are in each change's plan in `specs/plans/` on its branch; open problems are `finding` issues in the tracker; the record of changes and history are in git. `/build` always works from the current version.
-
-## Summary
-<!-- Two or three sentences: what this capability does and for whom. /spec reads this to route new work. -->
+Summary: <two or three sentences on this one line: what this capability does and for whom; /spec routes new work by it>
 
 ## Goals
 -

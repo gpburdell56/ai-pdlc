@@ -7,9 +7,16 @@ A scenario file is named NN-name.md. Its front matter holds what the run reads:
     in full run: yes | no                 part of the default run
     size: wording | small | full          what /spec must state (optional)
     checks: plan-committed, plan-removed  check functions in e2e.py (optional)
+    remote: github                        runs only in a GitHub run (optional)
+    held merges: 2                        steps after which the script doesn't play the
+                                          user's merge, so a built branch stays unmerged
+                                          into the next step (optional)
 
 and its body has ## Why, ## Requests (a numbered list, one request per step) and
-## What to look for (questions for the person reading the run).
+## What to look for (questions for the person reading the run). A GitHub scenario
+may have ## Issues, a numbered list of issues e2e.py files in the test repo before
+its first step, each `N. **<title>** (<label>) <body>` (the label is optional); a
+request names one as `{issue N}`, which becomes its number.
 
 A scenario runs on the state the one it starts from leaves, or on any later state
 of the same run: in one clone, the full run goes through the scenarios in file order.
@@ -30,6 +37,8 @@ from pathlib import Path
 DIR = Path(__file__).resolve().parent / "scenarios"
 SIZES = ("wording", "small", "full")
 SECTIONS = ("## Why", "## Requests", "## What to look for")
+ISSUE = re.compile(r"^(\d+)\.\s+\*\*(.+?)\*\*\s*(?:\((\w[\w-]*)\)\s*)?(.*)$", re.M)
+ISSUE_REF = re.compile(r"\{issue (\d+)\}")
 
 
 def parse(path):
@@ -40,17 +49,33 @@ def parse(path):
         key, _, value = line.split("#", 1)[0].partition(":")
         if key.strip():
             s[key.strip()] = value.strip()
+    raw = s.get("held merges", "")
+    s["held merges"] = [int(x) for x in re.split(r"[,\s]+", raw) if x.isdigit()]
+    s["held merges raw"] = raw
     if isinstance(s.get("checks"), str):
         s["checks"] = [c.strip() for c in s["checks"].split(",") if c.strip()]
     s["sections"] = [h for h in SECTIONS if re.search("^" + re.escape(h) + "$", text, re.M)]
     req = re.search(r"^## Requests\n(.*?)(?=^## |\Z)", text, re.S | re.M)
     if req:
         s["requests"] = re.findall(r"^\d+\.\s+(.+)$", req.group(1), re.M)
+    iss = re.search(r"^## Issues\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    s["issues"] = [{"title": m.group(2).strip(), "label": m.group(3), "body": m.group(4).strip()}
+                   for m in ISSUE.finditer(iss.group(1))] if iss else []
     return s
+
+
+def request(text, numbers):
+    """The request with each {issue N} replaced by the number e2e.py filed it as."""
+    return ISSUE_REF.sub(lambda m: numbers[f"issue {m.group(1)}"], text)
 
 
 def load(folder=DIR):
     return {s["name"]: s for s in (parse(p) for p in sorted(Path(folder).glob("[0-9]*.md")))}
+
+
+def held(s, step):
+    """Whether the script holds back the user's merge after this step (e.g. 2-build)."""
+    return int(step.split("-", 1)[0]) in s.get("held merges", [])
 
 
 def steps(s):
@@ -58,13 +83,16 @@ def steps(s):
     return [f"{i}-{r.split()[0].lstrip('/')}" for i, r in enumerate(s["requests"], 1)]
 
 
-def order(folder=DIR, names=None):
+def order(folder=DIR, names=None, remote="local"):
     all_ = load(folder)
     if not names:
-        names = [n for n, s in all_.items() if s.get("in full run") == "yes"]
+        names = [n for n, s in all_.items() if s.get("in full run") == "yes"
+                 and s.get("remote", remote) == remote]
     for n in names:
         if n not in all_:
             raise ValueError(f"no scenario named {n}")
+        if all_[n].get("remote", remote) != remote:
+            raise ValueError(f"{n} runs only with --{all_[n]['remote']}")
     for i, n in enumerate(names[1:], 1):
         if all_[n].get("starts from") not in names[:i]:
             raise ValueError(f"{n} starts from {all_[n].get('starts from')}, which isn't before it")
@@ -100,9 +128,19 @@ def problems(folder, e2e_py, e2e_md):
             out.append(f"{n}: starts from {start}, which isn't baseline or a scenario")
         if "size" in s and s["size"] not in SIZES:
             out.append(f"{n}: size {s['size']}, not one of {', '.join(SIZES)}")
+        raw = s.get("held merges raw", "")
+        numbers = [x for x in re.split(r"[,\s]+", raw) if x]
+        if any(not x.isdigit() or not 1 <= int(x) <= len(s["requests"]) for x in numbers):
+            out.append(f"{n}: held merges {raw}: each must be a step number")
         for c in s["checks"]:
             if c not in defined:
                 out.append(f"{n}: no check named {c} in e2e.py")
+        if s.get("remote", "github") != "github":
+            out.append(f"{n}: remote {s['remote']}, not github")
+        for r in s["requests"]:
+            for i in ISSUE_REF.findall(r):
+                if s.get("remote") != "github" or int(i) > len(s["issues"]):
+                    out.append(f"{n}: names {{issue {i}}}, but it isn't a GitHub scenario with that issue")
     full = [n for n, s in all_.items() if s.get("in full run") == "yes"]
     for i, n in enumerate(full):
         start = all_[n].get("starts from")

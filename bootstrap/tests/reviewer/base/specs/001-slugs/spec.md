@@ -1,7 +1,6 @@
 # Capability 001: Slugs
 
-## Summary
-An Editor turns a Title into a Slug for the post's URL.
+Summary: An Editor turns a Title into a Slug for the post's URL.
 
 ## User journey
 1. **Editor** passes a Title to `slugify` and gets a Slug → AC1

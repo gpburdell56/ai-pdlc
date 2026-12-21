@@ -2,6 +2,7 @@
 """Check the links between specs in a repo that uses the AI PDLC.
 
 Usage: python3 check_specs.py [repo_root]
+       python3 check_specs.py --index [repo_root]
        python3 check_specs.py --size [repo_root]
        python3 check_specs.py --test-first specs/plans/NNN-<change>.md
 
@@ -12,10 +13,24 @@ spec a file is, one per line:
     ERROR <rule> <path>:<line> <message>
     WARN <rule> <path>:<line> <message>
 
+Then it measures the change, as --size does (below), and prints its SIZE block.
+
 Exit status: 0 when there are no errors (warnings allowed), 1 when there are
 errors, 2 when there is no specs/ folder. Standard library only.
 
-With --size, compares specs/ with the last commit instead and prints the size
+Each spec has a Summary line right under its first heading (`Summary: ...`, one
+line); a `## Summary` (or, in a component, `## Purpose`) section instead is a
+warning to move it.
+
+With --index, prints one line per capability and component, from their
+headings, Summary lines, Components used and Used by, so new work can be routed
+without reading every spec:
+
+    INDEX <n> capabilities, <m> components; next folder number <NNN>
+    001-slugs: Slugs — <summary> (components: title-normaliser)
+    component title-normaliser: Title normaliser — <summary> (used by: 001-slugs)
+
+With --size, only compares specs/ with the last commit and prints the size
 of the change (the sizes are defined in .claude/rules/pdlc.md), then one line
 per reason:
 
@@ -58,6 +73,7 @@ MD_LINK = re.compile(r"\]\(([^)\s]+\.md)\)")
 COMPONENT_REF = re.compile(r"components/([\w.-]+)\.md")
 CAPABILITY_REF = re.compile(r"(\d{3}-[\w-]+)/spec\.md")
 FIRST_HEADING = re.compile(r"^#\s+(.*?)\s*$", re.M)
+SUMMARY_LINE = re.compile(r"^Summary:[ \t]*(.*?)\s*$", re.M)
 
 
 class Checker:
@@ -195,6 +211,51 @@ class Checker:
         elif not re.match(r"Component: \S", heading):
             self.report("ERROR", "heading/component", path, line,
                         f"first heading should be '# Component: <Name>', found '# {heading}'")
+
+    def summary(self, text, kind):
+        """(summary, how): how is 'line', 'section' (the older ## Summary or ## Purpose) or None."""
+        head = text[:m.start()] if (m := re.search(r"^##\s", text, re.M)) else text
+        line = SUMMARY_LINE.search(head)
+        if line and line.group(1) and not self.is_placeholder(line.group(1)):
+            return line.group(1), "line"
+        _, body = self.section(text, "Summary" if kind == "capability" else "Purpose")
+        body = " ".join(body.strip().split("\n\n")[0].split())  # its first paragraph
+        if body and not self.is_placeholder(body):
+            return body, "section"
+        return "", None
+
+    def check_summary(self, path, text, kind):
+        _, how = self.summary(text, kind)
+        if how == "section":
+            title = "Summary" if kind == "capability" else "Purpose"
+            self.report("WARN", "summary/section", path, 1,
+                        f"move the ## {title} section to a 'Summary: ...' line right under the first heading")
+        elif how is None:
+            self.report("ERROR", "summary/missing", path, 1,
+                        "no 'Summary: ...' line right under the first heading (one line: what it does and for whom)")
+
+    def name_of(self, text):
+        m = FIRST_HEADING.search(text)
+        return re.sub(r"^(Capability \d{3}|Component):\s*", "", m.group(1)) if m else ""
+
+    def index(self):
+        self.load()
+        caps, comps = self.capabilities, self.components
+        numbers = [int(n[:3]) for n in caps]
+        lines = [f"INDEX {len(caps)} capabilit{'y' if len(caps) == 1 else 'ies'}, "
+                 f"{len(comps)} component{'' if len(comps) == 1 else 's'}; "
+                 f"next folder number {max(numbers, default=0) + 1:03d}"]
+        for name, (_, text) in caps.items():
+            used = sorted(self.components_used(text)[0])
+            tail = f" (components: {', '.join(used)})" if used else ""
+            lines.append(f"{name}: {self.name_of(text)} — {self.summary(text, 'capability')[0] or '(no summary)'}{tail}")
+        for name, (_, text) in comps.items():
+            _, used_by = self.section(text, "Used by")
+            caps_using = [c for c in CAPABILITY_REF.findall(used_by) if not self.is_placeholder(c)]
+            tail = f" (used by: {', '.join(caps_using)})" if caps_using else ""
+            lines.append(f"component {name}: {self.name_of(text)} — "
+                         f"{self.summary(text, 'component')[0] or '(no summary)'}{tail}")
+        return lines
 
     def check_journey(self, path, text):
         start, body = self.section(text, "User journey")
@@ -371,12 +432,14 @@ class Checker:
         self.load()
         for name, (path, text) in list(self.capabilities.items()):
             self.check_heading(path, text, "capability", name[:3])
+            self.check_summary(path, text, "capability")
             self.check_ids(path, text)
             self.check_reuse(path, text)
             self.check_journey(path, text)
             self.check_implementation(path, text, "AC")
         for path, text in self.components.values():
             self.check_heading(path, text, "component")
+            self.check_summary(path, text, "component")
             self.check_ids(path, text)
             self.check_reuse(path, text)
             self.check_implementation(path, text, "G")
@@ -591,6 +654,13 @@ def main(argv):
         for reason in reasons:
             print(f"  - {reason}")
         return 0
+    if len(argv) > 1 and argv[1] == "--index":
+        root = Path(argv[2] if len(argv) > 2 else ".")
+        if not (root / "specs").is_dir():
+            print(f"no specs/ folder in {root.resolve()}", file=sys.stderr)
+            return 2
+        print("\n".join(Checker(root).index()))
+        return 0
     root = Path(argv[1] if len(argv) > 1 else ".")
     if not (root / "specs").is_dir():
         print(f"no specs/ folder in {root.resolve()}", file=sys.stderr)
@@ -601,6 +671,11 @@ def main(argv):
     errors = sum(1 for p in problems if p[0] == "ERROR")
     warnings = len(problems) - errors
     print(f"{errors} error(s), {warnings} warning(s)")
+    # Validating also measures the change, so the two are one step in /spec.
+    result, reasons = size(root)
+    print(f"SIZE {result}")
+    for reason in reasons:
+        print(f"  - {reason}")
     return 1 if errors else 0
 
 

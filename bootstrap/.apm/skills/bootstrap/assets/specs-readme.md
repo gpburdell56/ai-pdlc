@@ -14,7 +14,7 @@ specs/
     └── spec.md            # /spec   — living spec: user journey, criteria, decisions, implementation
 ```
 
-A capability spec starts with `# Capability NNN: <Name>`; a component spec with `# Component: <Name>`.
+A capability spec starts with `# Capability NNN: <Name>`; a component spec with `# Component: <Name>`. The line under the heading, `Summary: …`, says in one line what the spec covers; `python3 .claude/skills/spec/scripts/check_specs.py --index` lists them all.
 
 ## Order of authority
 

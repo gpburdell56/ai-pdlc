@@ -31,5 +31,6 @@ trace holds only the fields below, never file contents or command output.
 | `script.written` | log: a `.py` or `.sh` file written outside the project, or hidden in it | file | any |
 | `command.failed` | log: a shell command that exited with an error, other than a test run | command (the program and its subcommand only), exit | any |
 | `test.run` | log: a shell command that ran the tests | passed (from the exit code, or the runner's FAILED/ERROR line when piped) | any |
+| `file.read` | log: a Read call that returned the file (its subagents' too) | file (from the project's root, or `outside the project: <name>`), chars (the size of what it returned), partial (when it gave an offset or a limit) | any |
 | `finding` | line: `Finding: ` (a problem the plan doesn't cover, and how to reproduce it) | text | /build |
 | `build.recorded` | log: a `git commit` whose message has a `Plan: removed specs/plans/…` line (the record) | plan, findings | /build |

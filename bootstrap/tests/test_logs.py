@@ -179,6 +179,19 @@ class Extract(unittest.TestCase):
         sw = [e for e in ev if e["event"] == "size.switched"]
         self.assertEqual([(e["size"], e["was"], e["why"]) for e in sw], [("full", "small", "D2 changes too")])
 
+    def test_a_plain_check_is_a_measure(self):
+        # check_specs.py with no flag prints the size block after its problems.
+        log = (Log().command("spec", "001 x").say("Size: small — one criterion")
+               .bash("python3 .claude/skills/spec/scripts/check_specs.py",
+                     "0 error(s), 0 warning(s)\nSIZE full\n  - decisions changed: D2"))
+        measured = [e for e in self.events(log) if e["event"] == "size.measured"]
+        self.assertEqual([(e["size"], e["reasons"]) for e in measured], [("full", ["decisions changed: D2"])])
+
+    def test_an_index_is_not_a_measure(self):
+        log = (Log().command("spec", "x").bash("python3 .claude/skills/spec/scripts/check_specs.py --index",
+                                                "INDEX 1 capabilities, 0 components; next folder number 002"))
+        self.assertNotIn("size.measured", [e["event"] for e in self.events(log)])
+
     def test_a_measure_chained_with_a_commit_records_both_and_only_the_measures_reasons(self):
         log = (Log().command("spec", "001 x").say("Size: small — one criterion")
                .bash("python3 .claude/skills/spec/scripts/check_specs.py --size && git add specs && "
@@ -251,6 +264,49 @@ class Extract(unittest.TestCase):
         p.rename(p.with_name("agent-a1.jsonl"))
         (p.with_name("agent-a1.meta.json")).write_text('{"agentType": "spec-reviewer"}')
         self.assertEqual(tr.incidents(main)["blocked"], ["spec-reviewer Bash: python3 -c 'print(1)'"])
+
+
+class FilesRead(unittest.TestCase):
+    """What each Read returned: the file and its size, never its contents."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def session(self):
+        main = (Log().command("spec", "new idea")
+                .tool("Read", {"file_path": "/p/specs/001-slugs/spec.md"}, "x" * 300)
+                .tool("Read", {"file_path": "/p/specs/glossary.md", "offset": 1, "limit": 5}, "y" * 40)
+                .tool("Read", {"file_path": "/elsewhere/notes.md"}, "z" * 7)
+                .tool("Read", {"file_path": "/p/missing.md"}, "File does not exist.", error=True)
+                .write(self.tmp))
+        sub = Log(sid="s1").tool("Read", {"file_path": "/p/specs/001-slugs/spec.md"}, "x" * 300)
+        (self.tmp / "s1" / "subagents").mkdir(parents=True)
+        f = sub.write(self.tmp / "s1" / "subagents")
+        f.rename(f.with_name("agent-a1.jsonl"))
+        (f.with_name("agent-a1.meta.json")).write_text('{"agentType": "spec-reviewer"}')
+        return main
+
+    def test_each_read_is_an_event_with_its_file_and_size(self):
+        reads = [e for e in tr.extract(self.session()) if e["event"] == "file.read"]
+        self.assertCountEqual([(e["file"], e["chars"], e.get("partial"), e.get("agent")) for e in reads], [
+            ("specs/001-slugs/spec.md", 300, None, None),
+            ("specs/glossary.md", 40, True, None),
+            ("outside the project: notes.md", 7, None, None),
+            ("specs/001-slugs/spec.md", 300, None, "spec-reviewer"),
+        ])
+
+    def test_the_summary_lists_the_files_read_most(self):
+        text = tr.summary(tr.extract(self.session()))
+        section = text.split("**Files read**", 1)[1].split("\n\n", 1)[0]
+        self.assertEqual(section.splitlines()[1:], [
+            "- 647 chars in 4 reads, 1 of them partial (offset or limit)",
+            "- specs/001-slugs/spec.md: 2 reads, 600 chars (/spec 1, spec-reviewer 1)",
+            "- specs/glossary.md: 1 read, 40 chars, 1 partial (/spec 1)",
+            "- outside the project: notes.md: 1 read, 7 chars (/spec 1)",
+        ])
+
+    def test_a_run_without_reads_says_so(self):
+        self.assertRegex(tr.summary(tr.extract(spec_small(Log()).write(self.tmp))), r"\*\*Files read\*\*.*\n- none\n")
 
 
 def tokens_log(folder):

@@ -6,6 +6,8 @@ over the small project in tests/reviewer/base/ as an uncommitted spec change
 with its plan (`changes/specs/plans/<name>.md`, on branch spec/<name>), and `expect` lists, one per line, a rule the
 reviewer must report a BLOCKER under (+size) or must not (-size); `+a|b` accepts
 either rule. An optional
+`issue` file is the issue /spec was run on (`#N <title>`), given to the spec-reviewer
+as /spec gives it. An optional
 `branch` file names the branch, when a case needs it to differ from the plan's name.
 
 A case with a `built/` folder is for the acceptance-reviewer instead: the spec
@@ -174,8 +176,10 @@ def prompt(case, repo=None):
     if agent(case) == "acceptance-reviewer":
         return (f"Review the finished work. The plan: specs/plans/{plan(case).name}. "
                 f"Changed files: {', '.join(built_files(case))}.")
+    issue = (case / "issue").read_text().strip() if (case / "issue").is_file() else ""
     return ("Review this spec change and its plan. The capability folder that changed: specs/001-slugs/. "
-            f"The plan: specs/plans/{plan(case).name}. Open findings for this capability: none.")
+            f"The plan: specs/plans/{plan(case).name}. Open findings for this capability: none."
+            + (f" The issue the change was asked for (/spec was run on it): {issue}" if issue else ""))
 
 
 def command(text, claude="claude", session_id=None, agent="spec-reviewer"):

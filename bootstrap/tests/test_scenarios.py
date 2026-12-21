@@ -48,12 +48,54 @@ class Scenarios(unittest.TestCase):
             "09-stacked.md": scenario("new", full="no", requests=("/spec 001 a",)),
         })
 
+    def test_a_github_scenario_runs_only_on_github(self):
+        folder = self.chain()
+        Path(folder, "05-issue.md").write_text(scenario("new", extra="remote: github\n", requests=("/spec #{issue 1}",))
+                                               + "\n## Issues\n1. **001-slugs: a gap** (finding) Seen.\n")
+        self.assertNotIn("issue", scenarios.order(folder))
+        self.assertIn("issue", scenarios.order(folder, remote="github"))
+        with self.assertRaisesRegex(ValueError, "issue runs only with --github"):
+            scenarios.order(folder, ["bootstrap", "new", "issue"])
+        self.assertEqual(scenarios.problems(folder, E2E_PY, E2E_MD), [])
+
+    def test_a_scenarios_issues(self):
+        folder = self.chain()
+        text = scenario("new", extra="remote: github\n", requests=("/spec #{issue 1}", "/spec #{issue 2}"))
+        text += ("\n## Issues\n1. **001-slugs: a gap** (finding) What was seen.\n"
+                 "2. **Say how long the Title was** What a user asked for.\n")
+        Path(folder, "05-issue.md").write_text(text)
+        s = scenarios.load(folder)["issue"]
+        self.assertEqual(s["issues"], [
+            {"title": "001-slugs: a gap", "label": "finding", "body": "What was seen."},
+            {"title": "Say how long the Title was", "label": None, "body": "What a user asked for."}])
+        self.assertEqual(scenarios.request(s["requests"][1], {"issue 1": "7", "issue 2": "8"}), "/spec #8")
+
+    def test_issues_outside_a_github_scenario_are_a_problem(self):
+        folder = self.chain()
+        Path(folder, "05-issue.md").write_text(scenario("new", requests=("/spec #{issue 1}",)))
+        self.assertIn("issue: names {issue 1}, but it isn't a GitHub scenario with that issue",
+                      scenarios.problems(folder, E2E_PY, E2E_MD))
+
     def test_reads_fields_and_requests(self):
         s = scenarios.load(self.chain())["new"]
         self.assertEqual(s["starts from"], "bootstrap")
         self.assertEqual(s["checks"], ["issue-filed"])
         self.assertEqual(s["requests"], ["/spec a slug", "/build 001 — all tasks"])
         self.assertEqual(scenarios.steps(s), ["1-spec", "2-build"])
+
+    def test_held_merges_name_the_steps_after_which_the_user_does_not_merge(self):
+        d = self.folder({"00-a.md": scenario(), "01-b.md": scenario(
+            "a", full="no", extra="held merges: 2\n", requests=("/spec 001 x", "/build 001", "/spec 001 y"))})
+        s = scenarios.load(d)["b"]
+        self.assertEqual(s["held merges"], [2])
+        self.assertEqual([scenarios.held(s, n) for n in scenarios.steps(s)], [False, True, False])
+        self.assertFalse(scenarios.held(scenarios.load(d)["a"], "1-bootstrap"))  # none held by default
+        self.assertEqual(scenarios.problems(d, E2E_PY, E2E_MD), [])
+
+    def test_a_held_merge_must_name_a_step(self):
+        d = self.folder({"00-a.md": scenario(extra="held merges: 3, x\n")})
+        found = "\n".join(scenarios.problems(d, E2E_PY, E2E_MD))
+        self.assertIn("a: held merges 3, x: each must be a step number", found)
 
     def test_full_run_is_in_file_order(self):
         # In one clone a scenario runs on the state the one before it leaves, which

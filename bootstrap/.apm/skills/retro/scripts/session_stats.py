@@ -193,6 +193,13 @@ def _scan(path, agent=None):
                             add(t, "command.failed", "log", command=program(command),
                                 exit=int(code.group(1)) if code else None)
                     continue
+                if name == "Read" and i.get("file_path"):
+                    # The file and how much it returned, never its contents.
+                    p = str(i["file_path"])
+                    root = cwd.rstrip("/") + "/" if cwd else ""
+                    where = p[len(root):] if root and p.startswith(root) else f"outside the project: {os.path.basename(p)}"
+                    add(t, "file.read", "log", file=where, chars=len(result),
+                        **({"partial": True} if i.get("offset") or i.get("limit") else {}))
                 if agent is not None:
                     continue
                 if name == "Bash" and TEST_RUN.search(command):
@@ -200,7 +207,8 @@ def _scan(path, agent=None):
                     add(t, "test.run", "log", passed=not TEST_FAILED.search(result))
                 if name == "Bash":
                     # One command may both measure and commit: each is read on its own.
-                    if "check_specs.py" in command and "--size" in command:
+                    # A plain check ends with the same SIZE block as --size.
+                    if "check_specs.py" in command and not re.search(r"--(index|test-first)\b", command):
                         found = MEASURED.findall(result)
                         if found:
                             block = REASONS.findall(result)

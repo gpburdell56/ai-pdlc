@@ -214,6 +214,17 @@ class Records(unittest.TestCase):
         self.run_.merge_local()
         self.assertFalse(e2e.check_plan_committed(self.run_, "s"))
 
+    def test_a_spec_that_waits_stops_before_its_size_line(self):
+        # The branch check comes first: /spec that must wait for a merge sizes nothing.
+        from test_logs import Log
+        first = Log(sid="a").command("spec", "001 x").say("Size: small — 001-slugs: AC3").write(self.tmp)
+        waited = Log(sid="b").command("spec", "001 y").say("spec/001-x is built but not merged: merge it first.")
+        self.run_.sessions.write_text(f"s.1-spec\t{first}\ns.2-build\t\ns.3-spec\t{waited.write(self.tmp)}\n")
+        self.assertTrue(e2e.check_waited_unsized(self.run_, "s"))
+        sized = Log(sid="c").command("spec", "001 y").say("Size: small — 001-slugs: AC5").write(self.tmp)
+        self.run_.sessions.write_text(f"s.1-spec\t{first}\ns.3-spec\t{sized}\n")
+        self.assertFalse(e2e.check_waited_unsized(self.run_, "s"))
+
     def test_nothing_merged_means_no_plan_and_no_record(self):
         self.assertTrue(e2e.check_no_plan(self.run_, "s"))
         self.assertFalse(e2e.check_plan_committed(self.run_, "s"))
