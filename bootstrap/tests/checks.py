@@ -188,6 +188,10 @@ def decisions():
     check("the branch rules are written once, in the pdlc rule",
           mentions(r"git branch -r --no-merged", I / "pdlc.instructions.md", *S.glob("*/SKILL.md"), flags=0)
           == [I / "pdlc.instructions.md"])
+    lookups = re.findall(r"`(git branch -r [^`]*)`", text(I / "pdlc.instructions.md"))
+    check("the unmerged-branch lookup has no shell glob: zsh refuses one that matches nothing,"
+          " and /spec read the error as no open branch (e2e be55273, unmerged-change)",
+          lookups and not any(re.search(r"[*?\[]", c) for c in lookups))
     check("no stacked changes: one open change per capability, and no skill rewrites a pushed branch",
           not mentions(r"stacked|stacks? on|rebase|force-with-lease|Merge after|retarget", *pkg)
           and "One open change per capability" in text(I / "pdlc.instructions.md"))
