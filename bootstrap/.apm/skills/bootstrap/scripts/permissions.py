@@ -42,7 +42,8 @@ def bash(prefix):
 
 def rules(github, commands):
     """(allow, deny) rules for this project."""
-    allow = [bash("git " + c) for c in GIT] + [bash("python3 " + s) for s in SCRIPTS]
+    # grep only reads: some Claude Code builds have no Grep tool and search with it.
+    allow = [bash("git " + c) for c in GIT] + [bash("python3 " + s) for s in SCRIPTS] + [bash("grep")]
     allow += [bash(c.strip()) for c in commands if c.strip()]
     deny = [bash(c) for c in DENY]
     if github:

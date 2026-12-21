@@ -11,7 +11,7 @@ argument-hint: "[NNN | component name] [what changed] | <a new idea>"
 
 The glossary, capability specs and component specs work together as `.claude/rules/specs.md` describes; follow its rules for every file you write here.
 
-Read files with the Read tool and search them with Grep, never with a shell one-liner (`python3 -c`, `cat`, `sed`): a one-liner may need the user's approval each time.
+Read files with the Read tool and search them with the Grep tool, or with `grep` where the session has none, never with a shell one-liner (`python3 -c`, `cat`, `sed`): a one-liner may need the user's approval each time.
 
 ## Choose what to work on
 

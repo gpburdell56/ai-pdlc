@@ -523,6 +523,27 @@ class TestFirstTest(unittest.TestCase):
             """)
         self.assertEqual(out, "TEST-FIRST 7 of 7 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
 
+    def test_a_test_changed_and_passed_at_once_again_is_counted_once(self):
+        # e2e run 2530e2f's 001-length-cap: 8 for 7 tests.
+        out = self.run_plan("""\
+            - [x] (AC4) accents
+              - Red: (AC4) test_ac4_accents passed at once — the loop covers it; fails with the check removed
+              - Green: (AC4) test_ac4_accents
+              - Red: (AC4) test_ac4_accents changed to 11 runs: passed at once — covered; fails with the check removed
+              - Green: (AC4) test_ac4_accents
+            """)
+        self.assertEqual(out, "TEST-FIRST 0 of 1 tests seen failing first (1 passed at once, 1 of them seen failing with the code broken)\n")
+
+    def test_a_count_and_a_name_on_one_green_line(self):
+        # e2e run 2530e2f's 001-slugs: /build split the line to get the count right.
+        out = self.run_plan("""\
+            - [x] (AC2) fold
+              - Red: (AC2) 2 test_ac2_* tests fail: not folded
+              - Red: (AC2) test_ac2_sharp_s_splits fails: ß kept
+              - Green: (AC2) 2 test_ac2_* tests, test_ac2_sharp_s_splits
+            """)
+        self.assertEqual(out, "TEST-FIRST 3 of 3 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
+
     def test_a_count_with_its_file(self):
         out = self.run_plan("""\
             - [x] (AC1) a title becomes a file name

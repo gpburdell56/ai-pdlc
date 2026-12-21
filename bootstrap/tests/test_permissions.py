@@ -27,6 +27,12 @@ class Rules(unittest.TestCase):
         self.assertFalse(any("issue.py" in r for r in allow))
         self.assertFalse(any(r.startswith("Bash(gh ") for r in allow))
 
+    def test_allows_grep_for_a_session_with_no_grep_tool(self):
+        # e2e run 2530e2f: that Claude Code build has no Grep tool and says to use grep.
+        allow, _ = permissions.rules(github=False, commands=[])
+        self.assertIn("Bash(grep:*)", allow)
+        self.assertFalse(any(r.startswith(("Bash(find", "Bash(sed", "Bash(cat")) for r in allow))
+
     def test_github_adds_the_finding_and_pull_request_commands(self):
         allow, deny = permissions.rules(github=True, commands=[])
         for rule in ("Bash(gh issue create:*)", "Bash(gh issue view:*)", "Bash(gh pr create:*)",

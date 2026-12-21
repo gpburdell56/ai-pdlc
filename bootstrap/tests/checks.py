@@ -224,9 +224,9 @@ def decisions():
     check("/build breaks the code for a test that passed at once with break_run.py, not a script of its own",
           "python3 .claude/skills/build/scripts/break_run.py" in text(build_md)
           and not re.search(r"short script that breaks the code", text(build_md)))
-    check("/build commits the ticked Definition of done before the record's git rm, and finds unticked boxes with Grep",
+    check("/build commits the ticked Definition of done before the record's git rm, and finds unticked boxes with Grep or grep",
           re.search(r"commit the ticked plan[^.]*before[^.]*git rm", text(build_md), re.I) is not None
-          and re.search(r"Grep[^.]*`- \[ \]`", text(build_md)) is not None)
+          and re.search(r"`- \[ \]` with the Grep tool, or with `grep", text(build_md)) is not None)
     check("/build runs every task without asking between them",
           not mentions(r"ask before starting the next|before starting the next (one|task)", S / "build"))
     check("/spec offers to start /build once the plan is committed",

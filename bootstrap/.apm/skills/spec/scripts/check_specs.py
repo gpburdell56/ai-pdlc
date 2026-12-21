@@ -499,7 +499,14 @@ def _tests(field):
     names = [n.strip(" `") for n in re.split(r",\s*|\s+and\s+", m.group(2) if m else field) if n.strip(" `")]
     if m:  # the count stands for all the patterns together
         return [(n, int(m.group(1)) if i == 0 else 0) for i, n in enumerate(names)]
-    return [(n, 1) for n in names]
+    found = []
+    for n in names:
+        piece = COUNTED.match(n)
+        if piece:  # "6 test_ac2_* tests, test_ac2_sharp_s_splits": a count among names
+            found += _tests(n)
+        else:  # "test_x changed to 11 runs": the test is its name, the words after it are prose
+            found.append((re.match(r"[\w*]+", n).group(0) if re.match(r"[A-Za-z_][\w*]*\s", n) else n, 1))
+    return found
 
 
 def _ids(field):
@@ -545,9 +552,9 @@ def test_first(plan):
 
     for line in test_lines(text):
         ids, tests, count = _ids(line["criterion"]), line["tests"], sum(c for _, c in line["tests"])
-        again = line["kind"] == "red" and tests and all(
+        again = line["kind"] != "green" and tests and all(
             ("*" not in t and any(ids & r_ids and t in r_tests for r_ids, r_tests in reds))  # named as before
-            or (line["again"] and seen(ids, t)) for t, _ in tests)        # or "still fail(s)"
+            or (line["kind"] == "red" and line["again"] and seen(ids, t)) for t, _ in tests)  # or "still fail(s)"
         if again:
             continue  # the same tests failing again: counted once
         if line["kind"] == "red":

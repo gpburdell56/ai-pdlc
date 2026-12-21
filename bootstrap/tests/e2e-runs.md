@@ -7,6 +7,24 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-21, `2530e2f local jobs2`** (tests 5bd7b8c and 2530e2f: records say what
+  each BLOCKER was, the Measured line, unreviewed fixes shown, the scripts rule):
+  30m, 68/69 checks, 0 blocked calls, no script written on the fly.
+  - **Confirmed:** every Spec record has a `Measured:` line that agrees with its
+    Size line, and the BLOCKERs read like `consistency: AC1/AC2 and Implementation
+    disagreed on folding characters like ² and ﬁ via NFKD, fixed in round 1`.
+    full-change's /build fixed a round-2 `proof` BLOCKER and recorded it as "fixed
+    after the last round, not re-reviewed".
+  - **Fixed:** this Claude Code build has no Grep tool ("No such tool available:
+    Grep … use `grep` via the Bash tool"), so /build's Definition-of-done search
+    failed twice per build before falling back to `grep` (three retros raised it).
+    The skills, the rule and the reviewers now name Grep, or `grep` where it is
+    missing, and permissions.py allows `grep`, which only reads. Two more
+    `--test-first` forms (test first): a test changed and passed at once again
+    was counted twice (full-change's tests-counted miss, 8 for 7), and
+    `6 test_ac2_* tests, test_ac2_sharp_s_splits` on one Green line (/build had
+    split the line by hand). All 19 records of today's runs now count right.
+
 - **2026-12-21, `c41637c local jobs2`** (tests c41637c: commands as the rules write
   them, two Red line forms): 24m, 67/69 checks, 2 blocked calls.
   - **Confirmed:** blocked calls went from 11 locally and 31 on GitHub to 2, with
