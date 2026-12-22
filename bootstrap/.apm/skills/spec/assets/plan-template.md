@@ -53,7 +53,8 @@
      - [x] (AC3) …
        - Red: test_ac3_rejects_empty_title — no ValueError raised
      A test you expect to pass at once gets a Red: line too, once /build has seen it fail with
-     the code broken, so don't write in a task that it has none. -->
+     the code broken, so don't write in a task that it has none. Only a test whose call alone
+     changes, with the same values and assertions, needs none. -->
 - [ ] (ACn) …
 
 ## Definition of done
