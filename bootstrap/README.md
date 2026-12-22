@@ -17,9 +17,9 @@ Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use 
 | Primitive | Name | What it does |
 | --- | --- | --- |
 | Skill | `/bootstrap` | One-time setup of `specs/` and the constitution |
-| Skill | `/spec` | Takes new work or a change: for new work or a full change, first interviews you about the problem and its domain (actors, inputs, outputs, edge cases, error states). Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions, implementation) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate plans and open findings, and writes the plan `/build` works from, with a task checklist; commits both on the spec branch |
+| Skill | `/spec` | Takes new work or a change: first interviews you about the problem and its domain (actors, inputs, outputs, edge cases, error states), in full for a new capability and only about what the change opens for an existing one. Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions, implementation) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate plans and open findings, and writes the plan `/build` works from, with a task checklist; commits both on the spec branch |
 | Skill | `/build` | Works each plan against the current spec, red → green → refactor, on the plan's branch, ticking its checklist; its last commit deletes the plan and records what was done, and it opens the change's pull request |
-| Skill | `/retro` | The retro of one change, which `/build` runs as its last step: asks what went well and what was painful, has `retro-reviewer` look back on it (a small change with no BLOCKERs, findings or blocked commands gets a three-line retro without it), asks you once which of its findings and proposals to file: the project's in your tracker, and, when the package itself got in the way, the package's sent back to the package's repo (`gpburdell56/ai-pdlc`, for its collaborators; your tracker, labelled `package`, when you can't reach it), and commits the retro as the message of a `Retro NNN:` commit on the change's branch, with your answers, so it joins the pull request |
+| Skill | `/retro` | The retro of one change, which `/build` runs as its last step: asks what went well and what was painful, has `retro-reviewer` look back on it (a change with no BLOCKERs, findings or blocked commands gets a three-line retro without it), asks you once which of its findings and proposals to file: the project's in your tracker, and, when the package itself got in the way, the package's sent back to the package's repo (`gpburdell56/ai-pdlc`, for its collaborators; your tracker, labelled `package`, when you can't reach it), and commits the retro as the message of a `Retro NNN:` commit on the change's branch, with your answers, so it joins the pull request |
 | Skill | `/sync` | Brings an open branch (`spec/*`, or `change/*` from a one-step change) up to date when it clashes with what merged since, in git or only in meaning (one number taken twice, two components for one rule, one guarantee changed two ways): merges the default branch into it, combines what both changes mean in specs, tests and code, asks you where both decided the same thing differently, and has `acceptance-reviewer` review the result |
 | Instruction | `change` | Always-on (`.claude/rules/change.md`): how a change asked for in plain words is made, with no command: spec, tests and code in one step on a `change/<words>` branch, problems left for later in `specs/findings.md`, one independent review at the end; and what to do when a request goes against a recorded reason |
 | Instruction | `pdlc` | The rules of the skills (`.claude/rules/pdlc.md`), the same in every project: order of authority, principles, branches and the base definition of done. Not always on: each skill reads it first |
@@ -55,34 +55,29 @@ flowchart TD
     index -- one --> open
     index -- "several, or unclear" --> ask["Ask you which"]
     ask --> open
-    index -- none --> newcap["New capability:<br/>next number; always full"]
+    index -- none --> newcap["New capability:<br/>next number"]
     newcap --> fresh
     open{"Unmerged spec branch<br/>for this capability?"}
     open -- "yes: its plan is there,<br/>and this change belongs with it" --> amend["Amend that plan<br/>on its branch"]
     open -- "yes: its plan is there,<br/>for something else" --> wait["Stop: /build it<br/>and merge it first"]
-    open -- "yes: built, or wording,<br/>not merged" --> waitmerge["Stop: merge it first"]
+    open -- "yes: built,<br/>not merged" --> waitmerge["Stop: merge it first"]
     open -- no --> fresh["Branch spec/NNN-change<br/>from the default branch"]
     amend --> read
-    fresh --> read["Read spec.md and the<br/>component specs it uses"]
-    read --> path{"Size of the change?<br/>Claude states it;<br/>when unsure, full"}
+    fresh --> read["Read spec.md and the component<br/>specs it uses; list its open items"]
+    read --> work{"Anything to build?"}
 
-    path -- wording --> wording("Edit, then validate<br/>and measure")
-    wording -- "bigger than wording:<br/>switch to its path" --> path
-    wording -- "still wording" --> wordpr["Commit with a Closes line for each<br/>issue it fixes, push, open a pull request:<br/>no plan, no review"]
-    wordpr --> merge
-    path -- "small or full" --> items["List its open items"]
-    items -- full --> domain("domain interview: actors, inputs,<br/>outputs, edge cases, error states")
-    domain --> interview
-    items -- small --> interview("build interview: components,<br/>architecture, testability;<br/>for small, only what it opens")
+    work -- "no: only wording,<br/>a link or a new term" --> onestep["Make it in one step,<br/>as the change rule says:<br/>no plan, one review"]
+    onestep --> merge
+    work -- yes --> domain("domain interview: actors, inputs,<br/>outputs, edge cases, error states;<br/>for a built capability, only<br/>what the change opens")
+    domain --> interview("build interview: components,<br/>architecture, testability")
 
     interview --> shared{"Does a second capability need<br/>behaviour another one has?"}
     shared -- yes --> component["Extract a shared component;<br/>update the specs under Used by"]
     shared -- no --> write
     component --> write["Write or revise spec.md"]
-    write --> validate["Validate and measure: check_specs.py,<br/>then the rules in specs.md"]
+    write --> validate["Validate: check_specs.py,<br/>then the rules in specs.md"]
     validate --> found{"What did it find?"}
     found -- "a choice the interview<br/>didn't settle" --> interview
-    found -- "small grew to full:<br/>the domain interview" --> domain
     found -- nothing --> plan["Check for duplicate plans;<br/>draft the plan"]
     plan --> specrev[["spec-reviewer"]]
     specrev --> blockers{"BLOCKERs?<br/>up to 2 rounds"}
@@ -99,7 +94,7 @@ flowchart TD
     accrev -- "still open after 2:<br/>you don't accept it" --> stopbuild["Stop: it needs<br/>/spec or more work"]
     accrev -- "ready, or you accept<br/>the rest as findings" --> close["Last commit deletes the plan,<br/>its message is the record, with a<br/>Closes line for each finding it fixes;<br/>then /build opens the pull request"]
     close --> retro("/retro, /build's last step:<br/>asks you two questions")
-    retro -- "small and clean:<br/>a short retro" --> clash
+    retro -- "a clean change:<br/>a short retro" --> clash
     retro --> retrorev[["retro-reviewer"]]
     retrorev --> filing["You choose once which findings and<br/>proposals to file; it files them and<br/>commits the retro on the branch"]
     filing --> clash{"Does it still fit with<br/>what merged since?"}
@@ -133,24 +128,23 @@ Git (2.38 or later for `/sync`), Claude Code and Python 3 for the scripts. Pull 
 
 ## Principles
 
-- One spec per capability, kept indefinitely. It holds the current state only; each change's tasks are in its plan on its branch, the record of each change is in its commit messages, open problems are `finding` issues in your tracker, and history is in git. Each spec stays within the size limits (defaults in the `pdlc` rule, tuned in the constitution); `/spec` proposes a split when it doesn't.
+- One spec per capability, kept indefinitely. It holds the current state only; each change's tasks are in its plan on its branch, the record of each change is in its commit messages, open problems are `finding` issues in your tracker, and history is in git.
 - `/build` always reads the spec's current version.
-- The process fits the change. A **wording** change is edited and validated with no plan; a **small** change (one criterion; no decision, component or constitution change, and no glossary term changed or removed; new terms don't change the size) goes straight to `/spec NNN <change>` with a short interview; anything else is **full**. Claude states the size up front, and `check_specs.py` measures the actual diff each time it validates the spec.
+- One step by default. `/spec` and `/build` split a change in two, with a plan and a review between, only when you ask for them, and take the same steps for every change; how much they ask depends on what the change leaves open.
 - Every behaviour change starts with a failing test.
 - Rules shared by every project live in the package and update with it; `specs/constitution.md` holds only this project's facts and added rules, and may tighten the package rules but never contradict them. When two layers disagree, the higher one wins: package rules, constitution, glossary, component specs, capability specs, tests, code.
 - Approvals happen in conversation; `/retro` proposes but never applies changes to shared rules.
 - A package issue `/retro` sends is written for a reader who can't see your project: the version, the skill and step, what happened word for word, how to reproduce it with the package alone, and the change as a diff, with your project's names, specs and code left out. You see it before it is sent.
 - The tracker holds only `finding` and `proposal` issues, and the skills only file them: what is still open comes from git (the retros' Decisions lines and the `Closes` lines), so it reads the same with any tracker or none. Planned work is the open `spec/*` branches, each carrying its plan, so the process works the same on any tracker, or none, and with or without pull requests.
-- The record of each change is in git, where the whole team and `/retro` read it: `/spec`'s commit message has the size and the spec review, `/build`'s last commit message has the acceptance review, the process and findings. The package keeps no other log, and adds no hook: `/retro` reads only counts from Claude Code's own session logs, on the machine they were made on, and only when the package got in the way; skills state their decisions on fixed lines (`Size:`, and `Red:` in the plan) so the record and the test harness can read them back.
+- The record of each change is in git, where the whole team and `/retro` read it: `/spec`'s commit message has the spec review, `/build`'s last commit message has the acceptance review, the process and findings. The package keeps no other log, and adds no hook: `/retro` reads only counts from Claude Code's own session logs, on the machine they were made on, and only when the package got in the way; skills state their decisions on fixed lines (`Finding:`, and `Red:` in the plan) so the record and the test harness can read them back.
 
 ## Developing
 
 Run `apm run test` (or `tests/checks.py`) after every change. It checks the skills' frontmatter and links, the contracts between files (every constitution line, template section, script and `.claude/` path one file names exists), installs the package into a throwaway repo, confirms what gets deployed, and runs the scripts' unit tests (`python3 -m unittest discover -s tests -p 'test_*.py'`: the link checker, permissions and the test tools, among them `tests/logs.py`, which reads a run's session logs). It doesn't pin wording: how a skill behaves is tested by running it, below.
 
-Three slower tests run headless Claude:
+These slower tests run headless Claude:
 
 - `tests/reviewer.py`, after changing a reviewer agent or what it is given: runs the reviewer agents on fixed cases in `tests/reviewer/cases/` and checks which BLOCKERs they report: the spec-reviewer on a spec change and its plan over a small project, the acceptance-reviewer on finished work. Runs locally.
-- `tests/selection.py`, after changing how a change is sized: runs each case in `tests/selection.md` read-only and stops at the size line.
 - `tests/baseline.py run`, to see whether the process is worth its cost: gives plain Claude the e2e scenarios' requests without the package, then compares behaviour, tests, minutes and tokens with local e2e runs. Read it with `tests/baseline.md`.
 - `tests/later.py run`, to see whether a reason given in one change still protects the project in a later one, for plain Claude, plain Claude with a decisions file, the specs without the skills, one-step changes with the package, and its two-step route. Read it with `tests/later.md`.
 - `tests/e2e.py`, before a release (below).
@@ -159,7 +153,7 @@ Each saves its session logs to a run folder in `.ai-pdlc/runs/` at the repo root
 
 Before adding or changing an agent, read [`.claude/rules/package-agents.md`](../.claude/rules/package-agents.md): when a check deserves its own agent, and the conventions every agent follows.
 
-`apm run e2e-local` (`tests/e2e.py`) runs headless Claude through a chain of scenarios in `tests/scenarios/`, one change of each size and then a second capability that should share a component with the first, on a local bare repo with no pull requests and no tracker, two lanes at once. Before tagging a release, run `apm run e2e` (`tests/e2e.py --github --reset`): the same scenarios against a throwaway GitHub repo (default `gpburdell56/pdlc-e2e-test`, override with `E2E_REPO`), with pull requests and GitHub Issues, deleting that repo's issues and force-pushing its `main` back to the `e2e-baseline` tag first. Only point it at a private test repo. The checks say the run finished, not that the skills behaved well: read the run with the questions in `tests/e2e.md` and add an entry to `tests/e2e-runs.md`.
+`apm run e2e-local` (`tests/e2e.py`) runs headless Claude through a chain of scenarios in `tests/scenarios/`, changes to one capability and then a second capability that should share a component with the first, on a local bare repo with no pull requests and no tracker, two lanes at once. Before tagging a release, run `apm run e2e` (`tests/e2e.py --github --reset`): the same scenarios against a throwaway GitHub repo (default `gpburdell56/pdlc-e2e-test`, override with `E2E_REPO`), with pull requests and GitHub Issues, deleting that repo's issues and force-pushing its `main` back to the `e2e-baseline` tag first. Only point it at a private test repo. The checks say the run finished, not that the skills behaved well: read the run with the questions in `tests/e2e.md` and add an entry to `tests/e2e-runs.md`.
 
 ## License
 

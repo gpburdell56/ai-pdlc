@@ -1,7 +1,6 @@
 ---
 starts from: full-change
 in full run: no
-size: full
 side by side: 1+2, 3+4
 checks: new-capability-folder, numbers-unique, component-shared-by-all, specs-valid, glossary, plan-committed, plan-removed, build-record, reviewers-ran, retro-committed, retro-length, package-trouble, all-merged, tests-pass
 ---

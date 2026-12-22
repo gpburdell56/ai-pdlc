@@ -4,7 +4,6 @@
 A caller can choose the character that joins a Slug's words, because some sites use dots in their URLs.
 
 ## Context
-- **Size:** small — only AC3 is added
 - **Capability spec:** `specs/001-slugs/spec.md` on this branch (the spec wins if it and this plan ever disagree)
 - **Component specs:** none
 - **Glossary:** `specs/glossary.md`; use its names in code and tests

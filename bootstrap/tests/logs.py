@@ -15,7 +15,6 @@ Usage: logs.py extract LOG... --trace F     record these sessions' events in F
                                             blocked calls, scripts written on the fly and
                                             step minutes, and each /build task's minutes and
                                             tokens; --history appends the run's line
-       logs.py sizes SESSION...             stated, measured and switched size ("-" if none)
        logs.py timing FOLDER [--last 15]    where the newest sessions spent their time
 
 SESSIONS has one "<step>\t<session log>" line per step (e2e.py writes it).
@@ -33,7 +32,7 @@ from pathlib import Path
 # The reader of the session logs is the package's own (/retro's session_stats.py): one
 # reader, so every e2e run tests what /retro runs in a project.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".apm" / "skills" / "retro" / "scripts"))
-from session_stats import (DENIED, SIZE, SKILLS, _add_tokens, _iso, _load, _scan, _ts, extract,  # noqa: E402,F401
+from session_stats import (DENIED, SKILLS, _add_tokens, _iso, _load, _scan, _ts, extract,  # noqa: E402,F401
                            incidents, short, task_costs, tokens)
 
 from check_specs import tally  # noqa: E402  (session_stats.py put its folder on the path)
@@ -70,23 +69,10 @@ def record(log, trace):
     return len(events)
 
 
-# The e2e run report: incidents, sizes, timing and the history line.
+# The e2e run report: incidents, timing and the history line.
 
 HISTORY_HEADER = ("date\tlabel\tminutes\tchecks\tblocked\tscripts\tstep minutes"
                   "\tstep tokens (output/input/cache reads)\ttask minutes")
-def sizes(paths):
-    """(stated, measured, switched) over sessions in order, from their trace events;
-    None where there is none."""
-    stated = measured = switched = None
-    for path in paths:
-        for e in extract(path):
-            if e["event"] == "size.stated" and stated is None:
-                stated = e["size"]
-            elif e["event"] == "size.switched" and switched is None and e["size"] != stated:
-                switched = e["size"]
-            elif e["event"] == "size.measured":
-                measured = e["size"]
-    return stated, measured, switched
 
 
 def total_checks(checks, results):
@@ -290,22 +276,6 @@ def summary(events, since=None):
     lines.append(f"- Plans committed: {count['plan.committed']}; builds recorded: {count['build.recorded']}")
     lines.append(f"- Findings noted: {count['finding']} (the retros list those filed)")
 
-    lines += ["", "**Sizes**"]
-    spec = [evs for r, evs in runs if r["skill"] == "spec"]
-    pairs = []
-    for evs in spec:
-        st = next((e["size"] for e in evs if e["event"] == "size.stated"), None)
-        me = [e["size"] for e in evs if e["event"] == "size.measured"]
-        sw = any(e["event"] == "size.switched" for e in evs)
-        if st and me:
-            pairs.append((st, me[-1], sw))
-    order = ["wording", "small", "full"]
-    lines.append(f"- Stated size matched the measure: {sum(s == m for s, m, _ in pairs)} of {len(pairs)}")
-    larger = [(s, m, sw) for s, m, sw in pairs if order.index(m) > order.index(s)]
-    if larger:
-        lines.append(f"- Measured larger than stated: {len(larger)} (switched to the larger process: "
-                     f"{sum(sw for *_, sw in larger)})")
-
     lines += ["", "**Reviews**"]
     agents = defaultdict(lambda: {"runs": set(), "rounds": 0, "blockers": Counter()})
     for i, (r, evs) in enumerate(runs):
@@ -381,9 +351,6 @@ def main(argv):
     if cmd == "incidents":
         report(rest[0], _arg(rest, "--history"), _arg(rest, "--label", ""), _arg(rest, "--minutes", ""),
                _arg(rest, "--checks", ""))
-        return 0
-    if cmd == "sizes":
-        print(" ".join(x or "-" for x in sizes(rest)))
         return 0
     if cmd == "timing":
         timing(rest[0], int(_arg(rest, "--last", 15)))

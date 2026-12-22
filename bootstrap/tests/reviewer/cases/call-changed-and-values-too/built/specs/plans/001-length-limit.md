@@ -4,7 +4,6 @@
 `slugify` takes a length limit and cuts a longer Slug to it, because each site allows its own URL length.
 
 ## Context
-- **Size:** full — AC3 and decision D2 are added
 - **Capability spec:** `specs/001-slugs/spec.md` on this branch (the spec wins if it and this plan ever disagree)
 - **Component specs:** none
 - **Glossary:** `specs/glossary.md`; use its names in code and tests

@@ -5,7 +5,6 @@ A scenario file is named NN-name.md. Its front matter holds what the run reads:
 
     starts from: baseline | <scenario>   the state it starts in
     in full run: yes | no                 part of the default run
-    size: wording | small | full          what /spec must state (optional)
     checks: plan-committed, plan-removed  check functions in e2e.py (optional)
     remote: github                        runs only in a GitHub run (optional)
     held merges: 2                        steps after which the script doesn't play the
@@ -42,7 +41,6 @@ import sys
 from pathlib import Path
 
 DIR = Path(__file__).resolve().parent / "scenarios"
-SIZES = ("wording", "small", "full")
 EMPTIES = ("glossary",)
 SECTIONS = ("## Why", "## Requests", "## What to look for")
 ISSUE = re.compile(r"^(\d+)\.\s+\*\*(.+?)\*\*\s*(?:\((\w[\w-]*)\)\s*)?(.*)$", re.M)
@@ -165,8 +163,6 @@ def problems(folder, e2e_py, e2e_md):
         start = s.get("starts from")
         if start != "baseline" and start not in all_:
             out.append(f"{n}: starts from {start}, which isn't baseline or a scenario")
-        if "size" in s and s["size"] not in SIZES:
-            out.append(f"{n}: size {s['size']}, not one of {', '.join(SIZES)}")
         if "empties" in s and s["empties"] not in EMPTIES:
             out.append(f"{n}: empties {s['empties']}, not {' or '.join(EMPTIES)}")
         raw = s.get("held merges raw", "")

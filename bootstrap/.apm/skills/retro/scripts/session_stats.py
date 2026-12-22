@@ -33,18 +33,12 @@ SKILLS = {"bootstrap", "spec", "build", "retro", "sync"}
 
 # The fixed lines (events.md). Each starts its line, after any list marker.
 LEAD = r"^[^A-Za-z\n]*"
-# A bold label (`**Size:** full`) reads as the size line too: a person reads it as one.
-SIZE = re.compile(LEAD + r"Size:(?:\*\*)? \**(wording|small|full)\b\**(?:\s*\(was (wording|small|full)\))?\s*(?:[—–-]+\s*)?(.*)$", re.M)
 FINDING = re.compile(LEAD + r"Finding: (.+?)\s*$", re.M)
 # The Plan: line of /spec's commit message (the plan it adds) and of /build's record (removed).
 PLAN = re.compile(r"(?<![\w-])Plan: (removed )?(specs/plans/[\w.-]+\.md)")
 MSG_FILE = re.compile(r"(?:\s-F|--file)[ =]['\"]?([^\s'\";&|]+)")
 # What the log records anyway.
 COMMAND = re.compile(r"<command-name>/([\w-]+)</command-name>(?:.*?<command-args>(.*?)</command-args>)?", re.S)
-MEASURED = re.compile(r"^SIZE (wording|small|full)$", re.M)
-# The reasons are the indented list right under the SIZE line, not later output of a chained command.
-REASONS = re.compile(r"^SIZE (?:wording|small|full)\n((?:[ \t]+- .+\n?)*)", re.M)
-REASON = re.compile(r"^\s+- (.+)$", re.M)
 # A resumed subagent (SendMessage) reports back in a task notification, not a tool result.
 NOTIFICATION = re.compile(r"<task-notification>.*?<task-id>([^<]+)</task-id>.*?<result>(.*?)</result>", re.S)
 BLOCKER = re.compile(r"^\s*BLOCKER `?([^\s`]+)", re.M)
@@ -160,8 +154,6 @@ def _scan(path, agent=None):
                 continue
             if b.get("type") == "text" and d["type"] == "assistant" and agent is None:
                 text = b.get("text", "")
-                for m in SIZE.finditer(text):
-                    add(t, "size.line", "line", size=m.group(1), was=m.group(2), why=m.group(3).strip())
                 for m in FINDING.finditer(text):
                     add(t, "finding", "line", text=m.group(1))
             elif b.get("type") == "tool_use":
@@ -203,14 +195,6 @@ def _scan(path, agent=None):
                     # Piped through tail, a failing run exits 0: its runner's summary says it failed.
                     add(t, "test.run", "log", passed=not TEST_FAILED.search(result))
                 if name == "Bash":
-                    # One command may both measure and commit: each is read on its own.
-                    # A plain check ends with the same SIZE block as --size.
-                    if "check_specs.py" in command and not re.search(r"--(index|test-first)\b", command):
-                        found = MEASURED.findall(result)
-                        if found:
-                            block = REASONS.findall(result)
-                            add(t, "size.measured", "log", size=found[-1],
-                                reasons=REASON.findall(block[-1]) if block else [])
                     if re.search(r"\bgit commit\b", command):
                         f = MSG_FILE.search(command)
                         message = command + "\n" + (written.get(f.group(1), "") if f else "")
@@ -286,7 +270,7 @@ def extract(log):
         return []
     times = [_ts(d["timestamp"]) for d in _load(log)]
     end = max([t for t, _ in found] + times)
-    out, skill, run, rounds, size, usage = [], None, None, Counter(), None, []
+    out, skill, run, rounds, usage = [], None, None, Counter(), []
     for t, e in found:
         if e["event"] == "_usage":
             # A subagent's tokens count for the run it ran in, and for its review below.
@@ -298,23 +282,11 @@ def extract(log):
         if e["event"] == "skill.run":
             if run:
                 run["minutes"] = round((t - run["_t"]) / 60, 1)
-            skill, rounds, size = e["skill"], Counter(), None
+            skill, rounds = e["skill"], Counter()
             run = e
             e["_t"] = t
         elif skill is None:
             continue
-        if e["event"] == "size.line":
-            if size is None or e["was"]:
-                e["event"] = "size.stated" if size is None and not e["was"] else "size.switched"
-                if e["event"] == "size.switched":
-                    e["was"] = e["was"] or size
-            elif e["size"] != size:
-                e["event"], e["was"] = "size.switched", size
-            else:
-                continue
-            if e["event"] == "size.stated":
-                del e["was"]
-            size = e["size"]
         if e["event"] == "review":
             e["agent"] = e.pop("agent_name")
             rounds[e["agent"]] += 1

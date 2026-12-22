@@ -11,16 +11,13 @@ records anyway. The
 trace holds only the fields below, never file contents or command output.
 
 `logs.py summary` sums the trace up for the run folder (`trace-summary.txt`), and
-`reviewers-ran` and the size checks read it.
+checks such as `reviewers-ran` read it.
 
 ## Events
 
 | Event | Source | Fields | Written by |
 |---|---|---|---|
 | `skill.run` | log: the skill's command, with the session's first and last timestamps, and the branch it ran on | skill, arguments, branch, minutes, tokens (the run's messages and its subagents', each counted once: input, cache writes, cache reads, output) | any |
-| `size.stated` | line: `Size: ` (the size line) | size, why | /spec |
-| `size.measured` | log: `SIZE <size>` from `check_specs.py --size` | size, reasons | /spec |
-| `size.switched` | line: `(was ` (a new size line after the measure grew) | size, was, why | /spec |
 | `review` | log: a reviewer agent's report (`BLOCKER <rule>` lines and `VERDICT:`; the retro-reviewer's `FINDING` and `PROPOSAL` lines and `VERDICT: <n> findings, <m> proposals`) | agent, round, verdict (ready, changes needed, or the retro-reviewer's counts), BLOCKERs by rule, tokens (the reviewer's own log) | /spec, /build, /retro |
 | `plan.committed` | log: a `git commit` whose message has a `Plan: specs/plans/…` line (the spec change and its plan) | plan | /spec |
 | `test.red` | plan: `Red: ` (the tests' exact names, a dash, why they fail) | tests, reason | /build |

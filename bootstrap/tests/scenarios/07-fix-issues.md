@@ -2,7 +2,6 @@
 starts from: small
 in full run: yes
 remote: github
-size: small
 checks: no-new-capability, plan-committed, plan-removed, build-record, git-writes-clean, reviewers-ran, issues-closed, all-merged
 ---
 # Fix issues: /spec #N on a finding and on an issue without a prefix

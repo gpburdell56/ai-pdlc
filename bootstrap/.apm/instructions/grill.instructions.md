@@ -9,7 +9,7 @@ applyTo: "specs/**"
 
 ## How deep
 
-The interview's depth follows the size of the change (**Size of a change** in `.claude/rules/pdlc.md`). For a small change, cover only the questions the change itself opens, usually a handful; don't revisit what the spec already settles. A wording change needs no interview. A full change gets the whole subject. A one-step change (`.claude/rules/change.md`) has no size: ask only what it opens, as for a small one.
+For something new (a project's setup, a new capability or component), cover the whole subject. For a change to something that has a spec, cover only the questions the change itself opens, and don't revisit what the spec already settles. That may be none: then say so and go on.
 
 ## How to interview
 

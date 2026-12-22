@@ -1,7 +1,6 @@
 ---
 starts from: bootstrap
 in full run: yes
-size: full
 checks: new-capability-folder, plan-committed, spec-sections, plan-removed, build-record, process-counts, tests-counted, git-writes-clean, reviewers-ran, retro-committed, retro-length, package-trouble, all-merged
 ---
 # New capability: a URL slug from a title
@@ -10,7 +9,7 @@ checks: new-capability-folder, plan-committed, spec-sections, plan-removed, buil
 The whole cycle for a capability that doesn't exist yet: the domain and build interviews, spec and
 its review, a plan, a test-first build, the acceptance review
 and the record, and then the change's one pull request.
-The request fixes the empty-title behaviour now, so that the small change later
+The request fixes the empty-title behaviour now, so that the `small` scenario later
 changes one criterion only.
 
 ## Requests

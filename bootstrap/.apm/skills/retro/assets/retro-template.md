@@ -11,7 +11,7 @@ Went well: <the user's words, or "not answered">
 Painful: <the user's words, or "not answered">
 
 What the records and logs show:
-<!-- Size stated and measured; review rounds and their rules; tests seen failing first and those
+<!-- Review rounds and their rules; tests seen failing first and those
      that passed at once; tasks added while building; how the spec changed while it was built.
      With package trouble: minutes and tokens per task, blocked commands and scripts written on
      the fly (session counts, or "no session logs on this machine"). Against the earlier retros where something recurs:
@@ -27,10 +27,10 @@ Decisions:
      Each title starts with whose it is: `<NNN-slug>: …`, `component <name>: …` or
      `package: …`; open_items.py reads that prefix. -->
 
-<!-- The short form, for a clean small change (step 1 of /retro). It is the whole message: -->
+<!-- The short form, for a clean change (step 1 of /retro). It is the whole message: -->
 Retro NNN: <the plan's title>
 
-Short retro: small, no BLOCKERs, no findings, no blocked commands.
+Short retro: no BLOCKERs, no findings, no blocked commands.
 Went well: <the user's words, or "not answered"> · Painful: <the user's words, or "not answered">
 
 Decisions: none

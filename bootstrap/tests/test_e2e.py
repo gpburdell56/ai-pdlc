@@ -78,13 +78,12 @@ class Records(unittest.TestCase):
     def tearDown(self):
         os.chdir(self.old)
 
-    def spec(self, branch="spec/001-title", measured="Measured: SIZE small — AC1 changes\n"):
+    def spec(self, branch="spec/001-title", review="Spec review: 0 blockers"):
         git(self.clone, "checkout", "-q", "-b", branch)
         Path("specs/plans").mkdir(parents=True)
         Path("specs/plans/001-title.md").write_text(PLAN)
         git(self.clone, "add", "-A")
-        git(self.clone, "commit", "-qm", "Spec: title\n\nPlan: specs/plans/001-title.md\nSize: small — one rule\n"
-                                         + measured + "Spec review: 0 blockers")
+        git(self.clone, "commit", "-qm", "Spec: title\n\nPlan: specs/plans/001-title.md\n" + review)
         git(self.clone, "push", "-q", "-u", "origin", "HEAD")
 
     def build(self, paste=True):
@@ -113,12 +112,27 @@ class Records(unittest.TestCase):
                 self.assertTrue(check(self.run_, "s"))
         self.assertFalse(e2e.check_no_plan(self.run_, "s"))
 
+    def test_a_one_step_branch_is_merged_too(self):
+        # /spec hands a change with nothing to build to the one-step rule, whose branches are change/*.
+        git(self.clone, "checkout", "-q", "-b", "change/plainer-journey")
+        self.assertFalse(e2e.check_spec_changed(self.run_, "s"))
+        Path("specs/001-title").mkdir(parents=True)
+        Path("specs/001-title/spec.md").write_text("# Capability 001: Title\n")
+        git(self.clone, "add", "-A")
+        git(self.clone, "commit", "-q", "-m", "Reword the journey's first step")
+        git(self.clone, "push", "-q", "-u", "origin", "HEAD")
+        self.assertEqual(self.run_.unmerged(), ["change/plainer-journey"])
+        self.run_.merge_local()
+        self.assertEqual(self.run_.unmerged(), [])
+        self.assertTrue(e2e.check_no_plan(self.run_, "s"))
+        self.assertTrue(e2e.check_spec_changed(self.run_, "s"))
+
     def test_a_plan_amended_on_its_own_branch_is_one_change(self):
         self.spec()
         self.assertFalse(e2e.check_plan_amended(self.run_, "s"))  # nothing merged yet
         Path("specs/plans/001-title.md").write_text(PLAN + "\n- [ ] (AC2) The amended task\n")
         git(self.clone, "commit", "-qam", "Spec 001: title, amended\n\nPlan: specs/plans/001-title.md\n"
-                                          "Size: small — one rule\nSpec review: 1 rounds, ready")
+                                          "Spec review: 1 rounds, ready")
         git(self.clone, "push", "-q", "origin", "HEAD")
         self.build()
         self.run_.merge_local()
@@ -154,12 +168,11 @@ class Records(unittest.TestCase):
         self.run_.merge_local()
         self.assertFalse(e2e.check_retro_committed(self.run_, "s"))  # a retro with a file
 
-    def change(self, retro, size="small", spec="none", build="none", findings="none"):
+    def change(self, retro, spec="none", build="none", findings="none"):
         """A merged change whose records say this, and its retro."""
         git(self.clone, "checkout", "-q", "-b", "spec/001-title")
         for message in (
-                f"Spec 001: title\n\nSize: small — one rule\nMeasured: SIZE {size} — AC1 changes\n"
-                f"Spec review: 1 round, ready (BLOCKERs: {spec}; suggestions left open: none)\n"
+                f"Spec 001: title\n\nSpec review: 1 round, ready (BLOCKERs: {spec}; suggestions left open: none)\n"
                 "Findings:\n- none\nPlan: specs/plans/001-title.md",
                 f"Build 001: title\n\nReview: 1 round, ready (BLOCKERs: {build}; suggestions left open: name it)\n"
                 f"Process: 1 tasks (0 added)\nFindings:\n- {findings}\nPlan: removed specs/plans/001-title.md"):
@@ -169,36 +182,15 @@ class Records(unittest.TestCase):
         self.run_.trace.write_text("")
         self.run_.merge_local()
 
-    def sized(self, stated, measured, expected="small"):
-        """check_size and check_size_measured on a /spec commit that says this."""
-        self.tearDown()
-        self.setUp()
-        git(self.clone, "commit", "-q", "--allow-empty", "-m",
-            f"Spec 001: title\n\nSize: {stated} — one rule\n" + (f"Measured: SIZE {measured} — x" if measured else ""))
-        with unittest.mock.patch.object(e2e.scenarios, "load", lambda: {"s": {"size": expected}}):
-            return e2e.check_size(self.run_, "s"), e2e.check_size_measured(self.run_, "s")
-
-    def test_the_size_is_read_from_the_spec_commit_not_the_chat(self):
-        self.assertEqual(self.sized("small", "small"), (True, True))
-        self.assertEqual(self.sized("full", "full"), (False, True))   # not the scenario's size
-        self.assertEqual(self.sized("small", "full"), (True, False))  # it grew, and the record doesn't say so
-        self.assertEqual(self.sized("full", "small", "full"), (True, True))  # stated larger: a longer process, no harm
-        self.assertEqual(self.sized("small", None), (True, False))
-
-    def test_a_scenario_with_no_spec_commit_has_no_size(self):
-        with unittest.mock.patch.object(e2e.scenarios, "load", lambda: {"s": {"size": "small"}}):
-            self.assertFalse(e2e.check_size(self.run_, "s"))
-            self.assertFalse(e2e.check_size_measured(self.run_, "s"))
-
-    SHORT = "Retro 001: title\n\nShort retro: small, no BLOCKERs, no findings, no blocked commands.\n\nDecisions: none"
+    SHORT = "Retro 001: title\n\nShort retro: no BLOCKERs, no findings, no blocked commands.\n\nDecisions: none"
     FULL = "Retro 001: title\n\nOutcome: done\n\nDecisions:\n- none"
 
-    def test_a_clean_small_change_gets_a_short_retro(self):
+    def test_a_clean_change_gets_a_short_retro(self):
         self.change(self.SHORT)
         self.assertTrue(e2e.check_retro_length(self.run_, "s"))
         self.assertTrue(e2e.check_retro_committed(self.run_, "s"))
 
-    def test_a_full_retro_of_a_clean_small_change_is_a_miss_unless_a_command_was_blocked(self):
+    def test_a_full_retro_of_a_clean_change_is_a_miss_unless_a_command_was_blocked(self):
         self.change(self.FULL)
         self.assertFalse(e2e.check_retro_length(self.run_, "s"))
         session = "11111111-2222-3333-4444-555555555555"
@@ -207,7 +199,7 @@ class Records(unittest.TestCase):
         self.assertTrue(e2e.check_retro_length(self.run_, "s"))
 
     def test_a_short_retro_must_be_earned(self):
-        for kw in ({"size": "full"}, {"spec": "glossary: x, fixed in round 1"}, {"build": "proof: x, fixed in round 1"},
+        for kw in ({"spec": "glossary: x, fixed in round 1"}, {"build": "proof: x, fixed in round 1"},
                    {"findings": "slugify(None) raises TypeError"}):
             with self.subTest(**kw):
                 self.tearDown()
@@ -219,7 +211,7 @@ class Records(unittest.TestCase):
         """check_package_trouble on a full retro with this line, in a run with this blocked call."""
         self.tearDown()
         self.setUp()
-        self.change(f"Retro 001: title\n\n{line}\n\nOutcome: done\n\nDecisions:\n{decisions}", size="full")
+        self.change(f"Retro 001: title\n\n{line}\n\nOutcome: done\n\nDecisions:\n{decisions}")
         session = "11111111-2222-3333-4444-555555555555"
         self.run_.sessions.write_text(f"s.2-build\t{self.tmp / (session + '.jsonl')}\n")
         if blocked is not None:
@@ -350,23 +342,11 @@ class Records(unittest.TestCase):
             f.write('{"session": "%s", "event": "command.failed", "command": "git add", "exit": 1}\n' % session)
         self.assertFalse(e2e.check_git_writes_clean(self.run_, "s"))
 
-    def test_a_spec_record_without_its_measured_size_is_a_miss(self):
-        # ai-pdlc #4: the record gives the size check_specs.py --size measured.
-        self.spec(measured="")
+    def test_a_spec_record_without_its_review_is_a_miss(self):
+        self.spec(review="")
         self.build()
         self.run_.merge_local()
         self.assertFalse(e2e.check_plan_committed(self.run_, "s"))
-
-    def test_a_spec_that_waits_stops_before_its_size_line(self):
-        # The branch check comes first: /spec that must wait for a merge sizes nothing.
-        from test_logs import Log
-        first = Log(sid="a").command("spec", "001 x").say("Size: small — 001-slugs: AC3").write(self.tmp)
-        waited = Log(sid="b").command("spec", "001 y").say("spec/001-x is built but not merged: merge it first.")
-        self.run_.sessions.write_text(f"s.1-spec\t{first}\ns.2-build\t\ns.3-spec\t{waited.write(self.tmp)}\n")
-        self.assertTrue(e2e.check_waited_unsized(self.run_, "s"))
-        sized = Log(sid="c").command("spec", "001 y").say("Size: small — 001-slugs: AC5").write(self.tmp)
-        self.run_.sessions.write_text(f"s.1-spec\t{first}\ns.3-spec\t{sized}\n")
-        self.assertFalse(e2e.check_waited_unsized(self.run_, "s"))
 
     def test_nothing_merged_means_no_plan_and_no_record(self):
         self.assertTrue(e2e.check_no_plan(self.run_, "s"))

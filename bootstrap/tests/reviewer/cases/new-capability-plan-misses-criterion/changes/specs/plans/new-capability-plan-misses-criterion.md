@@ -4,7 +4,6 @@
 An Editor can count the words in a Title, to keep headlines short.
 
 ## Context
-- **Size:** full — new 002-word-counts: a new capability
 - **Capability spec:** `specs/002-word-counts/spec.md` on this branch (the spec wins if it and this plan ever disagree)
 - **Component specs:** none
 - **Glossary:** `specs/glossary.md`; use its names in code and tests

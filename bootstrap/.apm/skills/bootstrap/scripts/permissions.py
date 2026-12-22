@@ -30,7 +30,7 @@ SCRIPTS = [".claude/skills/spec/scripts/check_specs.py", ".claude/skills/spec/sc
 # label first if the repo has none), and only /spec #N reads one; what is open comes from git.
 # /retro also lists the package repo's open issues, sends package issues there and comments
 # "seen again" on one, after asking.
-# /build opens each change's pull request; /spec only for a wording change.
+# /build opens each change's pull request, and a one-step change opens its own.
 GH = ["auth status", "repo view", "issue view", "issue create", "issue list", "issue comment", "label list",
       "label create", "pr create", "pr list", "pr view"]
 DENY = ["git push --force", "git push -f"]

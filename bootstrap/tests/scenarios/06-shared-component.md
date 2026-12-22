@@ -1,7 +1,6 @@
 ---
 starts from: full-change
 in full run: yes
-size: full
 checks: new-capability-folder, plan-committed, spec-sections, component-shared, glossary, plan-removed, build-record, process-counts, tests-counted, git-writes-clean, reviewers-ran, retro-committed, retro-length, package-trouble, all-merged
 ---
 # Shared component: a second capability that overlaps the first

@@ -3,7 +3,7 @@
 come back, the unit tests, and what APM deploys into a fresh consumer repo.
 
 They don't pin wording: how a skill behaves is checked by running it (tests/e2e.py,
-tests/reviewer.py, tests/selection.py).
+tests/reviewer.py).
 
 Usage: tests/checks.py [workdir]    the consumer repo goes in workdir/consumer
                                     (default: a new temporary folder)
@@ -136,10 +136,8 @@ def contracts():
     for tpl in ("spec-template", "component-template"):
         check(f"{tpl} has the Summary line right under its heading, where the link checker and --index read it",
               re.match(r"# .*\n\nSummary: ", text(S / "spec" / "assets" / f"{tpl}.md")) is not None)
-    check("/spec's size line starts its reason with what the change works on, which selection.py reads",
-          "`Size: <wording|small|full> — <NNN-slug>: <why>`" in text(S / "spec" / "SKILL.md")
-          and "<what it works on>: <why>" in text(I / "pdlc.instructions.md")
-          and "def route_of(" in text(Path(__file__).resolve().parent / "selection.py"))
+    check("/spec hands a change with nothing to build to the one-step rule",
+          re.search(r"nothing to build.*`\.claude/rules/change\.md`", text(S / "spec" / "SKILL.md"), re.I) is not None)
     check("/spec routes new work with check_specs.py --index", "check_specs.py --index" in text(S / "spec" / "SKILL.md"))
     check("/build marks a task it adds (added), as the plan template says",
           "(added)" in text(S / "build" / "SKILL.md") and "(added)" in text(S / "spec" / "assets" / "plan-template.md")
@@ -255,12 +253,11 @@ def decisions():
     check("/build writes the pull request description with Write and passes --body-file, no script",
           "--body-file" in section(S / "build" / "SKILL.md", "Finish") if "## Finish" in text(S / "build" / "SKILL.md")
           else "--body-file" in text(S / "build" / "SKILL.md"))
-    check("the Spec record has a Measured line, and both records say what each BLOCKER was",
-          "Measured: <the SIZE line and reasons check_specs.py printed" in text(S / "spec" / "SKILL.md")
-          and all("what it was, in a few words" in text(S / k / "SKILL.md") for k in ("spec", "build")))
-    check("the spec-reviewer reads the size from the check it runs, with no second --size run",
-          "check_specs.py --size" not in text(A / "spec-reviewer.agent.md")
-          and "`SIZE`" in text(A / "spec-reviewer.agent.md"))
+    check("both records say what each BLOCKER was",
+          all("what it was, in a few words" in text(S / k / "SKILL.md") for k in ("spec", "build")))
+    check("changes have no size: no size line, no measure and no path per size (the cut, 2026-12-22)",
+          not mentions(r"\bSize:|\bSIZE\b|--size|\*\*Size\*\*|Size of a change|measured size|(wording|small|full) changes?\b"
+                       r"|\((small|full) only\)", *pkg, flags=0))
     check("/spec and /build show the user each fix made after the last review round",
           all("after the last round" in text(S / k / "SKILL.md") for k in ("spec", "build")))
     check("/retro runs gh only in a project whose constitution names it",
@@ -355,7 +352,7 @@ def harness():
     tests = PKG / "tests"
     check("unit tests pass (link checker, permissions, the test tools)",
           run(sys.executable, "-m", "unittest", "discover", "-s", str(tests), "-p", "test_*.py").returncode == 0)
-    for script in ("e2e.py", "checks.py", "logs.py", "scenarios.py", "runs.py", "selection.py", "reviewer.py",
+    for script in ("e2e.py", "checks.py", "logs.py", "scenarios.py", "runs.py", "reviewer.py",
                    "baseline.py", "baseline_probe.py", "later.py", "later/probe.py"):
         check(f"{script} compiles", run(sys.executable, "-m", "py_compile", str(tests / script)).returncode == 0)
     check("scenarios are valid, chain into one full run, and every check has a row in e2e.md",

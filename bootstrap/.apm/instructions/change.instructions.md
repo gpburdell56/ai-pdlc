@@ -4,13 +4,13 @@ description: How to make a change someone asks for in plain words — spec, test
 
 # Making a change
 
-A request that changes what the code does is made in one step, in this session: spec, tests and code together. It needs no command and no plan. `/spec` then `/build` do the same work in two steps, with a plan between them; that route is for when the user types it, and then its skills say what to do instead of steps 1 to 6.
+A request to change the code or a spec is made in one step, in this session: spec, tests and code together. It needs no command and no plan. `/spec` then `/build` do the same work in two steps, with a plan between them; that route is for when the user types it, and then its skills say what to do instead of steps 1 to 6.
 
 1. **Read** `specs/constitution.md`, `specs/glossary.md`, `specs/findings.md` if it exists, and the specs the change touches: `python3 .claude/skills/spec/scripts/check_specs.py --index` lists them all, one line each. No `specs/` yet? Say that `/bootstrap` sets it up, and do the rest without the spec.
 2. **Ask** what the request leaves open and the specs don't answer, where the answer changes what gets built: one question at a time, with your recommendation.
 3. **Change** spec, tests and code on a branch: on the default branch, start `change/<a-few-words>` from it; on any other, stay there.
    - The spec first, as `.claude/rules/specs.md` says, with each choice and its reason under **Decisions**. New behaviour that no spec covers gets a new one, from `.claude/skills/spec/assets/spec-template.md`, with the index's next number.
-   - Then a failing test, then the code, as `.claude/rules/coding.md` says.
+   - Then, unless only wording changed, a failing test, then the code, as `.claude/rules/coding.md` says.
    - Run `python3 .claude/skills/spec/scripts/check_specs.py` and the constitution's test, lint and typecheck commands.
 4. **Write down what you don't fix.** A problem you or the user notice and leave goes in `specs/findings.md`, one line each: `- <NNN-slug>: <what is wrong> — <how to reproduce it>`. Delete the line of a problem this change fixes.
 5. **Commit, then have it reviewed once.** Say in the message what changed and why. Ask the `acceptance-reviewer` agent to review this one-step change. Give it the branch, the default branch, and the user's request and answers word for word, nothing else: not your reasoning. Fix each BLOCKER, also when the fault was there before, with a failing test first if it is in the code, and commit the fixes. There is no second review. A BLOCKER that needs a choice is a question for the user; without an answer, it goes in `specs/findings.md`. If the agent can't be started, review it yourself from `.claude/agents/acceptance-reviewer.md` and say it wasn't independent.

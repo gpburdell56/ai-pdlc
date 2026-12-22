@@ -3,7 +3,6 @@
 
 Usage: python3 check_specs.py [repo_root]
        python3 check_specs.py --index [repo_root]
-       python3 check_specs.py --size [repo_root]
        python3 check_specs.py --test-first specs/plans/NNN-<change>.md
 
 Reads specs/glossary.md, specs/NNN-slug/spec.md and specs/components/*.md and
@@ -12,8 +11,6 @@ spec a file is, one per line:
 
     ERROR <rule> <path>:<line> <message>
     WARN <rule> <path>:<line> <message>
-
-Then it measures the change, as --size does (below), and prints its SIZE block.
 
 Exit status: 0 when there are no errors (warnings allowed), 1 when there are
 errors, 2 when there is no specs/ folder. Standard library only.
@@ -29,26 +26,6 @@ without reading every spec:
     INDEX <n> capabilities, <m> components; next folder number <NNN>
     001-slugs: Slugs — <summary> (components: title-normaliser)
     component title-normaliser: Title normaliser — <summary> (used by: 001-slugs)
-    NEXT in /spec, once you know the capability: look for its open branch, read its spec, ...
-
-With --size, only compares specs/ with where the branch left the origin's
-default branch (with no origin, the last commit), so an amended plan is
-measured with the commit it amends, and prints the size
-of the change (the sizes are defined in .claude/rules/pdlc.md), then one line
-per reason:
-
-    SIZE wording|small|full
-      - <reason>
-
-  wording  no acceptance criterion, guarantee, decision or Implementation
-           changed, in capability or component specs; glossary terms may be
-           added, none changed or removed
-  small    one capability spec; at most one criterion added, changed or
-           removed; no decision changed; no glossary term changed or removed
-           (adding one doesn't change the size); no constitution change; no
-           component guarantee, decision or Implementation change
-  full     anything more
-Plans (specs/plans/), retros and specs/README.md are ignored.
 
 With --test-first, reads the Red: lines /build wrote under the plan's tasks and
 prints the counts for the record, then each test that passed at once and was
@@ -274,9 +251,6 @@ class Checker:
             tail = f" (used by: {', '.join(caps_using)})" if caps_using else ""
             lines.append(f"component {name}: {self.name_of(text)} — "
                          f"{self.summary(text, 'component')[0] or '(no summary)'}{tail}")
-        # The Size: line came late in runs that routed with --index: say what comes next.
-        lines.append("NEXT in /spec, once you know the capability: look for its open branch, read its spec, "
-                     "then write its `Size:` line, before any other read, question or edit")
         return lines
 
     def check_journey(self, path, text):
@@ -474,148 +448,6 @@ class Checker:
         return self.problems
 
 
-BLOCK = re.compile(r"^###\s+((?:AC|G)\d+)\b.*?(?=^##|\Z)", re.M | re.S)
-DECISION_LINE = re.compile(r"^-\s+\*\*(D\d+)\b.*$", re.M)
-
-
-def _norm(text):
-    return " ".join(text.split())
-
-
-def _parts(text):
-    """Criteria, decisions and Implementation of a spec, normalised for comparison."""
-    text = Checker.strip_comments(text)
-    blocks = {m.group(1): _norm(m.group(0)) for m in BLOCK.finditer(text)}
-    decisions = {m.group(1): _norm(m.group(0)) for m in DECISION_LINE.finditer(text)}
-    return blocks, decisions, _norm(Checker.section(text, "Implementation")[1])
-
-
-def _glossary(text):
-    """({term in lower case: (term, its row)}, the text outside the table's rows)."""
-    text = Checker.strip_comments(text)
-    rows = {}
-    for m in re.finditer(r"^\|(.*)\|\s*$", text, re.M):
-        cells = [c.strip() for c in m.group(1).split("|")]
-        if cells[0] and cells[0].lower() != "term" and not set(cells[0]) <= set("-: "):
-            rows[cells[0].lower()] = (cells[0], " | ".join(cells))
-    return rows, _norm(re.sub(r"^\|.*\|\s*$", "", text, flags=re.M))
-
-
-def _changed(old, new):
-    return sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
-
-
-def _base(root):
-    """Where the branch left the origin's default branch, or HEAD with no origin: the
-    change is everything since then, an amended plan's first /spec commit included."""
-    def git(*args):
-        r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
-        return r.stdout.strip() if r.returncode == 0 else ""
-    default = git("symbolic-ref", "--short", "refs/remotes/origin/HEAD")
-    for ref in [default] if default else ["origin/main", "origin/master"]:
-        base = git("merge-base", "HEAD", ref)
-        if base:
-            return base
-    return "HEAD"
-
-
-def size(root):
-    """Return (size, reasons) for the change to specs/ since the branch left the default branch."""
-    root = Path(root).resolve()
-    status = subprocess.run(["git", "status", "--porcelain", "-uall", "--", "specs"], cwd=root,
-                            capture_output=True, text=True)
-    if status.returncode != 0:
-        return "full", ["not a git repository, so the change can't be measured"]
-    base = _base(root)
-    committed = subprocess.run(["git", "diff", "--name-only", base, "HEAD", "--", "specs"], cwd=root,
-                               capture_output=True, text=True).stdout.splitlines() if base != "HEAD" else []
-    paths = dict.fromkeys([line[3:].split(" -> ")[-1].strip('"') for line in status.stdout.splitlines()]
-                          + committed)
-    reasons, full, capabilities, components = [], False, [], []
-    for path in paths:
-        parts = Path(path).parts
-        if "plans" in parts or "retros" in parts or path == "specs/README.md":
-            continue
-        if path == "specs/glossary.md":
-            # An added term changes the meaning of nothing already written, so it doesn't
-            # change the size; a changed or removed one may change every spec that uses it.
-            shown = subprocess.run(["git", "show", f"{base}:{path}"], cwd=root, capture_output=True, text=True)
-            current = root / path
-            if shown.returncode != 0 or not current.is_file():
-                full = True
-                reasons.append("the glossary is new or deleted")
-                continue
-            (old_rows, old_text), (new_rows, new_text) = _glossary(shown.stdout), _glossary(current.read_text())
-            added = [new_rows[k][0] for k in new_rows if k not in old_rows]
-            removed = [old_rows[k][0] for k in old_rows if k not in new_rows]
-            changed = [new_rows[k][0] for k in new_rows if k in old_rows and new_rows[k] != old_rows[k]]
-            if added:
-                reasons.append("glossary term(s) added: " + ", ".join(added))
-            if changed:
-                full = True
-                reasons.append("glossary term(s) changed: " + ", ".join(changed))
-            if removed:
-                full = True
-                reasons.append("glossary term(s) removed: " + ", ".join(removed))
-            if old_text != new_text:
-                full = True
-                reasons.append("the glossary's text changed")
-        elif path == "specs/constitution.md":
-            full = True
-            reasons.append("the constitution changed")
-        elif len(parts) > 2 and parts[1] == "components":
-            components.append(path)
-        elif len(parts) == 3 and CAPABILITY_DIR.match(parts[1]) and parts[2] == "spec.md":
-            capabilities.append(path)
-    for path in components:
-        # A component is sized like a capability, except that a small change
-        # can't touch one: any change to what it guarantees is full.
-        shown = subprocess.run(["git", "show", f"{base}:{path}"], cwd=root, capture_output=True, text=True)
-        current = root / path
-        name = Path(path).stem
-        if shown.returncode != 0 or not current.is_file():
-            full = True
-            reasons.append(f"component {name} is new or deleted")
-            continue
-        old_blocks, old_decisions, old_impl = _parts(shown.stdout)
-        new_blocks, new_decisions, new_impl = _parts(current.read_text())
-        changed = _changed(old_blocks, new_blocks) + _changed(old_decisions, new_decisions)
-        if old_impl != new_impl:
-            changed.append("Implementation")
-        if changed:
-            full = True
-            reasons.append(f"component {name} changed: " + ", ".join(changed))
-    if len(capabilities) > 1:
-        full = True
-        reasons.append(f"{len(capabilities)} capability specs changed")
-    criteria = []
-    for path in capabilities:
-        shown = subprocess.run(["git", "show", f"{base}:{path}"], cwd=root, capture_output=True, text=True)
-        current = root / path
-        if shown.returncode != 0 or not current.is_file():
-            full = True
-            reasons.append(f"{path} is new or deleted")
-            continue
-        old_blocks, old_decisions, old_impl = _parts(shown.stdout)
-        new_blocks, new_decisions, new_impl = _parts(current.read_text())
-        criteria += _changed(old_blocks, new_blocks)
-        decisions = _changed(old_decisions, new_decisions)
-        if decisions:
-            full = True
-            reasons.append("decision(s) changed: " + ", ".join(decisions))
-        if old_impl != new_impl:
-            reasons.append("Implementation changed")
-    if criteria:
-        reasons.append("criteria added, changed or removed: " + ", ".join(criteria))
-    if len(criteria) > 1:
-        full = True
-    if full:
-        return "full", reasons
-    if criteria or "Implementation changed" in reasons:
-        return "small", reasons
-    return "wording", reasons or ["no criterion, decision or Implementation changed"]
-
-
 # The Red: lines /build writes under its plan's tasks: exact test names, then why they fail.
 # The test harness's log reader uses these too, so the record and its checks count alike.
 RED = re.compile(r"^[^A-Za-z\n]*(Red: .*?)\s*$", re.M)
@@ -669,12 +501,6 @@ def main(argv):
         lines, readable = test_first(argv[2])
         print("\n".join(lines))
         return 0 if readable else 1
-    if len(argv) > 1 and argv[1] == "--size":
-        result, reasons = size(argv[2] if len(argv) > 2 else ".")
-        print(f"SIZE {result}")
-        for reason in reasons:
-            print(f"  - {reason}")
-        return 0
     if len(argv) > 1 and argv[1] == "--index":
         root = Path(argv[2] if len(argv) > 2 else ".")
         if not (root / "specs").is_dir():
@@ -692,11 +518,6 @@ def main(argv):
     errors = sum(1 for p in problems if p[0] == "ERROR")
     warnings = len(problems) - errors
     print(f"{errors} error(s), {warnings} warning(s)")
-    # Validating also measures the change, so the two are one step in /spec.
-    result, reasons = size(root)
-    print(f"SIZE {result}")
-    for reason in reasons:
-        print(f"  - {reason}")
     return 1 if errors else 0
 
 

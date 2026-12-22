@@ -64,7 +64,7 @@ class Report(unittest.TestCase):
         text = self.report(project(tempfile.mkdtemp()))
         self.assertIn(f"Sessions on {BRANCH} on this machine: 2", text)
         self.assertIn("- /spec 001: ", text)
-        self.assertIn("spec-reviewer 2 rounds (round 1: BLOCKER size, SUGGESTION language; round 2: none), ready", text)
+        self.assertIn("spec-reviewer 2 rounds (round 1: BLOCKER plan, SUGGESTION language; round 2: none), ready", text)
         self.assertIn("acceptance-reviewer 1 round (round 1: none), ready", text)
         self.assertIn("Tasks of /build 001: AC2 ", text)
         self.assertIn("AC3 ", text)

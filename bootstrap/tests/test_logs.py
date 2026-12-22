@@ -77,14 +77,13 @@ class Log:
 
 def spec_small(log):
     return (log.command("spec", "001 empty titles raise")
-            .say("Size: small — only AC2 changes.\n\nI'll draft the change.")
-            .bash("python3 .claude/skills/spec/scripts/check_specs.py --size",
-                  "SIZE small\n  - criteria added, changed or removed: AC2")
+            .say("I'll draft the change.")
+            .bash("python3 .claude/skills/spec/scripts/check_specs.py", "0 error(s), 0 warning(s)")
             .tool("Agent", {"subagent_type": "spec-reviewer", "prompt": "Review"},
-                  "BLOCKER size issue:Context says small → full\nSUGGESTION language spec.md:3 x → y\nVERDICT: changes needed")
+                  "BLOCKER plan 001-empty-title.md:9 no file named → name it\nSUGGESTION language spec.md:3 x → y\nVERDICT: changes needed")
             .tool("Agent", {"subagent_type": "spec-reviewer", "prompt": "Review again"}, "VERDICT: ready")
-            .bash("git add specs && git commit -q -F - <<'EOF'\nSpec 001: empty titles raise\n\nSize: small — only AC2\n"
-                  "Spec review: 2 rounds, ready (BLOCKERs: size ×1)\nPlan: specs/plans/001-empty-title.md\nEOF",
+            .bash("git add specs && git commit -q -F - <<'EOF'\nSpec 001: empty titles raise\n\n"
+                  "Spec review: 2 rounds, ready (BLOCKERs: plan ×1)\nPlan: specs/plans/001-empty-title.md\nEOF",
                   "")
             .bash("gh pr create --draft --title x --body y", "https://github.com/o/r/pull/9"))
 
@@ -119,15 +118,12 @@ class Extract(unittest.TestCase):
     def test_spec_session(self):
         ev = self.events(spec_small(Log()))
         self.assertEqual([e["event"] for e in ev],
-                         ["skill.run", "size.stated", "size.measured", "review", "review", "plan.committed"])
-        run, stated, measured, r1, r2, plan = ev
+                         ["skill.run", "review", "review", "plan.committed"])
+        run, r1, r2, plan = ev
         self.assertEqual((run["skill"], run["arguments"], run["minutes"]), ("spec", "001 empty titles raise", 11.0))
         self.assertEqual(run["branch"], "spec/001-empty-title")
-        self.assertEqual((stated["size"], stated["why"], stated["source"]), ("small", "only AC2 changes.", "line"))
-        self.assertEqual((measured["size"], measured["reasons"], measured["source"]),
-                         ("small", ["criteria added, changed or removed: AC2"], "log"))
         self.assertEqual((r1["agent"], r1["round"], r1["verdict"], r1["blockers"]),
-                         ("spec-reviewer", 1, "changes needed", {"size": 1}))
+                         ("spec-reviewer", 1, "changes needed", {"plan": 1}))
         self.assertEqual((r2["round"], r2["verdict"], r2["blockers"]), (2, "ready", {}))
         self.assertEqual(plan["plan"], "specs/plans/001-empty-title.md")
         self.assertTrue(all(e["session"] == "s1" and e["skill"] == "spec" for e in ev))
@@ -167,37 +163,6 @@ class Extract(unittest.TestCase):
                                                "BLOCKER `issue:Tasks` no task for AC2\nVERDICT: changes needed")
         self.assertEqual(self.events(log)[1]["blockers"], {"issue": 1})
 
-    def test_a_later_size_line_is_a_switch(self):
-        log = (Log().command("spec", "001 x").say("Size: small — one criterion")
-               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size", "SIZE full\n  - decisions changed: D2")
-               .say("Size: full (was small) — D2 changes too").say("Size: full — still"))
-        ev = self.events(log)
-        sw = [e for e in ev if e["event"] == "size.switched"]
-        self.assertEqual([(e["size"], e["was"], e["why"]) for e in sw], [("full", "small", "D2 changes too")])
-
-    def test_a_plain_check_is_a_measure(self):
-        # check_specs.py with no flag prints the size block after its problems.
-        log = (Log().command("spec", "001 x").say("Size: small — one criterion")
-               .bash("python3 .claude/skills/spec/scripts/check_specs.py",
-                     "0 error(s), 0 warning(s)\nSIZE full\n  - decisions changed: D2"))
-        measured = [e for e in self.events(log) if e["event"] == "size.measured"]
-        self.assertEqual([(e["size"], e["reasons"]) for e in measured], [("full", ["decisions changed: D2"])])
-
-    def test_an_index_is_not_a_measure(self):
-        log = (Log().command("spec", "x").bash("python3 .claude/skills/spec/scripts/check_specs.py --index",
-                                                "INDEX 1 capabilities, 0 components; next folder number 002"))
-        self.assertNotIn("size.measured", [e["event"] for e in self.events(log)])
-
-    def test_a_measure_chained_with_a_commit_records_both_and_only_the_measures_reasons(self):
-        log = (Log().command("spec", "001 x").say("Size: small — one criterion")
-               .bash("python3 .claude/skills/spec/scripts/check_specs.py --size && git add specs && "
-                     "git commit -qm 'Spec 001: x' -m 'Plan: specs/plans/001-x.md' && gh pr create --draft",
-                     "SIZE small\n  - criteria added, changed or removed: AC4\nhttps://github.com/o/r/pull/9\n"
-                     "Events carry no details:\n  - see gh event listen --help"))
-        ev = self.events(log)
-        self.assertEqual([e["event"] for e in ev], ["skill.run", "size.stated", "size.measured", "plan.committed"])
-        self.assertEqual(ev[2]["reasons"], ["criteria added, changed or removed: AC4"])
-
     def test_a_review_round_resumed_with_sendmessage_is_a_round(self):
         main = (Log().command("spec", "002")
                 .tool("Agent", {"subagent_type": "spec-reviewer"}, "BLOCKER plan x\nVERDICT: changes needed",
@@ -219,7 +184,7 @@ class Extract(unittest.TestCase):
 
     def test_quoted_and_failed_commands_are_not_events(self):
         log = (Log().command("build", "7")
-               .say("The plan's Context has a line like **Size:** small — x, and I'll write Red: lines later, "
+               .say("The plan's Context has a line like **Goal:** x, and I'll write Red: lines later, "
                     "and a Finding: line if needed.")
                .tool("Edit", {**PLAN_EDIT, "file_path": "/p/specs/001-slugs/spec.md"}, "ok"))
         self.assertEqual([e["event"] for e in self.events(log)], ["skill.run"])
@@ -233,7 +198,7 @@ class Extract(unittest.TestCase):
         self.assertFalse(tr.DENIED.search("HTTP 403: Resource not accessible (no permission)"))
 
     def test_a_session_without_a_pdlc_skill_has_no_events(self):
-        log = Log().say("Size: small — chat").bash("ls", "x", error=True)
+        log = Log().say("Finding: chat").bash("ls", "x", error=True)
         self.assertEqual(self.events(log), [])
 
     def test_several_skills_in_one_session(self):
@@ -417,10 +382,10 @@ class TraceFile(unittest.TestCase):
 
     def test_record_replaces_a_sessions_events(self):
         log = spec_small(Log()).write(self.tmp)
-        self.assertEqual(tr.record(log, self.trace), 6)
+        self.assertEqual(tr.record(log, self.trace), 4)
         tr.record(Log(sid="s2").command("retro").write(self.tmp), self.trace)
-        self.assertEqual(tr.record(log, self.trace), 6)
-        self.assertEqual(len(tr.read(self.trace)), 7)
+        self.assertEqual(tr.record(log, self.trace), 4)
+        self.assertEqual(len(tr.read(self.trace)), 5)
 
 class PassedAtOnce(unittest.TestCase):
     def test_a_break_that_made_it_fail_is_recorded(self):
@@ -462,8 +427,7 @@ class Summary(unittest.TestCase):
         ev = tr.extract(build(spec_small(Log())).write(tmp))
         text = tr.summary(ev)
         for line in ["- /spec: 1 run, 12 min", "- /build: 1 run, 21 min",
-                     "- Stated size matched the measure: 1 of 1",
-                     "- spec-reviewer: 1 run, 2 rounds; BLOCKERs: size ×1",
+                     "- spec-reviewer: 1 run, 2 rounds; BLOCKERs: plan ×1",
                      "- acceptance-reviewer: 1 run, 1 round; BLOCKERs: none",
                      "- Tests seen failing before passing: 1 of 2; passed at once: 1 (seen failing with the code broken: 0)",
                      "- Blocked tool calls: 1", "- Scripts written on the fly: fix.py",

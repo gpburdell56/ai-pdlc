@@ -182,18 +182,11 @@ class CheckSpecsTest(SpecTree):
         self.assertNotIn("ERROR", out)
         self.assertNotIn("WARN", out)
 
-    def test_a_check_also_measures_the_change(self):
-        # Validate and measure are one step: the check ends with the --size block.
+    def test_a_check_ends_with_its_counts(self):
+        # Changes have no size: the check measures nothing, on the diff or otherwise.
         self.edit("specs/001-slugs/spec.md", "types a title and gets", "enters a title and receives")
         rc, out = self.run_check()
-        self.assertEqual(rc, 0, out)
-        self.assertIn("0 error(s), 0 warning(s)\nSIZE wording\n", out)
-
-    def test_a_check_with_errors_still_measures_the_change(self):
-        self.edit("specs/001-slugs/spec.md", "### AC1 — basic title", "### AC9 — basic title")
-        rc, out = self.run_check()
-        self.assertEqual(rc, 1, out)
-        self.assertIn("\nSIZE ", out)
+        self.assertEqual((rc, out), (0, "0 error(s), 0 warning(s)\n"))
 
     def test_missing_specs_folder_is_a_usage_error(self):
         rc, out = subprocess.run([sys.executable, "-I", str(SCRIPT), str(self.root / "nowhere")],
@@ -377,10 +370,6 @@ class CheckSpecsTest(SpecTree):
         self.assertNotIn("Traceback", out)
 
 
-NEXT_LINE = ("NEXT in /spec, once you know the capability: look for its open branch, read its spec, "
-             "then write its `Size:` line, before any other read, question or edit")
-
-
 class IndexTest(SpecTree):
     """--index prints one line per capability and component: what /spec routes new work by."""
 
@@ -398,15 +387,7 @@ class IndexTest(SpecTree):
             "(components: title-normaliser)",
             "component title-normaliser: Title normaliser — Turns any title into plain ASCII words, "
             "for every capability that names things. (used by: 001-slugs, 002-filenames)",
-            NEXT_LINE,
         ])
-
-    def test_ends_with_the_steps_before_the_size_line(self):
-        # The size line came late in runs that routed with --index; its output says what comes next.
-        lines = self.run_index()
-        self.assertEqual(lines[-1], NEXT_LINE)
-        self.assertLess(lines[-1].index("open branch"), lines[-1].index("its spec"))
-        self.assertLess(lines[-1].index("spec"), lines[-1].index("`Size:`"))
 
     def test_a_summary_section_is_read_too(self):
         self.edit("specs/002-filenames/spec.md", "Summary: An Editor saves a document and gets a unique file name.\n\n",
@@ -423,148 +404,7 @@ class IndexTest(SpecTree):
     def test_an_empty_tree(self):
         for f in ("specs/001-slugs/spec.md", "specs/002-filenames/spec.md", "specs/components/title-normaliser.md"):
             (self.root / f).unlink()
-        self.assertEqual(self.run_index(), ["INDEX 0 capabilities, 0 components; next folder number 001", NEXT_LINE])
-
-
-class SizeTest(SpecTree):
-    """--size compares specs/ with where the branch left the default branch and names the size of the change."""
-
-    def run_size(self):
-        result = subprocess.run([sys.executable, "-I", str(SCRIPT), "--size", str(self.root)],
-                                capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        return result.stdout
-
-    def assertSize(self, size):
-        out = self.run_size()
-        self.assertEqual(out.splitlines()[0], f"SIZE {size}", out)
-        return out
-
-    def test_no_change_is_wording(self):
-        self.assertSize("wording")
-
-    def on_a_branch_from_origin(self, default="main"):
-        """The tree pushed to an origin's default branch, and a spec/ branch from it."""
-        origin = self.root / "origin.git"
-        subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True)
-        (self.root / ".git" / "info" / "exclude").write_text("origin.git/\n")
-        git(self.root, "remote", "add", "origin", str(origin))
-        git(self.root, "push", "-q", "origin", f"HEAD:{default}")
-        git(self.root, "fetch", "-q", "origin")
-        git(self.root, "remote", "set-head", "origin", default)
-        git(self.root, "checkout", "-qb", "spec/001-change")
-
-    def test_an_amended_plan_is_measured_from_where_the_branch_left_the_default_branch(self):
-        # Cold read 2026-12-21: amending measured only the amendment, against the
-        # first /spec commit on the branch, so a change that had grown to full read small.
-        self.on_a_branch_from_origin()
-        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** a ValueError is raised")
-        self.commit("Spec 001: AC2 raises")
-        self.edit("specs/001-slugs/spec.md", "lowercase words joined by hyphens", "lowercase words joined by underscores")
-        out = self.assertSize("full")
-        self.assertIn("AC1, AC2", out)
-
-    def test_a_branch_whose_change_is_committed_is_still_measured(self):
-        self.on_a_branch_from_origin(default="trunk")
-        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** a ValueError is raised")
-        self.commit("Spec 001: AC2 raises")
-        self.assertIn("AC2", self.assertSize("small"))
-
-    def test_journey_text_only_is_wording(self):
-        self.edit("specs/001-slugs/spec.md", "types a title and gets", "enters a title and receives")
-        self.assertSize("wording")
-
-    def test_plans_and_retro_files_are_ignored(self):
-        self.write("specs/plans/001-cap-length.md", "# Plan\n\n## Tasks\n- [ ] (AC3) x\n")
-        self.write("specs/001-slugs/retros/2026-01-01.md", "# Retro\n")
-        self.assertSize("wording")
-
-    def test_one_changed_criterion_is_small(self):
-        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** a ValueError is raised")
-        out = self.assertSize("small")
-        self.assertIn("AC2", out)
-
-    def test_one_added_criterion_is_small(self):
-        self.edit("specs/001-slugs/spec.md", "## Decisions",
-                  "### AC3 — long titles\n- **Given** a long title\n- **When** it is slugified\n"
-                  "- **Then** the result is at most 50 characters\n\n## Decisions")
-        self.assertSize("small")
-
-    def test_implementation_only_is_small(self):
-        self.edit("specs/001-slugs/spec.md", "| AC1 | `tests/test_slug.py` | `textkit/slug.py` |",
-                  "| AC1 | `tests/test_slug.py` | `textkit/slugs.py` |")
-        self.assertSize("small")
-
-    def test_two_changed_criteria_is_full(self):
-        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** a ValueError is raised")
-        self.edit("specs/001-slugs/spec.md", "lowercase words joined by hyphens", "lowercase words joined by underscores")
-        self.assertSize("full")
-
-    def test_changed_decision_is_full(self):
-        self.edit("specs/001-slugs/spec.md", "Chosen over underscores", "Chosen over dots")
-        out = self.assertSize("full")
-        self.assertIn("D1", out)
-
-    def test_glossary_change_is_full(self):
-        self.edit("specs/glossary.md", "A person who writes posts.", "A person who writes and edits posts.")
-        out = self.assertSize("full")
-        self.assertIn("glossary term(s) changed: Editor", out)
-
-    def test_removed_glossary_term_is_full(self):
-        self.edit("specs/glossary.md", "| Editor | actor | A person who writes posts. | |\n", "")
-        out = self.assertSize("full")
-        self.assertIn("glossary term(s) removed: Editor", out)
-
-    def test_added_glossary_term_alone_is_wording(self):
-        # 2026-12-21: adding a term changes the meaning of nothing already written; changing or removing one can.
-        # With nothing else, there is nothing to plan or build.
-        self.edit("specs/glossary.md", "| Slug |", "| Reader | actor | A person who reads posts. | |\n| Slug |")
-        out = self.assertSize("wording")
-        self.assertIn("glossary term(s) added: Reader", out)
-
-    def test_added_glossary_term_with_one_changed_criterion_is_small(self):
-        self.edit("specs/glossary.md", "| Slug |", "| Reader | actor | A person who reads posts. | |\n| Slug |")
-        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** a ValueError is raised")
-        self.assertSize("small")
-
-    def test_glossary_text_outside_the_table_is_full(self):
-        self.edit("specs/glossary.md", "# Glossary\n", "# Glossary\n\nTerms are in British English.\n")
-        out = self.assertSize("full")
-        self.assertIn("the glossary's text changed", out)
-
-    def test_component_guarantee_change_is_full(self):
-        self.edit("specs/components/title-normaliser.md", "ASCII letters, digits and spaces", "ASCII letters and digits")
-        out = self.assertSize("full")
-        self.assertIn("G1", out)
-
-    def test_component_implementation_change_is_full(self):
-        self.edit("specs/components/title-normaliser.md", "| G1 | `tests/test_norm.py` | `textkit/norm.py` |",
-                  "| G1 | `tests/test_norm.py` | `textkit/normalise.py` |")
-        self.assertSize("full")
-
-    def test_component_wording_is_wording(self):
-        self.edit("specs/components/title-normaliser.md", "# Component: Title normaliser\n",
-                  "# Component: Title normaliser\n\nTurns any title into plain ASCII words.\n")
-        self.assertSize("wording")
-
-    def test_component_wording_with_a_small_capability_change_is_small(self):
-        self.edit("specs/components/title-normaliser.md", "# Component: Title normaliser\n",
-                  "# Component: Title normaliser\n\nTurns any title into plain ASCII words.\n")
-        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** a ValueError is raised")
-        self.assertSize("small")
-
-    def test_new_component_is_full(self):
-        self.write("specs/components/collision-checker.md", "# Component: Collision checker\n")
-        self.assertSize("full")
-
-    def test_two_capabilities_changed_is_full(self):
-        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** a ValueError is raised")
-        self.edit("specs/002-filenames/spec.md", "it is named `post-2.md`", "it is named `post_2.md`")
-        self.assertSize("full")
-
-    def test_new_capability_is_full(self):
-        self.write("specs/003-new/spec.md", "# Capability 003: New\n")
-        self.assertSize("full")
+        self.assertEqual(self.run_index(), ["INDEX 0 capabilities, 0 components; next folder number 001"])
 
 
 if __name__ == "__main__":

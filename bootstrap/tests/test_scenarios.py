@@ -39,9 +39,9 @@ class Scenarios(unittest.TestCase):
     def chain(self):
         return self.folder({
             "00-bootstrap.md": scenario(),
-            "01-new.md": scenario("bootstrap", extra="size: full\nchecks: issue-filed\n",
+            "01-new.md": scenario("bootstrap", extra="checks: issue-filed\n",
                                   requests=("/spec a slug", "/build 001 — all tasks")),
-            "02-wording.md": scenario("new", extra="size: wording\nchecks: no-new-issue\n",
+            "02-wording.md": scenario("new", extra="checks: no-new-issue\n",
                                       requests=("/spec 001 reword",)),
             "03-shared.md": scenario("new", requests=("/spec a file name",)),
             "04-retro.md": scenario("shared", requests=("/retro 002",)),
@@ -156,14 +156,14 @@ class Scenarios(unittest.TestCase):
     def test_finds_problems(self):
         d = self.folder({
             "00-a.md": scenario(why=False),
-            "01-b.md": scenario("a", extra="size: huge\nchecks: issue-filed, made-up\n", look=False),
+            "01-b.md": scenario("a", extra="empties: specs\nchecks: issue-filed, made-up\n", look=False),
             "02-c.md": scenario("a", requests=()),
             "03-d.md": scenario("nowhere", full="maybe"),
             "04-e.md": scenario("f"),
             "05-f.md": scenario("a"),
         })
         found = "\n".join(scenarios.problems(d, E2E_PY, E2E_MD + ""))
-        for expected in ["a: no ## Why", "b: no ## What to look for", "b: size huge",
+        for expected in ["a: no ## Why", "b: no ## What to look for", "b: empties specs",
                          "b: no check named made-up", "c: no requests", "e: starts from f, which isn't before it in the full run",
                          "d: starts from nowhere", "d: in full run maybe"]:
             self.assertIn(expected, found)
@@ -178,8 +178,8 @@ class Scenarios(unittest.TestCase):
                                         capture_output=True, text=True)
         self.assertEqual(run("order").stdout.split(), ["bootstrap", "new", "wording", "shared", "retro"])
         self.assertEqual(run("lanes").stdout.splitlines(), ["baseline\tbootstrap,new,wording", "new\tshared,retro"])
-        self.assertEqual(run("get", "wording", "size").stdout.strip(), "wording")
-        self.assertEqual(run("get", "bootstrap", "size").stdout.strip(), "")
+        self.assertEqual(run("get", "wording", "starts from").stdout.strip(), "new")
+        self.assertEqual(run("get", "bootstrap", "empties").stdout.strip(), "")
         self.assertEqual(run("get", "new", "checks").stdout.split(), ["issue-filed"])
         self.assertEqual(run("steps", "new").stdout.splitlines(),
                          ["1-spec\t/spec a slug", "2-build\t/build 001 — all tasks"])

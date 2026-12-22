@@ -4,7 +4,7 @@
 Each case in tests/reviewer/cases/<name>/ is a fixed review: `changes/` is laid
 over the small project in tests/reviewer/base/ as an uncommitted spec change
 with its plan (`changes/specs/plans/<name>.md`, on branch spec/<name>), and `expect` lists, one per line, a rule the
-reviewer must report a BLOCKER under (+size) or must not (-size); `+a|b` accepts
+reviewer must report a BLOCKER under (+plan) or must not (-plan); `+a|b` accepts
 either rule. An optional
 `issue` file is the issue /spec was run on (`#N <title>`), given to the spec-reviewer
 as /spec gives it. An optional
@@ -157,7 +157,7 @@ def prepare(case, folder, install=install):
         git("add", "-A")
         name = f"specs/plans/{plan(case).name}"
         message = (f"Spec 001: {plan(case).stem.split('-', 1)[1]}" if agent(case) == "acceptance-reviewer" else
-                   f"Spec 001: {plan(case).stem.split('-', 1)[1]}\n\nSize: full — AC2 changes and decision D2 is added\n"
+                   f"Spec 001: {plan(case).stem.split('-', 1)[1]}\n\n"
                    f"Spec review: 1 rounds, ready (BLOCKERs: none)\nFindings:\n- none\nPlan: {name}")
         git("commit", "-qm", message)
         shutil.copytree(case / "built", repo, dirs_exist_ok=True)

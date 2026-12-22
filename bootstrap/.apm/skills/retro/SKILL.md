@@ -27,9 +27,8 @@ Then read the change's records (`git log --format='%h %s%n%b' origin/<default br
 - A `Finding:` line says one of the package's instructions, scripts or rules didn't fit or didn't work.
 - A review ended its two rounds with a BLOCKER still open. One found and fixed isn't trouble: that is the review working.
 
-**A clean small change gets a short retro.** When all of these hold, skip steps 2 to 4, run no agent, and commit the short form in step 5:
-- Every `/spec` commit says small, in its **Size** line and its **Measured** line.
-- The **Spec review** and **Review** lines both say `BLOCKERs: none`.
+**A clean change gets a short retro.** When all of these hold, skip steps 2 to 4, run no agent, and commit the short form in step 5:
+- The **Review** line, and the **Spec review** line of every `/spec` commit, say `BLOCKERs: none`.
 - **Findings** is none in every record.
 - There was no package trouble.
 - The user had nothing to add: they named nothing painful and nothing to look into, or didn't answer.

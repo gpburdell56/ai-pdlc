@@ -1,10 +1,9 @@
 ---
 starts from: new-capability
 in full run: yes
-size: full
 checks: plan-committed, plan-removed, build-record, process-counts, tests-counted, git-writes-clean, reviewers-ran, retro-committed, retro-length, package-trouble, all-merged
 ---
-# Full change: cap slugs at 50 characters
+# Changed decision: cap slugs at 50 characters
 
 ## Why
 A change to a capability that is already built. It replaces a decision and adds

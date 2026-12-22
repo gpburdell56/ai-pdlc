@@ -17,9 +17,8 @@ Read the plan first, before reading the specs as a whole. The plan says what to 
 
 ## 2. The spec change
 
-Now read `.claude/rules/pdlc.md`, `specs/constitution.md`, `specs/glossary.md`, `.claude/rules/specs.md`, the changed spec, and the component specs it names. Run `git status --short -- specs/` and `git diff -- specs/` to see what changed, and read each new file whole. Run `python3 .claude/skills/spec/scripts/check_specs.py` and report its errors as BLOCKERs (rule `links`); it ends with the size it measured from the diff (`SIZE` and its reasons). Then check what the script can't:
+Now read `.claude/rules/pdlc.md`, `specs/constitution.md`, `specs/glossary.md`, `.claude/rules/specs.md`, the changed spec, and the component specs it names. Run `git status --short -- specs/` and `git diff -- specs/` to see what changed, and read each new file whole. Run `python3 .claude/skills/spec/scripts/check_specs.py` and report its errors as BLOCKERs (rule `links`). Then check what the script can't:
 
-- **Size:** compare the `SIZE` that check printed with the plan's **Size** line. A stated size smaller than the measure is a BLOCKER: the change grew, and `/spec` must follow the process for the larger size before committing (the fix names that size). Then judge what the script can't: a change called small that needs a decision, glossary entry or component change the spec doesn't record yet, or whose interview left such a question open, is a BLOCKER too. A missing **Size** line is a BLOCKER under `plan`.
 - **Order of authority:** the change doesn't contradict a higher layer in the order in `.claude/rules/pdlc.md`: package rules, then the constitution, the glossary, component specs, capability specs. A capability criterion that contradicts a component guarantee, or a spec that contradicts the constitution, is a BLOCKER; the fix is to change the higher layer first, with the user's approval, or to change the spec.
 - **Glossary meaning:** each glossary term is used with the meaning its entry gives. A term used with another meaning, or a term defined inside the spec, is a BLOCKER.
 - **Components:** the capability spec doesn't restate or override a component's behaviour; it names the component and relies on its guarantees. Read the other capability specs too: behaviour this spec copies or re-implements from another capability instead of using a shared component, as the shared-components rule in `.claude/rules/specs.md` defines it, is a BLOCKER; the fix is to extract a component both specs use.
@@ -38,4 +37,4 @@ BLOCKER <rule> <file>:<line> <what is wrong> → <fix>
 SUGGESTION <rule> <file>:<line> <what is wrong> → <fix>
 ```
 
-Use the rule names `plan`, `links`, `size`, `authority`, `glossary`, `components`, `criteria`, `consistency`, `language`. For the plan, use its path and line as the location. End with one line: `VERDICT: ready` if there are no BLOCKERs, otherwise `VERDICT: changes needed`. Report only problems; don't praise or summarise.
+Use the rule names `plan`, `links`, `authority`, `glossary`, `components`, `criteria`, `consistency`, `language`. For the plan, use its path and line as the location. End with one line: `VERDICT: ready` if there are no BLOCKERs, otherwise `VERDICT: changes needed`. Report only problems; don't praise or summarise.

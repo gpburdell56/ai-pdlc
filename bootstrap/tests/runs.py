@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Where a test run keeps what it leaves behind.
 
-Each run of e2e.py, selection.py or reviewer.py gets a folder
+Each run of e2e.py or reviewer.py gets a folder
 .ai-pdlc/runs/<YYYYMMDD-HHMMSS>-<kind>-<commit>/ at the root of this repo
 (gitignored): its outputs, checks and reports, and a copy of every session log
 under sessions/. Claude Code keeps session logs under
@@ -61,7 +61,7 @@ def save(session_id, cwd, dest, home=None):
 def forget(cwd, home=None):
     """Remove the ~/.claude/projects folder of a test clone, once its logs are saved."""
     p = project_dir(cwd, home)
-    if "e2e" not in p.name and "selection" not in p.name and "reviewer" not in p.name:
+    if "e2e" not in p.name and "reviewer" not in p.name:
         raise ValueError(f"refusing: {p} isn't a test clone's folder")
     shutil.rmtree(p, ignore_errors=True)
 

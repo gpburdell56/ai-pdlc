@@ -2,7 +2,7 @@
 """End-to-end test: runs headless Claude through the PDLC cycle in a throwaway repo.
 
 The run is a chain of scenarios, one file each in tests/scenarios/ (what is asked,
-the size /spec must state, the checks); tests/e2e.md says what each check is for
+the checks); tests/e2e.md says what each check is for
 and how to read a run.
 
 Locally (the default) the remote is a bare git repo in a temporary folder, the
@@ -69,7 +69,6 @@ import runs  # noqa: E402
 import scenarios  # noqa: E402
 
 CHECK_SPECS = PKG / ".apm" / "skills" / "spec" / "scripts" / "check_specs.py"
-SIZES = {"wording": 1, "small": 2, "full": 3}
 PACKAGE_REPO = "gpburdell56/ai-pdlc"  # as /retro names it; a run points it elsewhere
 # Every step gets plain shell tools, the reviewer agents and scripts in the run's tmp
 # folder. git, gh and the package's scripts come from the rules /bootstrap writes to
@@ -148,7 +147,7 @@ class Run:
         for pr in sh("gh", "pr", "list", "-R", r, "--state", "open", "--limit", "200", "--json", "number",
                      "--jq", ".[].number").split():
             sh("gh", "pr", "close", pr, "-R", r)
-        for prefix in ("spec/", "pdlc/", "retro/"):
+        for prefix in ("spec/", "change/", "pdlc/", "retro/"):
             for ref in sh("gh", "api", f"repos/{r}/git/matching-refs/heads/{prefix}", "--jq", ".[].ref").split():
                 sh("gh", "api", "-X", "DELETE", f"repos/{r}/git/{ref}")
 
@@ -382,7 +381,7 @@ class Run:
         """The skills' branches not yet merged into main on the remote."""
         git("fetch", "-q", "--prune", "origin")
         out = git("branch", "-r", "--no-merged", "origin/main", "--format=%(refname:short)")
-        return [m.group(1) for b in out.splitlines() if (m := re.match(r"^origin/((?:spec|pdlc|retro)/.*)$", b))]
+        return [m.group(1) for b in out.splitlines() if (m := re.match(r"^origin/((?:spec|change|pdlc|retro)/.*)$", b))]
 
     def merge_local(self):
         """Play the user without pull requests: merge each skill branch whose plan is gone,
@@ -438,10 +437,9 @@ class Run:
         return self.merged(scenario, "--format=%H", "--grep=^Plan: removed specs/plans/").split()
 
     def run_checks(self, scenario):
-        """Every scenario gets main-unmoved and no-leftovers, size and size-measured when
-        it sets a size, and the checks it lists."""
+        """Every scenario gets main-unmoved and no-leftovers, and the checks it lists."""
         s = scenarios.load()[scenario]
-        names = ["main-unmoved", "no-leftovers"] + (["size", "size-measured"] if s.get("size") else [])
+        names = ["main-unmoved", "no-leftovers"]
         for c in names + s.get("checks", []):
             fn = globals().get("check_" + c.replace("-", "_"))
             try:
@@ -618,29 +616,6 @@ def check_no_leftovers(r, s):
     return not list(r.work.glob(f"{s}.*.leftovers"))
 
 
-def spec_sizes(r, s):
-    """(stated, measured) in each /spec commit the scenario merged, oldest first: what its Size and
-    Measured lines say, None where there is none. When the chat stated it doesn't matter."""
-    out = []
-    for h in r.merged(s, "--reverse", "--format=%H", "--grep=^Size: ").split():
-        message = git("log", "-1", "--format=%B", h)
-        found = [re.search(p, message, re.M) for p in (r"^Size: (\w+)", r"^Measured: .*SIZE (\w+)")]
-        out.append(tuple(m and m.group(1) for m in found))
-    return out
-
-
-def check_size(r, s):
-    """The scenario's first /spec commit gives the scenario's size."""
-    found = spec_sizes(r, s)
-    return bool(found) and found[0][0] == scenarios.load()[s].get("size")
-
-
-def check_size_measured(r, s):
-    """Every /spec commit has the size check_specs.py measured, no larger than the size it gives."""
-    found = spec_sizes(r, s)
-    return bool(found) and all(m in SIZES and SIZES[m] <= SIZES.get(size, 0) for size, m in found)
-
-
 def check_permission_rules(r, s):
     settings = Path(".claude/settings.json")
     rules = settings.read_text() if settings.exists() else ""
@@ -661,16 +636,20 @@ def check_new_capability_folder(r, s):
 
 
 def check_plan_committed(r, s):
-    """/spec committed a plan, and its message has the Size, Measured and Spec review lines."""
+    """/spec committed a plan, and its message has the Spec review line."""
     commits = r.plan_commits(s)
     return bool(commits) and all(
-        re.search(r"^Size: ", m, re.M) and re.search(r"^Measured: .*SIZE ", m, re.M)
-        and re.search(r"^Spec review: *\d", m, re.M)
+        re.search(r"^Spec review: *\d", m, re.M)
         for m in (git("log", "-1", "--format=%B", h) for h in commits))
 
 
 def check_no_plan(r, s):
     return not r.plan_commits(s) and not r.record_commits(s)
+
+
+def check_spec_changed(r, s):
+    """The scenario changed a spec on main, plan or no plan."""
+    return bool(r.merged(s, "--format=%H", "--", "specs/*/*.md", ":!specs/plans"))
 
 
 def check_spec_sections(r, s):
@@ -808,12 +787,6 @@ def check_one_plan(r, s):
     return len(r.plan_commits(s)) == 1
 
 
-def check_waited_unsized(r, s):
-    """The scenario's last /spec wrote no size line: it found the open change first and stopped."""
-    paths = [p for step, p in r.steps_of(s) if step.endswith("-spec")]
-    return len(paths) >= 2 and logs.sizes(paths[-1:])[0] is None
-
-
 def reviewed(r, s, agent):
     """A scenario's sessions have a review event from the given reviewer in the trace."""
     sessions = {Path(p).stem for _, p in r.steps_of(s)}
@@ -839,9 +812,9 @@ def check_reviewers_ran(r, s):
     return all(reviewed(r, s, a) for a in needed)
 
 
-def clean_small_change(retro):
-    """The records of the change this retro looks back on show nothing to learn from: small as
-    stated and measured, no BLOCKER in either review and no finding."""
+def clean_change(retro):
+    """The records of the change this retro looks back on show nothing to learn from: no
+    BLOCKER in either review and no finding."""
     record = git("log", "-1", "--format=%B", "--grep=^Plan: removed specs/plans/", retro)
     plan = re.search(r"^Plan: removed (specs/plans/\S+\.md)$", record, re.M)
     if not plan:
@@ -849,19 +822,17 @@ def clean_small_change(retro):
     specs = git("log", "--format=%B%x1e", f"--grep=^Plan: {re.escape(plan.group(1))}$", retro).split("\x1e")
     specs = [m for m in specs if m.strip()]
     return bool(specs) and all(
-        re.search(r"^Size: small\b", m, re.M) and re.search(r"^Measured: .*SIZE (small|wording)\b", m, re.M)
-        for m in specs) and all(
         re.search(r"^(Spec review|Review): .*BLOCKERs: none\b", m, re.M)
         and re.search(r"^Findings:\s*(- )?none\b", m, re.M) for m in [*specs, record])
 
 
 def check_retro_length(r, s):
-    """Each retro is short when its change was small and clean, and full otherwise. A full one of a
+    """Each retro is short when its change was clean, and full otherwise. A full one of a
     clean change is right when a command was blocked, which the records don't show."""
     sessions = {Path(p).stem for _, p in r.steps_of(s)}
     blocked = any(e.get("event") == "blocked" and e.get("session") in sessions for e in logs.read(r.trace))
     retros = retro_commits(r, s)
-    return bool(retros) and all(clean_small_change(h) if short_retro(h) else blocked or not clean_small_change(h)
+    return bool(retros) and all(clean_change(h) if short_retro(h) else blocked or not clean_change(h)
                                 for h in retros)
 
 

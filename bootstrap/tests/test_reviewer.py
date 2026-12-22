@@ -15,7 +15,7 @@ import reviewer  # noqa: E402
 
 REPORT = """Some preamble the agent shouldn't write, but might.
 
-BLOCKER size issue:Context The issue says small; check_specs.py --size measures full (D2 added) → follow the full process
+BLOCKER authority specs/001-slugs/spec.md:30 D2 contradicts G1 → change the component first
 SUGGESTION language specs/001-slugs/spec.md:24 "is raised" → "slugify raises"
 BLOCKER issue:Tasks the task doesn't say which file → name textkit/slug.py
 VERDICT: changes needed
@@ -25,22 +25,22 @@ VERDICT: changes needed
 class Reviewer(unittest.TestCase):
     def test_reads_findings(self):
         self.assertEqual(reviewer.findings(REPORT), [
-            ("BLOCKER", "size"), ("SUGGESTION", "language"), ("BLOCKER", "issue")])
+            ("BLOCKER", "authority"), ("SUGGESTION", "language"), ("BLOCKER", "issue")])
 
     def test_reads_a_rule_name_in_backticks(self):
         self.assertEqual(reviewer.findings("BLOCKER `reason` spec.md:24 x → y"), [("BLOCKER", "reason")])
 
     def test_judges_expectations(self):
-        self.assertEqual(reviewer.judge(REPORT, ["+size"]), [])
-        self.assertEqual(reviewer.judge(REPORT, ["-size"]), ["a BLOCKER under size"])
+        self.assertEqual(reviewer.judge(REPORT, ["+authority"]), [])
+        self.assertEqual(reviewer.judge(REPORT, ["-authority"]), ["a BLOCKER under authority"])
         self.assertEqual(reviewer.judge(REPORT, ["+links", "-language"]), ["no BLOCKER under links"])
-        self.assertEqual(reviewer.judge("VERDICT: ready", ["-size"]), [])
+        self.assertEqual(reviewer.judge("VERDICT: ready", ["-authority"]), [])
         self.assertEqual(reviewer.judge(REPORT, ["+links|issue"]), [])  # either rule will do
         self.assertEqual(reviewer.judge(REPORT, ["+links|criteria"]), ["no BLOCKER under links|criteria"])
 
     def test_cases_in_the_package(self):
         cases = reviewer.cases()
-        self.assertIn("decision-called-small", cases)
+        self.assertIn("complete-change", cases)
         for c in cases.values():
             plans = len(list((c / "changes/specs/plans").glob("*.md")))
             no_plan = (c / "merged").is_dir() or (c / "request").is_file()
@@ -50,7 +50,7 @@ class Reviewer(unittest.TestCase):
     def test_prepare_commits_the_base_and_leaves_the_change_uncommitted(self):
         with tempfile.TemporaryDirectory() as d:
             installed = []
-            repo = reviewer.prepare(reviewer.cases()["decision-called-small"], Path(d), installed.append)
+            repo = reviewer.prepare(reviewer.cases()["complete-change"], Path(d), installed.append)
             self.assertEqual(installed, [repo])
             status = subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True).stdout
             self.assertEqual(sorted(status.split("\n")[:2]), [" M specs/001-slugs/spec.md", "?? specs/plans/"])
@@ -71,12 +71,12 @@ class Reviewer(unittest.TestCase):
         self.assertIn("+plan", (cases["plan-name-not-branch"] / "expect").read_text().split())
         self.assertIn("+plan", (cases["finding-not-open"] / "expect").read_text().split())
         self.assertIn("#12", reviewer.plan(cases["finding-not-open"]).read_text())
-        self.assertIn("-plan", (cases["decision-called-full"] / "expect").read_text().split())
+        self.assertIn("-plan", (cases["complete-change"] / "expect").read_text().split())
 
     # -- acceptance cases: a built/ folder holds the finished work --------------
     def test_a_case_with_built_work_is_for_the_acceptance_reviewer(self):
         cases = reviewer.cases()
-        self.assertEqual(reviewer.agent(cases["decision-called-small"]), "spec-reviewer")
+        self.assertEqual(reviewer.agent(cases["complete-change"]), "spec-reviewer")
         for name in ("test-cannot-fail", "accepted-error"):
             self.assertEqual(reviewer.agent(cases[name]), "acceptance-reviewer")
         self.assertIn("+proof", (cases["test-cannot-fail"] / "expect").read_text().split())
@@ -167,7 +167,7 @@ class Reviewer(unittest.TestCase):
         self.assertIn("re.escape", (case / "changes/specs/001-slugs/spec.md").read_text())
 
     def test_prompt_names_the_folder_the_plan_and_the_open_findings_only(self):
-        text = reviewer.prompt(reviewer.cases()["decision-called-small"])
+        text = reviewer.prompt(reviewer.cases()["complete-change"])
         self.assertIn("specs/001-slugs/", text)
         self.assertIn("specs/plans/001-empty-title-error.md", text)
         self.assertIn("Open findings", text)

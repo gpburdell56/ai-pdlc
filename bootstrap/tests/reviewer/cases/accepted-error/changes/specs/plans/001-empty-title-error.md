@@ -4,7 +4,6 @@
 A Title with no letters or digits raises an error instead of giving an empty Slug, because a post can't have an empty URL.
 
 ## Context
-- **Size:** full — AC2 changes and decision D2 is added
 - **Capability spec:** `specs/001-slugs/spec.md` on this branch (the spec wins if it and this plan ever disagree)
 - **Component specs:** none
 - **Glossary:** `specs/glossary.md`; use its names in code and tests
