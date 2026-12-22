@@ -25,4 +25,21 @@ Each comes from something that went wrong or worked in `bootstrap`; `bootstrap/t
 
 8. **Test in proportion.** Write a failing check before changing a script, or anything two files must agree on. Run a changed skill with a model before the release. Log what each run showed, and what was not tested.
 
-A new package has `apm.yml`, `.apm/` and `tests/` in its own folder. Its checks and test tools are its own until a second package shows which parts are worth sharing.
+Each package's checks and test tools are its own until a second package shows which parts are worth sharing.
+
+## How a package is built with APM
+
+[APM's guide](https://microsoft.github.io/apm/producer/create-a-package/) has the whole standard. This is what we rely on, checked by an install with APM 0.42.0:
+
+| In the package | Installed for Claude Code as |
+| --- | --- |
+| `.apm/skills/<name>/SKILL.md`, with its `scripts/` and `assets/` | `.claude/skills/<name>/`, the same files |
+| `.apm/instructions/<name>.instructions.md` | `.claude/rules/<name>.md` |
+| `.apm/agents/<name>.agent.md` | `.claude/agents/<name>.md` |
+
+- **`applyTo` decides when a rule loads.** It becomes the rule's `paths:`. Without it the rule is always on, so leave it out only on purpose (rule 2). APM's docs say always-on instructions go into `AGENTS.md`; the install puts them in `.claude/rules/`, so check again after an APM update.
+- **Refer to files by their installed path,** such as `.claude/skills/<name>/scripts/<script>.py`: that is where they are when the skill runs.
+- **`apm.yml`** needs `name` and `version` (`1.2.3`). Leave out `targets:`, so that the package installs for whichever agent the project uses. Keep `includes: auto`.
+- **Only `.apm/` is installed into `.claude/`,** but the whole folder is downloaded into the project's `apm_modules/`. Keep what is only for this repo out of it, such as rules for maintainers.
+- **A release is a tag** `<package>-v<version>`, equal to the version in `apm.yml`.
+- **The checks install the package** into an empty repo and look at what arrives, as `bootstrap/tests/checks.py` does.

@@ -115,10 +115,14 @@ def package_lint():
           frontmatter(I / "pdlc.instructions.md", "applyTo") == '"specs/plans/**"'
           and all("Read `.claude/rules/pdlc.md` first" in text(f) for f in S.glob("*/SKILL.md")))
     # The maintainer rules load for any package's files, and CLAUDE.md names them for a package not started yet.
-    for name, glob in (("packages", "*/.apm/**"), ("package-agents", "*/.apm/agents/**")):
-        check(f"maintainer rule {name} exists, is scoped to every package, and CLAUDE.md names it",
+    for name, glob in (("packages", "*/.apm/**"), ("package-agents", "*/.apm/agents/**"), ("bootstrap", "bootstrap/**")):
+        check(f"maintainer rule {name} exists, is scoped to the files it is about, and CLAUDE.md names it",
               lambda: re.search(rf'^paths:\n  - "{re.escape(glob)}"$', text(PKG.parent / ".claude" / "rules" / f"{name}.md"), re.M)
               and f".claude/rules/{name}.md" in text(PKG.parent / "CLAUDE.md"))
+    root = PKG.parent
+    packages = sorted(f.parent.name for f in root.glob("*/apm.yml"))
+    check("the root README lists every package, by a link to its README, and no other",
+          lambda: packages == sorted(re.findall(r"^\| \[[^]]+\]\(([\w-]+)/README\.md\) \|", text(root / "README.md"), re.M)))
 
 
 def contracts():

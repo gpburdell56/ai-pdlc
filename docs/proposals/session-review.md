@@ -27,7 +27,8 @@ written for a step that should have had one. The user picks what to send; only t
 
 ## What it must handle
 
-- **Which package a fault belongs to.** APM's lock file may say which package installed a file and from which repo; to check.
+- **Which package a fault belongs to.** `apm.lock.yaml` lists the files each package installed and where it came from, and
+  `apm find <file>` looks one up.
   A fault in the project's own instructions stays in the project.
 - **Logs disappear.** Claude Code deletes old ones (30 days by default, to check) and keeps them on one machine: each
   developer reviews their own.
