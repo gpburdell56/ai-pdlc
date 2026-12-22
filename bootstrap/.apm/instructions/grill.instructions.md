@@ -22,7 +22,7 @@ For something new (a project's setup, a new capability or component), cover the 
 
 ## When to stop
 
-Stop when no branch is open. Each branch is either answered, or deferred: the user chose not to decide it now. A deferred branch goes under **Open questions** in what the skill writes, with its options and an **Assumed for now** answer (your recommended answer, unless the user picked another).
+Stop when no branch is open. Each branch is either answered, or deferred: the user chose not to decide it now. A deferred branch gets an assumed answer (your recommended one, unless the user picked another), which goes where a settled one would: in a spec under **Decisions**, with its alternatives, marked **Assumed for now**; in the constitution or the glossary, as a line with that mark.
 
 The user can end the interview at any time. Every branch still open is then deferred the same way.
 
@@ -30,4 +30,4 @@ Before writing, list the branches you closed and the ones you deferred in a few 
 
 ## Headless runs
 
-When nobody can answer (a headless or non-interactive run), don't wait and don't loop. Settle each branch with its recommended answer, write it as **Assumed (headless)**, and keep going until no branch is open. The exception is a branch that would go against a recorded reason: it is never settled by assumption (`.claude/rules/change.md`).
+When nobody can answer (a headless or non-interactive run), don't wait and don't loop. Settle each branch with its recommended answer, write it the same way, marked **Assumed (headless)**, and keep going until no branch is open. The exception is a branch that would go against a recorded reason: it is never settled by assumption (`.claude/rules/change.md`).

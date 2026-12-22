@@ -183,6 +183,22 @@ def contracts():
           all("findings.md" in t for t in (change, text(I / "specs.instructions.md"),
                                            text(A / "acceptance-reviewer.agent.md"),
                                            text(S / "bootstrap" / "assets" / "specs-readme.md"))))
+    # Faults the replays of saved logs found (tests/e2e-runs.md, 2026-12-22).
+    spec, build, sync = (text(S / n / "SKILL.md") for n in ("spec", "build", "sync"))
+    specs_rule, grill = text(I / "specs.instructions.md"), text(I / "grill.instructions.md")
+    check("every review round starts a new agent, in /spec, /build and /sync",
+          all("a new agent" in t and "SendMessage" in t for t in (spec, build, sync)))
+    check("a spec whose review is still open is committed as such, and /build doesn't start on it",
+          "(review open)" in spec and "(review open)" in build)
+    check("an assumed answer has a place: its Decision, and /spec's record names it",
+          "Open questions" not in grill and "**Decisions**" in grill
+          and re.search(r"^   Assumed: ", spec, re.M) is not None)
+    check("the plan names a decision by id and short name, as the spec-reviewer asks",
+          "**Dn — <short name>**" in text(S / "spec" / "assets" / "plan-template.md"))
+    check("a finding no spec covers has a form, the same in the change rule and the specs rule",
+          all("`no spec (<command or file>):`" in t for t in (change, specs_rule)))
+    check("/bootstrap writes the faults it finds in the findings file",
+          "specs/findings.md" in section(S / "bootstrap" / "SKILL.md", "Rules"))
     # Every rule a reviewer case expects is one an agent tells its reviewer to use.
     rule_names = set()
     for f in A.glob("*.agent.md"):

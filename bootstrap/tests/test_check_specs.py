@@ -309,6 +309,14 @@ class CheckSpecsTest(SpecTree):
         self.edit("specs/002-filenames/spec.md", "`textkit/names.py`", "`textkit/not_built_yet.py`")
         self.assertReports("impl/missing-path", severity="WARN", code=0)
 
+    def test_a_dotted_code_name_is_not_a_path(self):
+        self.edit("specs/002-filenames/spec.md", "`textkit/names.py`", "`names.unique` in `textkit/names.py`")
+        self.assertNotIn("impl/missing-path", self.run_check()[1])
+
+    def test_a_missing_file_with_no_folder_is_still_a_warning(self):
+        self.edit("specs/002-filenames/spec.md", "`textkit/names.py`", "`names_not_built.py`")
+        self.assertReports("impl/missing-path", severity="WARN", code=0)
+
     # -- components -----------------------------------------------------------
     def test_capability_uses_missing_component(self):
         self.edit("specs/002-filenames/spec.md", "`specs/components/title-normaliser.md`",
@@ -405,6 +413,14 @@ class IndexTest(SpecTree):
         for f in ("specs/001-slugs/spec.md", "specs/002-filenames/spec.md", "specs/components/title-normaliser.md"):
             (self.root / f).unlink()
         self.assertEqual(self.run_index(), ["INDEX 0 capabilities, 0 components; next folder number 001"])
+
+    def test_a_number_taken_on_an_unmerged_branch_is_skipped(self):
+        git(self.root, "checkout", "-qb", "work")
+        self.write("specs/003-tags/spec.md", "# Capability 003: Tags\n")
+        self.commit("tags")
+        git(self.root, "update-ref", "refs/remotes/origin/change/tags", "HEAD")
+        git(self.root, "checkout", "-q", "-")
+        self.assertEqual(self.run_index()[0], "INDEX 2 capabilities, 1 component; next folder number 004")
 
 
 if __name__ == "__main__":

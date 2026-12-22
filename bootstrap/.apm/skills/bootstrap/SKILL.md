@@ -12,7 +12,7 @@ Prepare this repository so that changes can be made against its specs: in one st
 
 ## Steps
 
-1. **Inspect the repo.** Find the language(s), the test framework and the command that runs the tests (package.json scripts, pyproject, Makefile, go.mod, etc.). If there is no test framework, say so and propose one; do not install it without the user's OK.
+1. **Inspect the repo.** Note each fault you come across for `specs/findings.md` (step 3); don't fix it. Find the language(s), the test framework and the command that runs the tests (package.json scripts, pyproject, Makefile, go.mod, etc.). If there is no test framework, say so and propose one; do not install it without the user's OK.
 
 2. **Ask the user which issue tracker to use, only for findings and proposals.** Plans, tasks and the record of each change live in git (`specs/plans/` on each spec branch, and the commit messages); the tracker holds only what `/retro` files once the user chooses: open problems found along the way, labelled `finding`, and lessons to apply, labelled `proposal`. Offer what the repo suggests first (e.g. GitHub Issues if the remote is on GitHub and `gh` is available), plus Jira, Linear, or another tool they name. "None" is fine: `/retro` then records what the user would file as `Open:` lines in its commit. Record in the constitution's **Issue tracker** line:
    - the tracker and where (repo, project key, team), or "none";
@@ -25,6 +25,7 @@ Prepare this repository so that changes can be made against its specs: in one st
 3. **Create `specs/`** at the repo root, on a new branch `pdlc/bootstrap` from the up-to-date default branch (or on the existing one, if a previous run left it unmerged), with:
    - `specs/constitution.md`, from [assets/constitution.md](assets/constitution.md). Fill in the **Project** section from what you found in step 1 (stack, test command, lint command, issue tracker). **Project principles** and **Definition of done: additions** come from the grounding interview (step 4). The shared rules are in `.claude/rules/pdlc.md`, installed with the package; don't copy them into the constitution.
    - `specs/README.md`, from [assets/specs-readme.md](assets/specs-readme.md).
+   - `specs/findings.md`, only if you found a fault: one line each, as `.claude/rules/specs.md` says, `- no spec (<command or file>): <what is wrong> — <how to reproduce it>`.
    - `specs/glossary.md`, from [assets/glossary.md](assets/glossary.md). Its first entries come from the grounding interview (step 4).
 
 4. **Grounding interview.** Interview the user as `.claude/rules/grill.md` describes, about the principles every capability in this project must follow. Start from what the repo shows (README, code, existing conventions) and propose answers. Cover:
@@ -45,10 +46,10 @@ Prepare this repository so that changes can be made against its specs: in one st
 
 7. **Commit and open a pull request.** Commit the files on `pdlc/bootstrap`, push, and open a pull request (on GitHub, `gh pr create`; without pull requests, tell the user the branch to merge). Don't ask first, as **Branches and pull requests** in `.claude/rules/pdlc.md` says; never merge.
 
-8. **Report** in a short list: files created, files skipped because they existed, the detected test command, the issue tracker, the permission rules added (or declined), the pull request, and next step: merge the pull request, then ask for the first change in plain words (or, to agree on the spec and a plan before anything is built, `/spec <one-line description>`).
+8. **Report** in a short list: files created, files skipped because they existed, the faults written in `specs/findings.md`, the detected test command, the issue tracker, the permission rules added (or declined), the pull request, and next step: merge the pull request, then ask for the first change in plain words (or, to agree on the spec and a plan before anything is built, `/spec <one-line description>`).
 
 ## Rules
 
-- Write only `specs/constitution.md` (create it, or fill it from the grounding interview), `specs/README.md`, `specs/glossary.md`, the one line in `CLAUDE.md`, `.claude/settings.json` only through the permissions script, once the user agrees (step 6). `specs/components/` is created by `/spec` when the first shared component appears.
+- Write only `specs/constitution.md` (create it, or fill it from the grounding interview), `specs/README.md`, `specs/glossary.md`, `specs/findings.md` for faults found on the way, the one line in `CLAUDE.md`, `.claude/settings.json` only through the permissions script, once the user agrees (step 6). `specs/components/` is created by `/spec` when the first shared component appears.
 - Do not create capability folders; `/spec` does that.
 - Commit only on `pdlc/bootstrap`. Point the user to the assumed principles and glossary entries to review in the pull request.

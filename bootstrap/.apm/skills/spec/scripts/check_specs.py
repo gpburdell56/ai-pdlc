@@ -25,6 +25,9 @@ without reading every spec:
     INDEX <n> capabilities, <m> components; next folder number <NNN>
     001-slugs: Slugs — <summary> (components: title-normaliser)
     component title-normaliser: Title normaliser — <summary> (used by: 001-slugs)
+
+The next folder number is above every number here and on origin's unmerged
+branches, as of the last fetch.
 """
 import re
 import subprocess
@@ -38,6 +41,9 @@ AC_REF = re.compile(r"\bAC\d+\b")
 JOURNEY_ACTOR = re.compile(r"^\d+\.\s+\*\*(.+?)\*\*", re.M)
 TABLE_ROW = re.compile(r"^\|\s*((?:AC|G)\d+)\s*\|(.*)$", re.M)
 BACKTICK = re.compile(r"`([^`]+)`")
+# A dotted name with no folder is a file only with an ending like these: `customers.active` is code.
+FILE_ENDING = re.compile(r"\.(?:py|jsx?|tsx?|mjs|cjs|go|rs|rb|java|kt|swift|c|h|cc|cpp|hpp|cs|php|sh|sql|vue|svelte|"
+                         r"json|ya?ml|toml|ini|cfg|xml|csv|txt|md|html|s?css)$", re.I)
 SPEC_PATH = re.compile(r"specs/[\w./-]+\.md")
 MD_LINK = re.compile(r"\]\(([^)\s]+\.md)\)")
 COMPONENT_REF = re.compile(r"components/([\w.-]+)\.md")
@@ -217,10 +223,22 @@ class Checker:
         m = FIRST_HEADING.search(text)
         return re.sub(r"^(Capability \d{3}|Component):\s*", "", m.group(1)) if m else ""
 
+    def numbers_on_branches(self):
+        """The capability numbers on origin's branches that aren't merged here; none without git."""
+        def git(*args):
+            r = subprocess.run(["git", *args], cwd=self.root, capture_output=True, text=True)
+            return r.stdout.splitlines() if r.returncode == 0 else []
+        try:
+            refs = git("for-each-ref", "--no-merged=HEAD", "--format=%(refname)", "refs/remotes/origin")
+            folders = [f for ref in refs for f in git("ls-tree", "-d", "--name-only", ref, "specs/")]
+        except FileNotFoundError:
+            return []
+        return [int(f[6:9]) for f in folders if CAPABILITY_DIR.match(f[6:])]
+
     def index(self):
         self.load()
         caps, comps = self.capabilities, self.components
-        numbers = [int(n[:3]) for n in caps]
+        numbers = [int(n[:3]) for n in caps] + self.numbers_on_branches()
         lines = [f"INDEX {len(caps)} capabilit{'y' if len(caps) == 1 else 'ies'}, "
                  f"{len(comps)} component{'' if len(comps) == 1 else 's'}; "
                  f"next folder number {max(numbers, default=0) + 1:03d}"]
@@ -280,6 +298,8 @@ class Checker:
                 if " " in ref or self.is_placeholder(ref) or not ("/" in ref or "." in ref):
                     continue
                 target = ref.split("::")[0].split("#")[0]
+                if "/" not in target and not FILE_ENDING.search(target):
+                    continue
                 if not (self.root / target).exists():
                     self.report("WARN", "impl/missing-path", path, line,
                                 f"{ident}: `{ref}` does not exist (fine if its work is not built yet)")

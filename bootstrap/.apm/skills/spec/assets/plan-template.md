@@ -26,9 +26,9 @@
 - **ACn — <short name>** (added|changed|removed): <for changed or removed: what has to change in code and tests>
 
 ## Decisions
-<!-- Each decision that constrains this work, by id and its choice in a few words. If this change
+<!-- Each decision that constrains this work, by id and a short name; the spec says what was chosen. If this change
      replaced a decision, say so: the spec change commit shows the old one. -->
-- **Dn — <choice in a few words>**
+- **Dn — <short name>**
 
 ## Where to work
 <!-- From the spec's Implementation section and a read of the code: files and functions to change, existing tests to

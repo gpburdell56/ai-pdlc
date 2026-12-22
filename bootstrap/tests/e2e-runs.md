@@ -7,6 +7,17 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, the faults of both replays fixed** (after `f0d38ee`). Reviewer cases 21/21, one run each, with the new
+  one-step-input-let-in-elsewhere: a stored line break is a BLOCKER, and the fix it gives is a line in the findings file. **Not run with
+  a model:** the changed steps of /spec, /build, /sync, /bootstrap and the change rule. Watch in the next e2e and later.py runs:
+  - round 2 is a new `Agent` call, no `SendMessage`; does it cost more rounds?
+  - /spec with a BLOCKER left after two rounds commits with `(review open)`, and /build doesn't start on it;
+  - assumed answers are marked under Decisions and listed on the `Assumed:` line;
+  - each problem in a hand-over has its line in `specs/findings.md`, `no spec (…)` where none covers it;
+  - a reviewer's case is seen to happen before the spec or code changes for it.
+  Two branches made at the same moment can still take one number: the index now counts pushed branches, and /sync renumbers the rest.
+  Not taken up: about 20 other items of the first replay, not checked.
+
 - **2026-12-22, replay of one-step changes on `a41734c`** (three pieces of the `later.py` run: /bootstrap, seven changes, a
   merge, a refused request; Opus 5.6; one session, 1.6 minutes, 12.5k output tokens). Read with "One-step changes" in
   [replay.md](replay.md), written before the run.

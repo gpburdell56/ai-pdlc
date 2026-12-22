@@ -9,7 +9,7 @@ description: Coding rules for every change in a repo that uses the AI PDLC (spec
 - If code diverges from the spec, or you need behaviour the spec doesn't describe: revise the spec first, then write a failing test for the revised criterion, then change the code. Never change behaviour in code alone.
 
 ## Test first
-- Every behaviour change starts with a failing test that fails for the expected reason. Then the smallest change that makes it pass, then refactor with the suite green.
+- Every behaviour change starts with a failing test that fails for the expected reason, not on an import: for a function or command that doesn't exist yet, add a stub first that returns a wrong value. Then the smallest change that makes it pass, then refactor with the suite green.
 - Never weaken or delete a test to make it pass.
 
 ## Keep it simple
