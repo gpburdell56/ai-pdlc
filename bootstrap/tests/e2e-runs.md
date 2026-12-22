@@ -7,6 +7,30 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, `73f5c58 local jobs2`, full run** (the first with a model since steps (b) to (e) of the cut and the replay
+  fixes; Opus 5.6): 17m, 69/70 checks, 1 blocked call, 2 scripts written on the fly. All `.out` files, the records on main, the
+  tool calls and the reviewers' last messages read; seven faults put into the final code by hand, all caught by its tests.
+  - **Confirmed, one-step:** the first change recorded the reason (the form at /pages/new) in D8 and left the `word_count` line
+    under `no spec`. The second found that line by itself, wrote a short spec 003 and deleted the line. The third looked for the
+    reason itself (index, grep, log), changed nothing, named who the rule protects, and recommended keeping it. One review each.
+  - **Confirmed, no sizes and no test-first paperwork:** wording was made in one step with one review. Tests were written first
+    and seen to fail, in /build and in both one-step changes, with no `Red:` lines; for the exceptions see the next point.
+  - **New, /build broke the code on purpose, twice** (`shared-component.2`): for its added 001 AC1 test it swapped
+    `build_name(title.lower())` to `build_name(title).lower()`, saw the test fail and swapped it back;
+    for AC6 it did the same with `os.listdir` and `os.walk`. The skill says
+    to read a test that passes at once against the code. No check sees this. Cost: a few calls.
+  - **Recurs, blocked (`bootstrap.1`):** /bootstrap ran `check_specs.py` unasked and was refused, as in d561234, so its new specs
+    weren't checked. It said so. Seen in two full runs now: no longer "watch", but not fixed yet.
+  - **Small, one-step.1:** that a File Name may still be `new` is a choice nobody confirmed. It is in the hand-over and under
+    Implementation, but not under **Decisions** and not marked.
+  - **Cost, against d561234 (same model, one run each):** the four builds 7.4 min and 59.9k output tokens, against 10.0 and
+    78.9k; the four specs with a plan 8.7 min against 8.1. A one-step change took 1.2 min and 9.5k to 9.8k; `small`, in two
+    steps, 1.9 min and 14.4k. The requests differ, so this is only a rough comparison.
+  - **Scripts:** `check_ac4.py` and `nfd_check.py`, both the project's own Unicode questions. Accepted.
+  - **Not exercised, since no review had a BLOCKER:** round 2 as a new `Agent` call, `(review open)`, an accepted BLOCKER's
+    line, a full retro and a lesson written in the constitution. Nor **Fixes findings** in a plan, /build adding a finding, or
+    /sync, which `one-step-merge` runs.
+
 - **2026-12-22, the default route is in the full run** (step (e) of the cut, after `fb80467`). New scenarios: `one-step`, in
   the full run, and `one-step-merge`, outside it; new checks `one-review`, `nothing-changed` and `finding-settled`. A change
   asked for in plain words now leaves a trace, and its session isn't told to answer its own questions. **No model run
