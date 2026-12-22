@@ -369,6 +369,10 @@ class CheckSpecsTest(SpecTree):
         self.assertNotIn("Traceback", out)
 
 
+NEXT_LINE = ("NEXT once you know the capability: look for its open branch, read its spec, "
+             "then write the size line, before any other read, question or edit")
+
+
 class IndexTest(SpecTree):
     """--index prints one line per capability and component: what /spec routes new work by."""
 
@@ -386,7 +390,15 @@ class IndexTest(SpecTree):
             "(components: title-normaliser)",
             "component title-normaliser: Title normaliser — Turns any title into plain ASCII words, "
             "for every capability that names things. (used by: 001-slugs, 002-filenames)",
+            NEXT_LINE,
         ])
+
+    def test_ends_with_the_steps_before_the_size_line(self):
+        # The size line came late in runs that routed with --index; its output says what comes next.
+        lines = self.run_index()
+        self.assertEqual(lines[-1], NEXT_LINE)
+        self.assertLess(lines[-1].index("branch"), lines[-1].index("spec"))
+        self.assertLess(lines[-1].index("spec"), lines[-1].index("size line"))
 
     def test_a_summary_section_is_read_too(self):
         self.edit("specs/002-filenames/spec.md", "Summary: An Editor saves a document and gets a unique file name.\n\n",
@@ -403,7 +415,7 @@ class IndexTest(SpecTree):
     def test_an_empty_tree(self):
         for f in ("specs/001-slugs/spec.md", "specs/002-filenames/spec.md", "specs/components/title-normaliser.md"):
             (self.root / f).unlink()
-        self.assertEqual(self.run_index(), ["INDEX 0 capabilities, 0 components; next folder number 001"])
+        self.assertEqual(self.run_index(), ["INDEX 0 capabilities, 0 components; next folder number 001", NEXT_LINE])
 
 
 class SizeTest(SpecTree):
