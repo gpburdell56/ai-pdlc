@@ -7,6 +7,14 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, issue #5: Implementation steps nothing needs** (reviewer cases on `cbaf59b`, Opus 5.6, three runs each). The
+  issue asks for a new check in the spec-reviewer. **Not added: it already reports them.** Two new cases:
+  - `implementation-step-not-needed`, trimming hyphens that can't be there: 3 of 3, a BLOCKER under `authority`.
+  - `implementation-step-repeated`, a second Unicode NFC pass with no reason given: 3 of 3, a SUGGESTION under `consistency`.
+    It also knew that the second pass isn't quite idle (`H` plus U+0331), which a sweep of single characters misses.
+  The bar, set before the second case ran: change the wording only if the reviewer catches it at most once in three.
+  In `shared-component` on 73f5c58 the spec review did miss a repeated NFD; one miss, and /build removed the step.
+
 - **2026-12-22, a test that passes at once is seen to fail again** (after 0.3.0). Claude broke the code briefly for such a test
   three times in the two full runs below, though 0.3.0 only asks to read it. The user chose to allow it: one small edit,
   undone at once, no script and no record. It is in the coding rule, so it holds in both routes. **Not run with a model:**

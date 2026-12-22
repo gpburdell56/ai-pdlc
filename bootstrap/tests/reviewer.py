@@ -5,7 +5,7 @@ Each case in tests/reviewer/cases/<name>/ is a fixed review: `changes/` is laid
 over the small project in tests/reviewer/base/ as an uncommitted spec change
 with its plan (`changes/specs/plans/<name>.md`, on branch spec/<name>), and `expect` lists, one per line, a rule the
 reviewer must report a BLOCKER under (+plan) or must not (-plan); `+a|b` accepts
-either rule. An optional
+either rule. `?rule` asks for a SUGGESTION under it. An optional
 `issue` file is the issue /spec was run on (`#N <title>`), given to the spec-reviewer
 as /spec gives it. An optional
 `branch` file names the branch, when a case needs it to differ from the plan's name.
@@ -94,6 +94,8 @@ def judge(report, expectations):
             wrong.append(f"no {kind} under {rule}")
         elif e.startswith("-") and rule in blocked:
             wrong.append(f"a {kind} under {rule}")
+        elif e.startswith("?") and ("SUGGESTION", rule) not in found:
+            wrong.append(f"no SUGGESTION under {rule}")
     return wrong
 
 

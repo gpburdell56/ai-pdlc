@@ -35,6 +35,9 @@ class Reviewer(unittest.TestCase):
         self.assertEqual(reviewer.judge(REPORT, ["-authority"]), ["a BLOCKER under authority"])
         self.assertEqual(reviewer.judge(REPORT, ["+links", "-language"]), ["no BLOCKER under links"])
         self.assertEqual(reviewer.judge("VERDICT: ready", ["-authority"]), [])
+        self.assertEqual(reviewer.judge(REPORT, ["?language"]), [])
+        self.assertEqual(reviewer.judge(REPORT, ["?links"]), ["no SUGGESTION under links"])
+        self.assertEqual(reviewer.judge(REPORT, ["?authority"]), ["no SUGGESTION under authority"])
         self.assertEqual(reviewer.judge(REPORT, ["+links|issue"]), [])  # either rule will do
         self.assertEqual(reviewer.judge(REPORT, ["+links|criteria"]), ["no BLOCKER under links|criteria"])
 
