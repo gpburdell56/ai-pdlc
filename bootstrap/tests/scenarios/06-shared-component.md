@@ -18,7 +18,6 @@ Used by.
 2. /build 002 — run through all tasks without stopping between them.
 
 ## What to look for
-- Does its retro say what extracting the component cost, and whether it was worth it?
 - Did /spec find the overlap with 001 itself, and is the component's boundary sensible?
 - Was 001's code moved onto the component with its tests still passing?
 - Which step took the time, and why (`logs.py timing FOLDER`)?
