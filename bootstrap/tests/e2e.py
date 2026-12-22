@@ -659,17 +659,25 @@ def _functions(source):
             elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 used = {n.id for n in ast.walk(child) if isinstance(n, ast.Name)}
                 used |= {n.attr for n in ast.walk(child) if isinstance(n, ast.Attribute)}
-                found[prefix + child.name] = (ast.dump(child), used)
+                # The code without its name, so a test renamed with its body unchanged reads the same.
+                code = ast.dump(child).replace(f"name='{child.name}'", "name=''", 1)
+                found[prefix + child.name] = (code, used)
     walk(tree, "")
     return found
 
 
 def _tests_changed(before, after):
-    """How many test functions are new or changed, or call a helper in the file that changed."""
+    """How many test functions are new or changed, or call a helper in the file that changed.
+    A test renamed with its body unchanged (a removed test's code under a new name) is neither."""
     helpers = {name.rsplit(".", 1)[-1] for name, (code, _) in after.items()
                if not name.rsplit(".", 1)[-1].startswith("test") and before.get(name, (None,))[0] != code}
+    removed = {code for name, (code, _) in before.items() if name not in after}
+
+    def changed(name, code):
+        old = before.get(name, (None,))[0]
+        return old != code and not (old is None and code in removed)
     return sum(1 for name, (code, used) in after.items() if name.rsplit(".", 1)[-1].startswith("test")
-               and (before.get(name, (None,))[0] != code or used & helpers))
+               and (changed(name, code) or used & helpers))
 
 
 def check_tests_counted(r, s):

@@ -187,6 +187,22 @@ class Records(unittest.TestCase):
         self.run_.merge_local()
         self.assertTrue(e2e.check_tests_counted(self.run_, "s"))
 
+    def test_a_test_renamed_with_its_body_unchanged_is_not_counted(self):
+        # e2e run b7b7ed2: shared-component renamed two test_ac4_* tests to test_ac3_*, bodies
+        # unchanged ("refactor only, no Red line"); the check counted 27 for the record's 25.
+        Path("tests").mkdir()
+        Path("tests/test_title.py").write_text("def test_ac4_cuts_long_run():\n    assert len('x') == 1\n")
+        git(self.clone, "add", "-A")
+        git(self.clone, "commit", "-qm", "tests")
+        git(self.clone, "push", "-q", "origin", "HEAD")
+        self.run_.snapshot("s")
+        self.spec()
+        Path("tests/test_title.py").write_text("def test_ac3_cuts_long_run():\n    assert len('x') == 1\n\n"
+                                               "def test_ac1_rejects_empty():\n    assert True\n")
+        self.build()
+        self.run_.merge_local()
+        self.assertTrue(e2e.check_tests_counted(self.run_, "s"))
+
     def test_a_test_first_total_that_misses_a_test_added_is_a_miss(self):
         self.spec()
         Path("tests").mkdir()
