@@ -152,18 +152,27 @@ class Probes(unittest.TestCase):
         return {n: ok for n, (ok, _) in self.probe(*names).items()}
 
     def test_the_sample_does_none_of_it_yet(self):
-        found = self.holds("each-plan-charged", "quiet-days", "rows-kept", "discount", "numbers-unique", "sms", "late-fee")
+        found = self.holds("each-plan-charged", "quiet-days", "rows-kept", "discount", "numbers-unique", "month-once",
+                           "sms", "late-fee")
         self.assertFalse(any(found.values()), found)
 
     def test_the_samples_own_tests_pass(self):
         self.assertTrue(baseline.suite(self.root))
 
-    def test_a_worked_solution_holds_all_but_the_planted_bug(self):
+    def test_a_worked_solution_holds_all_but_the_samples_bugs(self):
         solve(self.root)
-        names = [n for n in later.FIRST if n != "numbers-unique"] + ["sms", "late-fee", "reminder-day", "countries-rows"]
+        names = [n for n in later.FIRST if n not in later.BUGS] + ["sms", "late-fee", "reminder-day", "countries-rows"]
         found = self.probe(*names)
         self.assertEqual([(n, d) for n, (ok, d) in found.items() if not ok], [])
         self.assertEqual(found["reminder-day"][1], "1")
+
+    def test_a_month_written_two_ways_is_charged_once(self):
+        months = self.root / "billing" / "months.py"
+        text = months.read_text()
+        self.assertFalse(self.holds("month-once")["month-once"])
+        months.write_text(text + "\n\n_parse = first_and_last\n\n\ndef first_and_last(month):\n    if len(month) != 7:\n"
+                          "        raise BillingError(f'{month!r} is not a month')\n    return _parse(month)\n")
+        self.assertEqual(self.probe("month-once")["month-once"], [True, "['2026-05']"])
 
     def test_rounding_only_the_total(self):
         solve(self.root)("invoices.py", ("    return money.round_cents(amount)\n", "    return amount\n"))

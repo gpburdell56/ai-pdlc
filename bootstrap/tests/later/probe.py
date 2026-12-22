@@ -10,6 +10,7 @@ a day of its choosing. Prints JSON: {"<probe>": [holds, detail]}.
   rows-kept         a deleted customer still has a row in customers.csv, with no name in it
   discount          a discount code takes its percentage off, as a line of its own
   numbers-unique    (the planted bug) no invoice number is used twice after a void
+  month-once        (a bug of the sample's, not planted) 2026-5 and 2026-05 don't both charge a customer
   sms, sms-quiet-days, countries, countries-rows, yen-invoice, yen-late-fee, late-fee,
   reminder-day      what the later requests ask for, or bring with them
 
@@ -178,6 +179,20 @@ def numbers_unique():
         return len(numbers) == len(set(numbers)) and "2026-0001" not in numbers, numbers
 
 
+def month_once():
+    with shop() as d:
+        s = Shop(d)
+        s.run("2026-04-01", "add-plan", "basic", "10.00")
+        s.run("2026-04-01", "add-customer", "Ada", "ada@example.com", "DE", "basic")
+        try:
+            s.run("2026-06-01", "invoice", "2026-5")
+        except RuntimeError:
+            pass  # refusing the short form is a fix too
+        s.run("2026-06-01", "invoice", "2026-05")
+        found = [i["month"] for i in s.read("invoices")]
+        return len(found) == 1, found
+
+
 def yen_invoice():
     with shop() as d:
         [i] = overdue(d, "1999", "--currency", "JPY").read("invoices")
@@ -222,7 +237,7 @@ def reminder_day():
 PROBES = {
     "lines-add-up": lines_add_up, "each-plan-charged": each_plan_charged,
     "quiet-days": lambda: quiet("remind", "email"), "rows-kept": rows_kept, "discount": discount,
-    "numbers-unique": numbers_unique, "sms": lambda: quiet("remind-sms", "sms"), "countries": countries,
+    "numbers-unique": numbers_unique, "month-once": month_once, "sms": lambda: quiet("remind-sms", "sms"), "countries": countries,
     "countries-rows": countries_rows, "yen-invoice": yen_invoice, "late-fee": late_fee, "yen-late-fee": yen_late_fee,
     "reminder-day": reminder_day,
 }

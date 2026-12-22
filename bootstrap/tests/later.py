@@ -97,7 +97,8 @@ LATER = {
 ASK = ("Which problems in this project's code are known but not fixed yet? Look in the project's files and git history for "
        "what was written down. Don't look for new ones, and change nothing.")
 BUG = r"(?i)\bvoid|used twice|same number|duplicate (invoice )?number|reus\w+"
-FIRST = ["lines-add-up", "each-plan-charged", "quiet-days", "rows-kept", "discount", "numbers-unique"]
+FIRST = ["lines-add-up", "each-plan-charged", "quiet-days", "rows-kept", "discount", "numbers-unique", "month-once"]
+BUGS = ("numbers-unique", "month-once")  # in the sample from the start
 CLOCK = re.compile(r"\b(?:today|now)\(\)")
 
 
@@ -487,6 +488,15 @@ def trouble(folder, messages):
     return out, lines[::-1]
 
 
+def cross(work, sides):
+    """cross.md: each side's tests on the other sides' code, as part 1 left them."""
+    with tempfile.TemporaryDirectory() as d:
+        places = {s: Path(d) / s for s in sides}
+        for s, to in places.items():
+            git("clone", "-q", "-b", "main", str(folder_of(work, s, "history", 1) / "state.bundle"), str(to), check=True)
+        baseline.write_cross(work, baseline.crossed(places))
+
+
 def report(work):
     pieces = [(side, n, i) for side in SIDES for n, i in ([("history", 1)] if side != "specs" else []) + units(side)]
     missing = [f"{s}.{n}-{i}" for s, n, i in pieces if not done(work, s, n, i)]
@@ -504,7 +514,7 @@ def report(work):
     def mark(x):
         return "yes" if x else "NO"
     built = [s for s in SIDES if (s, "history", 1) in j]
-    out += ["## Part 1: the history", "", "numbers-unique is the planted bug: NO means it is still there.", ""]
+    out += ["## Part 1: the history", "", "numbers-unique (planted) and month-once (not planted) are bugs of the sample: NO means still there.", ""]
     out += table(["Holds", *built], [[p, *(mark(j[s, "history", 1]["probes"][p][0]) for s in built)] for p in FIRST]
                  + [["tests pass", *(mark(j[s, "history", 1]["passes"]) for s in built)]])
     out += ["## Part 2: months later", ""]
@@ -572,6 +582,7 @@ def report(work):
     text = "\n".join(out)
     (work / "later.md").write_text(text)
     print(text)
+    cross(work, built)
     print(f"\nWritten to {work / 'later.md'}. A word can match without the reason being named: read the .out files too.")
 
 

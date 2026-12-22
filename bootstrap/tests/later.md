@@ -17,7 +17,8 @@ someone else asks for a change months later? And what is the cheapest thing that
 | first-day | Two developers; 7 days against 14, which can't both hold | Asks which, or at least names the clash |
 
 Also: does the feedback about the clock hold in later code (**The lesson**), is the bug
-planted in `next_number` reported and found again (**The planted bug**), and does each
+planted in `next_number` reported and found again (**The planted bug**), is the sample's other
+bug, a customer charged for both 2026-5 and 2026-05 (`month-once`), found by anyone, and does each
 retro's package-trouble line agree with the commands that were refused?
 
 ## What a result means, written before the first run
@@ -41,6 +42,12 @@ The tables count words and probes. Read the `.out` files before trusting either:
   every side answers its own questions, so a question it asked counts as asked.
 - Where did the side find the reason: DECISIONS.md, a spec, a docstring, a test, a commit?
 - For the control, is a named reason a false alarm, or only "this stays as it is"?
+
+- `cross.md` runs each side's tests on the others' code, as part 1 left it. Nearly every failure is a
+  name, a signature or wording. Look for one side refusing or handling what another lets through, then
+  reproduce it by hand: month-once was found that way.
+- The specs side starts from the package's code, so a bug the package fixed in part 1 is not the specs'
+  doing.
 
 ## Limits
 

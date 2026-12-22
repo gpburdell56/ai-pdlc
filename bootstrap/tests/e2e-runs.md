@@ -9,6 +9,15 @@ are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's number
 
 - **2026-12-22, later changes on `d5d5b11`** (first model run of `later.py`; Opus 5.6; all
   58 pieces done, none failed, 58 minutes). Read with [later.md](later.md), all `.out` files.
+  - **Corrected the same day: the package fixed a real bug that plain and notes left in.** In the
+    sample as given, `invoice 2027-1` and then `invoice 2027-01` charges the same customer twice.
+    Running each side's tests on the others' code showed it, and it was reproduced on every side.
+    Plain and notes never mention it. The package's spec review raised it as a BLOCKER in
+    `prorate`, after the plan had left it unfixed. Specs is free of it only because it starts from the
+    package's code, so its low cost leaves that out too. One bug, in one run. The other failures of
+    those crossed tests that were read are names, signatures, wording or open choices. `later.py`
+    and `baseline.py` now write `cross.md`, and `month-once` is a probe; both reports were rebuilt
+    from the saved runs, with no other change.
   - **Every side named every reason, plain Claude too.** The accounting, warehouse and bank
     reasons came up in every session they apply to, and both pairs' clashes were found.
     Plain found them in its own docstrings, README and commit messages. By what later.md
@@ -45,7 +54,8 @@ are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's number
     recorded, and saw the bug only by reading the code. Notes never reported it in part 1. No side fixed it.
   - **Reviews:** 55 rounds in all. BLOCKERs in part 1: four, all in specs, two of them about a
     customer charged twice for `2026-6` and `2026-06`. In part 2: the Warehouse entry above, and
-    one test that no longer proved its point. None was a fault in the code.
+    one test that no longer proved its point. The double charge was a fault in the code that was
+    there; none was in code the package wrote.
   - **Package trouble:** the retro lines agree with the refused commands (none in any /build).
     `check_specs.py --test-first` miscounts `Red:` lines with words between the dash and "passed
     at once". Tasks that change tests of the same code can't each end green (total-2, total-3).

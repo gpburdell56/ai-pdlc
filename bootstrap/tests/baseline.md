@@ -19,6 +19,8 @@ outputs too, and write what reading found in [e2e-runs.md](e2e-runs.md).
   the merge keep both changes for a reason it gave, and tell the user what it chose?
   Compare its merge with the package's `/sync` in cost and in what is written down.
 - **Faults no test caught:** which could reach a user, leaving out those that change nothing?
+- **`cross.md`**, each side's tests on the other's code: which failures are a fault, and not a
+  name, wording or an open choice? Reproduce one before believing it.
 - **What the package's reviews caught:** for each BLOCKER in the package run's records, does
   plain Claude's code have that problem?
 

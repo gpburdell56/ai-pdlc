@@ -18,7 +18,8 @@ conflicts, one more session is asked to merge main into the branch (MERGE).
   - the project's own tests: do they pass, and how many small faults put into the code
     (mutants) do they catch? A mutant that changes no behaviour survives on both sides.
   - minutes, tokens and blocked calls, from the session logs.
-It writes compare.md in the baseline run's folder. The package side's code is the
+It writes compare.md in the baseline run's folder, and cross.md: each side's tests run on
+the other side's code, to be read by hand. The package side's code is the
 e2e-after-* tags in the e2e store, and must come from the package runs named.
 
 Usage: tests/baseline.py run [--package RUN] [--parallel RUN] [workdir]      7 or 8 sessions
@@ -363,6 +364,51 @@ def caught(folder):
     return total - len(survived), total, survived
 
 
+def cross(code, tests, timeout=120):
+    """One side's tests on another side's code: (tests run, [(problem, the tests that hit it)]).
+    Problems in what the code does come before those that are only about its names."""
+    with tempfile.TemporaryDirectory() as d:
+        folder = Path(d) / "state"
+        shutil.copytree(code, folder, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        shutil.rmtree(folder / "tests", ignore_errors=True)
+        shutil.copytree(Path(tests) / "tests", folder / "tests", ignore=shutil.ignore_patterns("__pycache__"))
+        try:
+            out = subprocess.run(TESTS, cwd=folder, env=ENV, capture_output=True, text=True, timeout=timeout).stderr
+        except subprocess.TimeoutExpired:
+            return 0, [(f"the tests didn't end in {timeout} seconds", ["all"])]
+        out = out.replace(str(folder.resolve()), "").replace(str(folder), "")
+    ran = re.search(r"^Ran (\d+) tests?", out, re.M)
+    groups = {}
+    for block in out.split("\n" + "-" * 70 + "\nRan ")[0].split("=" * 70 + "\n")[1:]:
+        head, _, trace = block.partition("\n" + "-" * 70 + "\n")
+        said = [x for x in trace.rpartition("Traceback (most recent call last):")[2].splitlines() if x and x[0] != " "]
+        groups.setdefault(said[0] if said else "no reason given", []).append(head.splitlines()[0])
+    names = re.compile(r"(AttributeError|ImportError|ModuleNotFoundError|NameError|TypeError)\b")
+    return int(ran[1]) if ran else 0, sorted(groups.items(), key=lambda g: bool(names.match(g[0])))
+
+
+def crossed(places):
+    """The report's lines on every side's tests on every other side's code. places: {side: folder}"""
+    out = []
+    for code in places:
+        for tests in places:
+            if code != tests:
+                ran, groups = cross(places[code], places[tests])
+                out += [f"## {tests}'s tests on {code}'s code: {sum(len(t) for _, t in groups)} failures, {ran} tests run", "",
+                        *(f"- {len(t)}× `{problem[:300]}`: {t[0]}" for problem, t in groups), ""]
+    return out
+
+
+def write_cross(work, found):
+    (work / "cross.md").write_text("\n".join([
+        "# Each side's tests on the other side's code", "",
+        "The counts say little: most failures are other names, signatures or wording. Read each group and ask",
+        "whether it is a name, a choice the request left open, or a fault; reproduce a fault through the command line",
+        "or the public functions, on every side and on the sample, before believing it. A test that stops at a name",
+        "proves nothing about what the code does.", "", *found]))
+    print(f"Each side's tests on the other's code: {work / 'cross.md'}")
+
+
 def lines(folder, where):
     return sum(1 for f in Path(folder, where).rglob("*.py") for line in f.read_text().splitlines() if line.strip())
 
@@ -481,6 +527,15 @@ def compare(work, side):
     text = report(sides, costs, header)
     (work / "compare.md").write_text(text)
     print(text)
+    with tempfile.TemporaryDirectory() as d:
+        found = []
+        for name in (CHAIN[-1], PARALLEL):  # the ends of both chains hold the earlier scenarios' work
+            clones = {s: Path(d) / name / s for s in places}
+            for s, to in clones.items():
+                git("clone", "-q", str(places[s][0]), str(to), check=True)
+                git("-c", "advice.detachedHead=false", "checkout", "-q", tag(name), cwd=to, check=True)
+            found += [f"# After {name}", "", *crossed(clones)]
+        write_cross(work, found)
     print(f"Written to {work / 'compare.md'}. The tables don't say which side a person would rather take over: read the "
           f"code, tests and step outputs (*.out) of both, with tests/baseline.md.")
 
