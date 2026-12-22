@@ -62,3 +62,5 @@ BLOCKER rule in backticks (a41734c).
 
 Whoever fixed the faults read the retros and the outputs together, so a fault credited to a retro might have been
 seen without it. "First" goes by the runs' times and the retros' words, judged by hand.
+
+The replay that followed is in [e2e-runs.md](e2e-runs.md) (2026-12-22, replay) and [replay.md](replay.md).

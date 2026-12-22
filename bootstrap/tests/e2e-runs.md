@@ -7,6 +7,27 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, replay of `b575370`, `2d7df2a`, `c41637c`, `be55273`** (first run of `replay.py`; Opus 5.5, as those
+  runs; four sessions, none failed, 3.3 to 4.1 minutes and 15k to 18k output tokens each). All four `.out` files read
+  with [replay.md](replay.md), whose list and cut-offs were written before the run.
+  - **In between: 12.5 of 23 known faults,** where the retros named 18. By run: 3.5 of 6, 4.5 of 8, 2.5 of 5, 2 of 4.
+    Found: `git rm` of the plan (both runs), the zsh lookup (both), the missing Grep tool, the stub, the pull request
+    script, `--test-first`, break scripts (one of two), refused commands (one, and half in two), the late size line. Half: the
+    fix after the last round.
+  - **Missed:** what a record leaves out (measured size, what a BLOCKER was, open suggestions), text left behind a
+    changed criterion (both runs), scripts to edit specs in b575370, a glossary round, a miscount of one test.
+  - **Three of the five faults the retros of those runs did not name were found,** the zsh lookup before any retro knew its cause.
+  - **New, checked, in no retro, and still in the package:** /spec sends round 2 to the same reviewer with SendMessage, which
+    then checks mostly its own points, in the background (three of these four runs; the call is in 18 saved runs); the plan
+    template asks for a decision's choice in a few words and the spec-reviewer then suggests taking it out.
+  - **New, and also in one retro each:** answers assumed headless are marked nowhere (`grill.md` names an **Open
+    questions** section no template has); open changes should be found by the files they touch (here from a run 16 hours
+    before the scenario that showed it); /spec stops after two rounds with its work uncommitted, against the pdlc rule.
+  - **False alarms: 4 of 40, all made by the harness,** which took the retros out without saying so: "no build ran the retro"
+    (three runs) and "the reviewer never gets the open items". Fixed: the prompt and the logs now say what was left out. Not re-run.
+  - **The other new items** (about 20) were read, not each checked.
+  - **Cost:** for be55273, 18.4k output tokens against the 18.3k of its four retro-reviewers.
+
 - **2026-12-22, quiet clash on `1ce6096`** (first run of `quiet.py`; Opus 5.6; six sessions, none
   failed, 0 blocked calls). All six `.out` files read with [quiet.md](quiet.md).
   - **A plain /sync finds it, 3 of 3.** With no branch named and no sign from the script, it passed over

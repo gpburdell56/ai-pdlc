@@ -148,6 +148,7 @@ These slower tests run headless Claude:
 - `tests/baseline.py run`, to see whether the process is worth its cost: gives plain Claude the e2e scenarios' requests without the package, then compares behaviour, tests, minutes and tokens with local e2e runs. Read it with `tests/baseline.md`.
 - `tests/later.py run`, to see whether a reason given in one change still protects the project in a later one, for plain Claude, plain Claude with a decisions file, the specs without the skills, one-step changes with the package, and its two-step route. Read it with `tests/later.md`.
 - `tests/quiet.py run`, to see whether `/sync` finds a clash that no file, test or script points at, next to plain Claude. Read it with `tests/quiet.md`.
+- `tests/replay.py run`, to see whether plain Claude, reading the logs of saved e2e runs, finds what the retros found in the package. Read it with `tests/replay.md`.
 - `tests/e2e.py`, before a release (below).
 
 Each saves its session logs to a run folder in `.ai-pdlc/runs/` at the repo root.
