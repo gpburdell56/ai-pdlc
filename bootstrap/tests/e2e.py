@@ -910,6 +910,14 @@ def check_component_shared_by_all(r, s):
     return bool(capabilities) and any(all(c in text for c in capabilities) for text in used_by)
 
 
+def check_sync_record(r, s):
+    """/sync merged the default branch into the branch: a merge commit with its record."""
+    records = [m for m in r.merged(s, "--merges", "--format=%B%x1e", "--grep=^Sync [0-9][0-9][0-9]: ").split("\x1e")
+               if m.strip()]
+    return bool(records) and all(re.search(rf"^{line}:", m, re.M) for m in records
+                                 for line in ("Combined", "Asked", "Tests", "Review", "Decisions"))
+
+
 def check_numbers_unique(r, s):
     """No two capability folders share a number: git merges two such folders without a conflict."""
     numbers = [p.name.split("-")[0] for p in Path("specs").glob("[0-9]*") if p.is_dir()]

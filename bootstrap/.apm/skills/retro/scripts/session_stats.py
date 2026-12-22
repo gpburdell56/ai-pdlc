@@ -29,7 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "spec" / "scripts"))
 from check_specs import red_lines  # noqa: E402
 
-SKILLS = {"bootstrap", "spec", "build", "retro"}
+SKILLS = {"bootstrap", "spec", "build", "retro", "sync"}
 
 # The fixed lines (events.md). Each starts its line, after any list marker.
 LEAD = r"^[^A-Za-z\n]*"

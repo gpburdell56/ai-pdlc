@@ -1,0 +1,69 @@
+---
+name: sync
+description: Bring an open spec branch up to date with the default branch when the two clash, in git or in meaning, by merging the default branch into it and combining what both changes mean, in specs, tests and code, so the user can merge it as it is. Use when the user runs /sync, or when a spec branch no longer merges.
+disable-model-invocation: true
+argument-hint: "[branch]"
+---
+
+# /sync — bring an open branch up to date
+
+Two changes made at the same time were each specified, built and reviewed without the other. This skill merges the default branch into one of them, on its own branch, so that the result does what both changes meant. Git compares lines; you compare meaning: a merge without conflicts can still be wrong. It combines two changes and decides nothing new.
+
+Run the commands as **Commands as the allow rules write them** in `.claude/rules/pdlc.md` says, and change files with Edit and Write. If a command is refused, don't get the same effect with another one: tell the user.
+
+## Choose the branch
+
+1. Run `git status --short`. With uncommitted changes, stop and tell the user. Note the branch you are on.
+2. Run `git fetch --prune`, then `python3 .claude/skills/sync/scripts/open_branches.py`. It lists the open `spec/*` branches, and why each needs a sync.
+3. Take the branch in $ARGUMENTS, or else the one on its `NEXT` line; with none, say so and stop. One branch per run: the next may read differently once this one is merged. A branch still *planned* is synced only when $ARGUMENTS names it, since someone may be building it.
+
+## Understand both changes
+
+Read before you merge, so that a stop leaves nothing half done. `<default>` is the remote's default branch, such as `origin/main`.
+
+1. Find where they parted, `git merge-base <default> origin/<branch>`, and read each side's messages and changes since: `git log --format=%B <that commit>..<default>` and `git diff <that commit> <default>`, then the same for `origin/<branch>`. The `Spec NNN:` and `Build NNN:` messages say what each change is for.
+2. List each place where the two meet, whether git sees a conflict there or not: the same criterion, guarantee, decision, glossary term, function or test; a component one side changed and the other uses; a value one side changed and the other wrote down as it was; a rule both sides moved or wrote.
+3. Settle each one:
+   - **They fit together.** Each side changed a different thing, or only one side changed this one and the other carried its old value along (a File Name limit still written as 50 in the change that raised the Slug limit). Keep what each change set out to do.
+   - **The branch's number is taken.** Give its capability the next free number, above every number on the default branch and in the open `spec/*` branches. Move the folder with `git mv`, then change the number in the spec's heading, links, glossary, plan and tests. The branch keeps its name, and its earlier commits the old number.
+   - **Two components hold one rule.** If the default branch's component already guarantees all that the branch needs, use it and remove the branch's own. If a guarantee would have to change, stop (below).
+   - **Both sides decided the same thing differently.** Two values, two behaviours or two definitions, each chosen on purpose. Ask the user, one question for each, with both sides, what each means for whoever uses it, and your recommendation. Never pick a side without asking.
+4. **Stop** when combining them needs a guarantee, criterion or decision that neither side has: that is a spec change. Change nothing. Say what clashes, and give the way on: the `/spec` request, in full, that makes the branch's change again on top of the default branch and names the old branch to take its tests and code from; the user deletes that branch, and closes its pull request, once the new one is built.
+
+## Merge
+
+1. `git switch <branch>`, then `git pull --ff-only`. If git says the branch is checked out in another worktree, someone is working on it: stop and say so.
+2. `git merge --no-commit --no-ff <default>`.
+3. Work down the order of authority: glossary, component specs, capability specs, then tests, then code. In each, make the result say what you settled above, in the files git merged by itself too. You may edit any part of a spec here, but only to combine the two changes: to keep both sides' changes, and to correct text that states the other side's old value. Keep every glossary entry both sides added; when two define one thing, that is a clash to settle. On a planned branch, bring the plan's ids and paths in line as well.
+4. **Tests.** Keep both sides' tests. Remove one only when the merged specs no longer hold what it proves, and name it in the commit. When the two changes together do something neither side tests, add a test, and see it fail with the code broken: `python3 .claude/skills/build/scripts/break_run.py <file> '<old text>' '<new text>' -- <test command for that test>`.
+5. Run `python3 .claude/skills/spec/scripts/check_specs.py`, then the test, lint and typecheck commands from `specs/constitution.md`, even when git found no conflict. Fix what the merge broke. If a failure isn't the merge's, such as a suite that already fails on the default branch, stop as in step 7.
+6. Ask the `acceptance-reviewer` agent to review the merge. Give it the branch, the default branch, the user's answers word for word and the tests you added, nothing else: don't pass on your reasoning. Fix each BLOCKER, then ask again, for two rounds at most. If the agent can't be started, do the review yourself from `.claude/agents/acceptance-reviewer.md`, and say in the commit that it wasn't independent.
+7. If a BLOCKER is still open after two rounds, or something in the way turns up only now, run `git merge --abort`, and tell the user what is in the way. Nothing was committed or pushed.
+
+## Commit
+
+Add the files and commit the merge, with its message written to a file outside the project with the Write tool (`git commit -F <file>`). NNN is the capability's number now:
+
+```
+Sync NNN: merge <default branch> into <branch>
+
+Merged in: <each change merged since, by its commit's subject>
+Combined: <each place the two met: what was kept, and why; or "nothing met">
+Asked: <each question, and the user's answer; or none>
+Tests: <all pass, how many; each removed or added, and why>
+Review: <rounds> rounds, <verdict> (BLOCKERs: <each, in a few words, and the round it was fixed in, or none>; suggestions left open: <or none>)
+Closes <item> (one line for each open item about this clash, as the retro wrote it)
+
+Decisions:
+- <"Open: <NNN-slug>: <problem>" for each problem left, or none>
+```
+
+If the capability's number changed, close each open item its retro left under the old number and write it again under **Decisions** with the new one.
+
+Push the branch (`git push`). Never push to the default branch, and never merge the branch into it: that is the user's. Then switch back to the branch you started on, and run `open_branches.py` again after `git fetch --prune`: the branch now reads "merges as it is".
+
+Tell the user, in this order: that the branch (with its pull request, if it has one) is ready to merge, or on a planned branch to build; each place the two changes met and what you kept; each answer of theirs you used; tests removed; and the other branches that still need a sync.
+
+## Unattended runs
+
+When nobody can answer, as in a loop or a scheduled run, a question is a stop: change nothing, and report the question with your recommendation. Don't report the same clash again until one of the two branches has moved.

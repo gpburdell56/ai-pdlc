@@ -20,19 +20,20 @@ Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use 
 | Skill | `/spec` | Takes new work or a change: for new work or a full change, first interviews you about the problem and its domain (actors, inputs, outputs, edge cases, error states). Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions, implementation) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate plans and open findings, and writes the plan `/build` works from, with a task checklist; commits both on the spec branch |
 | Skill | `/build` | Works each plan against the current spec, red → green → refactor, on the plan's branch, ticking its checklist; its last commit deletes the plan and records what was done, and it opens the change's pull request |
 | Skill | `/retro` | The retro of one change, which `/build` runs as its last step: asks what went well and what was painful, has `retro-reviewer` look back on it (a small change with no BLOCKERs, findings or blocked commands gets a three-line retro without it), asks you once which of its findings and proposals to file: the project's in your tracker, and, when the package itself got in the way, the package's sent back to the package's repo (`gpburdell56/ai-pdlc`, for its collaborators; your tracker, labelled `package`, when you can't reach it), and commits the retro as the message of a `Retro NNN:` commit on the change's branch, with your answers, so it joins the pull request |
+| Skill | `/sync` | Brings an open spec branch up to date when it clashes with what merged since, in git or only in meaning (one number taken twice, two components for one rule, one guarantee changed two ways): merges the default branch into it, combines what both changes mean in specs, tests and code, asks you where both decided the same thing differently, and has `acceptance-reviewer` review the result |
 | Instruction | `pdlc` | Always-on PDLC rules (`.claude/rules/pdlc.md`), the same in every project: order of authority, principles and the base definition of done |
 | Instruction | `coding` | Always-on coding rules (`.claude/rules/coding.md`): spec first, TDD, simplest implementation, validate untrusted input at boundaries, no committed secrets, least privilege |
 | Instruction | `specs` | Path-scoped rules for files under `specs/**` |
 | Instruction | `grill` | How `/bootstrap` and `/spec` interview the user (`.claude/rules/grill.md`, scoped to `specs/**`): one question at a time with a recommended answer, until no branch is open |
 | Agent | `spec-reviewer` | Independent, read-only review of a spec change and its plan; `/spec` calls it before committing them (`.claude/agents/`) |
-| Agent | `acceptance-reviewer` | Independent, read-only review of finished work against its plan and the coding rules; `/build` calls it before its last commit |
+| Agent | `acceptance-reviewer` | Independent, read-only review of finished work against its plan and the coding rules; `/build` calls it before its last commit, and `/sync` before it commits a merge |
 | Agent | `retro-reviewer` | Independent, read-only retro of a finished change from its records, and, when the package got in the way, its session counts (`session_stats.py`, counts only); `/retro` calls it, as `/build`'s last step |
 
 All skills are user-invoked only (`disable-model-invocation: true`). The agents only report; the skill that calls them acts on the findings. No MCP servers and no hooks. Rules are installed to `.claude/rules/`; the package never writes `AGENTS.md` or changes `CLAUDE.md` (only `/bootstrap` adds one import line). `/bootstrap` also offers permission rules for `.claude/settings.json`, so you aren't asked to approve every git, pull request and tracker command the skills run: it shows them first, only adds, and its deny rules stop Claude from merging pull requests and deleting issues. The package's scripts (`check_specs.py`, `trace.py` and two `/bootstrap` helpers) use the Python standard library only. Don't run `apm compile` for this package: it would generate `AGENTS.md` from the rules.
 
 ## Workflow
 
-Diamonds are decisions, rounded boxes are skills you run, double-edged boxes are subagents, and the green hexagon is your merge: the skills create branches, commit, push and open pull requests, but never merge. The reviewer subagents are read-only and get only the files and the plan, never the author's reasoning. Each interview follows the `grill` rule: one question at a time with a recommended answer, until no question is open.
+Diamonds are decisions, rounded boxes are skills you run, double-edged boxes are subagents, and the green hexagon is your merge: the skills create branches, commit, push and open pull requests, but never merge into the default branch. The reviewer subagents are read-only and get only the files and the plan, never the author's reasoning. Each interview follows the `grill` rule: one question at a time with a recommended answer, until no question is open.
 
 ```mermaid
 flowchart TD
@@ -95,20 +96,36 @@ flowchart TD
     accrev -- "still open after 2:<br/>you don't accept it" --> stopbuild["Stop: it needs<br/>/spec or more work"]
     accrev -- "ready, or you accept<br/>the rest as findings" --> close["Last commit deletes the plan,<br/>its message is the record, with a<br/>Closes line for each finding it fixes;<br/>then /build opens the pull request"]
     close --> retro("/retro, /build's last step:<br/>asks you two questions")
-    retro -- "small and clean:<br/>a short retro" --> merge
+    retro -- "small and clean:<br/>a short retro" --> clash
     retro --> retrorev[["retro-reviewer"]]
     retrorev --> filing["You choose once which findings and<br/>proposals to file; it files them and<br/>commits the retro on the branch"]
-    filing --> merge{{"You merge the pull request:<br/>spec, tests, code and retro together"}}
+    filing --> clash{"Does it still fit with<br/>what merged since?"}
+    clash -- yes --> merge
+    clash -- no --> sync("/sync: merge the default branch<br/>into the branch, combine<br/>what both changes mean")
+    sync --> syncrev[["acceptance-reviewer"]]
+    syncrev --> merge{{"You merge the pull request:<br/>spec, tests, code and retro together"}}
 
     classDef agent fill:#eef,stroke:#447;
     classDef you fill:#efe,stroke:#474;
-    class specrev,accrev,retrorev agent;
+    class specrev,accrev,retrorev,syncrev agent;
     class merge you;
 ```
 
+### When to run `/sync`
+
+After something merges, for each open branch that no longer fits with it. `/sync` with no branch takes the oldest built one that needs it, one per run, and says so when there is none. You needn't run it for a branch that merges as it is.
+
+To have it watch, start Claude Code in a worktree of its own (`claude --worktree sync`), so it doesn't switch branches under you, and run:
+
+```
+/loop 30m Follow .claude/skills/sync/SKILL.md, with no branch given. Nobody is watching: on a question, stop and report it.
+```
+
+The loop names the file because a scheduled prompt can't start a user-invoked skill such as `/sync`. It works while that session is open. It brings branches up to date and leaves two things to you: a clash where both changes decided the same thing differently, and every merge into the default branch.
+
 ## Requirements
 
-Git, Claude Code and Python 3 for the scripts. Pull requests through the `gh` CLI are optional: without them the skills tell you which branch to merge. An issue tracker is optional and holds only findings and proposals: GitHub Issues through the `gh` CLI, or Jira, Linear or another tracker through its MCP server. `/retro` asks you about each finding and proposal before filing it; without a tracker it records them as `Open:` lines in its commit.
+Git (2.38 or later for `/sync`), Claude Code and Python 3 for the scripts. Pull requests through the `gh` CLI are optional: without them the skills tell you which branch to merge. An issue tracker is optional and holds only findings and proposals: GitHub Issues through the `gh` CLI, or Jira, Linear or another tracker through its MCP server. `/retro` asks you about each finding and proposal before filing it; without a tracker it records them as `Open:` lines in its commit.
 
 ## Principles
 

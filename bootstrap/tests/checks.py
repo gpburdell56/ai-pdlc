@@ -91,7 +91,7 @@ def package_lint():
         agent = f.name[:-len(".agent.md")]
         desc, tools, body = frontmatter(f, "description") or "", frontmatter(f, "tools"), text(f)
         check(f"agent {agent}: name matches file", frontmatter(f, "name") == agent)
-        check(f"agent {agent}: description says which skill calls it", bool(re.search(r"/(spec|build)", desc)))
+        check(f"agent {agent}: description says which skill calls it", bool(re.search(r"/(spec|build|sync)", desc)))
         check(f"agent {agent}: description allows an explicit user request, never self-starting",
               "user explicitly asks" in desc.lower() and "never on your own initiative" in desc.lower())
         check(f"agent {agent}: read-only tools (no Write or Edit)",
@@ -156,6 +156,12 @@ def contracts():
     rules = text(S / "bootstrap" / "scripts" / "permissions.py")
     for script in sorted(set(re.findall(r"python3 (\.claude/skills/[a-z]+/scripts/[a-z_]+\.py)", skills))):
         check(f"permission rules allow {script}", script in rules or script.endswith("/permissions.py"))
+    sync = text(S / "sync" / "SKILL.md")
+    check("/sync's commit has the subject and Decisions lines open_items.py reads",
+          re.search(r"^\s*Sync NNN: ", sync, re.M) is not None and re.search(r"^\s*Decisions:$", sync, re.M) is not None
+          and "(?:Retro|Sync)" in text(S / "spec" / "scripts" / "open_items.py"))
+    check("/sync has the acceptance-reviewer review the merge, and the agent says how",
+          "`acceptance-reviewer`" in sync and "**A merge.**" in text(A / "acceptance-reviewer.agent.md"))
     # Every rule a reviewer case expects is one an agent tells its reviewer to use.
     rule_names = set()
     for f in A.glob("*.agent.md"):
@@ -349,12 +355,13 @@ def install(work):
     (work / "install.log").write_text(r.stdout + r.stderr)
     check("apm install succeeds", r.returncode == 0 or "Installed 1 APM dependency" in r.stdout + r.stderr)
     c = work / ".claude"
-    for s in ("bootstrap", "spec", "build", "retro"):
+    for s in ("bootstrap", "spec", "build", "retro", "sync"):
         check(f"deploys .claude/skills/{s}/SKILL.md", (c / "skills" / s / "SKILL.md").is_file())
     check("deploys skill assets", (c / "skills" / "bootstrap" / "assets" / "constitution.md").is_file())
     check("deploys the link checker", (c / "skills" / "spec" / "scripts" / "check_specs.py").is_file())
     check("deploys the open items script", (c / "skills" / "spec" / "scripts" / "open_items.py").is_file())
     check("deploys the break-and-run script", (c / "skills" / "build" / "scripts" / "break_run.py").is_file())
+    check("deploys the open branches script", (c / "skills" / "sync" / "scripts" / "open_branches.py").is_file())
     settings = c / "settings.json"
     check("deploys no trace and no hook",
           not (c / "skills" / "retro" / "scripts" / "trace.py").exists()

@@ -264,6 +264,14 @@ class CheckSpecsTest(SpecTree):
         self.edit("specs/001-slugs/spec.md", "### AC2 — nothing usable", "### AC1 — nothing usable")
         self.assertReports("ids/duplicate")
 
+    def test_two_capabilities_with_one_number(self):
+        # Two branches that each took 002 merge without a git conflict (e2e 719af47).
+        text = (self.root / "specs/002-filenames/spec.md").read_text()
+        self.write("specs/002-hashtags/spec.md", text)
+        out = self.assertReports("ids/capability-number")
+        self.assertIn("002-filenames", out)
+        self.assertIn("002-hashtags", out)
+
     def test_reused_criterion_id(self):
         self.edit("specs/002-filenames/spec.md", "## Implementation",
                   "### AC2 — old rule\n- **Given** x\n\n## Implementation")

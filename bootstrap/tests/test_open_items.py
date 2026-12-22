@@ -48,6 +48,13 @@ class OpenItems(unittest.TestCase):
         self.assertIn("#4 001-slugs: proposal to log the length", out)
         self.assertNotIn("#3", out)
 
+    def test_a_sync_commits_decisions_count_like_a_retros(self):
+        self.commit(retro("002", "Open: 002-hashtags: digits only"))
+        self.commit("Sync 003: merge main into spec/002-hashtags\n\nCloses 002-hashtags: digits only\n\n"
+                    "Decisions:\nOpen: 003-hashtags: digits only")
+        self.assertIn("Open: 003-hashtags: digits only (Sync 003, ", self.run_script("003-hashtags"))
+        self.assertIn("none", self.run_script("002-hashtags"))
+
     def test_open_items_are_listed_until_closed(self):
         self.commit(retro("001", "Open: 001-slugs: the cap is off by one", "Open: 001-slugs: log the length"))
         self.commit("Build 001: fix\n\nCloses 001-slugs: the cap is off by one")

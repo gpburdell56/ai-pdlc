@@ -20,7 +20,12 @@ branch, the plan, `answers` if the case has them, what open_items.py lists in th
 case repo, and the package trouble: none, or the case's `trouble` file, with
 `package-issues` as the package repo's open issues (without it, that repo can't be reached); an `earlier-retro` is committed on main first, as the message of a Retro
 commit (its Decisions lines are what open_items.py reads); `expect` then
-lists FINDING rules and PROPOSAL kinds. The test
+lists FINDING rules and PROPOSAL kinds.
+
+A case with a `merged/` folder is a merge /sync asks the acceptance-reviewer about:
+`changes/` is committed on the branch (named by the `branch` file) and `there/` on
+origin's main, both from the base; main is merged into the branch, not committed, with
+`merged/` as the result. It has no plan. The test
 builds each case in a fresh git repo with the current package installed, runs
 the spec-reviewer agent itself (claude --agent) with the prompt /spec gives it,
 and checks the report. The input is fixed, so a case tests the reviewer, not
@@ -55,7 +60,7 @@ BASE = HERE / "reviewer" / "base"
 CASES = HERE / "reviewer" / "cases"
 FINDING = re.compile(r"^(BLOCKER|SUGGESTION|FINDING|PROPOSAL)\s+([\w-]+)", re.M)
 READ_ONLY_BASH = ["Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)", "Bash(git diff:*)",
-                  "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)"]
+                  "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git merge-base:*)"]
 TEST_COMMAND = "Bash(python3 -m unittest:*)"  # the base project's, from its constitution
 SESSION_COUNTS = "Bash(python3 .claude/skills/retro/scripts/session_stats.py:*)"
 GIT_ENV = {"GIT_AUTHOR_NAME": "reviewer-test", "GIT_AUTHOR_EMAIL": "reviewer-test@example.com",
@@ -111,7 +116,7 @@ def prepare(case, folder, install=install):
     git("commit", "-qm", "base")
     if agent(case) == "retro-reviewer" and (case / "earlier-retro").is_file():  # a retro merged before
         git("commit", "-q", "--allow-empty", "-m", (case / "earlier-retro").read_text())
-    if agent(case) == "retro-reviewer":  # the change's branch left an origin's main
+    if agent(case) == "retro-reviewer" or is_merge(case):  # the change's branch left an origin's main
         origin = Path(folder) / f"{case.name}-origin.git"
         subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True, capture_output=True)
         git("remote", "add", "origin", str(origin))
@@ -119,6 +124,21 @@ def prepare(case, folder, install=install):
         git("fetch", "-q", "origin")
     git("checkout", "-qb", branch(case))
     shutil.copytree(case / "changes", repo, dirs_exist_ok=True)
+    if is_merge(case):
+        git("commit", "-qam", "Build 001: the branch's change")
+        git("checkout", "-qb", "there", "origin/main")
+        shutil.copytree(case / "there", repo, dirs_exist_ok=True)
+        git("commit", "-qam", "Build 001: the change merged since")
+        git("push", "-q", "origin", "HEAD:main")
+        git("fetch", "-q", "origin")
+        git("checkout", "-q", branch(case))
+        git("branch", "-qD", "there")
+        # It may stop on a conflict: the case's result settles it either way.
+        subprocess.run(["git", "merge", "--no-commit", "--no-ff", "origin/main"], cwd=repo, capture_output=True,
+                       env={**os.environ, **GIT_ENV})
+        shutil.copytree(case / "merged", repo, dirs_exist_ok=True)
+        git("add", "-A")
+        return repo
     if agent(case) in ("acceptance-reviewer", "retro-reviewer"):
         git("add", "-A")
         name = f"specs/plans/{plan(case).name}"
@@ -139,7 +159,11 @@ def agent(case):
     """A case with a record is a retro of the finished change; with built work only, an acceptance review."""
     if (case / "record").is_file():
         return "retro-reviewer"
-    return "acceptance-reviewer" if (case / "built").is_dir() else "spec-reviewer"
+    return "acceptance-reviewer" if (case / "built").is_dir() or is_merge(case) else "spec-reviewer"
+
+
+def is_merge(case):
+    return (case / "merged").is_dir()
 
 
 def built_files(case):
@@ -182,6 +206,9 @@ def prompt(case, repo=None):
                 f"removed by the commit HEAD. The user's answers, word for word: {answers} "
                 f"What open_items.py lists for this capability{' and the package' if trouble else ''}:\n"
                 f"{open_items(repo, trouble)}\nPackage trouble: " + (f"{trouble}\n{issues}" if trouble else "none"))
+    if is_merge(case):
+        return (f"Review this merge, which isn't committed yet. The branch: {branch(case)}. The default branch, "
+                "merged into it: origin/main. The user's answers: none were asked. Tests the merge adds: none.")
     if agent(case) == "acceptance-reviewer":
         return (f"Review the finished work. The plan: specs/plans/{plan(case).name}. "
                 f"Changed files: {', '.join(built_files(case))}.")

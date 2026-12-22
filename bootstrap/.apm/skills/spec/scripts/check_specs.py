@@ -165,6 +165,15 @@ class Checker:
         self.terms = {t.lower() for _, t, _, _ in self.glossary}
 
     # -- checks ---------------------------------------------------------------
+    def check_numbers(self):
+        """Two branches that each took the next free number merge without a git conflict."""
+        first = {}
+        for name, (path, _) in self.capabilities.items():
+            other = first.setdefault(name[:3], name)
+            if other != name:
+                self.report("ERROR", "ids/capability-number", path, 1,
+                            f"{name} has the same number as {other}: give the one not merged yet the next free number")
+
     def check_ids(self, path, text):
         seen = {}
         for m in list(ID_HEADING.finditer(text)) + list(DECISION.finditer(text)):
@@ -443,6 +452,7 @@ class Checker:
 
     def run(self):
         self.load()
+        self.check_numbers()
         for name, (path, text) in list(self.capabilities.items()):
             self.check_heading(path, text, "capability", name[:3])
             self.check_summary(path, text, "capability")

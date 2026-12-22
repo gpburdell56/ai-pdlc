@@ -39,7 +39,8 @@ class Reviewer(unittest.TestCase):
         cases = reviewer.cases()
         self.assertIn("decision-called-small", cases)
         for c in cases.values():
-            self.assertTrue((c / "expect").is_file() and len(list((c / "changes/specs/plans").glob("*.md"))) == 1, c)
+            plans = len(list((c / "changes/specs/plans").glob("*.md")))
+            self.assertTrue((c / "expect").is_file() and plans == (0 if (c / "merged").is_dir() else 1), c)
             self.assertFalse((c / "issue.md").exists())
 
     def test_prepare_commits_the_base_and_leaves_the_change_uncommitted(self):
@@ -104,6 +105,25 @@ class Reviewer(unittest.TestCase):
         cmd = reviewer.command("Review this.", agent="acceptance-reviewer")
         self.assertEqual(cmd[cmd.index("--agent") + 1], "acceptance-reviewer")
         self.assertIn("Bash(python3 -m unittest:*)", cmd)
+
+    def test_a_merge_case_leaves_the_merge_uncommitted_for_the_acceptance_reviewer(self):
+        case = reviewer.cases()["merge-loses-a-change"]
+        self.assertEqual(reviewer.agent(case), "acceptance-reviewer")
+        with tempfile.TemporaryDirectory() as d:
+            repo = reviewer.prepare(case, Path(d), lambda r: None)
+            out = lambda *a: subprocess.run(["git", *a], cwd=repo, capture_output=True, text=True, check=True).stdout
+            self.assertEqual(out("branch", "--show-current").strip(), "spec/001-length-limit")
+            self.assertEqual(out("rev-parse", "MERGE_HEAD"), out("rev-parse", "origin/main"))
+            self.assertIn("raises a `ValueError`", out("show", "origin/main:specs/001-slugs/spec.md"))
+            self.assertEqual(out("diff", "--name-only", "--diff-filter=U"), "")
+            self.assertEqual((repo / "textkit/slug.py").read_text(), (case / "merged/textkit/slug.py").read_text())
+            r = subprocess.run([sys.executable, "-m", "unittest"], cwd=repo, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)  # what is lost, the suite doesn't show
+
+    def test_the_merge_prompt_names_the_branches_the_answers_and_the_added_tests_only(self):
+        self.assertEqual(reviewer.prompt(reviewer.cases()["merge-loses-a-change"]),
+                         "Review this merge, which isn't committed yet. The branch: spec/001-length-limit. The default "
+                         "branch, merged into it: origin/main. The user's answers: none were asked. Tests the merge adds: none.")
 
     def test_implementation_case(self):
         case = reviewer.cases()["implementation-contradicts-criterion"]

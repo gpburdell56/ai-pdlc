@@ -6,7 +6,7 @@ Usage: python3 .claude/skills/spec/scripts/open_items.py <NNN-slug | component <
 Git holds the state, so it reads the same with any tracker or none. Each `Retro NNN:`
 commit ends with Decisions lines; this project's items are
   Filed: #N <title>   (in the project's tracker)   Open: <title>   (not filed)
-and a commit that fixes one says `Closes <#N, or the title as the retro wrote it>`.
+(a `Sync NNN:` commit's Decisions lines count the same) and a commit that fixes one says `Closes <#N, or the title as the retro wrote it>`.
 An item is open from its line until a commit closes it or a later line about it
 replaces it. `Sent:` and `Seen again:` lines are the package repo's issues, not this
 project's, and are left out. An item belongs to the capability or component its title
@@ -93,16 +93,16 @@ def main():
             closed = closed.strip()
             items = {k: v for k, v in items.items() if k != closed and v[3] != closed}
         subject = body.splitlines()[0] if body else ""
-        m = re.match(r"^Retro (\d{3}):", subject)
+        m = re.match(r"^((?:Retro|Sync) (\d{3})):", subject)
         if not m:
             continue
         for kind, text in decisions(body):
             ident, title = key_of(kind, text)
-            if not in_scope(title, m.group(1), scope, args.package):
+            if not in_scope(title, m.group(2), scope, args.package):
                 continue
             # A later line about the same item replaces the earlier one.
             items = {k: v for k, v in items.items() if k != (ident or title) and v[3] != title}
-            items[ident or title] = (kind, text, f"Retro {m.group(1)}, {h}", title)
+            items[ident or title] = (kind, text, f"{m.group(1)}, {h}", title)
 
     print(f"Open findings and proposals for {scope}" + (" and the package" if args.package else "") + ":")
     print("\n".join(f"- {k}: {t} ({w})" for k, t, w, _ in items.values()) or "none")

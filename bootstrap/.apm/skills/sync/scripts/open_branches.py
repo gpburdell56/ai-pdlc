@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""The open spec branches, and which of them no longer merge into the default branch as they are.
+
+Usage: python3 .claude/skills/sync/scripts/open_branches.py     (after git fetch --prune)
+
+Lists each unmerged origin/spec/* branch, oldest change first, as planned (it still has
+its plan, so /build isn't done) or built, and why it needs a sync, if it does:
+
+    spec/002-hashtags: built, needs a sync
+      - conflicts in specs/001-slugs/spec.md, tests/test_slugify.py
+      - number 002 is taken by 002-file-names
+      - both sides changed specs/001-slugs/spec.md
+      - each side adds a component: title-splitter here, name-builder there
+      - specs/002-hashtags/spec.md uses the component cache, which changed there
+    spec/001-length-cap: built, merges as it is
+    NEXT /sync spec/002-hashtags
+
+"Here" is the branch, "there" the default branch since the branch left it. Only the first
+reason is a git conflict: the others are changes git can merge cleanly into something
+wrong. Entries added to the glossary on both sides are no reason on their own.
+
+NEXT names the oldest built branch that needs a sync, or says there is none. It reads the
+remote branches as last fetched, tries each merge without touching any file (git
+merge-tree, git 2.38 or later) and changes nothing. Standard library only.
+"""
+import re
+import subprocess
+import sys
+
+CAPABILITY = re.compile(r"^specs/((\d{3})-[\w-]+)/")
+COMPONENT = re.compile(r"^specs/components/([\w.-]+)\.md$")
+SPEC = re.compile(r"^specs/(\d{3}-[\w-]+/spec|components/[\w.-]+)\.md$")
+
+
+def run(*args):
+    return subprocess.run(["git", *args], capture_output=True, text=True)
+
+
+def git(*args):
+    r = run(*args)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def default_branch():
+    head = git("symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD")
+    for ref in [head] if head else ["origin/main", "origin/master"]:
+        if git("rev-parse", "-q", "--verify", ref + "^{commit}"):
+            return ref
+    sys.exit("no default branch found on origin: run git fetch, or git remote set-head origin --auto")
+
+
+def changed(base, ref):
+    """{path: its status letter} for what changed on ref since base."""
+    out = git("diff", "--name-status", "--no-renames", base, ref).splitlines()
+    return {path: status for status, path in (line.split("\t", 1) for line in out)}
+
+
+def conflicts(default, branch):
+    """The files a merge of the two would leave in conflict."""
+    r = run("merge-tree", "--write-tree", "--name-only", "--no-messages", default, branch)
+    if r.returncode not in (0, 1):
+        sys.exit(f"git merge-tree failed (it needs git 2.38 or later): {r.stderr.strip()}")
+    return r.stdout.split("\n\n")[0].splitlines()[1:] if r.returncode else []
+
+
+def users(ref, specs, components):
+    """(spec, component) for each of these specs that names one of these components."""
+    for spec in specs:
+        text = git("show", f"{ref}:{spec}")
+        for name in components:
+            if COMPONENT.match(spec) is None and re.search(rf"components/{re.escape(name)}\.md", text):
+                yield spec, name
+
+
+def reasons(default, branch):
+    base = git("merge-base", default, branch)
+    here, there = changed(base, branch), changed(base, default)
+    out = []
+    files = conflicts(default, branch)
+    if files:
+        out.append(f"conflicts in {', '.join(files)}")
+
+    folders = {m.group(2): m.group(1) for p in git("ls-tree", "-r", "--name-only", default, "specs/").splitlines()
+               if (m := CAPABILITY.match(p))}
+    for name, number in sorted({m.groups() for p, s in here.items() if s == "A" and (m := CAPABILITY.match(p))}):
+        if folders.get(number, name) != name:
+            out.append(f"number {number} is taken by {folders[number]}")
+
+    both = sorted(p for p in here if p in there and SPEC.match(p))
+    if both:
+        out.append(f"both sides changed {', '.join(both)}")
+
+    def components(side, statuses):
+        return sorted(m.group(1) for p, s in side.items() if s in statuses and (m := COMPONENT.match(p)))
+    added = components(here, "A"), components(there, "A")
+    if all(added):
+        out.append(f"each side adds a component: {', '.join(added[0])} here, {', '.join(added[1])} there")
+
+    def specs(side):
+        return sorted(p for p, s in side.items() if s != "D" and SPEC.match(p))
+    for spec, name in users(branch, specs(here), components(there, "AMD")):
+        out.append(f"{spec} uses the component {name}, which changed there")
+    for spec, name in users(default, specs(there), components(here, "AMD")):
+        out.append(f"{spec}, changed there, uses the component {name}, which changed here")
+    return out
+
+
+def main():
+    default = default_branch()
+    found = []
+    for ref in git("branch", "-r", "--no-merged", default, "--format=%(refname:short)").splitlines():
+        if ref.startswith("origin/spec/"):
+            first = git("log", "--reverse", "--format=%ct", f"{default}..{ref}").split()
+            found.append((int(first[0]) if first else 0, ref))
+    if not found:
+        print("No open spec branches.")
+    following = None
+    for _, ref in sorted(found):
+        name = ref.removeprefix("origin/")
+        planned = bool(git("ls-tree", "-r", "--name-only", ref, "specs/plans/"))
+        why = reasons(default, ref)
+        print(f"{name}: {'planned' if planned else 'built'}, {'needs a sync' if why else 'merges as it is'}")
+        for line in why:
+            print(f"  - {line}")
+        if why and not planned and following is None:
+            following = name
+    print(f"NEXT /sync {following}" if following else "NEXT nothing to sync")
+
+
+if __name__ == "__main__":
+    main()

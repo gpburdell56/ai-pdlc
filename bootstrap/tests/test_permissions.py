@@ -19,6 +19,9 @@ class Rules(unittest.TestCase):
     def test_always_allows_the_branch_flow_and_the_package_scripts(self):
         allow, _ = permissions.rules(github=False, commands=[])
         for rule in ("Bash(git commit:*)", "Bash(git push:*)", "Bash(git rm:*)", "Bash(git ls-tree:*)",
+                     "Bash(git merge:*)",  # /sync merges the default branch into a spec branch
+                     "Bash(git merge-tree:*)",  # tries a merge without touching any file
+                     "Bash(python3 .claude/skills/sync/scripts/open_branches.py:*)",
                      "Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)",
                      "Bash(python3 .claude/skills/spec/scripts/open_items.py:*)",
                      "Bash(python3 .claude/skills/build/scripts/break_run.py:*)",

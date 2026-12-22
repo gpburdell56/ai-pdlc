@@ -22,9 +22,10 @@ from pathlib import Path
 SETTINGS = Path(".claude/settings.json")
 
 GIT = ["status", "log", "diff", "show", "branch", "fetch", "pull", "switch", "checkout",
-       "add", "commit", "push", "rm", "mv", "rev-parse", "merge-base", "ls-files", "ls-tree", "remote"]
+       "add", "commit", "push", "rm", "mv", "merge", "merge-tree", "rev-parse", "merge-base", "ls-files", "ls-tree", "remote"]
 SCRIPTS = [".claude/skills/spec/scripts/check_specs.py", ".claude/skills/spec/scripts/open_items.py",
-           ".claude/skills/build/scripts/break_run.py", ".claude/skills/retro/scripts/session_stats.py"]
+           ".claude/skills/build/scripts/break_run.py", ".claude/skills/retro/scripts/session_stats.py",
+           ".claude/skills/sync/scripts/open_branches.py"]
 # The project's tracker only receives findings and proposals: /retro files them (creating the
 # label first if the repo has none), and only /spec #N reads one; what is open comes from git.
 # /retro also lists the package repo's open issues, sends package issues there and comments

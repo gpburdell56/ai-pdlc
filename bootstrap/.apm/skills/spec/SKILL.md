@@ -35,7 +35,7 @@ Before any question or edit, estimate the size from the request and the current 
 
 Spec changes are made on a branch, without asking, as **Branches and pull requests** in `.claude/rules/pdlc.md` says: it says how to find the unmerged `spec/NNN-*` branches for this capability and which plan belongs to each. Look for one before you read the spec or size the change, so an open change stops you before any work:
 - Its plan is still on the branch (not built yet, or `/build` stopped before its last commit, as that branch's last commit or the user says): if this change belongs with it, such as a criterion or decision `/build` said must change, amend that plan there (see **Write the plan**). If not, stop: tell the user the open change must be built and merged first (`/build NNN`, then their merge), and start nothing.
-- It has no plan (built, or a wording change, waiting for the merge): stop, and ask the user to merge it first.
+- It has no plan (built, or a wording change, waiting for the merge): stop, and ask the user to merge it first, after `/sync <branch>` if it no longer merges as it is.
 - For a component change, the open changes of the capabilities it's used by count too: one whose plan changes the component is handled as above, on its branch, since both can't change the component at once.
 - None: create `spec/NNN-<change>` (a few words in kebab case, e.g. `spec/001-length-cap`) from the up-to-date default branch. For a component change, name it after the first capability it affects.
 

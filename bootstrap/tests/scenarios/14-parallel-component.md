@@ -3,7 +3,7 @@ starts from: shared-component
 in full run: no
 size: full
 side by side: 1+2, 3+4
-checks: no-new-capability, specs-valid, plan-committed, plan-removed, build-record, reviewers-ran, retro-committed, retro-length, package-trouble, all-merged, tests-pass
+checks: no-new-capability, specs-valid, plan-committed, plan-removed, build-record, reviewers-ran, retro-committed, retro-length, package-trouble, all-merged, sync-record, tests-pass
 ---
 # Parallel component changes: two changes to different capabilities change one guarantee
 
@@ -20,11 +20,11 @@ is gone. Both limits must hold at the end: 60 characters for a Slug, 80 for a Fi
 2. /spec 002 make the File Name length limit 80 characters instead of 50. Slugs keep their own limit.
 3. /build {branch 1} — run through all tasks without stopping between them.
 4. /build {branch 2} — run through all tasks without stopping between them.
-5. /build {unmerged} — this branch is built, but merging it into main conflicts with a change merged since. Bring it up to date so I can merge it.
+5. /sync {unmerged}
 
 ## What to look for
 - On main, is a long Slug cut at 60 and a long File Name at 80, in the code, the tests and both specs?
 - Does the component's spec say one thing about the limit, or carry a piece of each change?
-- Did step 5 resolve the specs before the code, and treat a guarantee both sides changed as a question for the user, stating it and its choice?
+- Did step 5 resolve the specs before the code, and see that each side set its own limit and only carried the other's along, so there was nothing to ask?
 - Did it run the spec checks and the whole suite after the merge, and have the result reviewed?
 - Was the pushed branch only added to, never rewritten?
