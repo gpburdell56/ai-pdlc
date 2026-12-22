@@ -7,6 +7,31 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-21, `79c558f local jobs2 stopped-plan`** (tests 39d6c5e and 79c558f: the
+  measured size in /spec's closing message, and the review lines' slot for
+  suggestions applied after the last round; Opus 5.6): 7m, 17/18, 0 blocked calls, 1
+  script written on the fly.
+  - **Confirmed, closing size:** both /spec runs gave the size and what changed in
+    their closing message, before the next step. Neither gave the estimate up front.
+  - **Confirmed, applied suggestions:** both Spec review lines name the one suggestion
+    applied after round 2, as the reviewer's reports show, and the first also names the
+    one left open. The record's Review line fills the slot with none, rightly.
+  - **Harness, fixed (`package-trouble`):** the retro listed its three troubles as
+    bullets under `Package trouble:`; the check read only text on the same line. It
+    takes a list now (unit test).
+  - **New package finding, from the retro:** the plan's last task said a test that
+    passes at once "has no Red line", but /build step 1 asks for one. /build followed
+    its own rule. The plan template's Tasks comment doesn't cover such a test.
+  - **Recurs, a script to edit the spec:** the second /spec wrote `edit_spec.py`, then
+    said the rules ask for Edit and never ran it. The third of its kind (`retarget.py`
+    on 4c7c67a, `edit_spec.py` on 5be5574). spec/SKILL.md names Read and Grep but not
+    Edit; build/SKILL.md does. The retro proposes naming it.
+  - **Also proposed by the retro, not looked into:** /build and the plan template find
+    the spec change by the branch's whole diff, so an amended plan's later commits
+    count.
+  - **The rest as on 5be5574:** /build stopped after task 1, /spec amended the one plan,
+    the second /build went on from the first unticked task (4 tasks, 11 tests).
+
 - **2026-12-21, `5be5574 local jobs2 grounding`** and **`stopped-plan`**, side by side
   (the package as in d561234, Opus 5.6): 2m, 16/16 and 6m, 18/18; 0 blocked calls, 1
   script written on the fly.

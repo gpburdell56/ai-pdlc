@@ -860,14 +860,15 @@ def check_retro_length(r, s):
 
 
 def check_package_trouble(r, s):
-    """Each full retro has its `Package trouble:` line. With none, it files nothing about the
-    package, and no command of /build's own was refused, which would have been trouble."""
+    """Each full retro has its `Package trouble:` line, or a list under it. With none, it files
+    nothing about the package, and no command of /build's own was refused, which would have
+    been trouble."""
     builds = {Path(p).stem for step, p in r.steps_of(s) if step.endswith("-build")}
     blocked = any(e.get("event") == "blocked" and e.get("session") in builds and not e.get("agent")
                   for e in logs.read(r.trace))
     retros = [git("log", "-1", "--format=%B", h) for h in retro_commits(r, s) if not short_retro(h)]
     for message in retros:
-        line = re.search(r"^Package trouble: (.+)$", message, re.M)
+        line = re.search(r"^Package trouble: *(?:\n- )?(\S.*)$", message, re.M)
         if not line:
             return False
         if re.match(r"none\b", line.group(1)) and (

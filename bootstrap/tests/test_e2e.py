@@ -235,6 +235,12 @@ class Records(unittest.TestCase):
         self.assertFalse(self.trouble("Package trouble: none", "Sent: a/b#3 a faster review"))
         self.assertFalse(self.trouble("Outcome: no such line"))
 
+    def test_package_trouble_may_be_a_list(self):
+        self.assertTrue(self.trouble("Package trouble:\n- a script on the fly\n- the plan contradicts /build",
+                                     "Open: package: allow it", blocked=""))
+        self.assertFalse(self.trouble("Package trouble:\n- none", "Open: package: a faster review"))
+        self.assertFalse(self.trouble("Package trouble:\n\nOutcome: it did"))
+
     def test_a_refused_command_in_build_is_package_trouble(self):
         self.assertFalse(self.trouble("Package trouble: none", blocked=""))
         # /build doesn't see what a reviewer agent was refused.
