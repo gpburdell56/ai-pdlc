@@ -47,7 +47,7 @@ share can become a core package later, once both work.
 ## Where it runs
 
 Decided 2026-12-22: the users are sales and purchasing colleagues, and they work in the application drafted in
-[messaging-agent.md](messaging-agent.md). A Claude Managed Agent runs the package. Colleagues never see git, a folder or a command.
+[bridge-app.md](bridge-app.md). A Claude Managed Agent runs the package. Colleagues never see git, a folder or a command.
 
 Decided 2026-12-22: **the application is built in a repo of its own.** This proposal covers only the package, and what passes between the two:
 
@@ -71,7 +71,9 @@ the application.
 
 - **Mounting a repo needs Anthropic's cloud sandbox.** A self-hosted sandbox can't mount one, so there the skills must arrive another way.
 - **A mounted repo is trusted.** Whoever can commit to it can instruct the agent, so its changes need review.
-- **The reviewer can read the author's files,** so what it must not see, such as the author's reasoning, may not be written there.
+- **A subagent can read the author's files.** The bridge app therefore starts the reviewer as a session of its own.
+- **No shell in the session** *(proposed in bridge-app.md)*, because it reads outside text. The bridge runs the check script, so the script takes a job's folder and
+  the company's folder, gives a result a program can read, and says which approval is needed. The skills can't depend on running commands.
 
 ## How it would look
 
