@@ -376,6 +376,15 @@ class TaskCosts(unittest.TestCase):
         self.assertEqual([(t["task"], t["tokens"]["output"]) for t in tr.task_costs(p)],
                          [("AC2", 100), ("after the tasks", 1)])
 
+    def test_a_task_keeps_its_capability_number_and_range(self):
+        # shared-component on 4c7c67a: (001 AC1–AC5) showed as AC1+AC5.
+        folder = tempfile.mkdtemp()
+        log = Log().command("build", "002")
+        tick(log, "(001 AC1–AC5) Move 001 onto the component").spend("m1", 0, 0, 0, 1)
+        tick(log, "(AC1, AC4 and AC5) Use the 60 cap").spend("m2", 0, 0, 0, 1)
+        self.assertEqual([t["task"] for t in tr.task_costs(log.write(folder))],
+                         ["001 AC1–AC5", "AC1+AC4+AC5", "after the tasks"])
+
     def test_a_session_with_no_tasks_ticked_has_none(self):
         self.assertEqual(tr.task_costs(spec_small(Log()).write(tempfile.mkdtemp())), [])
 

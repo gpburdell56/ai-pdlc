@@ -352,7 +352,8 @@ def task_costs(path):
     """What each task /build ticked took, in order: minutes and tokens (subagents' included)
     from the previous task's tick, or the session's start, to its own; then what came after
     the last one (the review and the record) as "after the tasks". A task is named by the
-    ids it starts with; ticking any other box (the Definition of done) is not a task."""
+    ids in the brackets it starts with, as written, joined by +; ticking any other box
+    (the Definition of done) is not a task."""
     path = Path(path)
     entries = _load(path)
     if not entries:
@@ -372,8 +373,9 @@ def task_costs(path):
                 before = set(TASK.findall(str(i.get("old_string", ""))))
                 new = [ids for ids in TASK.findall(str(i.get("new_string", i.get("content", "")))) if ids not in before]
                 if new:
-                    ids = re.findall(r"[A-Z]+\d+", new[0])
-                    ticks.append((_ts(d["timestamp"]), "+".join(ids) or new[0]))
+                    # The ids as the task writes them, so `001 AC1–AC5` keeps its capability and range.
+                    ids = re.sub(r"\s*(?:,|\band\b)\s*", "+", new[0].strip())
+                    ticks.append((_ts(d["timestamp"]), ids or new[0]))
     if not ticks:
         return []
     scanned = _scan(path)
