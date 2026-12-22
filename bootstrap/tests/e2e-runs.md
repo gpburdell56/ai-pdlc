@@ -7,6 +7,15 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, the default route is in the full run** (step (e) of the cut, after `fb80467`). New scenarios: `one-step`, in
+  the full run, and `one-step-merge`, outside it; new checks `one-review`, `nothing-changed` and `finding-settled`. A change
+  asked for in plain words now leaves a trace, and its session isn't told to answer its own questions. **No model run
+  yet:** both scenarios ran only with a scripted stand-in for claude. Watch in the first run:
+  - does the second change find the `word_count` line by itself, and is its new spec short?
+  - does the third request change nothing on any branch, and name the form at /pages/new?
+  - does a review started in the background count once (`one-review`)?
+  - the README's two flowcharts were not rendered: look at them on GitHub after the push.
+
 - **2026-12-22, open problems in one file, and a retro about the project only** (step (d) of the cut, after `e4efdb2`).
   Reviewer cases 24/24, one run each, twice (the second after two fixes to the cases' own text). New: a plan that fixes a
   listed problem; finished work whose fixed problem is still listed, and one that updates the list; a lesson that recurs

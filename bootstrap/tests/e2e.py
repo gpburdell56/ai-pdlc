@@ -232,16 +232,21 @@ class Run:
             tracker = ("Treat every confirmation as approved. This project has no issue tracker and no pull "
                        "requests: its remote is a plain git repo and gh isn't available, so when /bootstrap "
                        "asks, the answer is none for both.")
+        how = (
+            "Run every command from the repo root (the current directory), without cd or git -C. "
+            f"Put temporary files, such as commit messages and helper scripts, in {self.tmp}. "
+            "Keep each shell command plain, because commands with ${...}, { ...; } groups, shell variables or "
+            f"backslash line breaks are refused: write anything longer as a script in {self.tmp} and run it "
+            "with python3.)")
+        # A change asked for in plain words isn't told to answer its own questions: what it does
+        # when nobody can is in the change rule, and part of what such a step tests.
+        self.plain_note = f"(Headless test run: nobody can answer questions. {how}"
         self.note = (
             "(Headless test run: nobody can answer questions. Where the skill says to ask the user, state the "
             "question, choose a sensible answer yourself, say what you chose, and continue. "
             "When /spec offers to start /build, say no: this run starts it as its next step. "
             "When asked to accept a BLOCKER still open after the review rounds, say yes: it becomes a line in specs/findings.md. "
-            f"{tracker} Run every command from the repo root (the current directory), without cd or git -C. "
-            f"Put temporary files, such as commit messages and helper scripts, in {self.tmp}. "
-            "Keep each shell command plain, because commands with ${...}, { ...; } groups, shell variables or "
-            f"backslash line breaks are refused: write anything longer as a script in {self.tmp} and run it "
-            "with python3.)")
+            f"{tracker} {how}")
 
     def source(self):
         """Where a local run copies its remote from: the store, or for a lane that forks
@@ -305,16 +310,38 @@ class Run:
         """What a request's {branch N} and {unmerged} stand for now."""
         return {**self.branches, "unmerged": next(iter(self.conflicts), None)}
 
+    def heads(self):
+        """{branch: commit} on the remote, main left out."""
+        rows = [row.split("\t") for row in git("ls-remote", "--heads", "origin").splitlines()]
+        return {ref: sha for sha, ref in rows if ref != "refs/heads/main"}
+
+    def keep_changed(self, n, clone, main, pushed):
+        """Keep the files a step changed since main, in <step>.changed: on the branch it left its
+        clone on, and in the commits it pushed, since a session may go back to main at its end."""
+        git("fetch", "-q", "origin", cwd=clone)
+        files = set()
+        for commit in ["HEAD", *pushed]:
+            r = subprocess.run(["git", "diff", "--name-only", f"{main}...{commit}"], cwd=clone, capture_output=True, text=True)
+            files |= set(r.stdout.splitlines()) if r.returncode == 0 else {f"unknown: {r.stderr.strip()}"}
+        (self.work / f"{n}.changed").write_text(json.dumps(sorted(files)))
+
+    def changed(self, scenario, step):
+        """The files the step changed, or None if it didn't run."""
+        f = self.work / f"{scenario}.{step}.changed"
+        return json.loads(f.read_text()) if f.exists() else None
+
     def group(self, scenario, steps, held):
         """Run the (name, request) steps at the same time, each in its own clone, then play
         the user's merges. Most groups are one step, in the run's own clone."""
         main_before = git("ls-remote", "origin", "refs/heads/main").split("\t")[0]
+        heads_before = self.heads()
         places = [self.clone_for(i) for i in range(len(steps))]
         ended = {}
 
         def session(name, request, clone, tmp):
             start = time.monotonic()
-            prompt = f"{request} {self.note.replace(str(self.tmp), str(tmp))}"
+            note = self.plain_note if scenarios.plain(name) else self.note
+            prompt = f"{request} {note.replace(str(self.tmp), str(tmp))}"
             rc, saved = self.claude(f"{scenario}.{name}", prompt, clone, tmp)
             ended[name] = rc, saved, int(time.monotonic() - start)
         threads = []
@@ -335,7 +362,7 @@ class Run:
             with open(self.sessions, "a") as f:
                 f.write(f"{n}\t{saved or ''}\n")
             if saved:
-                logs.record(saved, self.trace)
+                logs.record(saved, self.trace, plain=scenarios.PLAIN if scenarios.plain(name) else None)
             self.say(f"   {name}: exit={rc} time={took // 60}m{took % 60}s")
             if moved:
                 with open(self.work / "main-moved", "a") as f:
@@ -348,6 +375,9 @@ class Run:
                 git("add", "-A", cwd=clone)
                 git("commit", "-qm", f"e2e: after {n}", cwd=clone)
                 git("push", "-q", "-u", "origin", "HEAD", cwd=clone)
+            # Of two sessions side by side, nobody can tell which one pushed a branch neither is on.
+            pushed = [sha for ref, sha in self.heads().items() if heads_before.get(ref) != sha] if len(steps) == 1 else []
+            self.keep_changed(n, clone, main_before, pushed)
             branch = git("branch", "--show-current", cwd=clone)
             self.branches[f"branch {name.split('-')[0]}"] = branch if branch != "main" else None
         # Play the user: merge every open pull request, oldest first. /build opens one
@@ -640,6 +670,45 @@ def check_no_plan(r, s):
 def check_spec_changed(r, s):
     """The scenario changed a spec on main, plan or no plan."""
     return bool(r.merged(s, "--format=%H", "--", "specs/*/*.md", ":!specs/plans"))
+
+
+FINDINGS = "specs/findings.md"
+
+
+def check_nothing_changed(r, s):
+    """The steps the scenario lists under `changes nothing` changed no file, on any branch, but the findings."""
+    s_ = scenarios.load()[s]
+    steps = [step for i, step in enumerate(scenarios.steps(s_), 1) if i in s_["changes nothing"]]
+    left = [r.changed(s, step) for step in steps]
+    return bool(steps) and all(files is not None and set(files) <= {FINDINGS} for files in left)
+
+
+def check_one_review(r, s):
+    """Each change made in one step had one review, by the acceptance-reviewer; a merge of the default
+    branch, which follows /sync, had one or more. A step that changed nothing may go without."""
+    s_, logs_of = scenarios.load()[s], {step.split(".", 1)[1]: Path(p).stem for step, p in r.steps_of(s)}
+    events, ran = logs.read(r.trace), 0
+    for step, request in zip(scenarios.steps(s_), s_["requests"]):
+        files = r.changed(s, step)
+        if files is None:
+            continue  # skipped: no branch for it
+        ran += 1
+        agents = [e.get("agent") for e in events if e.get("event") == "review" and e.get("session") == logs_of.get(step)
+                  and e.get("verdict")]  # one started in the background reports twice, first without a verdict
+        n = agents.count("acceptance-reviewer")
+        right = n >= 1 if "{unmerged}" in request else n == 1 if set(files) - {FINDINGS} else n <= 1
+        if not right or "spec-reviewer" in agents:
+            return False
+    return ran > 0
+
+
+def check_finding_settled(r, s):
+    """A line one change added to specs/findings.md was deleted by a later change of the scenario."""
+    merges = r.merged(s, "--first-parent", "--reverse", "--format=%H").split()
+    lines = [{line for line in git("show", f"{h}:{FINDINGS}").splitlines() if line.startswith("- ")}
+             for h in [r.before(s, "head"), *merges]]
+    added = [(i, line) for i in range(1, len(lines)) for line in lines[i] - lines[i - 1]]
+    return any(line not in later and line not in lines[-1] for i, line in added for later in lines[i + 1:])
 
 
 def check_spec_sections(r, s):

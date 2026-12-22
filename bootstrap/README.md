@@ -1,6 +1,6 @@
 # bootstrap
 
-Sets up a repository for the AI PDLC: **Idea → Spec → Build → Retro**, with spec-driven development and test-driven development.
+Spec-driven, test-first changes with Claude Code. Ask for a change in plain words: Claude reads the project's specs, asks what is open, changes spec, tests and code together, and has the result reviewed once by an agent that didn't write it. When you want to agree on the spec and a plan first, use `/spec` and then `/build`.
 
 ## Install
 
@@ -10,7 +10,7 @@ apm install <owner>/ai-pdlc/bootstrap#bootstrap-v0.2.0
 
 If the repo has no `.claude/` or `CLAUDE.md` yet, add `--target claude` (the package doesn't restrict targets, so APM needs to detect or be told which agent you use).
 
-Then, in Claude Code, run `/bootstrap` once. It creates `specs/constitution.md`, `specs/glossary.md` and `specs/README.md`, interviews you for the project's principles and first glossary entries, and adds `@specs/constitution.md` to your `CLAUDE.md`, all on a `pdlc/bootstrap` branch with a pull request for you to merge. It never overwrites existing files.
+Then, in Claude Code, run `/bootstrap` once. It creates `specs/constitution.md`, `specs/glossary.md` and `specs/README.md`, interviews you for the project's principles and first glossary entries, and adds `@specs/constitution.md` to your `CLAUDE.md`, all on a `pdlc/bootstrap` branch with a pull request for you to merge. It never overwrites existing files. Once that is merged, ask for your first change.
 
 ## What gets installed
 
@@ -34,9 +34,49 @@ All skills are user-invoked only (`disable-model-invocation: true`). The agents 
 
 ## Workflow
 
-Ask for a change in plain words and it is made in one step, as the `change` rule says. The rest of this section is the two-step route, for when you want to agree on the spec and a plan before anything is built: `/spec`, then `/build`.
+There are two ways to make a change. Both end with a branch, or a pull request, that you merge: Claude creates branches, commits, pushes and opens pull requests, but never merges into the default branch.
 
-Diamonds are decisions, rounded boxes are skills you run, double-edged boxes are subagents, and the green hexagon is your merge: the skills create branches, commit, push and open pull requests, but never merge into the default branch. The reviewer subagents are read-only and get only the files and the plan, never the author's reasoning. Each interview follows the `grill` rule: one question at a time with a recommended answer, until no question is open.
+| | In one step (the default) | In two steps |
+| --- | --- | --- |
+| You type | what you want, in plain words | `/spec <what you want>`, then `/build` |
+| You are asked | what the request and the specs leave open | the same, plus a yes to the spec and its plan before anything is built |
+| Independent reviews | one, at the end: spec, tests and code | one of the spec and plan, one of the finished work, up to two rounds each |
+| Left in the project | the spec, its tests and code, open problems in `specs/findings.md` | the same, plus a record of the reviews and a retro in the commit messages |
+| Use it for | most changes | work you want to agree on before it is built, or that one person specifies and another builds |
+
+In the charts, diamonds are decisions, rounded boxes are skills you run, double-edged boxes are subagents, and the green hexagon is your merge. The reviewers are read-only and get only the files, the plan if there is one, and what you said, never the author's reasoning.
+
+### In one step
+
+Ask for the change; there is no command. The always-on `change` rule has the steps.
+
+```mermaid
+flowchart TD
+    ask(["You ask for a change<br/>in plain words"]) --> read["Read the constitution, glossary,<br/>open problems and the specs<br/>the change touches"]
+    read --> reason{"Does it go against<br/>a recorded reason?"}
+    reason -- yes --> why["Ask you: the reason, who it<br/>protects, a recommendation.<br/>No answer: only the safe part"]
+    why -- "you decide" --> open
+    reason -- no --> open{"Anything open that changes<br/>what gets built?"}
+    open -- yes --> q["Ask you, one question<br/>at a time"]
+    q --> change
+    open -- no --> change["On a change/&lt;words&gt; branch:<br/>spec, failing test, code"]
+    change --> left["Problems left for later:<br/>a line each in findings.md"]
+    left --> rev[["acceptance-reviewer,<br/>once"]]
+    rev --> fix["Fix each BLOCKER; one that needs<br/>a choice is a question for you"]
+    fix --> hand["Push, open the pull request,<br/>tell you what changed and<br/>what was chosen for you"]
+    hand --> merge{{"You merge"}}
+    hand -. "clashes with what<br/>merged since" .-> sync("/sync, or ask to merge<br/>main into the branch")
+    sync --> merge
+
+    classDef agent fill:#eef,stroke:#447;
+    classDef you fill:#efe,stroke:#474;
+    class rev agent;
+    class merge you;
+```
+
+### In two steps: `/spec`, then `/build`
+
+Each interview follows the `grill` rule: one question at a time with a recommended answer, until no question is open.
 
 ```mermaid
 flowchart TD
@@ -134,8 +174,8 @@ Git (2.38 or later for `/sync`), Claude Code and Python 3 for the scripts. Pull 
 - Every behaviour change starts with a failing test.
 - Rules shared by every project live in the package and update with it; `specs/constitution.md` holds only this project's facts and added rules, and may tighten the package rules but never contradict them. When two layers disagree, the higher one wins: package rules, constitution, glossary, component specs, capability specs, tests, code.
 - Approvals happen in conversation; `/retro` writes in the constitution only the lessons you approve, and never changes the package's rules.
-- A problem a change leaves is a line in `specs/findings.md`: what is wrong and how to reproduce it. It is added on the change's branch and deleted by the change that fixes it, so it is reviewed and merged with the work, and reads the same with any tracker or none. Planned work is the open `spec/*` branches, each carrying its plan, so the process works with or without pull requests.
-- The record of each change is in git, where the whole team and `/retro` read it: `/spec`'s commit message has the spec review, `/build`'s last commit message has the acceptance review and the process. The package keeps no other log, adds no hook and doesn't read Claude Code's session logs.
+- A problem a change leaves is a line in `specs/findings.md`: what is wrong and how to reproduce it. It is added on the change's branch and deleted by the change that fixes it, so it is reviewed and merged with the work, and reads the same with any tracker or none. Work under way is the open `change/*` and `spec/*` branches, the latter carrying their plans, so the process works with or without pull requests.
+- The record of each change is in git, where the whole team and `/retro` read it: a one-step change's message says what changed and why, `/spec`'s commit message has the spec review, `/build`'s last commit message has the acceptance review and the process. The package keeps no other log, adds no hook and doesn't read Claude Code's session logs.
 
 ## Developing
 
@@ -154,7 +194,7 @@ Each saves its session logs to a run folder in `.ai-pdlc/runs/` at the repo root
 
 Before adding or changing an agent, read [`.claude/rules/package-agents.md`](../.claude/rules/package-agents.md): when a check deserves its own agent, and the conventions every agent follows.
 
-`apm run e2e-local` (`tests/e2e.py`) runs headless Claude through a chain of scenarios in `tests/scenarios/`, changes to one capability and then a second capability that should share a component with the first, on a local bare repo with no pull requests and no tracker, two lanes at once. Before tagging a release, run `apm run e2e` (`tests/e2e.py --github --reset`): the same scenarios against a throwaway GitHub repo (default `gpburdell56/pdlc-e2e-test`, override with `E2E_REPO`), with pull requests and GitHub Issues, deleting that repo's issues and force-pushing its `main` back to the `e2e-baseline` tag first. Only point it at a private test repo. The checks say the run finished, not that the skills behaved well: read the run with the questions in `tests/e2e.md` and add an entry to `tests/e2e-runs.md`.
+`apm run e2e-local` (`tests/e2e.py`) runs headless Claude through a chain of scenarios in `tests/scenarios/`: changes to one capability, a second capability that should share a component with the first, and changes asked for in plain words, on a local bare repo with no pull requests and no tracker, two lanes at once. Before tagging a release, run `apm run e2e` (`tests/e2e.py --github --reset`): the same scenarios against a throwaway GitHub repo (default `gpburdell56/pdlc-e2e-test`, override with `E2E_REPO`), with pull requests and GitHub Issues, deleting that repo's issues and force-pushing its `main` back to the `e2e-baseline` tag first. Only point it at a private test repo. The checks say the run finished, not that the skills behaved well: read the run with the questions in `tests/e2e.md` and add an entry to `tests/e2e-runs.md`.
 
 ## License
 

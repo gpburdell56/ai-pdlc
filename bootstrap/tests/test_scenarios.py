@@ -97,6 +97,17 @@ class Scenarios(unittest.TestCase):
         found = "\n".join(scenarios.problems(d, E2E_PY, E2E_MD))
         self.assertIn("a: held merges 3, x: each must be a step number", found)
 
+    def test_a_request_in_plain_words_is_a_change_step(self):
+        d = self.folder({"00-a.md": scenario(requests=("/bootstrap", "cap Slugs at 60", "Merge main into {unmerged}"))})
+        self.assertEqual(scenarios.steps(scenarios.load(d)["a"]), ["1-bootstrap", "2-change", "3-change"])
+
+    def test_changes_nothing_names_the_steps_that_must_leave_the_project_as_it_was(self):
+        d = self.folder({"00-a.md": scenario(extra="changes nothing: 2\n", requests=("cap Slugs", "undo the cap"))})
+        self.assertEqual(scenarios.load(d)["a"]["changes nothing"], [2])
+        self.assertEqual(scenarios.problems(d, E2E_PY, E2E_MD), [])
+        d = self.folder({"00-a.md": scenario(extra="changes nothing: 3\n")})
+        self.assertEqual(scenarios.problems(d, E2E_PY, E2E_MD), ["a: changes nothing 3: each must be a step number"])
+
     def test_empties_names_what_the_script_empties_before_the_first_step(self):
         d = self.folder({"00-a.md": scenario(), "01-b.md": scenario("a", full="no", extra="empties: glossary\n"),
                          "02-c.md": scenario("a", full="no", extra="empties: constitution\n")})

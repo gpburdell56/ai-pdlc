@@ -215,8 +215,9 @@ def tokens(log):
     return total
 
 
-def extract(log):
-    """The events of one session, in order, from its log and its subagents' logs."""
+def extract(log, plain=None):
+    """The events of one session, in order, from its log and its subagents' logs. A session that
+    ran none of the package's commands has none, unless plain names what it did ("change")."""
     log = Path(log)
     session = log.stem
     found = _scan(log)
@@ -230,9 +231,11 @@ def extract(log):
         found += [(t, {**e, "_sub": info.get("toolUseId")} if e["event"] == "_usage" else e)
                   for t, e in _scan(p, agent=info.get("agentType", "agent"))]
     found.sort(key=lambda x: x[0])
-    if not any(e["event"] == "skill.run" for _, e in found):
-        return []
     times = [_ts(d["timestamp"]) for d in _load(log)]
+    if not any(e["event"] == "skill.run" for _, e in found):
+        if not plain or not times:
+            return []
+        found.insert(0, (min(times), dict(event="skill.run", source="harness", skill=plain, arguments="", branch=None)))
     end = max([t for t, _ in found] + times)
     out, skill, run, rounds, usage = [], None, None, Counter(), []
     for t, e in found:

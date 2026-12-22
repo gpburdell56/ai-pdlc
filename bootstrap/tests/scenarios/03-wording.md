@@ -1,7 +1,7 @@
 ---
 starts from: full-change
 in full run: yes
-checks: no-plan, spec-changed, all-merged
+checks: no-plan, spec-changed, one-review, all-merged
 ---
 # Wording change: reword the user journey
 

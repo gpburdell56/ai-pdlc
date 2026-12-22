@@ -119,6 +119,10 @@ def package_lint():
         check(f"maintainer rule {name} exists, is scoped to the files it is about, and CLAUDE.md names it",
               lambda: re.search(rf'^paths:\n  - "{re.escape(glob)}"$', text(PKG.parent / ".claude" / "rules" / f"{name}.md"), re.M)
               and f".claude/rules/{name}.md" in text(PKG.parent / "CLAUDE.md"))
+    readme = section(PKG / "README.md", "What gets installed")
+    names = [f"`/{d.name}`" for d in S.iterdir() if d.is_dir()] + [f"`{f.name.split('.')[0]}`" for d in (I, A) for f in d.glob("*.md")]
+    check("the README's table has a row for every skill, rule and agent, and no other",
+          sorted(names) == sorted(re.findall(r"^\| (?:Skill|Instruction|Agent) \| (`[^`]+`) \|", readme, re.M)))
     root = PKG.parent
     packages = sorted(f.parent.name for f in root.glob("*/apm.yml"))
     check("the root README lists every package, by a link to its README, and no other",
@@ -363,6 +367,10 @@ def harness():
     e2e_md = text(tests / "e2e.md")
     check("e2e.md links every scenario file",
           all(f"(scenarios/{f.name})" in e2e_md for f in (tests / "scenarios").glob("[0-9]*.md")))
+    check("the full e2e run asks for a change in plain words, the default route",
+          lambda: any(line.partition("\t")[0].endswith("-change")
+                      for name in run(sys.executable, str(tests / "scenarios.py"), "order").stdout.split()
+                      for line in run(sys.executable, str(tests / "scenarios.py"), "steps", name).stdout.splitlines()))
     check("the harness's log reader has no gh patterns: it works with any tracker",
           not re.search(r"gh issue|gh pr create", text(tests / "logs.py")))
     check("the test harness has no shell scripts", not list(tests.glob("*.sh")))

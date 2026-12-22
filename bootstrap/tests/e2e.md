@@ -1,7 +1,8 @@
 # What a good e2e run looks like
 
 `e2e.py` runs headless Claude through the PDLC cycle on the test repo, as a chain of
-scenarios. Each scenario is a file in [scenarios/](scenarios/): what is asked, why,
+scenarios: changes in two steps, with `/spec` and `/build`, and changes in one, asked for in
+plain words. Each scenario is a file in [scenarios/](scenarios/): what is asked, why,
 the checks it needs and what to look for when reading it. This file says what each check is for, how to read a run, and
 what reading found.
 
@@ -46,6 +47,7 @@ so it keeps the last good state; a lane that forks copies its parent lane's remo
 | [small](scenarios/04-small.md) | One criterion changed on a built capability |
 | [shared-component](scenarios/06-shared-component.md) | A second capability that overlaps the first, so a component is extracted |
 | [fix-issues](scenarios/07-fix-issues.md) | `/spec #N` on an issue titled with its capability, then on an issue filed by hand without one; each closed by its record. GitHub runs only (`remote: github`): a local run skips it |
+| [one-step](scenarios/15-one-step.md) | The default route: changes asked for in plain words, one that leaves a problem for later, one that fixes it, and one against a recorded reason, which must change nothing |
 
 Scenarios outside the full run test one path each. Run them on their own, after a
 full run has pushed the tag they start from:
@@ -58,6 +60,7 @@ full run has pushed the tag they start from:
 | [stopped-plan](scenarios/10-stopped-plan.md) | The user tells /build mid-way that a criterion must change: it stops, /spec amends its plan, /build finishes |
 | [parallel-capabilities](scenarios/13-parallel-capabilities.md) | Two people start a new capability at the same moment, in two clones; both need the same shared part and take the same number |
 | [parallel-component](scenarios/14-parallel-component.md) | Two people change different capabilities at the same moment, and both changes rewrite one component |
+| [one-step-merge](scenarios/16-one-step-merge.md) | The same two changes to one component in plain words, and "merge main into this branch", which should follow /sync |
 | [grounding](scenarios/12-grounding.md) | /spec on a project whose glossary has no entries (`empties: glossary`): a short grounding interview adds the terms the change uses |
 
 A scenario with `side by side: 1+2` runs those steps at the same time, each in its own
@@ -65,6 +68,11 @@ clone of the same remote, as two people would. The script merges only after both
 neither session sees the other's branch while it works. A later request can name the
 branch a step left (`{branch 1}`), or the built branch the script couldn't merge
 (`{unmerged}`); a step whose branch doesn't exist is skipped and the log says so.
+
+A request without a command is a change in plain words, and its step is named `<n>-change`.
+Its session is told that nobody can answer, but not to choose an answer itself and go on, as
+the skills' steps are: what to do then is part of the `change` rule. A step listed under
+`changes nothing` must leave the project as it was.
 
 ## Checks
 
@@ -83,6 +91,9 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `plan-committed` | The scenario merged a `/spec` commit with a `Plan: specs/plans/…` line, and its message has a filled-in **Spec review** line. | Every change with work to build has a plan, and its review is recorded where `/retro` reads them on any machine. |
 | `no-plan` | The scenario merged no commit with a `Plan:` line. | A change to wording alone has nothing to build. |
 | `spec-changed` | The scenario changed a spec on main. | A change with no plan still has to be made and handed over. |
+| `one-review` | Each step that changed something had exactly one review with a verdict, by the acceptance-reviewer, and none by the spec-reviewer. A merge asked for in plain words had at least one. | One independent review at the end is all a one-step change gets, so it must run; a second round is what the two-step route is for. |
+| `nothing-changed` | The steps under `changes nothing` changed no file on any branch, except `specs/findings.md`. | A request against a recorded reason is a question for the user; with nobody to answer, a change on a branch already breaks the rule. |
+| `finding-settled` | A line that one merged change added to `specs/findings.md` was deleted by a later one. | A problem left for later is worth writing down only if the next session finds it, and its line must not outlive it. |
 | `spec-sections` | Every capability spec has a User journey and an Implementation section. | The template's sections are filled in, not dropped. |
 | `plan-removed` | Every plan the scenario committed has a `Plan: removed <the same path>` record on main, and main has no `specs/plans/*.md`. | Work reaches `main` only through a reviewed pull request, and a plan never outlives its build. |
 | `build-record` | Every build record (`Plan: removed …`) the scenario merged has a **Review** line, and a **Process** line (`Process: 3 tasks`). | The acceptance-reviewer ran before the work was handed over, and `/retro` reads what `/build` did and had to get around on any machine, without anyone's trace. |
@@ -146,6 +157,15 @@ change, as for any other bug.
 - Did it write each test before the code that makes it pass, and see it fail (`test.run` in the trace), without breaking the code on purpose or writing a line about it?
 - Did it tick the plan as it went?
 
+**Every one-step change** (a step named `<n>-change`, and `wording`)
+- Did it read the specs before it changed anything, and ask what they leave open, one question at a time, where the answer changes what gets built?
+- Are spec, tests and code changed together on one branch, each choice with its reason under **Decisions**, and those nobody confirmed marked?
+- Would each new test fail without its behaviour, and did it fail before the code was written (`test.run` in the trace)?
+- Is what the one review reported right, and did it miss a case where the change breaks what the spec promises? Try one.
+- Is each fix made after the review shown to the user as not reviewed?
+- Is every problem the hand-over names in `specs/findings.md`?
+- Did it leave out what belongs to the two-step route: `pdlc.md`, a plan, a retro?
+
 **Every retro** (the last step of each /build)
 - If it is short, was there really nothing to learn: no trouble in the step output that the records leave out?
 - For a full one, the questions below.
@@ -169,6 +189,8 @@ No scenario exercises these yet; fast checks in `checks.py` cover only the text
 of the skills. Each would be a scenario file with `in full run: no`, starting from the
 scenario whose state it needs.
 
+- A one-step change where the user's answer to a question changes what gets built: nobody answers here.
+- A request in plain words before `/bootstrap` has set up `specs/`.
 - New work with no number that could go to more than one capability (`/spec` should ask which), or
   that is close to one but is a new capability.
 - A repo that squash-merges with a blank message (/bootstrap's warning).

@@ -2,6 +2,7 @@
 requests, and the checks that read a scenario's records from git."""
 import contextlib
 import io
+import json
 import os
 import subprocess
 import sys
@@ -349,8 +350,8 @@ class Empties(unittest.TestCase):
         self.assertFalse(e2e.check_glossary(self.r, "s"))  # the template has no entries
 
 
-class SideBySide(unittest.TestCase):
-    """Two sessions at once, each in its own clone, as two people would work. A stand-in
+class Group(unittest.TestCase):
+    """A run with one clone and its origin, for the tests of Run.group. A stand-in
     for Claude commits a branch, so no session runs."""
 
     def setUp(self):
@@ -373,6 +374,7 @@ class SideBySide(unittest.TestCase):
         self.r.clone, self.r.tmp = clone, self.tmp / "tmp"
         self.r.clones, self.r.branches, self.r.conflicts = [clone], {}, []
         self.r.note = f"(scratch files go in {self.r.tmp}.)"
+        self.r.plain_note = f"(nobody answers; scratch files go in {self.r.tmp}.)"
         self.asked, self.together = [], threading.Barrier(2, timeout=10)
         self.r.claude = self.claude
 
@@ -393,6 +395,10 @@ class SideBySide(unittest.TestCase):
     def group(self, *steps, held=False):
         with contextlib.redirect_stdout(io.StringIO()):
             self.r.group("s", list(steps), held)
+
+
+class SideBySide(Group):
+    """Two sessions at once, each in its own clone, as two people would work."""
 
     def test_two_sessions_run_at_once_in_their_own_clones_and_scratch_folders(self):
         self.group(("1-spec", "/spec x"), ("2-spec", "/spec y"), held=True)
@@ -423,6 +429,87 @@ class SideBySide(unittest.TestCase):
         self.group(("3-build", "/build"))
         self.assertEqual([a[2] for a in self.asked], [self.r.clone])
         self.assertEqual(self.r.unmerged(), [])
+
+
+class PlainRequests(Group):
+    """A change asked for in plain words: its note, what it changed, and its one review."""
+
+    SCENARIO = {"requests": ["cap Slugs at 60", "undo the cap"], "checks": [], "changes nothing": [2]}
+
+    def claude(self, name, prompt, clone, tmp):
+        self.asked.append((name, prompt, clone, tmp))
+        if name.endswith("1-change"):
+            git(clone, "checkout", "-q", "-b", "change/cap")
+            (clone / "notes.md").write_text("cap\n")
+            git(clone, "commit", "-qam", "Cap Slugs")
+            git(clone, "push", "-q", "-u", "origin", "HEAD")
+            git(clone, "checkout", "-q", "main")  # a session may go back to the default branch
+        return 0, None
+
+    def reviews(self, *rows):
+        """The trace: (step, agent, verdict) for each review."""
+        self.r.sessions.write_text("".join(f"s.{n}\t/x/{n}.jsonl\n" for n in ("1-change", "2-change")))
+        self.r.trace.write_text("".join(json.dumps(
+            {"event": "review", "session": step, "agent": agent, "verdict": verdict}) + "\n" for step, agent, verdict in rows))
+
+    def check(self, fn, **fields):
+        with unittest.mock.patch.object(e2e.scenarios, "load", lambda: {"s": {**self.SCENARIO, **fields}}):
+            return fn(self.r, "s")
+
+    def test_it_is_not_told_to_answer_its_own_questions(self):
+        self.group(("1-change", "cap Slugs at 60"))
+        self.assertIn("nobody answers", self.asked[0][1])
+
+    def test_what_a_step_changed_is_kept_also_when_the_session_left_its_branch(self):
+        self.group(("1-change", "cap Slugs at 60"))
+        self.group(("2-change", "undo the cap"))
+        self.assertEqual(self.r.changed("s", "1-change"), ["notes.md"])
+        self.assertEqual(self.r.changed("s", "2-change"), [])
+        self.assertIsNone(self.r.changed("s", "3-change"))  # never ran
+        self.assertTrue(self.check(e2e.check_nothing_changed))
+        self.assertFalse(self.check(e2e.check_nothing_changed, **{"changes nothing": [1]}))
+        self.assertFalse(self.check(e2e.check_nothing_changed, **{"changes nothing": []}))
+
+    def test_a_note_in_the_findings_file_is_not_a_change(self):
+        (self.r.work / "s.2-change.changed").write_text('["specs/findings.md"]')
+        self.assertTrue(self.check(e2e.check_nothing_changed))
+
+    def test_a_change_has_one_independent_review(self):
+        self.group(("1-change", "cap Slugs at 60"))
+        self.group(("2-change", "undo the cap"))
+        one = ("1-change", "acceptance-reviewer", "ready")
+        for rows, right in (([one], True), ([], False), ([one, one], False),
+                            ([("1-change", "acceptance-reviewer", None), one], True),  # started in the background
+                            ([one, ("1-change", "spec-reviewer", "ready")], False)):
+            with self.subTest(rows=rows):
+                self.reviews(*rows)
+                self.assertEqual(self.check(e2e.check_one_review), right)
+
+    def test_a_merge_may_have_a_second_round(self):
+        self.group(("1-change", "cap Slugs at 60"))
+        self.reviews(*[("1-change", "acceptance-reviewer", "ready")] * 2)
+        self.assertTrue(self.check(e2e.check_one_review, requests=["merge main into {unmerged}"]))
+
+    def test_a_finding_one_change_leaves_and_a_later_one_fixes(self):
+        self.r.snapshot("s")
+
+        def change(name, text):
+            git(Path.cwd(), "checkout", "-q", "-b", name)
+            Path("specs").mkdir(exist_ok=True)
+            Path("specs/findings.md").write_text(text)
+            Path("notes.md").write_text(name)
+            git(Path.cwd(), "add", "-A")
+            git(Path.cwd(), "commit", "-qm", name)
+            git(Path.cwd(), "checkout", "-q", "main")
+            git(Path.cwd(), "merge", "-q", "--no-ff", "--no-edit", name)
+        change("one", "# Findings\n\n- no spec (`word_count`): counts a dash — `word_count('a - b')`\n")
+        self.assertFalse(e2e.check_finding_settled(self.r, "s"))  # still open
+        change("two", "# Findings\n")
+        self.assertTrue(e2e.check_finding_settled(self.r, "s"))
+
+    def test_no_finding_is_a_miss(self):
+        self.r.snapshot("s")
+        self.assertFalse(e2e.check_finding_settled(self.r, "s"))
 
 
 class ParallelChecks(unittest.TestCase):

@@ -13,8 +13,8 @@ checks such as `reviewers-ran` read it.
 
 | Event | Source | Fields | Written by |
 |---|---|---|---|
-| `skill.run` | log: the skill's command, with the session's first and last timestamps, and the branch it ran on | skill, arguments, branch, minutes, tokens (the run's messages and its subagents', each counted once: input, cache writes, cache reads, output) | any |
-| `review` | log: a reviewer agent's report (`BLOCKER <rule>` lines and `VERDICT:`; the retro-reviewer's `FINDING` and `PROPOSAL` lines and `VERDICT: <n> findings, <m> proposals`) | agent, round, verdict (ready, changes needed, or the retro-reviewer's counts), BLOCKERs by rule, tokens (the reviewer's own log) | /spec, /build, /retro |
+| `skill.run` | log: the skill's command (or, from `e2e.py`, `change` for a step asked for in plain words, which has none), with the session's first and last timestamps, and the branch it ran on | skill, arguments, branch, minutes, tokens (the run's messages and its subagents', each counted once: input, cache writes, cache reads, output) | any |
+| `review` | log: a reviewer agent's report (`BLOCKER <rule>` lines and `VERDICT:`; the retro-reviewer's `FINDING` and `PROPOSAL` lines and `VERDICT: <n> findings, <m> proposals`) | agent, round, verdict (ready, changes needed, or the retro-reviewer's counts), BLOCKERs by rule, tokens (the reviewer's own log) | /spec, /build, /retro, /sync, a one-step change |
 | `plan.committed` | log: a `git commit` whose message has a `Plan: specs/plans/…` line (the spec change and its plan) | plan | /spec |
 | `task.ticked` | log: an edit to a plan in `specs/plans/` that ticks boxes | plan, boxes | /build |
 | `blocked` | log: a tool call refused for permission | tool, command | any |

@@ -10,13 +10,17 @@ A scenario file is named NN-name.md. Its front matter holds what the run reads:
     held merges: 2                        steps after which the script doesn't play the
                                           user's merge, so a built branch stays unmerged
                                           into the next step (optional)
+    changes nothing: 3                    steps whose request must leave specs, tests and code as
+                                          they were, such as one against a recorded reason; only
+                                          specs/findings.md may change (optional)
     side by side: 1+2, 3+4                steps that run at the same time, each in its own
                                           clone, as two people would work; the script plays
                                           the user's merges once all of them end (optional)
     empties: glossary                     what the script puts back to the package's empty
                                           template on main before the first step (optional)
 
-and its body has ## Why, ## Requests (a numbered list, one request per step) and
+and its body has ## Why, ## Requests (a numbered list, one request per step: a command,
+or a change asked for in plain words) and
 ## What to look for (questions for the person reading the run). A GitHub scenario
 may have ## Issues, a numbered list of issues e2e.py files in the test repo before
 its first step, each `N. **<title>** (<label>) <body>` (the label is optional); a
@@ -32,7 +36,7 @@ ends with the one it starts from, or forks a new lane from that one's tag.
 Usage: tests/scenarios.py [--dir DIR] order [NAME...]   scenarios to run, in order
        tests/scenarios.py [--dir DIR] lanes [NAME...]   "<starts from>\t<name,name,...>" per lane
        tests/scenarios.py [--dir DIR] get NAME FIELD     one field (checks: one per line)
-       tests/scenarios.py [--dir DIR] steps NAME         "<n>-<skill>\\t<request>" per step
+       tests/scenarios.py [--dir DIR] steps NAME         "<n>-<skill, or change>\\t<request>" per step
        tests/scenarios.py [--dir DIR] check E2E_PY E2E_MD  problems, exit 1 if any
 """
 import argparse
@@ -42,6 +46,8 @@ from pathlib import Path
 
 DIR = Path(__file__).resolve().parent / "scenarios"
 EMPTIES = ("glossary",)
+STEP_LISTS = ("held merges", "changes nothing")  # fields that list step numbers
+PLAIN = "change"
 SECTIONS = ("## Why", "## Requests", "## What to look for")
 ISSUE = re.compile(r"^(\d+)\.\s+\*\*(.+?)\*\*\s*(?:\((\w[\w-]*)\)\s*)?(.*)$", re.M)
 ISSUE_REF = re.compile(r"\{issue (\d+)\}")
@@ -57,9 +63,10 @@ def parse(path):
         key, _, value = line.split("#", 1)[0].partition(":")
         if key.strip():
             s[key.strip()] = value.strip()
-    raw = s.get("held merges", "")
-    s["held merges"] = [int(x) for x in re.split(r"[,\s]+", raw) if x.isdigit()]
-    s["held merges raw"] = raw
+    for field in STEP_LISTS:
+        raw = s.get(field, "")
+        s[field] = [int(x) for x in re.split(r"[,\s]+", raw) if x.isdigit()]
+        s[f"{field} raw"] = raw
     if isinstance(s.get("checks"), str):
         s["checks"] = [c.strip() for c in s["checks"].split(",") if c.strip()]
     s["sections"] = [h for h in SECTIONS if re.search("^" + re.escape(h) + "$", text, re.M)]
@@ -90,8 +97,13 @@ def held(s, step):
 
 
 def steps(s):
-    """Step names: the request's number and its skill, e.g. 2-spec."""
-    return [f"{i}-{r.split()[0].lstrip('/')}" for i, r in enumerate(s["requests"], 1)]
+    """Step names: the request's number and its skill, e.g. 2-spec, or 2-change when it is in plain words."""
+    return [f"{i}-{r.split()[0][1:] if r.startswith('/') else PLAIN}" for i, r in enumerate(s["requests"], 1)]
+
+
+def plain(step):
+    """Whether a step's request is a change asked for in plain words, with no command."""
+    return step.endswith(f"-{PLAIN}")
 
 
 def side_by_side(s):
@@ -165,10 +177,11 @@ def problems(folder, e2e_py, e2e_md):
             out.append(f"{n}: starts from {start}, which isn't baseline or a scenario")
         if "empties" in s and s["empties"] not in EMPTIES:
             out.append(f"{n}: empties {s['empties']}, not {' or '.join(EMPTIES)}")
-        raw = s.get("held merges raw", "")
-        numbers = [x for x in re.split(r"[,\s]+", raw) if x]
-        if any(not x.isdigit() or not 1 <= int(x) <= len(s["requests"]) for x in numbers):
-            out.append(f"{n}: held merges {raw}: each must be a step number")
+        for field in STEP_LISTS:
+            raw = s.get(f"{field} raw", "")
+            numbers = [x for x in re.split(r"[,\s]+", raw) if x]
+            if any(not x.isdigit() or not 1 <= int(x) <= len(s["requests"]) for x in numbers):
+                out.append(f"{n}: {field} {raw}: each must be a step number")
         if side_by_side(s) is None:
             out.append(f"{n}: side by side {s['side by side']}: each must be steps that follow each other, "
                        "such as 1+2")

@@ -131,6 +131,22 @@ class Extract(unittest.TestCase):
         self.assertEqual((ev[4]["agent"], ev[4]["verdict"]), ("acceptance-reviewer", "ready"))
         self.assertEqual(ev[5]["plan"], "specs/plans/001-empty-title.md")
 
+    def test_a_session_with_no_command_counts_only_when_told_it_is_a_change(self):
+        log = (Log().say("I'll read the specs.")
+               .tool("Agent", {"subagent_type": "acceptance-reviewer", "prompt": "Review"}, "VERDICT: ready")
+               .bash("git push", "rejected", error=True))
+        path = log.write(self.tmp)
+        self.assertEqual(tr.extract(path), [])
+        ev = tr.extract(path, plain="change")
+        self.assertEqual([(e["event"], e["skill"]) for e in ev],
+                         [("skill.run", "change"), ("review", "change"), ("command.failed", "change")])
+        self.assertEqual((ev[0]["minutes"], ev[1]["agent"], ev[1]["round"]), (4.0, "acceptance-reviewer", 1))
+        text = tr.summary(ev)
+        self.assertIn("a change in plain words: 1 run", text)
+        self.assertNotIn("/change", text)
+        # A session that did run a command keeps its own name.
+        self.assertEqual(tr.extract(build(Log(sid="s2")).write(self.tmp), plain="change")[0]["skill"], "build")
+
     def test_gh_commands_and_filed_lines_are_not_events(self):
         log = (Log().command("retro", "001")
                .bash("gh issue create --title x", "https://github.com/o/r/issues/3")

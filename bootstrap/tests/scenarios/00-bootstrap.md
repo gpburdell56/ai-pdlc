@@ -6,8 +6,8 @@ checks: permission-rules
 # Bootstrap: adopt the PDLC on an existing repo
 
 ## Why
-Every other scenario needs the constitution, the labels and the permission rules
-this one writes. The steps after it run on the rules the package ships, as a
+Every other scenario needs the constitution and the permission rules this one
+writes. The steps after it run on the rules the package ships, as a
 user's would, so a command those rules miss shows up as blocked.
 
 ## Requests

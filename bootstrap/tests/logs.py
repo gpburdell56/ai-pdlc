@@ -5,7 +5,8 @@ The session log is the one record of a session. This reads it (and its
 subagents' logs), finds the facts the log records
 anyway, and keeps them as events in a run's trace.jsonl, as events.md
 describes. It keeps only the events' fields, never file contents or command
-output. A session with no PDLC skill in it adds nothing.
+output. A session with no PDLC skill in it adds nothing, unless e2e.py says that it was
+a change asked for in plain words.
 
 Usage: logs.py extract LOG... --trace F     record these sessions' events in F
        logs.py summary --trace F [--since YYYY-MM-DD]
@@ -49,9 +50,9 @@ def read(trace):
     return out
 
 
-def record(log, trace):
+def record(log, trace, plain=None):
     """Write a session's events to the trace, replacing any it had; returns how many."""
-    events = extract(log)
+    events = extract(log, plain)
     session = Path(log).stem
     trace = Path(trace)
     kept = [e for e in read(trace) if e.get("session") != session]
@@ -224,6 +225,11 @@ def _runs(events):
     return runs
 
 
+def _name(skill):
+    """How the summary names a run: its command, or a change nobody used a command for."""
+    return f"/{skill}" if skill in SKILLS else f"a {skill} in plain words"
+
+
 def _per(tokens, unit):
     n = len(tokens)
     avg = {k: sum(t[k] for t in tokens) / n for k in tokens[0]}
@@ -247,7 +253,7 @@ def summary(events, since=None):
     for r, _ in runs:
         by_skill[r["skill"]].append(r.get("minutes") or 0)
     for s, mins in by_skill.items():
-        lines.append(f"- /{s}: {len(mins)} run{'s' * (len(mins) != 1)}, {sum(mins):g} min")
+        lines.append(f"- {_name(s)}: {len(mins)} run{'s' * (len(mins) != 1)}, {sum(mins):g} min")
 
     lines += ["", "**Tokens** (averages; input includes cache writes, cache reads cost far less)"]
     per_skill, per_agent = defaultdict(list), defaultdict(list)
@@ -257,7 +263,7 @@ def summary(events, since=None):
         for e in evs:
             if e["event"] == "review" and e.get("tokens"):
                 per_agent[e["agent"]].append(e["tokens"])
-    lines += [f"- /{s}: {_per(t, 'run')}" for s, t in per_skill.items()]
+    lines += [f"- {_name(s)}: {_per(t, 'run')}" for s, t in per_skill.items()]
     lines += [f"- {a}: {_per(t, 'round')}" for a, t in per_agent.items()]
     if not per_skill:
         lines.append("- not recorded")
@@ -265,8 +271,8 @@ def summary(events, since=None):
     lines += ["", "**Changes** (match these branches to the records in git)"]
     branches = defaultdict(list)
     for r, _ in runs:
-        if r.get("branch") and "/" + r["skill"] not in branches[r["branch"]]:
-            branches[r["branch"]].append("/" + r["skill"])
+        if r.get("branch") and _name(r["skill"]) not in branches[r["branch"]]:
+            branches[r["branch"]].append(_name(r["skill"]))
     lines += [f"- {b}: {', '.join(s)}" for b, s in branches.items()] or ["- no branch recorded"]
     count = Counter(e["event"] for e in events)
     lines.append(f"- Plans committed: {count['plan.committed']}; builds recorded: {count['build.recorded']}")
@@ -299,7 +305,7 @@ def summary(events, since=None):
         top = sorted(by_file.items(), key=lambda kv: -sum(e["chars"] for e in kv[1]))[:15]
         for name, evs in top:
             n, p = len(evs), sum(bool(e.get("partial")) for e in evs)
-            who = Counter(e.get("agent") or "/" + e["skill"] for e in evs)
+            who = Counter(e.get("agent") or _name(e["skill"]) for e in evs)
             lines.append(f"- {name}: {n} read{'s' * (n != 1)}, {short(sum(e['chars'] for e in evs))} chars"
                          + (f", {p} partial" if p else "")
                          + " (" + ", ".join(f"{k} {v}" for k, v in sorted(who.items(), key=lambda kv: (-kv[1], kv[0]))) + ")")

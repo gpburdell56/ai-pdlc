@@ -1,6 +1,6 @@
 name: bootstrap
 version: 0.2.0
-description: Sets up a project for the AI PDLC (Idea → Spec → Build → Retro) with spec-driven development and TDD
+description: Spec-driven, test-first changes, in one step when asked for in plain words, or with /spec and /build when you want a plan first
 author: Simon Chen
 license: MIT
 dependencies:
