@@ -49,8 +49,16 @@ share can become a core package later, once both work.
 Decided 2026-12-22: the users are sales and purchasing colleagues, and they work in the application drafted in
 [messaging-agent.md](messaging-agent.md). A Claude Managed Agent runs the package. Colleagues never see git, a folder or a command.
 
-**The application does what this package would otherwise have to build:** receiving messages, the approval screen, the approver's
-identity, sending, and the record of what was sent. The package brings the RFQ knowledge: the steps, the rules, the check and the review.
+Decided 2026-12-22: **the application is built in a repo of its own.** This proposal covers only the package, and what passes between the two:
+
+| | |
+| --- | --- |
+| **The application gives** | The job's files, the company's folder, and what a customer, supplier or colleague said |
+| **The package gives back** | Questions, each for the customer, a supplier or a colleague; and documents, each with the spec revision it is for, who it is for, what the check and the review found, and who must approve it and why |
+| **The package never** | sends, looks up an address, stores a job, or decides that something was approved |
+
+*(proposed)* **Both sides of this are files.** So the package also runs in plain Claude Code on a job's folder, which is how it is built and tested, without
+the application.
 
 **The package's parts reach a managed agent differently** than they reach Claude Code (from the Managed Agents docs, 2026-12-22; not tried):
 
@@ -61,20 +69,9 @@ identity, sending, and the record of what was sent. The package brings the RFQ k
 | The reviewer | `.claude/agents/` | A predefined agent of its own, listed as a subagent. Its context is separate, but it shares the session's files |
 | Asking the user | A question in the session | A message or a custom tool that the bridge shows to a colleague |
 
-- **Mounting a repo needs Anthropic's cloud sandbox.** A self-hosted sandbox can't mount one, so there the skills must arrive another way. That
-  touches the hosting choice in messaging-agent.md.
+- **Mounting a repo needs Anthropic's cloud sandbox.** A self-hosted sandbox can't mount one, so there the skills must arrive another way.
 - **A mounted repo is trusted.** Whoever can commit to it can instruct the agent, so its changes need review.
 - **The reviewer can read the author's files,** so what it must not see, such as the author's reasoning, may not be written there.
-
-**What messaging-agent.md doesn't cover yet, and RFQs need:**
-
-- A colleague who starts something, or answers the agent's question. It has only customers' messages and an approval screen.
-- Suppliers, and one request that goes to several of them. It has only customers, and replies to them.
-- Files: requests that come in as PDF or Excel, and quotes that go out as a document.
-- Approving a change to a company rule, and saving it to git.
-- Email, which it plans as step 5. *(assumed)* Most RFQs come by email, so this package waits for that step.
-
-The trial with past RFQs needs none of this, so that comes first.
 
 ## How it would look
 
@@ -108,15 +105,16 @@ company-rules/
 - **What can be customized is a short list:** facts, rules, words and templates. The steps, the check and the review can't be switched off from here; a
   company that needs other steps is a reason to change the package.
 - **Who changes a rule** (decided 2026-12-22): any colleague asks for it in the application, the agent writes the change with its reason, the owner approves
-  it there, and the bridge saves it to `rules/`. The agent proposes and never saves one itself, so its access to this repo is read-only. The
-  application needs a second kind of approval for this; until it has one, the maintainer makes the change in git.
+  it there, and the bridge saves it to `rules/`. The agent proposes and never saves one itself, so its access to this repo is read-only. Until
+  the application can do this, the maintainer makes the change in git.
 - **One folder, until something else needs it.** If a second package wants the same company facts or glossary, those two move up a level.
 - **`.claude/` is committed.** A session gets the repo as it is and nothing runs APM there. APM's docs say to commit it too.
 - **The agent needs no access to `ai-pdlc`.** Only the maintainer does, to install or update.
 - **An update is a reviewed change:** raise the tag, install, look at the difference, merge. New sessions then use it.
 - **A skill only this company needs** can go in the repo's own `.apm/`, which APM installs beside the dependency's. The rules stay plain files, so a
   price change needs no install.
-- **APM doesn't set up the managed agent.** Its system prompt and its reviewer have to be created from this repo, by a script still to design.
+- **APM doesn't set up the managed agent.** Its system prompt and its reviewer have to be created by whoever runs it. The package
+  brings the text for both.
 
 A job is a set of documents in the application, placed in the session's files while the agent works on it:
 
@@ -197,6 +195,19 @@ Decided 2026-12-22, as a start:
 
 The text in the job stays the source, and a PDF is made from it. Customers' own forms and portals come later.
 
+### Who approves what
+
+*(assumed)* The package says which approval a document needs, from a table in `company.md`; the application sees to it. The table to start with:
+
+| Step | Who approves |
+| --- | --- |
+| Questions to the customer; RFQs; a bid at or above the target margin | The colleague handling the job |
+| Choice of supplier; order to the supplier; a bid below the target margin | The owner |
+| A bid below the lowest margin | The owner, with a reason, as an exception to the rule |
+| A change to a company rule | The owner (decided) |
+
+If the owner both picks the supplier and signs the order, nobody else checks the choice. The dated comparison makes that visible, and doesn't prevent it.
+
 ## The pieces
 
 - **An always-on rule,** short: which steps to follow for which request, and what never goes out.
@@ -234,7 +245,7 @@ and it needs no supplier's answer to test. The comparison comes second.
 
 1. **How is the margin set today:** by a rule, or by the owner for each job? Is there a lowest one? To ask a real owner;
    until then the assumption above holds.
-2. **Who approves what?** One person, or limits by amount and margin? The agent is the author now: is one colleague's yes enough?
-3. **What may be kept, where, and for how long?** Customer data, supplier prices and contracts. While hosted, Anthropic also stores the sessions until we delete them.
+2. **Is the approval table right?** To ask as well: who picks the supplier and who signs today?
+3. **Which past jobs can the trial use,** and when? See *Prove it first*.
 4. **Are there formal rules,** such as public tenders? Those have their own law on equal treatment and records, and need an expert.
 5. **How many a week, and how long does one take?** To be measured.
