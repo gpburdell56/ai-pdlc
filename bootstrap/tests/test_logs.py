@@ -164,7 +164,7 @@ class Extract(unittest.TestCase):
 
     def test_a_blocker_rule_with_a_location_counts_as_its_rule(self):
         log = Log().command("spec", "001").tool("Agent", {"subagent_type": "spec-reviewer"},
-                                               "BLOCKER issue:Tasks no task for AC2\nVERDICT: changes needed")
+                                               "BLOCKER `issue:Tasks` no task for AC2\nVERDICT: changes needed")
         self.assertEqual(self.events(log)[1]["blockers"], {"issue": 1})
 
     def test_a_later_size_line_is_a_switch(self):

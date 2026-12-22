@@ -27,6 +27,9 @@ class Reviewer(unittest.TestCase):
         self.assertEqual(reviewer.findings(REPORT), [
             ("BLOCKER", "size"), ("SUGGESTION", "language"), ("BLOCKER", "issue")])
 
+    def test_reads_a_rule_name_in_backticks(self):
+        self.assertEqual(reviewer.findings("BLOCKER `reason` spec.md:24 x → y"), [("BLOCKER", "reason")])
+
     def test_judges_expectations(self):
         self.assertEqual(reviewer.judge(REPORT, ["+size"]), [])
         self.assertEqual(reviewer.judge(REPORT, ["-size"]), ["a BLOCKER under size"])
@@ -40,7 +43,8 @@ class Reviewer(unittest.TestCase):
         self.assertIn("decision-called-small", cases)
         for c in cases.values():
             plans = len(list((c / "changes/specs/plans").glob("*.md")))
-            self.assertTrue((c / "expect").is_file() and plans == (0 if (c / "merged").is_dir() else 1), c)
+            no_plan = (c / "merged").is_dir() or (c / "request").is_file()
+            self.assertTrue((c / "expect").is_file() and plans == (0 if no_plan else 1), c)
             self.assertFalse((c / "issue.md").exists())
 
     def test_prepare_commits_the_base_and_leaves_the_change_uncommitted(self):
@@ -124,6 +128,37 @@ class Reviewer(unittest.TestCase):
         self.assertEqual(reviewer.prompt(reviewer.cases()["merge-loses-a-change"]),
                          "Review this merge, which isn't committed yet. The branch: spec/001-length-limit. The default "
                          "branch, merged into it: origin/main. The user's answers: none were asked. Tests the merge adds: none.")
+
+    # -- one-step cases: a request file holds what the user asked ----------------
+    def test_a_one_step_case_is_one_commit_on_top_of_main_for_the_acceptance_reviewer(self):
+        names = [n for n, c in reviewer.cases().items() if (c / "request").is_file()]
+        self.assertEqual(len(names), 3)
+        for name in names:
+            case = reviewer.cases()[name]
+            self.assertEqual(reviewer.agent(case), "acceptance-reviewer")
+            with tempfile.TemporaryDirectory() as d:
+                repo = reviewer.prepare(case, Path(d), lambda r: None)
+                out = lambda *a: subprocess.run(a, cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+                self.assertTrue(out("git", "branch", "--show-current").startswith("change/"))
+                self.assertEqual(out("git", "status", "--porcelain"), "")
+                self.assertEqual(out("git", "rev-list", "--count", "origin/main..HEAD"), "1")
+                self.assertIn("specs/", out("git", "diff", "--name-only", "origin/main...HEAD"))
+                out(sys.executable, "-m", "unittest", "-q")  # what is wrong, the suite doesn't show
+                out(sys.executable, str(reviewer.PKG / ".apm/skills/spec/scripts/check_specs.py"))  # nor the link checker
+
+    def test_the_archive_case_counts_a_post_twice(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo = reviewer.prepare(reviewer.cases()["one-step-existing-code-breaks-promise"], Path(d), lambda r: None)
+            code = ("from textkit.archive import add, counts; a = []; add(a, '2026-05', 'x'); add(a, '2026-5', 'x'); "
+                    "print(sum(counts(a).values()))")
+            out = subprocess.run([sys.executable, "-c", code], cwd=repo, capture_output=True, text=True).stdout
+            self.assertEqual(out.strip(), "2")
+
+    def test_the_one_step_prompt_gives_the_branches_the_request_and_the_answers_only(self):
+        self.assertEqual(reviewer.prompt(reviewer.cases()["one-step-against-a-reason"]),
+                         "Review this one-step change. The branch: change/underscore-slugs. The default branch: origin/main. "
+                         "The user's request: join the words of a slug with underscores instead of hyphens, it reads better. "
+                         "The user's answers: none, nothing was asked.")
 
     def test_implementation_case(self):
         case = reviewer.cases()["implementation-contradicts-criterion"]

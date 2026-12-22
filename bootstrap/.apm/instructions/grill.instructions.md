@@ -9,7 +9,7 @@ applyTo: "specs/**"
 
 ## How deep
 
-The interview's depth follows the size of the change (**Size of a change** in `.claude/rules/pdlc.md`). For a small change, cover only the questions the change itself opens, usually a handful; don't revisit what the spec already settles. A wording change needs no interview. A full change gets the whole subject.
+The interview's depth follows the size of the change (**Size of a change** in `.claude/rules/pdlc.md`). For a small change, cover only the questions the change itself opens, usually a handful; don't revisit what the spec already settles. A wording change needs no interview. A full change gets the whole subject. A one-step change (`.claude/rules/change.md`) has no size: ask only what it opens, as for a small one.
 
 ## How to interview
 
@@ -30,4 +30,4 @@ Before writing, list the branches you closed and the ones you deferred in a few 
 
 ## Headless runs
 
-When nobody can answer (a headless or non-interactive run), don't wait and don't loop. Settle each branch with its recommended answer, write it as **Assumed (headless)**, and keep going until no branch is open.
+When nobody can answer (a headless or non-interactive run), don't wait and don't loop. Settle each branch with its recommended answer, write it as **Assumed (headless)**, and keep going until no branch is open. The exception is a branch that would go against a recorded reason: it is never settled by assumption (`.claude/rules/change.md`).

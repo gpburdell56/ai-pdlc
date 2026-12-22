@@ -1,0 +1,1 @@
+a title with no letters or digits must raise an error that names the title, instead of giving an empty slug: a post cannot have an empty URL.

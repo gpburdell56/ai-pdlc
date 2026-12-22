@@ -6,7 +6,9 @@ disable-model-invocation: true
 
 # Bootstrap the AI PDLC
 
-Prepare this repository so the `/spec`, `/build` and `/retro` skills can run. The setup is safe to run again: never overwrite a file that already exists; report it and move on.
+Read `.claude/rules/pdlc.md` first: the steps below rely on its rules, and it isn't loaded by itself.
+
+Prepare this repository so that changes can be made against its specs: in one step when asked for in plain words, or with `/spec` and `/build`. The setup is safe to run again: never overwrite a file that already exists; report it and move on.
 
 ## Steps
 
@@ -43,7 +45,7 @@ Prepare this repository so the `/spec`, `/build` and `/retro` skills can run. Th
 
 7. **Commit and open a pull request.** Commit the files on `pdlc/bootstrap`, push, and open a pull request (on GitHub, `gh pr create`; without pull requests, tell the user the branch to merge). Don't ask first, as **Branches and pull requests** in `.claude/rules/pdlc.md` says; never merge.
 
-8. **Report** in a short list: files created, files skipped because they existed, the detected test command, the issue tracker, the permission rules added (or declined), the pull request, and next step: merge the pull request, then `/spec <one-line description of the first piece of work>`.
+8. **Report** in a short list: files created, files skipped because they existed, the detected test command, the issue tracker, the permission rules added (or declined), the pull request, and next step: merge the pull request, then ask for the first change in plain words (or, to agree on the spec and a plan before anything is built, `/spec <one-line description>`).
 
 ## Rules
 

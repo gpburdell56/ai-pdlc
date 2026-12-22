@@ -1,0 +1,1 @@
+add `counts(archive)`: how many posts each month of the archive has, for the numbers beside the months on the archive page. A post must never be counted twice in its month.

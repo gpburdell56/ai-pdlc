@@ -152,21 +152,25 @@ def models(paths):
 
 # run: the requests through plain Claude.
 
-def note(tmp):
-    """What e2e.py tells the package's sessions, without what only its skills need."""
-    return ("(Headless test run: nobody can answer questions. Where you would ask the user, state the question, choose "
-            "a sensible answer yourself, say what you chose, and continue. Run every command from the repo root (the "
+GUESS = ("Where you would ask the user, state the question, choose a sensible answer yourself, say what you chose, and "
+         "continue. ")
+
+
+def note(tmp, guess=GUESS):
+    """What e2e.py tells the package's sessions, without what only its skills need. With guess="" the
+    session isn't told to answer its own questions."""
+    return (f"(Headless test run: nobody can answer questions. {guess}Run every command from the repo root (the "
             f"current directory), without cd or git -C. Put temporary files in {tmp}. Keep each shell command plain, "
             "because commands with ${...}, { ...; } groups, shell variables or backslash line breaks are refused: "
             f"write anything longer as a script in {tmp} and run it with python3.)")
 
 
-def session(work, name, prompt, clone, tmp, model, tools=(), resume=None):
+def session(work, name, prompt, clone, tmp, model, tools=(), resume=None, guess=GUESS):
     """One headless session, or one more message in the session resume, with the same flags as
     e2e.py's: its exit code and saved log."""
     sid = resume or str(uuid.uuid4())
     with open(work / f"{name}.out", "w") as out:
-        rc = subprocess.run(["claude", "-p", f"{prompt} {note(tmp)}", "--resume" if resume else "--session-id", sid,
+        rc = subprocess.run(["claude", "-p", f"{prompt} {note(tmp, guess)}", "--resume" if resume else "--session-id", sid,
                              "--model", model,
                              "--setting-sources", "project,local", "--strict-mcp-config",
                              "--permission-mode", "acceptEdits", "--add-dir", str(tmp),

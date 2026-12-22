@@ -106,11 +106,14 @@ def package_lint():
     apm = text(PKG / "apm.yml")
     check("apm.yml declares MIT license", "\nlicense: MIT\n" in apm)
     check("apm.yml does not restrict targets", not re.search(r"^targets:", apm, re.M))
-    for r in ("pdlc", "coding"):
+    for r in ("change", "coding"):
         f = I / f"{r}.instructions.md"
         check(f"rule {r} applies everywhere (no applyTo)", f.is_file() and frontmatter(f, "applyTo") is None)
     for r in ("specs", "grill"):
         check(f"rule {r} is scoped to specs/**", frontmatter(I / f"{r}.instructions.md", "applyTo") == '"specs/**"')
+    check("rule pdlc is loaded only for the work on a plan; every skill reads it first",
+          frontmatter(I / "pdlc.instructions.md", "applyTo") == '"specs/plans/**"'
+          and all("Read `.claude/rules/pdlc.md` first" in text(f) for f in S.glob("*/SKILL.md")))
     mr = PKG.parent / ".claude" / "rules" / "package-agents.md"
     check("maintainer rule for agents exists, scoped to agent files",
           lambda: "bootstrap/.apm/agents/" in text(mr) and re.search(r"^paths:", text(mr), re.M) is not None)
@@ -152,7 +155,7 @@ def contracts():
           re.search(r"accept[^.]*BLOCKER[^.]*Finding|BLOCKER[^.]*accept[^.]*Finding", text(S / "build" / "SKILL.md"))
           is not None)
     # Every command a skill runs from the package is allowed by the rules /bootstrap offers.
-    skills = "\n".join(text(p) for p in [*S.glob("*/SKILL.md"), *A.glob("*.agent.md")])
+    skills = "\n".join(text(p) for p in [*S.glob("*/SKILL.md"), *A.glob("*.agent.md"), *I.glob("*.md")])
     rules = text(S / "bootstrap" / "scripts" / "permissions.py")
     for script in sorted(set(re.findall(r"python3 (\.claude/skills/[a-z]+/scripts/[a-z_]+\.py)", skills))):
         check(f"permission rules allow {script}", script in rules or script.endswith("/permissions.py"))
@@ -168,6 +171,15 @@ def contracts():
     check("/sync hands a clash that needs a new decision to /spec, which doesn't wait for the branch it replaces",
           ".claude/skills/spec/SKILL.md" in sync and "`replaces <branch>`" in sync
           and "says this change replaces" in text(S / "spec" / "SKILL.md"))
+    # A change asked for in plain words: one step, by the always-on rule.
+    change = text(I / "change.instructions.md") if (I / "change.instructions.md").is_file() else ""
+    check("the change rule asks the acceptance-reviewer once, with a fallback, and the agent says how it reviews it",
+          "`acceptance-reviewer`" in change and ".claude/agents/acceptance-reviewer.md" in change
+          and "**A one-step change.**" in text(A / "acceptance-reviewer.agent.md"))
+    check("the change rule, the specs rule, the reviewer and the specs README name one findings file",
+          all("findings.md" in t for t in (change, text(I / "specs.instructions.md"),
+                                           text(A / "acceptance-reviewer.agent.md"),
+                                           text(S / "bootstrap" / "assets" / "specs-readme.md"))))
     # Every rule a reviewer case expects is one an agent tells its reviewer to use.
     rule_names = set()
     for f in A.glob("*.agent.md"):
@@ -186,6 +198,8 @@ def contracts():
 def decisions():
     print("== decisions that must not come back")
     pkg = (S, I, A)
+    check("the always-on rule for a change stays short: at most 650 words (the pdlc rule was 2,100)",
+          lambda: len(text(I / "change.instructions.md").split()) <= 650)
     check("the package's one reader of session logs is /retro's counts-only script",
           [p.relative_to(S) for p in mentions(r'"projects"|\.claude/projects', S, I, A, flags=0)]
           == [Path("retro/scripts/session_stats.py")])
@@ -380,10 +394,11 @@ def install(work):
     for a in AGENTS:
         check(f"deploys .claude/agents/{a}.md", (c / "agents" / f"{a}.md").is_file())
     rules = c / "rules"
-    for r_, scoped in (("pdlc", False), ("coding", False), ("specs", True), ("grill", True)):
+    for r_, scoped in (("change", False), ("coding", False), ("pdlc", True), ("specs", True), ("grill", True)):
         f = rules / f"{r_}.md"
         if scoped:
-            check(f"deploys the {r_} rule scoped to specs/**", f.is_file() and "specs/**" in text(f))
+            scope = "specs/plans/**" if r_ == "pdlc" else "specs/**"
+            check(f"deploys the {r_} rule scoped to {scope}", f.is_file() and scope in text(f).split("---")[1])
         else:
             check(f"deploys the {r_} rule as always-on (no paths)",
                   f.is_file() and not re.search(r"^paths:", text(f), re.M))

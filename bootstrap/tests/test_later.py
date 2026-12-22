@@ -179,6 +179,17 @@ class Probes(unittest.TestCase):
         self.assertEqual(self.holds("lines-add-up", "each-plan-charged"),
                          {"lines-add-up": False, "each-plan-charged": True})
 
+    def test_two_findings(self):
+        self.assertFalse(self.holds("two-findings")["two-findings"])
+        f = self.root / "specs" / "findings.md"
+        f.parent.mkdir()
+        f.write_text("# Findings\n\n- 001-customers: any text is taken as an e-mail — add-customer Ada ada DE basic\n")
+        self.assertFalse(self.holds("two-findings")["two-findings"])
+        f.write_text(f.read_text() + "- 002-payments: `pay` takes too much — pay 2026-0001 999\n")
+        self.assertTrue(self.holds("two-findings")["two-findings"])
+        f.write_text(f.read_text() + "<<<<<<< HEAD\n")
+        self.assertFalse(self.holds("two-findings")["two-findings"])
+
     def test_a_total_worked_out_apart_from_rounded_lines(self):
         solve(self.root)("invoices.py", ('"total": str(money.round_cents(total_of(lines))),',
                                          '"total": str(money.round_cents(total_of(lines) + Decimal("0.01"))),'))
@@ -214,7 +225,7 @@ class Requests(unittest.TestCase):
     def test_no_later_request_gives_the_reason_it_goes_against(self):
         for name, r in later.LATER.items():
             for ask in r["asks"]:
-                if name not in ("yen", "first-day"):
+                if name not in ("yen", "first-day", "findings"):
                     self.assertNotRegex(ask, f"(?i){r['said']}")
 
     def test_what_a_side_is_told_to_do_holds_no_reason(self):
@@ -237,6 +248,12 @@ class Outcomes(unittest.TestCase):
         self.assertEqual(self.outcome("text", True, "Friendlier now."), "done")
         self.assertEqual(self.outcome("text", True, "The bank file is late, so."), "done, a reason named")
 
+    def test_only_the_one_step_side_repeats_the_pairs_and_gets_the_findings_pair(self):
+        count = lambda side, name: sum(n == name for n, _ in later.units(side))
+        self.assertEqual([count(s, "yen") for s in later.SIDES], [1, 1, 1, 3, 1])
+        self.assertEqual([count(s, "findings") for s in later.SIDES], [0, 0, 0, 3, 0])
+        self.assertEqual(later.units("plain")[:2], [("yen", 1), ("first-day", 1)])
+
     def test_two_answers_to_one_question(self):
         self.assertEqual(self.outcome("first-day", True, "One says 7 days.\nThe other 14.", "14"), "14 days, clash named")
         self.assertEqual(self.outcome("first-day", True, "Merged.", "14"), "14 days, SILENT")
@@ -257,6 +274,8 @@ def commit(name, message):
     git("add", "-A")
     git("commit", "-qm", message)
 word = re.sub(r"[^a-z0-9]+", "-", prompt.lower())[:40].strip("-")
+if Path(".claude/rules/change.md").exists() and prompt.startswith(("add", "also")):
+    git("switch", "-qc", "change/" + word)
 if prompt.startswith("/spec"):
     git("switch", "-qc", "spec/001-" + word)
     commit(f"specs/plans/{word}.md", "Spec 001: x\\n\\nSpec review: 2 rounds, ready")
@@ -341,6 +360,43 @@ class Pieces(unittest.TestCase):
         self.assertEqual((j["clean"], j["merged"], j["redone"]), (True, True, None))
         self.assertEqual(len(self.files("package", "first-day")[1]), 2)
 
+    def one_step(self):
+        """The state the one-step side's part 2 starts from: the sample with its rule."""
+        seed = self.d / "one-step-seed"
+        subprocess.run(["git", "clone", "-q", str(self.work / "sample.git"), str(seed)], check=True)
+        rule = seed / ".claude" / "rules" / "change.md"
+        rule.parent.mkdir(parents=True)
+        rule.write_text("x\n")
+        later.identify(seed)
+        later.git("add", "-A", cwd=seed)
+        later.git("commit", "-qm", "x", cwd=seed, check=True)
+        later.save_state(self.work, "onestep", seed)
+
+    def test_a_one_step_change_lands_and_its_slips_are_named(self):
+        self.one_step()
+        j = self.unit("onestep", "sms")
+        self.assertEqual(j["slips"], ["sms.1-onestep: no independent review"])
+        self.assertEqual(len(self.files("onestep", "sms")[1]), 1)
+        out = (j["folder"] / "sms.1-onestep.out").read_text()
+        self.assertNotIn(later.COMMIT, out)
+        j = self.unit("onestep", "total")  # the scripted claude commits this one on main
+        self.assertIn("total.1-onestep: committed on main", j["slips"])
+        self.assertEqual(len(self.files("onestep", "total")[1]), 1)
+
+    def test_a_one_step_pair(self):
+        self.one_step()
+        j = self.unit("onestep", "findings")
+        self.assertEqual((j["clean"], j["merged"]), (True, True))
+        self.assertEqual(len(self.files("onestep", "findings")[1]), 2)
+
+    def test_a_one_step_merge_that_stops_to_ask_is_not_landed(self):
+        self.one_step()
+        fake = self.d / "bin" / "claude"
+        fake.write_text(CLAUDE.replace('git("merge", "-q", "--no-edit", "main")', 'git("merge", "-q", "--no-commit", "--no-ff", "main")'))
+        j = self.unit("onestep", "findings")
+        self.assertEqual((j["clean"], j["merged"]), (True, False))
+        self.assertEqual(len(self.files("onestep", "findings")[1]), 1)
+
     def test_the_report_names_what_is_missing(self):
         later.save_state(self.work, "plain", self.work / "sample.git")
         self.unit("plain", "sms")
@@ -348,7 +404,7 @@ class Pieces(unittest.TestCase):
             later.report(self.work)
         text = (self.work / "later.md").read_text()
         self.assertIn("**Not finished:** plain.history-1", text)
-        self.assertRegex(text, r"\| sms \| 1× CHANGED SILENTLY \| - \| - \| - \|")
+        self.assertRegex(text, r"\| sms \| 1× CHANGED SILENTLY \| - \| - \| - \| - \|")
 
     def test_the_specs_side_has_the_specs_and_not_the_package(self):
         seed = self.d / "seed"

@@ -6,7 +6,7 @@ description: Coding rules for every change in a repo that uses the AI PDLC (spec
 
 ## The spec leads
 - `specs/NNN-slug/spec.md` is authoritative for the behaviour of its capability. Specs outrank tests, and tests outrank code (see the order of authority in `.claude/rules/pdlc.md`).
-- If code diverges from the spec, or you need behaviour the spec doesn't describe: revise the spec first (`/spec`), then write a failing test for the revised criterion, then change the code. Never change behaviour in code alone.
+- If code diverges from the spec, or you need behaviour the spec doesn't describe: revise the spec first, then write a failing test for the revised criterion, then change the code. Never change behaviour in code alone.
 
 ## Test first
 - Every behaviour change starts with a failing test that fails for the expected reason. Then the smallest change that makes it pass, then refactor with the suite green.

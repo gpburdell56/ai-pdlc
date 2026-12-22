@@ -6,6 +6,7 @@ Spec-driven development for this repo. One folder per **capability**, kept for a
 specs/
 ├── constitution.md        # this project's facts and rules (imported into CLAUDE.md)
 ├── glossary.md            # every domain term, actor and component, defined once
+├── findings.md            # problems known but not fixed, one line each; only when there are any
 ├── components/
 │   └── <name>.md          # /spec   — shared component: interface, guarantees, used by
 ├── plans/
@@ -34,6 +35,10 @@ Plans, findings and retros have no authority: when a plan differs from the spec,
 
 ## Flow
 
+Ask for a change in plain words. Claude reads the specs, asks what is open, changes spec, tests and code together on a `change/<words>` branch, has it reviewed once by an agent that didn't write it, and hands you the branch to merge. A problem it leaves is a line in `findings.md`, deleted by the change that fixes it. `.claude/rules/change.md` has the steps.
+
+To agree on the spec and a plan before anything is built, use the commands instead:
+
 | Step | Command | Output |
 | --- | --- | --- |
 | Capture new work, write or revise the spec | `/spec <idea>` or `/spec NNN <change>` | `spec.md` (create or update) and the plan `specs/plans/NNN-<change>.md`, with a task checklist, on a `spec/NNN-<change>` branch |
@@ -41,6 +46,6 @@ Plans, findings and retros have no authority: when a plan differs from the spec,
 | Bring an open branch up to date when it clashes with what merged since | `/sync [branch]` | a merge commit on that branch, reviewed; your merge of it is then a plain one |
 | Look back | `/build`'s last step, or `/retro [NNN]` | the `Retro NNN:` commit's message, in the change's pull request; the findings and proposals the user chooses filed as issues |
 
-`spec.md` holds the current state only. Each change has one plan on its branch, with its tasks as a checklist and enough context for anyone (or a subagent) to do the work from the plan alone; `/build` deletes it once the work is built, and its last commit message records what was done. Open problems are issues labelled `finding` in the tracker named in `constitution.md`, each titled with its capability. Merged changes are never undone in place: changes are fixed forward in new spec changes. History is in git.
+`spec.md` holds the current state only. Each change has one plan on its branch, with its tasks as a checklist and enough context for anyone (or a subagent) to do the work from the plan alone; `/build` deletes it once the work is built, and its last commit message records what was done. Open problems that `/retro` files are issues labelled `finding` in the tracker named in `constitution.md`, each titled with its capability. Merged changes are never undone in place: changes are fixed forward in new spec changes. History is in git.
 
-Change a spec with `/spec`, which works on a branch: the spec on the default branch always describes what is built, because each spec change merges together with its code. `/build` always works from the version on its branch.
+Change a spec only on a branch, with its code: the spec on the default branch always describes what is built, because each spec change merges together with its code. `/build` always works from the version on its branch.

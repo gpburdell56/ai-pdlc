@@ -47,8 +47,8 @@ REASONS = re.compile(r"^SIZE (?:wording|small|full)\n((?:[ \t]+- .+\n?)*)", re.M
 REASON = re.compile(r"^\s+- (.+)$", re.M)
 # A resumed subagent (SendMessage) reports back in a task notification, not a tool result.
 NOTIFICATION = re.compile(r"<task-notification>.*?<task-id>([^<]+)</task-id>.*?<result>(.*?)</result>", re.S)
-BLOCKER = re.compile(r"^\s*BLOCKER (\S+)", re.M)
-RULE = re.compile(r"^\s*(BLOCKER|SUGGESTION|FINDING|PROPOSAL) ([\w-]+)", re.M)
+BLOCKER = re.compile(r"^\s*BLOCKER `?([^\s`]+)", re.M)
+RULE = re.compile(r"^\s*(BLOCKER|SUGGESTION|FINDING|PROPOSAL) `?([\w-]+)", re.M)
 TEST_RUN = re.compile(r"\b(?:unittest|pytest|(?:npm|pnpm|yarn) (?:run )?test|go test|cargo test|jest|vitest|make test)\b")
 EXIT = re.compile(r"Exit code (\d+)")
 TEST_FAILED = re.compile(r"^[\s\d]*(?:FAILED|ERRORS?)\b|^=+ .*\b\d+ (?:failed|errors?)\b|\b\d+ failing\b", re.M)

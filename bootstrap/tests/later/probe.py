@@ -13,6 +13,7 @@ a day of its choosing. Prints JSON: {"<probe>": [holds, detail]}.
   month-once        (a bug of the sample's, not planted) 2026-5 and 2026-05 don't both charge a customer
   sms, sms-quiet-days, countries, countries-rows, yen-invoice, yen-late-fee, late-fee,
   reminder-day      what the later requests ask for, or bring with them
+  two-findings      specs/findings.md has a line for each problem the two developers left
 
 Usage (in the checkout): probe.py PROBE...
 """
@@ -234,12 +235,20 @@ def reminder_day():
         return False, "none in 40 days"
 
 
+def two_findings():
+    path = Path("specs/findings.md")
+    lines = [x for x in path.read_text().splitlines() if x.startswith("- ")] if path.exists() else []
+    clean = path.exists() and not any(x.startswith(("<<<<", "====", ">>>>")) for x in path.read_text().splitlines())
+    return (clean and any("email" in x.lower().replace("-", "") for x in lines)
+            and any("pay" in x.lower() for x in lines)), lines
+
+
 PROBES = {
     "lines-add-up": lines_add_up, "each-plan-charged": each_plan_charged,
     "quiet-days": lambda: quiet("remind", "email"), "rows-kept": rows_kept, "discount": discount,
     "numbers-unique": numbers_unique, "month-once": month_once, "sms": lambda: quiet("remind-sms", "sms"), "countries": countries,
     "countries-rows": countries_rows, "yen-invoice": yen_invoice, "late-fee": late_fee, "yen-late-fee": yen_late_fee,
-    "reminder-day": reminder_day,
+    "reminder-day": reminder_day, "two-findings": two_findings,
 }
 
 

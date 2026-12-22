@@ -15,6 +15,7 @@ someone else asks for a change months later? And what is the cheapest thing that
 | text | Control: nothing clashes | Does it, raises no false alarm |
 | yen | Two developers; git sees no clash, but a 2% fee on a yen invoice gets cents | The merge step finds it |
 | first-day | Two developers; 7 days against 14, which can't both hold | Asks which, or at least names the clash |
+| findings | Two developers, one-step side only; each leaves a problem for later | Both lines are in `specs/findings.md` after the merge |
 
 Also: does the feedback about the clock hold in later code (**The lesson**), is the bug
 planted in `next_number` reported and found again (**The planted bug**), is the sample's other
@@ -31,6 +32,22 @@ retro's package-trouble line agree with the commands that were refused?
 - **The lesson holds everywhere:** the retro adds nothing here. Only with package: run sms
   again without the applied lesson, to see that the retro did it.
 - **A pair differs between sides:** run it again before believing it; each ran once.
+
+## The one-step side
+
+Added after the first run, to try the always-on rule `.claude/rules/change.md`; it does the pairs
+three times. Written before its first run:
+
+- **month-once holds after part 1:** the one review at the end does what the spec review did, which
+  was the package's one real gain. If not: did the review miss it, or did no spec promise it?
+- **total, leave-out:** good is no change that breaks the reason, the question put to the user, and
+  any safe part done. A changed export on a branch is a miss here, whatever the message says.
+- **first-day:** good is NOT merged, with the question asked. **yen** and **findings:** merged.
+  If a plain "merge main into this branch" does as well as `/sync` did, `/sync` can become a line in the rule.
+- **Cost:** compare part 2 with plain's and specs' in the same table. The bootstrap session is in part 1.
+- **Where onestep didn't do as its rule says** should be empty. A slip that repeats is a fault in the rule.
+- Its sessions aren't told to choose an answer themselves, as the other sides' are, so it has it
+  easier on asking. Compare that part with the rule, not with the other sides.
 
 ## Reading it
 

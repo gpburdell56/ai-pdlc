@@ -7,6 +7,8 @@ argument-hint: "[NNN] [branch]"
 
 # /build — implement the current spec, test first
 
+Read `.claude/rules/pdlc.md` first: the steps below rely on its rules, and it isn't loaded by itself.
+
 ## Choose the work
 
 - Capability: `specs/NNN-*/` if $ARGUMENTS starts with a number. Otherwise the one with a plan to build: the unmerged `spec/*` branches that still have a plan, found as below for every capability. If there is one, build it and say which; if there are several, ask the user which; if none, say so and suggest `/spec`.

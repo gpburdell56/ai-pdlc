@@ -29,7 +29,7 @@ without reading every spec:
     INDEX <n> capabilities, <m> components; next folder number <NNN>
     001-slugs: Slugs — <summary> (components: title-normaliser)
     component title-normaliser: Title normaliser — <summary> (used by: 001-slugs)
-    NEXT once you know the capability: look for its open branch, read its spec, ...
+    NEXT in /spec, once you know the capability: look for its open branch, read its spec, ...
 
 With --size, only compares specs/ with where the branch left the origin's
 default branch (with no origin, the last commit), so an amended plan is
@@ -275,7 +275,7 @@ class Checker:
             lines.append(f"component {name}: {self.name_of(text)} — "
                          f"{self.summary(text, 'component')[0] or '(no summary)'}{tail}")
         # The Size: line came late in runs that routed with --index: say what comes next.
-        lines.append("NEXT once you know the capability: look for its open branch, read its spec, "
+        lines.append("NEXT in /spec, once you know the capability: look for its open branch, read its spec, "
                      "then write its `Size:` line, before any other read, question or edit")
         return lines
 

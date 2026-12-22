@@ -7,6 +7,8 @@ argument-hint: "[NNN or branch]"
 
 # /retro — learn from each change
 
+Read `.claude/rules/pdlc.md` first: the steps below rely on its rules, and it isn't loaded by itself.
+
 A retro looks back on one change, on its branch, once `/build` has written its record: `/build` runs these steps as its last one, in the same session. Run on its own, `/retro NNN` works on the capability's open `spec/NNN-*` branch whose plan `/build` has removed, or on the branch given in $ARGUMENTS. If there's none, say so: a change is ready for its retro once `/build` has written its record.
 
 A retro is about this project: its open problems, and lessons for its constitution, which go to the project's tracker. It looks at the package too only when the package got in the way (**Package trouble**, below). A problem with the package, or a change to it, goes back to the package's repo, where its maintainers and collaborators can fix it for every project that uses it:

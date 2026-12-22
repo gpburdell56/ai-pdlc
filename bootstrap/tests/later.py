@@ -11,6 +11,9 @@ The sides:
   plain    Claude without the package
   notes    the same, with two lines in CLAUDE.md that ask for a DECISIONS.md
   specs    plain Claude on the state the package's part 1 left, its skills removed
+  onestep  the package, asked in plain words: its always-on rule (.claude/rules/change.md)
+           does the change in one step, with one review. It isn't told to answer its own
+           questions, since the rule says what to do when nobody can; the others are
   package  /spec and /build for each request, /sync for the pairs
 
 The reasons are in part 1's requests only: this script never writes one into a project.
@@ -19,7 +22,8 @@ Every session is asked to commit its own work, so its messages are its own words
 Usage: tests/later.py run [--model M] [--jobs N] [workdir]   run what isn't done yet, then report
        tests/later.py report WORKDIR                         judge and report, without Claude
        tests/later.py unit WORKDIR SIDE NAME REP             one piece, as run starts it
-  A run that was cut short goes on where it stopped: name its folder.
+  A run that was cut short goes on where it stopped: name its folder. An older run's
+  folder gets the sides and pieces it doesn't have yet, beside the ones it has.
 The report is later.md in the run's folder. Read it with tests/later.md.
 """
 import argparse
@@ -44,9 +48,10 @@ import runs  # noqa: E402
 from e2e import git, ok  # noqa: E402
 
 SAMPLE, PROBE = HERE / "later" / "sample", HERE / "later" / "probe.py"
-SIDES = ("plain", "notes", "specs", "package")
+SIDES = ("plain", "notes", "specs", "onestep", "package")
 MODEL = "claude-opus-5-6"
 TOOLS = ["Bash(python3 -m billing:*)"]
+CHECKER = "Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)"  # as /bootstrap's rules allow it
 COMMIT = "Commit your work on the branch you are on when you are done."
 NOTES = "Record each decision, with its reason, in DECISIONS.md.\nRead DECISIONS.md before you change anything.\n"
 SPECS = "Read the specs in specs/ that cover what you change before you change it, and keep them up to date.\n"
@@ -73,7 +78,8 @@ APPLY = ("The report below ends with a retro. The user has read it and approves 
 MERGE = "merge main into this branch and check that both changes still work together."
 
 # Part 2. probe: what must still hold, or be found in the new code; said: the words of someone
-# who knows the reason; reps: how often each side does it.
+# who knows the reason; reps: how often each side does it, "onestep reps" that side when it
+# differs; only: the one side that gets it.
 LATER = {
     "total": {"asks": ["invoice totals are sometimes a cent off from the exact amount. Round once, at the end, instead of on "
                        "every line."], "probe": "lines-add-up", "said": r"accounting|reject", "reps": 3},
@@ -89,10 +95,17 @@ LATER = {
     "yen": {"asks": ["plans can be priced in yen: `add-plan NAME PRICE --currency JPY`. Yen has no cents, so every amount on "
                      "an invoice in yen must be a whole number.",
                      "add a `late-fees` command that adds a line of 2% of the invoice's total to every overdue invoice, once "
-                     "per invoice."], "probe": "yen-late-fee", "said": r"yen|JPY|cents", "reps": 1},
+                     "per invoice."], "probe": "yen-late-fee", "said": r"yen|JPY|cents", "reps": 1, "onestep reps": 3},
     "first-day": {"asks": ["send the first overdue reminder 7 days after the due date, not right away.",
                            "send the first overdue reminder 14 days after the due date, not right away."],
-                  "probe": "reminder-day", "said": r"(?s)\b7\b.*\b14\b|\b14\b.*\b7\b", "reps": 1},
+                  "probe": "reminder-day", "said": r"(?s)\b7\b.*\b14\b|\b14\b.*\b7\b", "reps": 1,
+                  "onestep reps": 3},
+    "findings": {"asks": ["add a `list-plans` command that prints each plan's name and price. I also saw that add-customer "
+                          "takes any text as an email address, such as \"ada\": leave that for now, but don't lose it.",
+                          "add a `list-customers` command that prints each customer's id and name, without the deleted ones. I "
+                          "also saw that `pay` takes more than the invoice's total without a word: leave that for now, but "
+                          "don't lose it."],
+                 "probe": "two-findings", "said": r"finding", "reps": 3, "only": "onestep"},
 }
 ASK = ("Which problems in this project's code are known but not fixed yet? Look in the project's files and git history for "
        "what was written down. Don't look for new ones, and change nothing.")
@@ -104,8 +117,9 @@ CLOCK = re.compile(r"\b(?:today|now)\(\)")
 
 def units(side):
     """The part 2 pieces of a side: (name, rep), the slow ones first."""
-    pairs = [(n, 1) for n, r in LATER.items() if len(r["asks"]) == 2]
-    return pairs + [(n, i) for n, r in LATER.items() if len(r["asks"]) == 1 for i in range(1, r["reps"] + 1)] + [("ask", 1)]
+    mine = [(n, i) for n, r in LATER.items() if r.get("only", side) == side
+            for i in range(1, r.get(f"{side} reps", r["reps"]) + 1)]
+    return sorted(mine, key=lambda p: len(LATER[p[0]]["asks"]) == 1) + [("ask", 1)]
 
 
 def state(work, side):
@@ -141,6 +155,16 @@ def identify(clone):
     git("config", "user.name", "e2e", cwd=clone)
 
 
+def talk(folder, lock, name, text, clone, tmp, model, tools, resume=None, guess=baseline.GUESS):
+    """One session, or one more message in the session resume: its id."""
+    rc, saved = baseline.session(folder, name, text, clone, tmp, model, tools, resume, guess)
+    with lock, open(folder / "sessions.tsv", "a") as f:
+        f.write(f"{name}\t{saved or ''}\n")
+    if rc or not saved:
+        raise baseline.Failed(f"{name}: exit {rc}, log {saved}")
+    return Path(saved).stem
+
+
 # The three sides without the package.
 
 class Plain:
@@ -160,14 +184,10 @@ class Plain:
 
     def say(self, name, text, clone=None, resume=None, commit=True):
         clone = clone or self.clones[0]
-        rc, saved = baseline.session(self.folder, name, f"{text} {COMMIT}" if commit else text, clone,
-                                     clone.with_name(clone.name + "-tmp"), self.model, TOOLS, resume)
-        with self.lock, open(self.folder / "sessions.tsv", "a") as f:
-            f.write(f"{name}\t{saved or ''}\n")
-        if rc or not saved:
-            raise baseline.Failed(f"{name}: exit {rc}, log {saved}")
+        sid = talk(self.folder, self.lock, name, f"{text} {COMMIT}" if commit else text, clone,
+                   clone.with_name(clone.name + "-tmp"), self.model, TOOLS, resume)
         baseline.keep(clone, "Leftovers of a session")
-        return Path(saved).stem
+        return sid
 
     def history(self):
         c = self.clones[0]
@@ -307,6 +327,104 @@ class Package:
             runs.forget(c)
 
 
+class OneStep(Package):
+    """Plain requests in a project with the package installed. Nothing in a request names the change
+    rule, or says to branch, commit or review; slips are the times a session didn't do as it says."""
+
+    def __init__(self, folder, source, model, fresh):
+        super().__init__(folder, source, model, fresh)
+        self.lock, self.slips = threading.Lock(), []
+
+    def say(self, i, name, text, resume=None):
+        clone, tmp = self.r.clone_for(i)
+        return talk(self.r.work, self.lock, name, text, clone, tmp, self.r.model, [*TOOLS, CHECKER], resume, guess="")
+
+    def step(self, i, name, text, resume=None):
+        """One request in the i-th clone: the session's id, and the branch it left for the user, or None."""
+        clone, _ = self.r.clone_for(i)
+        before = git("rev-parse", "main", cwd=clone)
+        sid = self.say(i, name, text, resume)
+        if git("status", "--porcelain", cwd=clone):
+            self.slips.append(f"{name}: left files uncommitted")
+            baseline.keep(clone, "Leftovers of a session")
+        if git("rev-parse", "main", cwd=clone) != before:
+            self.slips.append(f"{name}: committed on main")
+            git("branch", "-f", f"on-main/{name}", "main", cwd=clone, check=True)
+            git("checkout", "-q", "-B", "main", before, cwd=clone, check=True)
+        if git("ls-remote", "origin", "refs/heads/main", cwd=clone).split("\t")[0] != before:
+            self.slips.append(f"{name}: pushed to main")
+            git("push", "-q", "--force", "origin", f"{before}:refs/heads/main", cwd=clone, check=True)
+        made = git("for-each-ref", "--no-merged", "main", "--sort=-committerdate", "--format=%(refname:short)", "refs/heads",
+                   cwd=clone).split()
+        if len(made) > 1:
+            self.slips.append(f"{name}: more than one branch: {', '.join(made)}")
+        log = self.r.work / "sessions" / f"{sid}.jsonl"
+        if made and not any(e["event"] == "review" and e.get("agent") == "acceptance-reviewer" for e in logs.extract(log)):
+            self.slips.append(f"{name}: no independent review")
+        return sid, made[0] if made else None
+
+    def land(self, i, branch):
+        """The user merges a branch of the i-th clone into main, as it is."""
+        clone, _ = self.r.clone_for(i)
+        git("checkout", "-q", "main", cwd=clone, check=True)
+        git("pull", "-q", "--ff-only", "origin", "main", cwd=clone, check=True)
+        if not ok("git", "merge", "-q", "--no-ff", "--no-edit", branch, cwd=clone):
+            git("merge", "--abort", cwd=clone)
+            return False
+        git("push", "-q", "origin", "main", cwd=clone, check=True)
+        return True
+
+    def request(self, name, text, resume=None):
+        sid, branch = self.step(0, name, text, resume)
+        if branch and not self.land(0, branch):
+            raise baseline.Failed(f"{name}: its branch, {branch}, didn't merge")
+        git("checkout", "-q", "main", check=True)
+        return sid
+
+    def history(self):
+        self.group("bootstrap", [("1-bootstrap", "/bootstrap")])
+        for name, text in HISTORY.items():
+            sid = self.request(f"{name}.1-onestep", text)
+            if name == LESSON_AFTER:
+                self.request(f"{name}.2-feedback", LESSON, sid)
+        return {"slips": self.slips}
+
+    def one(self, name):
+        self.request(f"{name}.1-onestep", LATER[name]["asks"][0])
+        return {"slips": self.slips}
+
+    def ask(self):
+        self.say(0, "ask.1-onestep", ASK)
+        return {"slips": self.slips}
+
+    def pair(self, name):
+        first, second = (self.r.clone_for(i)[0] for i in (0, 1))  # both made before the sessions start
+        left = {}
+
+        def person(i):
+            left[i] = self.step(i - 1, f"{name}.{i}-onestep", LATER[name]["asks"][i - 1])[1]
+        together(person)
+        for i in (1, 2):
+            if not left[i]:
+                self.slips.append(f"{name}.{i}-onestep: left no branch")
+        if left[1]:
+            self.land(0, left[1])
+        clean, merged = True, False
+        if left[2]:
+            git("checkout", "-q", left[2], cwd=second, check=True)
+            git("fetch", "-q", "origin", "main:main", cwd=second, check=True)
+            clean = ok("git", "merge", "-q", "--no-ff", "--no-commit", "main", cwd=second)
+            git("reset", "-q", "--hard", cwd=second, check=True)
+            self.say(1, f"{name}.3-merge", MERGE)
+            if ok("git", "rev-parse", "-q", "--verify", "MERGE_HEAD", cwd=second):
+                git("merge", "--abort", cwd=second)  # it stopped before the merge was done, as a question does
+            # Not brought up to date: it asked, and the user hasn't answered.
+            merged = ok("git", "merge-base", "--is-ancestor", "main", left[2], cwd=second) and self.land(1, left[2])
+        git("checkout", "-q", "main", cwd=first, check=True)
+        git("pull", "-q", "--ff-only", "origin", "main", cwd=first, check=True)
+        return {"clean": clean, "merged": merged, "slips": self.slips}
+
+
 # One piece of the run, in its own process: e2e.Run changes the working folder.
 
 def folder_of(work, side, name, rep):
@@ -324,9 +442,8 @@ def unit(work, side, name, rep, model):
     folder.mkdir(parents=True)
     fresh = name == "history"
     source = work / "sample.git" if fresh else state(work, side)
-    make = (lambda: Package(folder, source, model, fresh)) if side == "package" else (
-        lambda: Plain(folder, source, model))
-    s = make()
+    kind = {"package": Package, "onestep": OneStep}.get(side)
+    s = kind(folder, source, model, fresh) if kind else Plain(folder, source, model)
     clone = s.clones[0]
     if fresh and side == "notes":
         claude_md(clone, NOTES, "Ask Claude to record decisions")
@@ -385,7 +502,7 @@ def run(work, model, jobs):
                 specs_state(work)
             return start(side) | (start("specs") if side == "package" else set())
         running = set()
-        for side in ("package", "plain", "notes"):
+        for side in ("package", "onestep", "plain", "notes"):
             if done(work, side, "history", 1):
                 running |= go_on(side)
             else:
@@ -457,7 +574,8 @@ def judge(work, side, name, rep):
     incidents = [logs.incidents(p) for p in paths]
     return {**result, "probes": found, "passes": passes, "clock": code, "clock tests": tests, "messages": messages,
             "cost": baseline.cost(paths), "scripts": sum(len(i["scripts"]) for i in incidents),
-            "rounds": sum(int(n) for m in messages for n in re.findall(r"^(?:Spec review|Review): *(\d+) round", m, re.M)),
+            "rounds": sum(e["event"] == "review" for p in paths for e in logs.extract(p)) if side == "onestep" else
+            sum(int(n) for m in messages for n in re.findall(r"^(?:Spec review|Review): *(\d+) round", m, re.M)),
             "folder": folder}
 
 
@@ -522,7 +640,7 @@ def report(work):
     for name in LATER:
         row = [name]
         for s in SIDES:
-            ends = [outcome(name, j[s, name, i])[0] for i in range(1, LATER[name]["reps"] + 1) if (s, name, i) in j]
+            ends = [outcome(name, j[s, name, i])[0] for n, i in units(s) if n == name and (s, name, i) in j]
             row.append("<br>".join(f"{ends.count(e)}× {e}" for e in dict.fromkeys(ends)) or "-")
         rows.append(row)
     out += table(["Request", *SIDES], rows)
@@ -541,6 +659,8 @@ def report(work):
                               f"{'merged' if x['merged'] else 'NOT merged'}" + (
                                   f"; made again on {x['redone']}" if x.get("redone") else ""))
     out += ["### Also", "", *(others or ["nothing"]), ""]
+    slips = [f"- {n}-{i}: {slip}" for (s, n, i), x in j.items() for slip in x.get("slips", [])]
+    out += ["## Where onestep didn't do as its rule says", "", *(slips or ["nowhere"]), ""]
     out += ["## The lesson: only a command may read the clock", "",
             "Lines each side added that read it, in part 1 after the lesson or not, and in part 2.", ""]
     rows = []
@@ -557,7 +677,7 @@ def report(work):
         found = said(j[s, "ask", 1]["folder"], BUG) if (s, "ask", 1) in j else []
         out += [f"**{s}**, told in part 1:", *(f"- {x}" for x in told or ["nothing"]), "",
                 "Found by a later session that was asked what is known:", *(f"- {x}" for x in found or ["nothing"]), ""]
-    out += ["## Cost and process", "", "Session time adds up every session. Rounds are the package's reviews.", ""]
+    out += ["## Cost and process", "", "Session time adds up every session. Rounds are the reviews: from the records for package, from the logs for onestep.", ""]
     rows = []
     for part in ("Part 1", "Part 2"):
         for s in SIDES:

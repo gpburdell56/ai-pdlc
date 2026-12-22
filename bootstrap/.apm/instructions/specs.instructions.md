@@ -6,7 +6,8 @@ applyTo: "specs/**"
 # Editing specs
 
 - A capability's `spec.md` describes its current state: summary, goals, user journey, acceptance criteria, decisions and implementation. Keep them consistent with each other when anything changes.
-- No tasks, changelog or open-problem lists in specs. Tasks live only in a change's plan, `specs/plans/<branch>.md`, which exists on its spec branch until `/build` deletes it; open problems are `finding` issues in the tracker named in `specs/constitution.md`. History is in git.
+- No tasks, changelog or open-problem lists in specs. Tasks live only in a change's plan, `specs/plans/<branch>.md`, which exists on its spec branch until `/build` deletes it. History is in git.
+- **Open problems** a one-step change leaves are in `specs/findings.md`, under the heading `# Findings`: one line each, `- <NNN-slug>: <what is wrong> — <how to reproduce it>` (`component <name>:` for a component), deleted by the change that fixes it. It has no authority: it says what is wrong, not what is wanted. `/spec` and `/build` keep theirs in their commits, and `/retro` files them as `finding` issues in the tracker named in `specs/constitution.md`.
 - **Glossary:** use the terms in `specs/glossary.md` exactly as written. Never define a term inside a spec; add or change glossary entries only after the user confirms. Each entry has a type (domain term, actor, component) and a one-line definition.
 - **User journey:** numbered steps of the main successful path, each naming its actor and the AC ids it covers, then one line per important alternative or failure path. System internals belong in Implementation.
 - Acceptance criteria use Given / When / Then and have ids (AC1, AC2…) that are never reused. Each must be provable by an automated test.

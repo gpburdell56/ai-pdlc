@@ -1,16 +1,17 @@
 ---
 description: How work is done in a repo that uses the AI PDLC (Idea → Spec → Build → Retro) — order of authority, shared principles and the base definition of done. The same in every project.
+applyTo: "specs/plans/**"
 ---
 
 # AI PDLC
 
-These rules come from the PDLC package and are the same in every project. Don't edit this file: APM replaces it on install. Project facts and project rules are in `specs/constitution.md`.
+These are the rules of the package's skills, such as `/spec` and `/build`, which read them first. A change asked for in plain words, with no command, is made in one step instead, as `.claude/rules/change.md` says: it has no plan, size, record or retro, and its branch is `change/<words>`. They come from the PDLC package and are the same in every project. Don't edit this file: APM replaces it on install. Project facts and project rules are in `specs/constitution.md`.
 
 ## Order of authority
 
 When two of these disagree, the higher one wins:
 
-1. **Package rules** — `.claude/rules/pdlc.md`, `coding.md`, `specs.md`: how work is done.
+1. **Package rules** — `.claude/rules/change.md`, `coding.md`, `specs.md` and this file: how work is done.
 2. **Constitution** — `specs/constitution.md`: this project's facts and added rules.
 3. **Glossary** — `specs/glossary.md`: what words mean.
 4. **Component specs** — `specs/components/<name>.md`: what shared parts guarantee.
@@ -32,7 +33,7 @@ How each is done is in the other rules and the skills; these are the commitments
 2. **Plans hand over the work; the tracker holds findings and proposals.** Each change gets one plan on its branch, which `/build` deletes in its last commit, whose message is the record of the change. The issue tracker holds only what `/retro` files once the user chooses: open problems, labelled `finding`, and lessons to apply, labelled `proposal`. Git keeps what is open, not the tracker: each retro's Decisions lines, and a `Closes` line in the commit that fixes or applies one. So the skills only file issues in the project's tracker; only `/spec #N` reads one. A problem with the package itself, or a change to it, goes back to the package's repo, named in `/retro`, for its collaborators to fix for every project. Work is fixed forward: a merged change is never undone in place.
 3. **One vocabulary.** Every domain term, actor and component is defined once, in `specs/glossary.md` and `specs/components/`; specs, plans and code use those names.
 4. **Humans decide.** Claude proposes; the user approves changes to goals, scope, the glossary and the constitution in conversation before they are written, merges every change, and applies every lesson `/retro` proposes.
-5. **Independent review.** Before a spec change and its plan are committed, and before the built work's record is committed and its pull request opened, an agent that didn't write the work reviews it: `/spec` asks `spec-reviewer`, `/build` asks `acceptance-reviewer`. `/sync` asks `acceptance-reviewer` before it commits a merge. Once the change's pull request is opened, `/retro`, as `/build`'s last step, asks `retro-reviewer` what the change teaches, except for a small change whose records show no trouble, which gets a short retro without it. Each gets only the files, the plan and the data the skill read (open findings, the user's answers), never the author's reasoning, and reports without editing. Reviews run at these points, or when the user asks. The constitution may add review points or rounds, but never remove one. A spec edited by hand isn't reviewed until `/spec` next runs on it.
+5. **Independent review.** Before a spec change and its plan are committed, and before the built work's record is committed and its pull request opened, an agent that didn't write the work reviews it: `/spec` asks `spec-reviewer`, `/build` asks `acceptance-reviewer`. `/sync` asks `acceptance-reviewer` before it commits a merge, and a one-step change asks it once, before it is handed over. Once the change's pull request is opened, `/retro`, as `/build`'s last step, asks `retro-reviewer` what the change teaches, except for a small change whose records show no trouble, which gets a short retro without it. Each gets only the files, the plan and the data the skill read (open findings, the user's answers), never the author's reasoning, and reports without editing. Reviews run at these points, or when the user asks. The constitution may add review points or rounds, but never remove one. A spec edited by hand isn't reviewed until `/spec` next runs on it.
 
 ## Branches and pull requests
 

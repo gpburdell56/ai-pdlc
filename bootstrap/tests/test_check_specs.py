@@ -377,7 +377,7 @@ class CheckSpecsTest(SpecTree):
         self.assertNotIn("Traceback", out)
 
 
-NEXT_LINE = ("NEXT once you know the capability: look for its open branch, read its spec, "
+NEXT_LINE = ("NEXT in /spec, once you know the capability: look for its open branch, read its spec, "
              "then write its `Size:` line, before any other read, question or edit")
 
 
@@ -405,7 +405,7 @@ class IndexTest(SpecTree):
         # The size line came late in runs that routed with --index; its output says what comes next.
         lines = self.run_index()
         self.assertEqual(lines[-1], NEXT_LINE)
-        self.assertLess(lines[-1].index("branch"), lines[-1].index("spec"))
+        self.assertLess(lines[-1].index("open branch"), lines[-1].index("its spec"))
         self.assertLess(lines[-1].index("spec"), lines[-1].index("`Size:`"))
 
     def test_a_summary_section_is_read_too(self):

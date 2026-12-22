@@ -7,6 +7,8 @@ argument-hint: "[NNN | component name] [what changed] | <a new idea>"
 
 # /spec — the living spec
 
+Read `.claude/rules/pdlc.md` first: the steps below rely on its rules, and it isn't loaded by itself.
+
 `spec.md` holds the current behaviour of one capability, as the Principles in `.claude/rules/pdlc.md` describe; the work to get there is planned in `specs/plans/` on the change's branch, and open problems are `finding` issues in the tracker named in `specs/constitution.md`.
 
 The glossary, capability specs and component specs work together as `.claude/rules/specs.md` describes; follow its rules for every file you write here.

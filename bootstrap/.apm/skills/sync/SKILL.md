@@ -7,6 +7,8 @@ argument-hint: "[branch]"
 
 # /sync — bring an open branch up to date
 
+Read `.claude/rules/pdlc.md` first: the steps below rely on its rules, and it isn't loaded by itself.
+
 Two changes made at the same time were each specified, built and reviewed without the other. This skill merges the default branch into one of them, on its own branch, so that the result does what both changes meant. Git compares lines; you compare meaning: a merge without conflicts can still be wrong. It combines two changes and decides nothing new: a new decision goes through `/spec` and `/build`.
 
 Run the commands as **Commands as the allow rules write them** in `.claude/rules/pdlc.md` says, and change files with Edit and Write. If a command is refused, don't get the same effect with another one: tell the user.

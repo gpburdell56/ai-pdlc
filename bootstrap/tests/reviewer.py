@@ -25,7 +25,14 @@ lists FINDING rules and PROPOSAL kinds.
 A case with a `merged/` folder is a merge /sync asks the acceptance-reviewer about:
 `changes/` is committed on the branch (named by the `branch` file) and `there/` on
 origin's main, both from the base; main is merged into the branch, not committed, with
-`merged/` as the result. It has no plan. The test
+`merged/` as the result. It has no plan.
+
+A case with a `request` file is a one-step change (.claude/rules/change.md) for the
+acceptance-reviewer: `changes/`, its spec, tests and code, is one commit on the branch
+(named by the `branch` file), on top of `before/`, if the case has one, on origin's main;
+the agent gets the branches and the request. It has no plan either.
+
+The test
 builds each case in a fresh git repo with the current package installed, runs
 the spec-reviewer agent itself (claude --agent) with the prompt /spec gives it,
 and checks the report. The input is fixed, so a case tests the reviewer, not
@@ -58,7 +65,7 @@ HERE = Path(__file__).resolve().parent
 PKG = HERE.parent
 BASE = HERE / "reviewer" / "base"
 CASES = HERE / "reviewer" / "cases"
-FINDING = re.compile(r"^(BLOCKER|SUGGESTION|FINDING|PROPOSAL)\s+([\w-]+)", re.M)
+FINDING = re.compile(r"^(BLOCKER|SUGGESTION|FINDING|PROPOSAL)\s+`?([\w-]+)", re.M)
 READ_ONLY_BASH = ["Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)", "Bash(git diff:*)",
                   "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git merge-base:*)"]
 TEST_COMMAND = "Bash(python3 -m unittest:*)"  # the base project's, from its constitution
@@ -112,11 +119,13 @@ def prepare(case, folder, install=install):
                                     env={**os.environ, **GIT_ENV})
     git("init", "-q")
     install(repo)
+    if (case / "before").is_dir():  # what main had before the change, besides the base
+        shutil.copytree(case / "before", repo, dirs_exist_ok=True)
     git("add", "-A")
     git("commit", "-qm", "base")
     if agent(case) == "retro-reviewer" and (case / "earlier-retro").is_file():  # a retro merged before
         git("commit", "-q", "--allow-empty", "-m", (case / "earlier-retro").read_text())
-    if agent(case) == "retro-reviewer" or is_merge(case):  # the change's branch left an origin's main
+    if agent(case) == "retro-reviewer" or is_merge(case) or is_one_step(case):  # the change's branch left an origin's main
         origin = Path(folder) / f"{case.name}-origin.git"
         subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True, capture_output=True)
         git("remote", "add", "origin", str(origin))
@@ -124,6 +133,11 @@ def prepare(case, folder, install=install):
         git("fetch", "-q", "origin")
     git("checkout", "-qb", branch(case))
     shutil.copytree(case / "changes", repo, dirs_exist_ok=True)
+    if is_one_step(case):
+        git("add", "-A")
+        git("commit", "-qm", branch(case).split("/")[1].replace("-", " ").capitalize() + "\n\nAsked for: "
+            + (case / "request").read_text().strip())
+        return repo
     if is_merge(case):
         git("commit", "-qam", "Build 001: the branch's change")
         git("checkout", "-qb", "there", "origin/main")
@@ -159,11 +173,15 @@ def agent(case):
     """A case with a record is a retro of the finished change; with built work only, an acceptance review."""
     if (case / "record").is_file():
         return "retro-reviewer"
-    return "acceptance-reviewer" if (case / "built").is_dir() or is_merge(case) else "spec-reviewer"
+    return "acceptance-reviewer" if (case / "built").is_dir() or is_merge(case) or is_one_step(case) else "spec-reviewer"
 
 
 def is_merge(case):
     return (case / "merged").is_dir()
+
+
+def is_one_step(case):
+    return (case / "request").is_file()
 
 
 def built_files(case):
@@ -206,6 +224,9 @@ def prompt(case, repo=None):
                 f"removed by the commit HEAD. The user's answers, word for word: {answers} "
                 f"What open_items.py lists for this capability{' and the package' if trouble else ''}:\n"
                 f"{open_items(repo, trouble)}\nPackage trouble: " + (f"{trouble}\n{issues}" if trouble else "none"))
+    if is_one_step(case):
+        return (f"Review this one-step change. The branch: {branch(case)}. The default branch: origin/main. "
+                f"The user's request: {(case / 'request').read_text().strip()} The user's answers: none, nothing was asked.")
     if is_merge(case):
         return (f"Review this merge, which isn't committed yet. The branch: {branch(case)}. The default branch, "
                 "merged into it: origin/main. The user's answers: none were asked. Tests the merge adds: none.")
