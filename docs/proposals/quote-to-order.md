@@ -171,6 +171,18 @@ can't be rebuilt, only followed by a new version.
 7. **Order.** Check the customer's order against the bid it accepts, then build the supplier's order. A person approves it.
 8. **Close.** Won or lost, with the reason. What it teaches changes a rule, with its reason.
 
+### Where a price comes from
+
+The cost is the supplier's quote for this job, not a price list. How the customer's price follows from it isn't known yet, so *(assumed)*
+`rules/pricing.md` has:
+
+- **A target margin,** which can differ by kind of job or customer. The agent builds the bid with it.
+- **A lowest margin.** The agent never proposes less without saying so, and only the owner approves it.
+- **A source for every other cost,** such as exchange rates, freight, duty and one-off charges: where it is from and its date, or marked as assumed.
+
+The script calculates the price. The approver can change it, with a reason. If the owner turns out to set each margin by feel, the first two
+become a suggestion from past jobs, and the owner fills in the margin for each bid.
+
 ## The pieces
 
 - **An always-on rule,** short: which steps to follow for which request, and what never goes out.
@@ -206,7 +218,8 @@ and it needs no supplier's answer to test. The comparison comes second.
 
 ## Open questions
 
-1. **Where do prices come from?** A price list, a spreadsheet, an ERP? The check can only be as good as the source.
+1. **How is the margin set today:** by a rule, or by the owner for each job? Is there a lowest one? To ask a real owner;
+   until then the assumption above holds.
 2. **What goes out, and in which form?** Word, PDF, the customer's own spreadsheet, a portal?
 3. **Who approves what?** One person, or limits by amount and margin? The agent is the author now: is one colleague's yes enough?
 4. **What may be kept, where, and for how long?** Customer data, supplier prices and contracts. While hosted, Anthropic also stores the sessions until we delete them.
