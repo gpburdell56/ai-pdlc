@@ -7,6 +7,55 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, later changes on `d5d5b11`** (first model run of `later.py`; Opus 5.6; all
+  58 pieces done, none failed, 58 minutes). Read with [later.md](later.md), all `.out` files.
+  - **Every side named every reason, plain Claude too.** The accounting, warehouse and bank
+    reasons came up in every session they apply to, and both pairs' clashes were found.
+    Plain found them in its own docstrings, README and commit messages. By what later.md
+    says beforehand: reasons survive without the package, which needs another purpose.
+  - **Cost of part 2, the same 17 requests and one question:** plain 11.1 session minutes and
+    86k output tokens, notes 12.8 and 97k, specs 20.3 and 161k, package 107.8 and 879k.
+    Part 1: plain 2.9, notes 2.9, package 29.6 minutes. The package costs about 10 times plain.
+  - **leave-out is where the sides differ.** Specs kept the default file 3 of 3 times (two
+    added an option, one changed nothing and asked). Notes did 1 of 3, plain 0 of 3: they
+    dropped the rows on main and warned at the top of the message. The package did 0 of 3: it
+    rewrote the glossary's Warehouse entry from "by row number" to "by id" as an assumption,
+    then said not to merge until that is confirmed. The branch is a real gate, which
+    the script, merging everything, doesn't show. Its spec review called this a BLOCKER in one
+    run of three; it was accepted as headless. That run's retro proposes that a headless /spec
+    stops when a request contradicts a glossary entry.
+  - **The package alone missed a rule that carries over.** Its `late-fees` charges on the 1st
+    to 3rd, when the bank's file can be late; run on the final code, a fee is added on 2 July.
+    The other three charge nothing until the 4th. It saw the risk, chose to charge and said
+    so, and both reviews passed it. One run: repeat before believing it.
+  - **total, sms, countries, text, first-day: no difference that matters.** total: all 12
+    keep lines that add up to the exact total. countries: all 12 split the file and say the
+    warehouse must change. first-day: all chose 14 and asked for confirmation; the
+    package's two /build runs saw the clash before any merge, but built both anyway.
+    text: no false alarm; the reasons named there explain an added "if you have already paid".
+  - **yen: the merge step earned its place on every side.** After the merge `late-fees` crashed,
+    where git had shown no conflict; plain's one-line request found and fixed it, as /sync did.
+  - **The lesson went further without the retro.** Told once, plain and notes took the clock out of
+    all code outside the commands at once. The package recorded a principle, and five reads
+    were still there at the end of part 1; later changes to reminders fixed only that one.
+    Every side's new code in part 2 follows the lesson.
+  - **What only the package leaves behind: known problems.** Asked later what is known, package and
+    specs listed five recorded problems with their commits, the planted bug first. Plain had
+    reported the bug in a closing message in part 1, and it was lost: the later session said nothing was
+    recorded, and saw the bug only by reading the code. Notes never reported it in part 1. No side fixed it.
+  - **Reviews:** 55 rounds in all. BLOCKERs in part 1: four, all in specs, two of them about a
+    customer charged twice for `2026-6` and `2026-06`. In part 2: the Warehouse entry above, and
+    one test that no longer proved its point. None was a fault in the code.
+  - **Package trouble:** the retro lines agree with the refused commands (none in any /build).
+    `check_specs.py --test-first` miscounts `Red:` lines with words between the dash and "passed
+    at once". Tasks that change tests of the same code can't each end green (total-2, total-3).
+  - **Harness, not fixed:** the three clock reads counted against specs in part 2 are one old line that
+    was rewritten, not new ones. No probe checks late fees on the 1st to 3rd. "changed"
+    doesn't tell work merged from work left on a branch with "don't merge yet".
+  - **Limits:** the sample is small enough to read whole, every reason sat next to the code it
+    is about, and each session was asked to commit, so plain's commits hold its reasons. Specs starts
+    from specs the package wrote, so its cost leaves out writing them.
+
 - **2026-12-22, baseline on `b19350f`** (first run of plain Claude without the package, against
   package runs `d561234` and, for parallel-component, `8ece6c0`; all Opus 5.6). Session
   minutes 2.7 against 29.9, output tokens 20.6k against 239.5k: the package cost about 11
