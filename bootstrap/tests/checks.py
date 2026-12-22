@@ -148,25 +148,24 @@ def contracts():
     check("/build marks a task it adds (added), as the plan template says",
           "(added)" in text(S / "build" / "SKILL.md") and "(added)" in text(S / "spec" / "assets" / "plan-template.md")
           and "(added)" in text(A / "acceptance-reviewer.agent.md"))
-    # An accepted BLOCKER is a Finding in its commit, and /retro files the Findings of both commits.
-    spec_record = re.search(r"Spec NNN: .*?```", text(S / "spec" / "SKILL.md"), re.S)
-    check("/spec's commit has the Findings section /retro reads",
-          spec_record is not None and re.search(r"^\s*Findings:$", spec_record.group(0), re.M) is not None)
-    check("the retro-reviewer reads the Findings of /spec's and /build's commits",
-          re.search(r"Spec NNN: …`\) gives[^.;]*\*\*Findings\*\*", text(A / "retro-reviewer.agent.md")) is not None
-          and re.search(r"Build NNN: …`\) gives[^.;]*\*\*Findings\*\*", text(A / "retro-reviewer.agent.md")) is not None)
-    check("/build records a BLOCKER the user accepts as a Finding",
-          re.search(r"accept[^.]*BLOCKER[^.]*Finding|BLOCKER[^.]*accept[^.]*Finding", text(S / "build" / "SKILL.md"))
-          is not None)
+    # Open problems have one place, specs/findings.md, for every route (the cut, step (d), 2026-12-22).
+    findings = "specs/findings.md"
+    for name, path in (("/spec", S / "spec" / "SKILL.md"), ("/build", S / "build" / "SKILL.md"),
+                       ("/retro", S / "retro" / "SKILL.md"), ("/sync", S / "sync" / "SKILL.md"),
+                       ("the pdlc rule", I / "pdlc.instructions.md"), ("the plan template", S / "spec" / "assets" / "plan-template.md"),
+                       *((f"the {a}", A / f"{a}.agent.md") for a in AGENTS)):
+        check(f"{name} keeps open problems in the findings file", findings in text(path))
+    check("/spec and /build write a BLOCKER the user accepts in the findings file",
+          all(re.search(r"BLOCKER[^.]*accept[^.]*`specs/findings\.md`", text(S / k / "SKILL.md")) for k in ("spec", "build")))
+    check("/build deletes the line of a problem the plan fixes, and the acceptance-reviewer looks for it",
+          re.search(r"\*\*Fixes findings\*\*[^.]*delete", text(S / "build" / "SKILL.md")) is not None
+          and "**Fixes findings**" in text(A / "acceptance-reviewer.agent.md"))
     # Every command a skill runs from the package is allowed by the rules /bootstrap offers.
     skills = "\n".join(text(p) for p in [*S.glob("*/SKILL.md"), *A.glob("*.agent.md"), *I.glob("*.md")])
     rules = text(S / "bootstrap" / "scripts" / "permissions.py")
     for script in sorted(set(re.findall(r"python3 (\.claude/skills/[a-z]+/scripts/[a-z_]+\.py)", skills))):
         check(f"permission rules allow {script}", script in rules or script.endswith("/permissions.py"))
     sync = text(S / "sync" / "SKILL.md")
-    check("/sync's commit has the subject and Decisions lines open_items.py reads",
-          re.search(r"^\s*Sync NNN: ", sync, re.M) is not None and re.search(r"^\s*Decisions:$", sync, re.M) is not None
-          and "(?:Retro|Sync)" in text(S / "spec" / "scripts" / "open_items.py"))
     check("/sync has the acceptance-reviewer review the merge, and the agent says how",
           "`acceptance-reviewer`" in sync and "**A merge.**" in text(A / "acceptance-reviewer.agent.md"))
     check("/sync reads the branches open_branches.py lists on its READ line, not only those that show a clash",
@@ -210,7 +209,7 @@ def contracts():
     for f in A.glob("*.agent.md"):
         for line in re.findall(r"^Use the rule names (.*)$", text(f), re.M):
             rule_names |= set(re.findall(r"`([a-z-]+)`", line))
-    rule_names.add("seen")  # the retro-reviewer's SEEN line, not a rule
+    rule_names |= set(re.findall(r"^PROPOSAL (\w+) ", text(A / "retro-reviewer.agent.md"), re.M))
     for case in sorted((PKG / "tests" / "reviewer" / "cases").glob("*/expect")):
         for rule in sorted({r for line in text(case).split() for r in line[1:].split("|")}):
             check(f"reviewer case {case.parent.name}: an agent names the rule {rule}", rule in rule_names)
@@ -227,16 +226,16 @@ def decisions():
           lambda: len(text(I / "change.instructions.md").split()) <= 650)
     check("the always-on coding rule stays short: at most 450 words",
           lambda: len(text(I / "coding.instructions.md").split()) <= 450)
-    check("the package's one reader of session logs is /retro's counts-only script",
-          [p.relative_to(S) for p in mentions(r'"projects"|\.claude/projects', S, I, A, flags=0)]
-          == [Path("retro/scripts/session_stats.py")])
+    check("the package reads no session logs: that reader is the test harness's (tests/session_stats.py)",
+          not mentions(r'"projects"|\.claude/projects|session_stats|session (logs?|counts)', S, I, A, flags=0)
+          and (PKG / "tests" / "session_stats.py").is_file())
     check("the package installs no hook and keeps no trace",
           not mentions(r"trace|SessionEnd|AI_PDLC", *pkg)
           and not (S / "retro" / "scripts" / "trace.py").exists()
           and not (S / "bootstrap" / "scripts" / "trace_setup.py").exists())
     check("skills name gh only as the GitHub example of a step",
           not mentions(r"(with|run|open[a-z ]*with) `gh (pr|label|issue) [a-z]+", *S.glob("*/SKILL.md"), flags=0))
-    check("no issue helper: the tracker holds findings only",
+    check("no issue helper",
           not (S / "build" / "scripts" / "issue.py").exists() and not mentions(r"issue\.py", S, flags=0))
     check("the branch rules are written once, in the pdlc rule",
           mentions(r"git branch -r --no-merged", I / "pdlc.instructions.md", *S.glob("*/SKILL.md"), flags=0)
@@ -256,7 +255,7 @@ def decisions():
           and "pr create" in text(S / "build" / "SKILL.md"))
     check("/build starts from its plan: no whole-spec reconcile before the tasks",
           not re.search(r"^## Reconcile", text(S / "build" / "SKILL.md"), re.M))
-    check("no Workaround: lines: /build records findings only", not mentions(r"workaround", *pkg))
+    check("no Workaround: lines", not mentions(r"workaround", *pkg))
     check("no spec limits or split procedure", not mentions(r"spec limits", *pkg, suffixes=(".md",)))
     check("the pdlc rule's Principles state only what no other rule or skill says",
           len(re.findall(r"^\d\.", section(I / "pdlc.instructions.md", "Principles"), re.M)) <= 5
@@ -274,8 +273,8 @@ def decisions():
     check("the pdlc rule gives the command forms the allow rules match",
           all(s in text(I / "pdlc.instructions.md") for s in ("git -C", "python3 -c", "one per call")))
     pdlc = text(I / "pdlc.instructions.md")
-    check("the pdlc rule tells a package gap (a Finding) from the project's own script",
-          "gap in the package" in pdlc and "`Finding:` line" in pdlc and "project's own domain" in pdlc)
+    check("the pdlc rule tells a gap in the package from the project's own script",
+          "gap in the package" in pdlc and "project's own domain" in pdlc)
     check("/build writes the pull request description with Write and passes --body-file, no script",
           "--body-file" in section(S / "build" / "SKILL.md", "Finish") if "## Finish" in text(S / "build" / "SKILL.md")
           else "--body-file" in text(S / "build" / "SKILL.md"))
@@ -286,8 +285,6 @@ def decisions():
                        r"|\((small|full) only\)", *pkg, flags=0))
     check("/spec and /build show the user each fix made after the last review round",
           all("after the last round" in text(S / k / "SKILL.md") for k in ("spec", "build")))
-    check("/retro runs gh only in a project whose constitution names it",
-          re.search(r"line names `gh`, run `gh repo view", text(S / "retro" / "SKILL.md")) is not None)
     check("test first leaves no paperwork: no Red: lines, no counts and no forced breaks (the cut, 2026-12-22)",
           not mentions(r"\bRed:|TEST-FIRST|--test-first|break_run|passed at once|with the code broken", *pkg, flags=0)
           and not (S / "build" / "scripts").exists())
@@ -305,7 +302,7 @@ def decisions():
           and "confirm" in section(spec_md, "Write the plan"))
     check("/spec picks the capability new work belongs to, and asks only when it is unclear",
           not re.search(r"propose changing that capability and confirm", text(S / "spec" / "SKILL.md")))
-    check("/spec takes a finding issue as its input, and lists it under Fixes findings",
+    check("/spec takes an issue as its input, and lists it under Fixes findings",
           re.search(r"^- If \$ARGUMENTS names an issue.*\*\*Fixes findings\*\*",
                     section(S / "spec" / "SKILL.md", "Choose what to work on"), re.M) is not None)
     check("/spec lists the issue it was run on under Fixes findings, with or without a capability prefix",
@@ -327,51 +324,30 @@ def decisions():
     check("the retro is the message of the Retro commit; /retro edits no pull request",
           re.search(r"message of the `Retro NNN: [^`]*` commit", retro_skill) is not None
           and not re.search(r"pr edit|request.s description", retro_skill))
-    # Package items go back to the package's repo, for its collaborators; else the project's tracker.
     check("/retro and its template give the short retro the same first line, which e2e.py reads",
           "Short retro:" in retro_skill and re.search(r"^Short retro: ", retro_tpl, re.M) is not None
           and "Short retro: " in text(PKG / "tests" / "e2e.py"))
-    check("/retro gives the retro-reviewer the package trouble, and the template records it, as e2e.py reads it",
-          all("**Package trouble" in t for t in (retro_skill, retro_agent))
-          and re.search(r"^Package trouble: ", retro_tpl, re.M) is not None
-          and "Package trouble: " in text(PKG / "tests" / "e2e.py"))
-    check("/retro names the package's repo once and sends package items there after asking",
-          retro_skill.count("**Package repo:** `gpburdell56/ai-pdlc`") == 1
-          and all(w in retro_skill for w in ("gh repo view", "Sent:", "Seen again:", "no project details")))
-    pkg_issue = text(S / "retro" / "assets" / "package-issue.md")
-    check("a package issue says everything a reader outside the project needs",
-          all(f"**{s}:**" in pkg_issue for s in ("Package", "Where", "What happened", "Expected",
-                                                 "To reproduce with the package alone", "Evidence", "Change"))
-          and "assets/package-issue.md" in retro_skill)
-    check("/retro falls back to the project's tracker, labelled package, when the package's repo can't be reached",
-          re.search(r"can't be reached[^.]*project's tracker[^.]*`package`", retro_skill) is not None)
-    check("/retro asks once, for each finding and proposal, with file, not now or no",
-          all(w in retro_skill for w in ("`proposal`", "not now", "Filed:", "Open:")))
+    check("/retro is about the project only: nothing about the package, and nothing sent anywhere (the cut, 2026-12-22)",
+          not mentions(r"package trouble|package repo|package-issue|gpburdell56|SEEN|Seen again:|Sent:|\bgh\b", S / "retro",
+                       A / "retro-reviewer.agent.md", flags=0)
+          and not (S / "retro" / "assets" / "package-issue.md").exists())
+    check("/retro asks about each lesson, writes in the constitution only those the user approves, and records each answer",
+          all(w in retro_skill for w in ("not now", "`Added: ", "`Not now: ", "specs/constitution.md"))
+          and re.search(r"^Lessons:$", retro_tpl, re.M) is not None)
     check("no Dismissed or Not filed bookkeeping, and no promote proposals",
           not mentions(r"Dismissed:|Not filed:|promote", S, I, A))
-    check("the retro-reviewer reads earlier retros from git and is given the package's open issues",
-          "--grep" in retro_agent and "package's repo" in retro_agent and re.search(r"^SEEN ", retro_agent, re.M))
-    check("the tracker holds finding and proposal issues",
-          "`proposal`" in text(I / "pdlc.instructions.md") and "`proposal`" in text(S / "bootstrap" / "SKILL.md"))
+    check("the retro-reviewer reads earlier retros from git", "--grep" in retro_agent)
     check("/build's last step runs the retro as /retro says; the retro-reviewer reads the records, not /retro",
           ".claude/skills/retro/SKILL.md" in text(S / "build" / "SKILL.md")
           and "`retro-reviewer`" in text(S / "retro" / "SKILL.md")
           and not re.search(r"^## Gather", text(S / "retro" / "SKILL.md"), re.M))
-    check("/spec and /build write no Pull request: or Filed: line (only the retro, written after both, may)",
-          not mentions(r"Pull request: <|Filed: <", S / "spec", S / "build", flags=0))
-    # The tracker only receives issues: what is open comes from git, the same with any tracker or none.
-    open_items = "python3 .claude/skills/spec/scripts/open_items.py"
-    check("/spec and /retro take what is open from open_items.py, not from the tracker",
-          open_items in text(S / "spec" / "SKILL.md") and open_items in retro_skill)
-    listing = re.compile(r"issue list|search issues|list the [^.]*issues|open, done or not planned|closed as done"
-                         r"|tracker keeps")
-    check("no skill, rule or agent lists the project's tracker (only the package's repo, in /retro)",
-          not mentions(listing.pattern, S / "spec", S / "build", S / "bootstrap", I, A, suffixes=(".md",))
-          and all("-R <package repo>" in line for line in retro_skill.splitlines() if listing.search(line)))
-    check("the retro-reviewer and spec-reviewer are given the open items, not issues",
-          "open_items.py" in retro_agent and "open `finding` issues" not in retro_agent
-          and "open `finding` issues" not in text(A / "spec-reviewer.agent.md"))
-
+    check("/spec and /build write no Pull request: line (only the retro, written after both, may)",
+          not mentions(r"Pull request: <", S / "spec", S / "build", flags=0))
+    check("no open-items script, no labels, and no line in a commit that keeps a problem open: the findings file does",
+          not (S / "spec" / "scripts" / "open_items.py").exists()
+          and not mentions(r"open_items|`finding`|`proposal`|Filed:|\bOpen: |`?Finding:|^\s*Findings:$", *pkg, flags=re.M))
+    check("no skill, rule or agent lists, files or edits issues: only /spec reads the one it is given",
+          not mentions(r"issue (list|create|comment|edit|close)|label (list|create)|search issues", *pkg))
 
 def harness():
     print("== scripts and the test harness")
@@ -379,7 +355,7 @@ def harness():
     check("unit tests pass (link checker, permissions, the test tools)",
           run(sys.executable, "-m", "unittest", "discover", "-s", str(tests), "-p", "test_*.py").returncode == 0)
     for script in ("e2e.py", "checks.py", "logs.py", "scenarios.py", "runs.py", "reviewer.py",
-                   "baseline.py", "baseline_probe.py", "later.py", "later/probe.py", "quiet.py", "replay.py"):
+                   "session_stats.py", "baseline.py", "baseline_probe.py", "later.py", "later/probe.py", "quiet.py", "replay.py"):
         check(f"{script} compiles", run(sys.executable, "-m", "py_compile", str(tests / script)).returncode == 0)
     check("scenarios are valid, chain into one full run, and every check has a row in e2e.md",
           run(sys.executable, str(tests / "scenarios.py"), "check", str(tests / "e2e.py"),
@@ -406,7 +382,6 @@ def install(work):
         check(f"deploys .claude/skills/{s}/SKILL.md", (c / "skills" / s / "SKILL.md").is_file())
     check("deploys skill assets", (c / "skills" / "bootstrap" / "assets" / "constitution.md").is_file())
     check("deploys the link checker", (c / "skills" / "spec" / "scripts" / "check_specs.py").is_file())
-    check("deploys the open items script", (c / "skills" / "spec" / "scripts" / "open_items.py").is_file())
     check("deploys the open branches script", (c / "skills" / "sync" / "scripts" / "open_branches.py").is_file())
     settings = c / "settings.json"
     check("deploys no trace and no hook",

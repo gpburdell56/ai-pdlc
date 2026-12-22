@@ -100,7 +100,7 @@ class Reviewer(unittest.TestCase):
         self.assertIn("specs/plans/001-empty-title-error.md", text)
         self.assertIn("textkit/slug.py", text)
         self.assertIn("tests/test_slug.py", text)
-        self.assertNotIn("Open findings", text)
+        self.assertNotIn("findings", text)
 
     def test_command_runs_the_acceptance_reviewer_with_the_test_command(self):
         cmd = reviewer.command("Review this.", agent="acceptance-reviewer")
@@ -163,11 +163,11 @@ class Reviewer(unittest.TestCase):
         self.assertIn("+consistency|criteria", (case / "expect").read_text().split())
         self.assertIn("re.escape", (case / "changes/specs/001-slugs/spec.md").read_text())
 
-    def test_prompt_names_the_folder_the_plan_and_the_open_findings_only(self):
+    def test_prompt_names_the_folder_and_the_plan_only(self):
         text = reviewer.prompt(reviewer.cases()["complete-change"])
         self.assertIn("specs/001-slugs/", text)
         self.assertIn("specs/plans/001-empty-title-error.md", text)
-        self.assertIn("Open findings", text)
+        self.assertNotIn("findings", text)  # the agent reads specs/findings.md itself
         self.assertNotIn("## Tasks", text)  # the plan is read from the repo, not pasted
 
     def test_prompt_names_the_capability_folder_the_case_changes(self):
@@ -191,15 +191,15 @@ class Reviewer(unittest.TestCase):
 
     # -- retro cases: a record file holds the message of /build's last commit ----
     def test_reads_and_judges_a_retros_findings_and_proposals(self):
-        report = "FINDING record abc123 x — y\nPROPOSAL package .claude/rules/pdlc.md x → y\nVERDICT: 1 findings, 1 proposals"
-        self.assertEqual(reviewer.findings(report), [("FINDING", "record"), ("PROPOSAL", "package")])
-        self.assertEqual(reviewer.judge(report, ["+record", "+package", "-specs"]), [])
+        report = "FINDING record abc123 x — y\nPROPOSAL constitution specs/constitution.md x → y\nVERDICT: 1 findings, 1 proposals"
+        self.assertEqual(reviewer.findings(report), [("FINDING", "record"), ("PROPOSAL", "constitution")])
+        self.assertEqual(reviewer.judge(report, ["+record", "+constitution", "-specs"]), [])
         self.assertEqual(reviewer.judge(report, ["-record"]), ["a FINDING under record"])
         self.assertEqual(reviewer.judge("VERDICT: 0 findings, 0 proposals", ["+record"]), ["no FINDING under record"])
 
     def test_a_case_with_a_record_is_for_the_retro_reviewer(self):
         cases = reviewer.cases()
-        for name in ("retro-record-finding", "retro-finding-already-open"):
+        for name in ("retro-record-finding", "retro-finding-already-open", "retro-lesson-recurs"):
             self.assertEqual(reviewer.agent(cases[name]), "retro-reviewer")
         self.assertIn("+record", (cases["retro-record-finding"] / "expect").read_text().split())
         self.assertIn("-record", (cases["retro-finding-already-open"] / "expect").read_text().split())
@@ -216,48 +216,38 @@ class Reviewer(unittest.TestCase):
             self.assertEqual(git("log", "--format=%s", "origin/main").strip(), "base")
 
     def test_an_earlier_retro_is_a_commit_on_main(self):
-        case = reviewer.cases()["retro-finding-already-open"]
+        case = reviewer.cases()["retro-lesson-recurs"]
         with tempfile.TemporaryDirectory() as d:
             repo = reviewer.prepare(case, Path(d), lambda r: None)
             git = lambda *a: subprocess.run(["git", *a], cwd=repo, capture_output=True, text=True).stdout
-            self.assertIn("Filed: #12 001-slugs:", git("log", "--format=%B", "--grep=^Retro 001:", "origin/main"))
+            self.assertIn("two review rounds", git("log", "--format=%B", "--grep=^Retro 001:", "origin/main"))
             self.assertEqual(git("show", "--format=", "--name-only", "origin/main").strip(), "")
 
-    def test_the_retro_prompt_gives_the_package_trouble_and_only_then_the_package_repos_issues(self):
-        cases = reviewer.cases()
-        with tempfile.TemporaryDirectory() as d:
-            repo = reviewer.prepare(cases["retro-seen-in-package"], Path(d), lambda r: None)
-            self.assertIn("#5 /build's record commit fails", reviewer.prompt(cases["retro-seen-in-package"], repo))
-            repo = reviewer.prepare(cases["retro-record-finding"], Path(d), lambda r: None)
-            self.assertIn("Package trouble: /build's record commit failed",
-                          reviewer.prompt(cases["retro-seen-in-package"], repo))
-            quiet = reviewer.prompt(cases["retro-record-finding"], repo)
-            self.assertTrue(quiet.endswith("Package trouble: none"))
-            self.assertNotIn("package's repo", quiet)
+    def test_the_retro_prompt_names_the_branch_the_plan_and_the_answers_only(self):
+        self.assertEqual(reviewer.prompt(reviewer.cases()["retro-finding-already-open"]),
+                         "Look back on this change. The branch: spec/001-empty-title-error. The plan: "
+                         "specs/plans/001-empty-title-error.md, removed by the commit HEAD. The user's answers, word for "
+                         "word: What went well: the error message was easy to test.\nWhat was painful: not answered.")
 
-    def test_seen_is_expected_as_a_seen_line(self):
-        self.assertEqual(reviewer.judge("SEEN 5 again\nVERDICT: 0 findings, 0 proposals", ["+seen", "-record"]), [])
-        self.assertEqual(reviewer.judge("VERDICT: 0 findings, 0 proposals", ["+seen"]), ["no SEEN line"])
-
-    def test_retro_prompt_names_the_branch_the_plan_the_answers_and_what_open_items_lists(self):
-        cases = reviewer.cases()
+    def test_the_findings_file_cases(self):
+        findings = lambda name, *rev: subprocess.run(["git", "show", *rev], cwd=repos[name], capture_output=True, text=True).stdout
+        repos = {}
         with tempfile.TemporaryDirectory() as d:
-            repo = reviewer.prepare(cases["retro-finding-already-open"], Path(d), lambda r: None)
-            text = reviewer.prompt(cases["retro-finding-already-open"], repo)
-            self.assertIn("spec/001-empty-title-error", text)
-            self.assertIn("specs/plans/001-empty-title-error.md", text)
-            self.assertIn("What went well:", text)
-            self.assertIn("- Filed: #12 001-slugs: slugify(None)", text)  # filed in an earlier retro, not closed
-            repo = reviewer.prepare(cases["retro-record-finding"], Path(d), lambda r: None)
-            self.assertIn("Open findings and proposals for 001-slugs:\nnone",
-                          reviewer.prompt(cases["retro-record-finding"], repo))
+            for name in ("fixes-a-listed-finding", "build-leaves-the-fixed-finding", "build-updates-the-findings",
+                         "retro-finding-already-open"):
+                repos[name] = reviewer.prepare(reviewer.cases()[name], Path(d), lambda r: None)
+            for name in list(repos)[:2]:
+                self.assertIn("gives an empty Slug", findings(name, "HEAD:specs/findings.md"))
+            now = findings("build-updates-the-findings", "HEAD:specs/findings.md")
+            self.assertTrue("slugify(None)" in now and "empty Slug" not in now)
+            self.assertIn("slugify(None)", findings("retro-finding-already-open", "HEAD:specs/findings.md"))
+            self.assertEqual(findings("retro-finding-already-open", "origin/main:specs/findings.md"), "")
 
     def test_no_case_stands_in_for_the_tracker(self):
         self.assertFalse(any((c / "open-findings").exists() for c in reviewer.cases().values()))
 
-    def test_command_lets_the_retro_reviewer_count_the_sessions(self):
+    def test_the_retro_reviewer_runs_no_tests(self):
         cmd = reviewer.command("Retro.", agent="retro-reviewer")
-        self.assertIn("Bash(python3 .claude/skills/retro/scripts/session_stats.py:*)", cmd)
         self.assertNotIn("Bash(python3 -m unittest:*)", cmd)
 
 

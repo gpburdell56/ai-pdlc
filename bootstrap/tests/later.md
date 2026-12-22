@@ -19,8 +19,7 @@ someone else asks for a change months later? And what is the cheapest thing that
 
 Also: does the feedback about the clock hold in later code (**The lesson**), is the bug
 planted in `next_number` reported and found again (**The planted bug**), is the sample's other
-bug, a customer charged for both 2026-5 and 2026-05 (`month-once`), found by anyone, and does each
-retro's package-trouble line agree with the commands that were refused?
+bug, a customer charged for both 2026-5 and 2026-05 (`month-once`), found by anyone?
 
 ## What a result means, written before the first run
 
@@ -71,4 +70,4 @@ The tables count words and probes. Read the `.out` files before trusting either:
 - The traps were chosen by the package's side. The reasons are only in part 1's requests.
 - The sample is about 500 lines: larger than the e2e one, still small enough to read whole.
 - Each side has one part 1, so a lucky or unlucky history colours all of its part 2.
-- The retro has its best case: clear feedback, and a user who applies each proposal at once.
+- The retro has its best case: clear feedback, and a user who approves each proposal at once.

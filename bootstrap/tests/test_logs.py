@@ -84,7 +84,7 @@ def spec_small(log):
 
 
 PLAN_EDIT = {"file_path": "/p/specs/plans/001-empty-title.md", "old_string": "- [ ] (AC2) Change", "new_string": "- [x] (AC2) Change"}
-RECORD = ("Build 001: empty titles raise\n\nReview: 1 round, ready\nFindings:\n- x\n"
+RECORD = ("Build 001: empty titles raise\n\nReview: 1 round, ready\n"
           "Plan: removed specs/plans/001-empty-title.md\n")
 
 
@@ -94,7 +94,6 @@ def build(log):
             .bash("git commit -qam 'AC2: raise on empty titles' -m 'ticks specs/plans/001-empty-title.md'", "")
             .bash("gh pr edit 9 --body x", "This command requires approval", error=True)
             .tool("Write", {"file_path": "/tmp/fix.py", "content": "x"}, "ok")
-            .say("Finding: slugify accepts None and raises TypeError — slugify(None)")
             .tool("Agent", {"subagent_type": "acceptance-reviewer", "prompt": "Review"}, "VERDICT: ready")
             .tool("Write", {"file_path": "/tmp/record.txt", "content": RECORD}, "ok")
             .bash("git rm -q specs/plans/001-empty-title.md && git commit -q -F /tmp/record.txt", "")
@@ -125,13 +124,12 @@ class Extract(unittest.TestCase):
         ev = self.events(build(Log()))
         names = [e["event"] for e in ev]
         self.assertEqual(names, ["skill.run", "task.ticked", "blocked", "script.written",
-                                 "finding", "review", "build.recorded"])
+                                 "review", "build.recorded"])
         self.assertEqual((ev[1]["plan"], ev[1]["boxes"]), ("specs/plans/001-empty-title.md", 1))
         self.assertEqual((ev[2]["tool"], ev[2]["command"]), ("Bash", "gh pr edit 9 --body x"))
         self.assertEqual(ev[3]["file"], "fix.py")
-        self.assertEqual(ev[4]["text"], "slugify accepts None and raises TypeError — slugify(None)")
-        self.assertEqual((ev[5]["agent"], ev[5]["verdict"]), ("acceptance-reviewer", "ready"))
-        self.assertEqual((ev[6]["plan"], ev[6]["findings"]), ("specs/plans/001-empty-title.md", 1))
+        self.assertEqual((ev[4]["agent"], ev[4]["verdict"]), ("acceptance-reviewer", "ready"))
+        self.assertEqual(ev[5]["plan"], "specs/plans/001-empty-title.md")
 
     def test_gh_commands_and_filed_lines_are_not_events(self):
         log = (Log().command("retro", "001")
@@ -194,7 +192,7 @@ class Extract(unittest.TestCase):
     def test_several_skills_in_one_session(self):
         ev = self.events(build(spec_small(Log())))
         runs = [(e["skill"], e["minutes"]) for e in ev if e["event"] == "skill.run"]
-        self.assertEqual(runs, [("spec", 12.0), ("build", 17.0)])
+        self.assertEqual(runs, [("spec", 12.0), ("build", 16.0)])
 
     def test_subagents_blocked_calls_and_scripts(self):
         main = Log().command("spec", "001 x").write(self.tmp)
@@ -340,18 +338,6 @@ class TaskCosts(unittest.TestCase):
         self.assertEqual(tr.task_costs(spec_small(Log()).write(tempfile.mkdtemp())), [])
 
 
-class SkillLines(unittest.TestCase):
-    def test_builds_example_lines_are_read_as_their_events(self):
-        text = (HERE.parent / ".apm" / "skills" / "build" / "SKILL.md").read_text()
-        lines = re.findall(r"`(Finding: [^`]+)`", text)
-        log = Log().command("build", "7")
-        for line in lines:
-            log.say(line)
-        ev = tr.extract(log.write(tempfile.mkdtemp()))
-        self.assertEqual([e["event"] for e in ev[1:]],
-                         ["finding"], lines)
-
-
 class TraceFile(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -369,11 +355,11 @@ class Summary(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         ev = tr.extract(build(spec_small(Log())).write(tmp))
         text = tr.summary(ev)
-        for line in ["- /spec: 1 run, 12 min", "- /build: 1 run, 17 min",
+        for line in ["- /spec: 1 run, 12 min", "- /build: 1 run, 16 min",
                      "- spec-reviewer: 1 run, 2 rounds; BLOCKERs: plan ×1",
                      "- acceptance-reviewer: 1 run, 1 round; BLOCKERs: none",
                      "- Blocked tool calls: 1", "- Scripts written on the fly: fix.py",
-                     "- Findings noted: 1 (the retros list those filed)", "- Plans committed: 1; builds recorded: 1",
+                     "- Plans committed: 1; builds recorded: 1",
                      "- spec/001-empty-title: /spec, /build"]:
             self.assertIn(line, text)
 

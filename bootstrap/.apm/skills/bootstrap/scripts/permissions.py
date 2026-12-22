@@ -6,7 +6,7 @@ Usage: python3 .claude/skills/bootstrap/scripts/permissions.py [--github] [--com
 Without --write it only prints the rules it would add. With --write it adds
 them to the project's .claude/settings.json (created if missing), keeping every
 rule and setting already there; a rule the user already denies is never allowed.
---github adds the gh commands for finding issues and pull requests. --command adds
+--github adds the gh commands for pull requests and for reading an issue. --command adds
 a project command, such as the test, lint or typecheck command, once per flag.
 
 The deny rules keep the skills' promises: Claude never merges a pull request or
@@ -23,16 +23,10 @@ SETTINGS = Path(".claude/settings.json")
 
 GIT = ["status", "log", "diff", "show", "branch", "fetch", "pull", "switch", "checkout",
        "add", "commit", "push", "rm", "mv", "merge", "merge-tree", "rev-parse", "merge-base", "ls-files", "ls-tree", "remote"]
-SCRIPTS = [".claude/skills/spec/scripts/check_specs.py", ".claude/skills/spec/scripts/open_items.py",
-           ".claude/skills/retro/scripts/session_stats.py",
-           ".claude/skills/sync/scripts/open_branches.py"]
-# The project's tracker only receives findings and proposals: /retro files them (creating the
-# label first if the repo has none), and only /spec #N reads one; what is open comes from git.
-# /retro also lists the package repo's open issues, sends package issues there and comments
-# "seen again" on one, after asking.
+SCRIPTS = [".claude/skills/spec/scripts/check_specs.py", ".claude/skills/sync/scripts/open_branches.py"]
+# The skills write nothing in an issue tracker; only /spec #N reads the one issue it is given.
 # /build opens each change's pull request, and a one-step change opens its own.
-GH = ["auth status", "repo view", "issue view", "issue create", "issue list", "issue comment", "label list",
-      "label create", "pr create", "pr list", "pr view"]
+GH = ["auth status", "issue view", "pr create", "pr list", "pr view"]
 DENY = ["git push --force", "git push -f"]
 GH_DENY = ["gh pr merge", "gh issue delete", "gh repo delete"]
 
@@ -68,7 +62,7 @@ def merge(settings, allow, deny):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--github", action="store_true", help="add the gh rules for GitHub Issues and pull requests")
+    ap.add_argument("--github", action="store_true", help="add the gh rules for pull requests and reading an issue")
     ap.add_argument("--command", action="append", default=[], metavar="CMD", help="allow a project command")
     ap.add_argument("--write", action="store_true", help="write .claude/settings.json; without it, only show")
     a = ap.parse_args()

@@ -2,8 +2,8 @@
 """Reads the e2e run's Claude Code session logs: the test harness's one reader.
 
 The session log is the one record of a session. This reads it (and its
-subagents' logs), finds the fixed lines the skills write and the facts the log
-records anyway, and keeps them as events in a run's trace.jsonl, as events.md
+subagents' logs), finds the facts the log records
+anyway, and keeps them as events in a run's trace.jsonl, as events.md
 describes. It keeps only the events' fields, never file contents or command
 output. A session with no PDLC skill in it adds nothing.
 
@@ -29,9 +29,7 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
-# The reader of the session logs is the package's own (/retro's session_stats.py): one
-# reader, so every e2e run tests what /retro runs in a project.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".apm" / "skills" / "retro" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from session_stats import (DENIED, SKILLS, _add_tokens, _iso, _load, _scan, _ts, extract,  # noqa: E402,F401
                            incidents, short, task_costs, tokens)
 
@@ -272,7 +270,6 @@ def summary(events, since=None):
     lines += [f"- {b}: {', '.join(s)}" for b, s in branches.items()] or ["- no branch recorded"]
     count = Counter(e["event"] for e in events)
     lines.append(f"- Plans committed: {count['plan.committed']}; builds recorded: {count['build.recorded']}")
-    lines.append(f"- Findings noted: {count['finding']} (the retros list those filed)")
 
     lines += ["", "**Reviews**"]
     agents = defaultdict(lambda: {"runs": set(), "rounds": 0, "blockers": Counter()})

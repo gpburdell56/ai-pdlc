@@ -2,7 +2,7 @@
 starts from: small
 in full run: no
 empties: glossary
-checks: plan-committed, glossary, plan-removed, build-record, git-writes-clean, reviewers-ran, retro-committed, retro-length, package-trouble, all-merged
+checks: plan-committed, glossary, plan-removed, build-record, git-writes-clean, reviewers-ran, retro-committed, retro-length, all-merged
 ---
 # Grounding: /spec on a project whose glossary has no entries
 

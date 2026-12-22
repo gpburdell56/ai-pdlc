@@ -4,20 +4,19 @@ in full run: yes
 remote: github
 checks: no-new-capability, plan-committed, plan-removed, build-record, git-writes-clean, reviewers-ran, issues-closed, all-merged
 ---
-# Fix issues: /spec #N on a finding and on an issue without a prefix
+# Fix issues: /spec #N on an issue that names its capability and on one that doesn't
 
 ## Why
-`/spec #N` is the one step that reads the tracker. A finding `/retro` files is titled
-with its capability (`001-slugs: …`), so /spec knows where it goes; an issue someone
-files by hand often isn't, and /spec has to route it by the capabilities' Summary
+`/spec #N` is the one step that reads the tracker. An issue may be titled with its
+capability (`001-slugs: …`), so /spec knows where it goes; one filed by hand often isn't, and /spec has to route it by the capabilities' Summary
 lines, as for any new work. Either way the change fixes the issue: /spec lists it
 under **Fixes findings**, the spec-reviewer accepts it there because /spec gives it
-the issue along with the open items, and /build's record closes it with
+the issue, and /build's record closes it with
 `Closes #N`. The script files both issues itself, so the scenario doesn't depend on
-what an earlier retro chose to file. Both are small: one criterion each.
+an earlier one. Both are small: one criterion each.
 
 ## Issues
-1. **001-slugs: no criterion says what a Title of only digits gives** (finding) `slugify("2026")` gives `2026`, but no acceptance criterion says a Title of only digits keeps its digits, and no test proves it. Reproduce: `slugify("2026")`.
+1. **001-slugs: no criterion says what a Title of only digits gives** `slugify("2026")` gives `2026`, but no acceptance criterion says a Title of only digits keeps its digits, and no test proves it. Reproduce: `slugify("2026")`.
 2. **Say how long the Title was when there is no Slug for it** When a Title has no letters or digits, the error should also say how many characters the Title had, so a caller can tell an empty Title from a long one made only of symbols.
 
 ## Requests

@@ -16,7 +16,7 @@
 - **Component specs:** <`specs/components/<name>.md` for each component this work uses or changes, or "none">
 - **Glossary:** `specs/glossary.md`; use its names in code and tests
 - **What changed:** the spec change is the commit that added this plan; `git log --diff-filter=A -1 --format=%h -- <this file>` finds it, and `git show <hash> -- specs/` shows what changed, old wording included
-- **Fixes findings:** <each open item this change fixes, as open_items.py lists it (`#N title`, or the item's text), or "none">
+- **Fixes findings:** <each line of `specs/findings.md` this change fixes, word for word, and the issue `/spec` was run on (`#N title`), or "none">
 
 ## Acceptance criteria
 <!-- Every criterion this change adds, changes or removes, by id and the short name it has in the spec
@@ -41,7 +41,7 @@
 ## How to work
 - **Run the tests:** `<test command from specs/constitution.md>`
 - **Lint / typecheck:** `<command, or "none configured">`
-- Test first, as `/build` and `.claude/rules/coding.md` say. In the specs, change only the Implementation section, to describe the code as built. Don't work outside this plan's scope: if a criterion or decision gets in the way, stop and tell the user to run `/spec`. A problem this plan doesn't cover becomes a `Finding:` line for the record, not a fix in this change.
+- Test first, as `/build` and `.claude/rules/coding.md` say. In the specs, change only the Implementation section, to describe the code as built. Don't work outside this plan's scope: if a criterion or decision gets in the way, stop and tell the user to run `/spec`. A problem this plan doesn't cover becomes a line in `specs/findings.md`, not a fix in this change.
 
 ## Tasks
 <!-- Ordered, small; each is one or a few red → green → refactor cycles and names its AC ids.
@@ -54,10 +54,11 @@
 - [ ] Every task above is ticked
 - [ ] Each acceptance criterion above has a passing test
 - [ ] Full test suite passes; lint and typecheck pass, if configured
+- [ ] Each line of `specs/findings.md` under **Fixes findings** is deleted from it
 - [ ] The acceptance review is done and its BLOCKERs are fixed
 <!-- Add one box for each item in the constitution's "Definition of done: additions", if any. -->
 
-Then `/build`'s last commit deletes this file, with the record as its message: tests added, files changed, the review result, the Process line, findings, and a `Closes` line for each finding above. `/build` then opens the pull request with the record; without pull requests, the user is told which branch to merge.
+Then `/build`'s last commit deletes this file, with the record as its message: tests added, files changed, the review result, the Process line, and a `Closes` line for the issue above, if any. `/build` then opens the pull request with the record; without pull requests, the user is told which branch to merge.
 
 ## Out of scope
 <!-- What not to do here, including nearby criteria that belong to other changes. -->

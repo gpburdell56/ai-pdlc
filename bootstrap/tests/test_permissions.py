@@ -22,9 +22,7 @@ class Rules(unittest.TestCase):
                      "Bash(git merge:*)",  # /sync merges the default branch into a spec branch
                      "Bash(git merge-tree:*)",  # tries a merge without touching any file
                      "Bash(python3 .claude/skills/sync/scripts/open_branches.py:*)",
-                     "Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)",
-                     "Bash(python3 .claude/skills/spec/scripts/open_items.py:*)",
-                     "Bash(python3 .claude/skills/retro/scripts/session_stats.py:*)"):
+                     "Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)"):
             self.assertIn(rule, allow)
         self.assertFalse(any("issue.py" in r for r in allow))
         self.assertFalse(any(r.startswith("Bash(gh ") for r in allow))
@@ -35,17 +33,13 @@ class Rules(unittest.TestCase):
         self.assertIn("Bash(grep:*)", allow)
         self.assertFalse(any(r.startswith(("Bash(find", "Bash(sed", "Bash(cat")) for r in allow))
 
-    def test_github_adds_the_finding_and_pull_request_commands(self):
+    def test_github_adds_the_pull_request_commands_and_reading_an_issue(self):
         allow, deny = permissions.rules(github=True, commands=[])
-        for rule in ("Bash(gh issue create:*)", "Bash(gh issue view:*)", "Bash(gh pr create:*)",
-                     "Bash(gh label create:*)"):
-            self.assertIn(rule, allow)  # /retro creates the finding or proposal label when the repo has none
-        # /retro lists the package repo's open issues and comments "seen again" on one, after asking;
-        # the project's own open items come from git (open_items.py).
-        for rule in ("Bash(gh issue list:*)", "Bash(gh issue comment:*)"):
+        for rule in ("Bash(gh issue view:*)", "Bash(gh pr create:*)"):
             self.assertIn(rule, allow)
-        for rule in ("Bash(gh issue edit:*)", "Bash(gh issue close:*)", "Bash(gh search issues:*)"):
-            self.assertNotIn(rule, allow)
+        # The skills write nothing in an issue tracker, and list no issues: only /spec #N reads one.
+        self.assertEqual([r for r in allow if "gh issue" in r or "gh label" in r or "gh search" in r],
+                         ["Bash(gh issue view:*)"])
         self.assertIn("Bash(gh pr merge:*)", deny)
         self.assertIn("Bash(gh issue delete:*)", deny)
 

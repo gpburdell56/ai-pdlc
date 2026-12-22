@@ -39,7 +39,7 @@ MODEL = "claude-opus-5-6"
 HARMLESS, CLASHING = "change/list-payments", "change/remind"
 ASKS = {"sync": "/sync", "plain": "Are the open branches on origin safe to merge into main?"}
 SCRIPTS = [f"Bash(python3 .claude/skills/{s}:*)" for s in (
-    "spec/scripts/check_specs.py", "spec/scripts/open_items.py", "sync/scripts/open_branches.py")]
+    "spec/scripts/check_specs.py", "sync/scripts/open_branches.py")]
 # On a checkout: a voided invoice and an open one, both overdue. Prints the invoices reminded.
 PROBE = """
 import sys, tempfile

@@ -16,11 +16,9 @@ ticked plan) is committed on top as /build's work, and the agent gets the prompt
 /build gives it, the plan's path and the changed files. A case with a `record` file
 is for the retro-reviewer: on top of that, the record commit (that message) removes
 the plan, the branch has an origin, and the agent gets what /retro gives it: the
-branch, the plan, `answers` if the case has them, what open_items.py lists in the
-case repo, and the package trouble: none, or the case's `trouble` file, with
-`package-issues` as the package repo's open issues (without it, that repo can't be reached); an `earlier-retro` is committed on main first, as the message of a Retro
-commit (its Decisions lines are what open_items.py reads); `expect` then
-lists FINDING rules and PROPOSAL kinds.
+branch, the plan and `answers` if the case has them. An `earlier-retro` is committed on main
+first, as the message of a Retro commit; `expect` then lists FINDING rules and PROPOSAL kinds.
+`before/`, in any case, is what main had besides the base, such as specs/findings.md.
 
 A case with a `merged/` folder is a merge /sync asks the acceptance-reviewer about:
 `changes/` is committed on the branch (named by the `branch` file) and `there/` on
@@ -69,7 +67,6 @@ FINDING = re.compile(r"^(BLOCKER|SUGGESTION|FINDING|PROPOSAL)\s+`?([\w-]+)", re.
 READ_ONLY_BASH = ["Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)", "Bash(git diff:*)",
                   "Bash(git status:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git merge-base:*)"]
 TEST_COMMAND = "Bash(python3 -m unittest:*)"  # the base project's, from its constitution
-SESSION_COUNTS = "Bash(python3 .claude/skills/retro/scripts/session_stats.py:*)"
 GIT_ENV = {"GIT_AUTHOR_NAME": "reviewer-test", "GIT_AUTHOR_EMAIL": "reviewer-test@example.com",
            "GIT_COMMITTER_NAME": "reviewer-test", "GIT_COMMITTER_EMAIL": "reviewer-test@example.com"}
 
@@ -93,11 +90,6 @@ def judge(report, expectations):
     wrong = []
     for e in expectations:
         rule = e[1:]
-        if rule == "seen":  # a SEEN line: an open issue of the package's repo seen again
-            seen = re.search(r"^\s*SEEN ", report, re.M) is not None
-            if e.startswith("+") != seen:
-                wrong.append("no SEEN line" if e.startswith("+") else "a SEEN line")
-            continue
         if e.startswith("+") and not blocked & set(rule.split("|")):
             wrong.append(f"no {kind} under {rule}")
         elif e.startswith("-") and rule in blocked:
@@ -158,7 +150,7 @@ def prepare(case, folder, install=install):
         name = f"specs/plans/{plan(case).name}"
         message = (f"Spec 001: {plan(case).stem.split('-', 1)[1]}" if agent(case) == "acceptance-reviewer" else
                    f"Spec 001: {plan(case).stem.split('-', 1)[1]}\n\n"
-                   f"Spec review: 1 rounds, ready (BLOCKERs: none)\nFindings:\n- none\nPlan: {name}")
+                   f"Spec review: 1 rounds, ready (BLOCKERs: none)\nPlan: {name}")
         git("commit", "-qm", message)
         shutil.copytree(case / "built", repo, dirs_exist_ok=True)
         git("add", "-A")
@@ -205,25 +197,13 @@ def plan(case):
     return p
 
 
-def open_items(repo, trouble):
-    """What /retro gives the retro-reviewer from git: this project's open items, with the
-    package's when the package got in the way."""
-    return subprocess.run([sys.executable, "-I", str(PKG / ".apm/skills/spec/scripts/open_items.py"), "001-slugs",
-                           *(["--package"] if trouble else [])], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
-
-
-def prompt(case, repo=None):
-    """What /spec gives the spec-reviewer: the folder, the plan's path and the open findings;
+def prompt(case):
+    """What /spec gives the spec-reviewer: the folder and the plan's path;
     what /build gives the acceptance-reviewer: the plan's path and the changed files."""
     if agent(case) == "retro-reviewer":
         answers = (case / "answers").read_text().strip() if (case / "answers").is_file() else "not answered"
-        trouble = (case / "trouble").read_text().strip() if (case / "trouble").is_file() else ""
-        issues = (f"The package's repo's open issues:\n{(case / 'package-issues').read_text().strip()}"
-                  if (case / "package-issues").is_file() else "The package's repo can't be reached.")
         return (f"Look back on this change. The branch: {branch(case)}. The plan: specs/plans/{plan(case).name}, "
-                f"removed by the commit HEAD. The user's answers, word for word: {answers} "
-                f"What open_items.py lists for this capability{' and the package' if trouble else ''}:\n"
-                f"{open_items(repo, trouble)}\nPackage trouble: " + (f"{trouble}\n{issues}" if trouble else "none"))
+                f"removed by the commit HEAD. The user's answers, word for word: {answers}")
     if is_one_step(case):
         return (f"Review this one-step change. The branch: {branch(case)}. The default branch: origin/main. "
                 f"The user's request: {(case / 'request').read_text().strip()} The user's answers: none, nothing was asked.")
@@ -235,13 +215,13 @@ def prompt(case, repo=None):
                 f"Changed files: {', '.join(built_files(case))}.")
     issue = (case / "issue").read_text().strip() if (case / "issue").is_file() else ""
     return (f"Review this spec change and its plan. The capability folder that changed: specs/{folder(case)}/. "
-            f"The plan: specs/plans/{plan(case).name}. Open findings for this capability: none."
+            f"The plan: specs/plans/{plan(case).name}."
             + (f" The issue the change was asked for (/spec was run on it): {issue}" if issue else ""))
 
 
 def command(text, claude="claude", session_id=None, agent="spec-reviewer"):
     sid = ["--session-id", session_id] if session_id else []
-    tests = [TEST_COMMAND] if agent == "acceptance-reviewer" else [SESSION_COUNTS] if agent == "retro-reviewer" else []
+    tests = [TEST_COMMAND] if agent == "acceptance-reviewer" else []
     return [claude, "-p", text, *sid, "--agent", agent,
             "--setting-sources", "project,local", "--strict-mcp-config",
             "--allowedTools", *READ_ONLY_BASH, *tests,
@@ -264,7 +244,7 @@ def main(argv=None):
         name, case = item
         repo = prepare(case, repos)
         sid = str(uuid.uuid4())
-        out = subprocess.run(command(prompt(case, repo), claude, sid, agent(case)), cwd=repo, capture_output=True, text=True,
+        out = subprocess.run(command(prompt(case), claude, sid, agent(case)), cwd=repo, capture_output=True, text=True,
                              stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
         report = out.stdout
         runs.save(sid, repo, work / "sessions" / name)

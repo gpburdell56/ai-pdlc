@@ -7,7 +7,7 @@ applyTo: "specs/**"
 
 - A capability's `spec.md` describes its current state: summary, goals, user journey, acceptance criteria, decisions and implementation. Keep them consistent with each other when anything changes.
 - No tasks, changelog or open-problem lists in specs. Tasks live only in a change's plan, `specs/plans/<branch>.md`, which exists on its spec branch until `/build` deletes it. History is in git.
-- **Open problems** a one-step change or `/bootstrap` leaves are in `specs/findings.md`, under the heading `# Findings`: one line each, `- <NNN-slug>: <what is wrong> — <how to reproduce it>` (`component <name>:` for a component, `no spec (<command or file>):` for something no spec covers: never the name of a capability it isn't about), deleted by the change that fixes it. It has no authority: it says what is wrong, not what is wanted. `/spec` and `/build` keep theirs in their commits, and `/retro` files them as `finding` issues in the tracker named in `specs/constitution.md`.
+- **Open problems** that a change leaves are in `specs/findings.md`, whichever way it was made, under the heading `# Findings`: one line each, `- <NNN-slug>: <what is wrong> — <how to reproduce it>` (`component <name>:` for a component, `no spec (<command or file>):` for something no spec covers: never the name of a capability it isn't about), deleted by the change that fixes it. It has no authority: it says what is wrong, not what is wanted.
 - **Glossary:** use the terms in `specs/glossary.md` exactly as written. Never define a term inside a spec; add or change glossary entries only after the user confirms. Each entry has a type (domain term, actor, component) and a one-line definition.
 - **User journey:** numbered steps of the main successful path, each naming its actor and the AC ids it covers, then one line per important alternative or failure path. System internals belong in Implementation.
 - Acceptance criteria use Given / When / Then and have ids (AC1, AC2…) that are never reused. Each must be provable by an automated test.
@@ -15,7 +15,7 @@ applyTo: "specs/**"
 - **Shared components** live in `specs/components/<name>.md`, with guarantees G1, G2… and a **Used by** list. A capability spec names the components it uses and never restates or overrides their behaviour; to change one, revise the component spec first. Create a component when a second capability needs the same behaviour as part of an existing capability, however small: a rule both must follow, such as how a name is shortened, counts even if it is two lines of code. Calling the first capability's public function as a black box is reuse, not sharing; copying or re-implementing part of its behaviour is sharing. Until then the part lives in its capability's Implementation section; don't create components for reuse that may never happen.
 - Specs follow the order of authority in `.claude/rules/pdlc.md`: the constitution, then the glossary, then component specs, then capability specs. A spec never contradicts a layer above it; change the higher layer first.
 - Each spec's first heading says what it is: `# Capability NNN: <Name>` (the folder's number) or `# Component: <Name>`. Right under it is its **Summary line**, `Summary: <what it does and for whom>`, on one line: `/spec` routes new work by these lines alone, so a reader must be able to tell from it whether the spec covers an area.
-- `specs/constitution.md` changes only when the user explicitly approves the change.
+- `specs/constitution.md` changes only when the user explicitly approves the change, as shown to them.
 
 ## What a criterion covers
 
@@ -32,6 +32,6 @@ A criterion records a behaviour someone had to decide. Tests record the examples
 Applies to every file in `specs/`: specs, component specs and the glossary.
 
 - **Plain language.** Short sentences in the active voice, one idea per sentence, everyday words. Say who does what: "the **Editor** saves the draft", not "the draft is persisted".
-- **No churn narrative.** Say what is, not how it got that way or what changed. Watch for: "previously", "now", "no longer", "we decided", "updated to", "changed from", "originally", "as discussed", "new" (as in "AC3 is new"). History belongs in git and the issue tracker. Treat these words as a prompt to look closer, not a ban: "creates a new account" is fine.
+- **No churn narrative.** Say what is, not how it got that way or what changed. Watch for: "previously", "now", "no longer", "we decided", "updated to", "changed from", "originally", "as discussed", "new" (as in "AC3 is new"). History belongs in git. Treat these words as a prompt to look closer, not a ban: "creates a new account" is fine.
 - **No jargon.** No buzzwords, internal slang or unexplained abbreviations. If a technical or domain term is truly needed, it must be in `specs/glossary.md`; otherwise use plain words.
 - **Exceptions.** Code names (functions, files, fields), written as `code`, are fine in Implementation and test tables. Decisions may name the rejected options and why; that is reasoning, not history. Retros describe what happened, so they may tell the story of the work.

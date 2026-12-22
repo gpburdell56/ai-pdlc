@@ -7,6 +7,20 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, open problems in one file, and a retro about the project only** (step (d) of the cut, after `e4efdb2`).
+  Reviewer cases 24/24, one run each, twice (the second after two fixes to the cases' own text). New: a plan that fixes a
+  listed problem; finished work whose fixed problem is still listed, and one that updates the list; a lesson that recurs
+  (a constitution proposal); trouble with the package only (no proposal). **Not run with a model:** /spec, /build, /retro, /sync
+  and /bootstrap themselves. Watch in the next e2e and later.py runs:
+  - /build adds a problem it leaves to `specs/findings.md` in the task's commit, and deletes the line of one it fixes;
+  - /spec puts a listed problem under **Fixes findings** word for word, and leaves the line in the file;
+  - an accepted BLOCKER has its line there, and the review line calls it accepted;
+  - the retro writes findings without asking, and in the constitution only a lesson the user approved;
+  - headless "treat every confirmation as approved" now lets a lesson into the constitution: is it a sound one?
+  - /bootstrap fills the Issue tracker and Pull requests lines without asking what the repo shows;
+  - /sync merges two branches that both changed `specs/findings.md`.
+  No retro reports faults in the package now, so reading a run has to find them.
+
 - **2026-12-22, the faults of both replays fixed** (after `f0d38ee`). Reviewer cases 21/21, one run each, with the new
   one-step-input-let-in-elsewhere: a stored line break is a BLOCKER, and the fix it gives is a line in the findings file. **Not run with
   a model:** the changed steps of /spec, /build, /sync, /bootstrap and the change rule. Watch in the next e2e and later.py runs:

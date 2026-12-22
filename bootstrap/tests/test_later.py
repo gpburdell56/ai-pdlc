@@ -293,7 +293,7 @@ elif prompt.startswith("/build"):
     git("switch", "-q", branch)
     git("rm", "-rq", "specs/plans")
     commit("done/" + branch.split("/")[1], "Build 001: x\\n\\nReview: 1 rounds, ready")
-    git("commit", "-q", "--allow-empty", "-m", "Retro 001: x\\n\\nPackage trouble: none")
+    git("commit", "-q", "--allow-empty", "-m", "Retro 001: x\\n\\nLessons: none")
     git("push", "-q")
 elif prompt.startswith("/sync"):
     git("switch", "-q", prompt.split()[1])
@@ -362,7 +362,6 @@ class Pieces(unittest.TestCase):
         later.save_state(self.work, "package", self.work / "sample.git")
         j = self.unit("package", "sms")
         self.assertEqual((j["rounds"], len(self.files("package", "sms")[1])), (3, 1))
-        self.assertEqual(later.trouble(j["folder"], j["messages"]), ([("sms.2-build", 0)], ["none"]))
         j = self.unit("package", "first-day")
         self.assertEqual((j["clean"], j["merged"], j["redone"]), (True, True, None))
         self.assertEqual(len(self.files("package", "first-day")[1]), 2)

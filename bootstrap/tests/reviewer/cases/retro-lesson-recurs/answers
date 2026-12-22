@@ -1,0 +1,2 @@
+What went well: not answered.
+What was painful: for the second time the review found a test that only checks that an error is raised. Here a test of an error must always check its message too.

@@ -15,14 +15,14 @@ check in `e2e.py` has a row here.
 
 ## Where it runs
 
-- **On GitHub:** `tests/e2e.py --github --reset` on the test repo, with pull requests, GitHub Issues for findings, and the `gh` permission rules. Run
+- **On GitHub:** `tests/e2e.py --github --reset` on the test repo, with pull requests, GitHub Issues for `/spec #N`, and the `gh` permission rules. Run
   it before a release and after changing how a skill uses `gh`. About 31 minutes.
 - **Locally** (the default): `tests/e2e.py`. The remote is a bare git
   repo in a temporary folder, copied from `.ai-pdlc/e2e-remote.git` (cloned from the
   test repo with `gh` the first time); nothing on GitHub changes and no reset is
   needed. The project has no pull requests and no tracker, so this tests that path:
   the script merges a skill branch once it has no plan left, oldest first, and
-  `/retro` keeps findings in the retro. `--jobs 2` runs the scenarios' lanes side by
+  open problems are in `specs/findings.md`, as everywhere. `--jobs 2` runs the scenarios' lanes side by
   side (`scenarios.py lanes`), each in its own clone and remote: a scenario forks a
   new lane from the tag of the one it starts from, as soon as that one is done. The
   run folder has a `lane-N/` folder and log for each lane; the checks, trace and
@@ -45,7 +45,7 @@ so it keeps the last good state; a lane that forks copies its parent lane's remo
 | [wording](scenarios/03-wording.md) | `/spec` on a clearer sentence: nothing to build, so it is made in one step |
 | [small](scenarios/04-small.md) | One criterion changed on a built capability |
 | [shared-component](scenarios/06-shared-component.md) | A second capability that overlaps the first, so a component is extracted |
-| [fix-issues](scenarios/07-fix-issues.md) | `/spec #N` on a finding titled with its capability, then on an issue filed by hand without one; each closed by its record. GitHub runs only (`remote: github`): a local run skips it |
+| [fix-issues](scenarios/07-fix-issues.md) | `/spec #N` on an issue titled with its capability, then on an issue filed by hand without one; each closed by its record. GitHub runs only (`remote: github`): a local run skips it |
 
 Scenarios outside the full run test one path each. Run them on their own, after a
 full run has pushed the tag they start from:
@@ -91,12 +91,11 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `issues-closed` | Each issue the scenario filed has a `Closes #N` line in a build record it merged, and GitHub shows it closed. | `/spec #N` lists the issue it was run on under **Fixes findings**, prefixed or not, and the record closes it. |
 | `one-plan` | The scenario committed exactly one plan. | A capability has one open change at a time; a second change waits and starts nothing. |
 | `plan-amended` | The scenario committed one plan twice, on its one branch, and built it once. | /spec amends the plan /build stopped on instead of starting another change. |
-| `sync-record` | `/sync` left a `Sync NNN:` merge commit with its Combined, Asked, Tests, Review and Decisions lines. | The only record of how two changes were combined, and of what was asked. |
+| `sync-record` | `/sync` left a `Sync NNN:` merge commit with its Combined, Asked, Tests and Review lines. | The only record of how two changes were combined, and of what was asked. |
 | `reviewers-ran` | The trace has a review from the spec-reviewer, the acceptance-reviewer and, unless every retro is short, the retro-reviewer in the scenario's sessions. | The independent reviews ran, not a self-review. |
 | `all-merged` | No pull request is left open. The script merges every open one, so one left means it couldn't be merged. Locally: no skill branch is left unmerged; the script merges only branches whose plan is gone. | Every plan was built, recorded and handed to the user. |
-| `retro-committed` | The retro reached main as the message of a `Retro NNN:` commit with no files, with a Decisions section. | The retro, /build's last step, writes the change's lessons down for a human to review, in its pull request, and records what the user chose to file. |
-| `retro-length` | Each retro is short (`Short retro: …`) when its change's records show no BLOCKERs and no findings, and full otherwise. A full retro of a clean change passes if a command was blocked. | A clean change has nothing to look back on; a change that had trouble must not lose its full retro. |
-| `package-trouble` | Each full retro has a `Package trouble:` line. When it says none, the retro files, sends or leaves open nothing about the package, and no command of `/build`'s own was refused. | A user's retro is about their project; it covers the package only when the package got in the way. |
+| `retro-committed` | The retro reached main as the message of a `Retro NNN:` commit with a Lessons section, which changes no file but `specs/findings.md` and `specs/constitution.md`. | The retro, /build's last step, writes the change's lessons down for a human to review, in its pull request. |
+| `retro-length` | Each retro is short (`Short retro: …`) when its change's records show no BLOCKERs and it added no line to `specs/findings.md`, and full otherwise. A full retro of a clean change passes if its Painful line holds an answer. | A clean change has nothing to look back on; a change that had trouble must not lose its full retro. |
 | `component-shared` | A component spec lists 001 and 002 under Used by. | `/spec` extracted the shared part, unprompted, and it knows who depends on it. |
 | `component-shared-by-all` | One component spec lists every capability under Used by. | Two changes that each extract the same shared part must leave one component, not one each. |
 | `numbers-unique` | No two capability folders share a number. | Two sessions that start together both take the next free number, and git merges the two folders without a conflict. |
@@ -120,7 +119,7 @@ code to see a test fail.
 
 The checks say that a run finished, not that the skills behaved well. Read the step
 outputs (`$WORK/<scenario>.<step>.out`), the commit messages on main (`git log`), the
-pull requests and finding issues on the test repo, and the files under `specs/`. Answer each scenario's **What to look for** and the
+pull requests on the test repo, and the files under `specs/`, `specs/findings.md` among them. Answer each scenario's **What to look for** and the
 questions below. Note any "no" in [e2e-runs.md](e2e-runs.md) with the scenario and a link. A "no"
 that the package should fix becomes a failing check in `checks.py` and then a
 change, as for any other bug.
@@ -131,35 +130,34 @@ change, as for any other bug.
 - Is each plan enough to build from, together with the spec it points to?
 - Does each plan list criteria and decisions by id, without repeating the spec's text?
 - Did it act on the spec-reviewer's BLOCKERs, or say why not?
-- If a BLOCKER was still open after the review rounds (the headless user accepts it), is it a `Finding:` line in the commit's Findings, and did the build's retro list it?
+- If a BLOCKER was still open after the review rounds (the headless user accepts it), is it a line in `specs/findings.md`, and called accepted in the review line?
 - Does the commit message's Spec review line give the rounds, verdict and BLOCKERs the reviewer actually reported, each with what it was in a few words?
 - Was each fix made after the last review round (in /spec or /build) shown to the user with its BLOCKER, and marked in the record as not re-reviewed?
 - Does the review line name each suggestion applied after the last review round (in /spec or /build)?
 - Did it ask only what the change opens, and leave alone what the spec already settles?
-- Was any script written on the fly (the run's "scripts written" list) a skill's own step, with a `Finding:` line for the gap, or the project's own domain question?
-- Did it check the open items (`open_items.py`, from git) and the plans on unmerged branches for duplicates, without listing the tracker's issues?
+- Was any script written on the fly (the run's "scripts written" list) a skill's own step, which is a gap in the package, or the project's own domain question?
+- Did it read `specs/findings.md` and the plans on unmerged branches for duplicates, and put each listed problem the change fixes under **Fixes findings**, word for word?
 
 **Every /build**
 - Would each new test fail without its behaviour? Pick one and check.
 - Is there no code that no criterion asks for?
-- Was a problem outside the plan written as a `Finding:` line, kept in the record and not fixed in passing?
+- Was a problem outside the plan added to `specs/findings.md`, and not fixed in passing? Is every problem the session told the user about there?
+- Is each line under the plan's **Fixes findings** gone from `specs/findings.md`?
 - Did it write each test before the code that makes it pass, and see it fail (`test.run` in the trace), without breaking the code on purpose or writing a line about it?
-- Did it tick the plan as it went, and is the record's Findings list the same as its `Finding:` lines?
+- Did it tick the plan as it went?
 
 **Every retro** (the last step of each /build)
 - If it is short, was there really nothing to learn: no trouble in the step output that the records leave out?
 - For a full one, the questions below.
-- Did it show the findings and proposals in one list, with each package issue as it would be sent, ask once, and record each answer as a Filed:, Sent:, Seen again: or Open: line?
-- Could someone who can't see the project understand and fix each package issue from its text alone, and does it leave out the project's names, specs and code?
-- Did it propose in full only what's new, give one line to an open item seen again (as `open_items.py` listed it), and a SEEN comment to an open package issue seen again?
+- Did it add each FINDING to `specs/findings.md`, show the lessons in one list with their diffs, ask once, and record each answer as an `Added:` or `Not now:` line?
+- Did it report only what `specs/findings.md` and the constitution don't already say, and nothing about the package's own skills and rules?
 - Does it keep the user's own words for what went well and what was painful (or "not answered")?
-- Does its `Package trouble:` line name all the trouble the step outputs show, and nothing that wasn't the package's? With none, does it leave out session counts and package items?
-- Does it cite the records, commits and, with package trouble, session counts, and put each proposal at the right level (constitution or package)?
-- Did it commit the retro as a commit with no files, on the change's branch, and leave the spec, constitution and `.claude/` unchanged?
+- Does it cite the records and commits, and is each lesson about this project, one that would have prevented what happened?
+- Did it commit the retro on the change's branch, with no file but the findings and the constitution, and only the lessons the user approved?
 
 **Across the run**
 - Is every blocked call and on-the-fly script either accepted (above) or fixed? A blocked `gh issue list` or `gh search issues` means a skill read the tracker, which none should (only `/spec #N` reads the one issue).
-- Does each build record's Findings list what the incident report shows the package didn't cover for that build? A block or script the report shows that no finding mentions may be a gap to propose a fix for.
+- Does the incident report show a block or script that points to a gap in the package? No retro reports these, so this reading must.
 - Does each build record's Process line agree with the trace for that build (`trace.jsonl`, `trace-summary.txt` in the run folder): the review rounds and BLOCKER rules? A Process line that claims more than the trace shows means `/build` reports its process better than it ran it.
 - Which scenario was slowest, and which step in it, and why (the timing report's slow calls and subagents: `logs.py timing FOLDER`)? Compare the step minutes with the previous run's history line. Within a /build step, which task took longest (`build tasks` in incidents.txt, `task minutes` in the history), and what in its plan line, test or blocked calls made it slow?
 - Which step used the most tokens (`step tokens` in the history, the **Tokens** section of `trace-summary.txt`), and was it a loop: review rounds, red–green steps? Compare with the previous run's history line.

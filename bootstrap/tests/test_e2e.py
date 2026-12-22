@@ -148,10 +148,10 @@ class Records(unittest.TestCase):
         git(self.clone, "commit", "-q", "--allow-empty", "-m", message)
         git(self.clone, "push", "-q", "origin", "HEAD")
 
-    def test_a_retro_is_a_commit_with_no_files_and_its_decisions(self):
+    def test_a_retro_is_a_commit_with_its_lessons_and_no_other_files(self):
         self.spec()
         self.build()
-        self.retro("Retro 001: title\n\nOutcome: done\n\nDecisions:\nNot filed: slugify(None) raises TypeError")
+        self.retro("Retro 001: title\n\nOutcome: done\n\nLessons:\nAdded: pass the date in", file="specs/constitution.md")
         self.run_.merge_local()
         self.assertTrue(e2e.check_retro_committed(self.run_, "s"))
 
@@ -161,38 +161,46 @@ class Records(unittest.TestCase):
         self.run_.merge_local()
         self.assertFalse(e2e.check_retro_committed(self.run_, "s"))  # no retro
         git(self.clone, "checkout", "-q", "spec/001-title")
-        self.retro("Retro 001: title\n\nDecisions:\nNot filed: x", file="retro.md")
+        self.retro("Retro 001: title\n\nLessons: none", file="retro.md")
         self.run_.merge_local()
-        self.assertFalse(e2e.check_retro_committed(self.run_, "s"))  # a retro with a file
+        self.assertFalse(e2e.check_retro_committed(self.run_, "s"))  # a retro with a file of its own
 
-    def change(self, retro, spec="none", build="none", findings="none"):
+    def change(self, retro, spec="none", build="none", findings=""):
         """A merged change whose records say this, and its retro."""
         git(self.clone, "checkout", "-q", "-b", "spec/001-title")
         for message in (
                 f"Spec 001: title\n\nSpec review: 1 round, ready (BLOCKERs: {spec}; suggestions left open: none)\n"
-                "Findings:\n- none\nPlan: specs/plans/001-title.md",
+                "Plan: specs/plans/001-title.md",
                 f"Build 001: title\n\nReview: 1 round, ready (BLOCKERs: {build}; suggestions left open: name it)\n"
-                f"Process: 1 tasks (0 added)\nFindings:\n- {findings}\nPlan: removed specs/plans/001-title.md"):
+                "Process: 1 tasks (0 added)\nPlan: removed specs/plans/001-title.md"):
+            if findings and message.startswith("Build"):
+                Path("specs").mkdir(exist_ok=True)
+                Path("specs/findings.md").write_text(f"# Findings\n\n- 001-title: {findings}\n")
+                git(self.clone, "add", "-A")
             git(self.clone, "commit", "-q", "--allow-empty", "-m", message)
         self.retro(retro)
         self.run_.trace = self.tmp / "trace.jsonl"
         self.run_.trace.write_text("")
         self.run_.merge_local()
 
-    SHORT = "Retro 001: title\n\nShort retro: no BLOCKERs, no findings, no blocked commands.\n\nDecisions: none"
-    FULL = "Retro 001: title\n\nOutcome: done\n\nDecisions:\n- none"
+    SHORT = "Retro 001: title\n\nShort retro: no BLOCKERs and no findings.\n\nLessons: none"
+    FULL = "Retro 001: title\n\nOutcome: done\n\nPainful: not answered\n\nLessons: none"
 
     def test_a_clean_change_gets_a_short_retro(self):
         self.change(self.SHORT)
         self.assertTrue(e2e.check_retro_length(self.run_, "s"))
         self.assertTrue(e2e.check_retro_committed(self.run_, "s"))
 
-    def test_a_full_retro_of_a_clean_change_is_a_miss_unless_a_command_was_blocked(self):
-        self.change(self.FULL)
-        self.assertFalse(e2e.check_retro_length(self.run_, "s"))
-        session = "11111111-2222-3333-4444-555555555555"
-        self.run_.sessions.write_text(f"s.2-build\t{self.tmp / (session + '.jsonl')}\n")
-        self.run_.trace.write_text('{"session": "%s", "event": "blocked", "tool": "Bash", "command": "python3 -c"}\n' % session)
+    def test_a_full_retro_of_a_clean_change_is_a_miss_unless_the_user_had_something_to_add(self):
+        for painful, right in (("not answered", False), ('"not answered"', False), ("the tests broke on the 1st", True)):
+            with self.subTest(painful=painful):
+                self.tearDown()
+                self.setUp()
+                self.change(self.FULL.replace("not answered", painful))
+                self.assertEqual(e2e.check_retro_length(self.run_, "s"), right)
+
+    def test_a_change_that_left_a_finding_gets_a_full_retro(self):
+        self.change(self.FULL, findings="slugify(None) raises TypeError")
         self.assertTrue(e2e.check_retro_length(self.run_, "s"))
 
     def test_a_short_retro_must_be_earned(self):
@@ -203,50 +211,6 @@ class Records(unittest.TestCase):
                 self.setUp()
                 self.change(self.SHORT, **kw)
                 self.assertFalse(e2e.check_retro_length(self.run_, "s"))
-
-    def trouble(self, line, decisions="- none", blocked=None):
-        """check_package_trouble on a full retro with this line, in a run with this blocked call."""
-        self.tearDown()
-        self.setUp()
-        self.change(f"Retro 001: title\n\n{line}\n\nOutcome: done\n\nDecisions:\n{decisions}")
-        session = "11111111-2222-3333-4444-555555555555"
-        self.run_.sessions.write_text(f"s.2-build\t{self.tmp / (session + '.jsonl')}\n")
-        if blocked is not None:
-            self.run_.trace.write_text('{"session": "%s", "event": "blocked", "tool": "Bash", "command": "x"%s}\n'
-                                       % (session, blocked))
-        return e2e.check_package_trouble(self.run_, "s")
-
-    def test_a_full_retro_covers_the_package_only_when_it_caused_trouble(self):
-        self.assertTrue(self.trouble("Package trouble: none"))
-        self.assertTrue(self.trouble("Package trouble: none", "Open: 001-slugs: a gap in AC2"))
-        self.assertTrue(self.trouble("Package trouble: python3 -c was refused", "Open: package: allow it", blocked=""))
-        self.assertFalse(self.trouble("Package trouble: none", "Open: package: a faster review"))
-        self.assertFalse(self.trouble("Package trouble: none", "Sent: a/b#3 a faster review"))
-        self.assertFalse(self.trouble("Outcome: no such line"))
-
-    def test_package_trouble_may_be_a_list(self):
-        self.assertTrue(self.trouble("Package trouble:\n- a script on the fly\n- the plan contradicts /build",
-                                     "Open: package: allow it", blocked=""))
-        self.assertFalse(self.trouble("Package trouble:\n- none", "Open: package: a faster review"))
-        self.assertFalse(self.trouble("Package trouble:\n\nOutcome: it did"))
-
-    def test_a_refused_command_in_build_is_package_trouble(self):
-        self.assertFalse(self.trouble("Package trouble: none", blocked=""))
-        # /build doesn't see what a reviewer agent was refused.
-        self.assertTrue(self.trouble("Package trouble: none", blocked=', "agent": "spec-reviewer"'))
-
-    def test_a_refused_command_counts_only_against_its_own_changes_retro(self):
-        session = "11111111-2222-3333-4444-555555555555"
-        for branch, right in (("spec/002-other", True), ("spec/001-mine-too", True), ("spec/001-mine", False)):
-            with self.subTest(branch=branch):
-                self.trouble("Branch: spec/001-mine \u00b7 Pull request: none\n\nPackage trouble: none", blocked="")
-                with self.run_.trace.open("a") as f:
-                    f.write('{"session": "%s", "event": "skill.run", "arguments": "%s \u2014 run"}\n' % (session, branch))
-                self.assertEqual(e2e.check_package_trouble(self.run_, "s"), right)
-
-    def test_a_short_retro_needs_no_package_trouble_line(self):
-        self.change(self.SHORT)
-        self.assertTrue(e2e.check_package_trouble(self.run_, "s"))
 
     def test_no_retro_has_no_right_length(self):
         self.spec()

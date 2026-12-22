@@ -1,6 +1,6 @@
 # Proposal: a package that reviews session logs
 
-Status: proposed 2026-12-22, not built. Do it after the package part leaves `/retro` (step (d) of the cut).
+Status: proposed 2026-12-22, not built. The package part has left `/retro` (step (d) of the cut), so nothing in a user's project reports faults in the package now.
 
 ## What it does
 
@@ -21,8 +21,8 @@ written for a step that should have had one. The user picks what to send; only t
   review any skills, rules or agents, a team's own included.
 - **It judges bootstrap,** so it shouldn't ship, change or be removed with it.
 - **It reads private text.** Someone should choose to install that, not get it with a spec workflow.
-- **Cost:** a second package to version, test and release, and a log reader of its own. `session_stats.py` in bootstrap can go when
-  the package part leaves `/retro`, if nothing else there needs it; the rendering in `bootstrap/tests/replay.py` is the start of the new one.
+- **Cost:** a second package to version, test and release, and a log reader of its own. `bootstrap/tests/session_stats.py`, which
+  left the package with that part, and the rendering in `bootstrap/tests/replay.py` are its start.
 - **The link between them** is one line in bootstrap's README that suggests it.
 
 ## What it must handle

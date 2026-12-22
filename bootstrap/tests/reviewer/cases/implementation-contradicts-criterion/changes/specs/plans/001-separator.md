@@ -25,7 +25,7 @@ A caller can choose the character that joins a Slug's words, because some sites 
 ## How to work
 - **Run the tests:** `python3 -m unittest`
 - **Lint / typecheck:** none configured
-- Test first, as `/build` and `.claude/rules/coding.md` say. In the specs, change only the Implementation section, to describe the code as built. Don't work outside this plan's scope: if a criterion or decision gets in the way, stop and tell the user to run `/spec`. A problem this plan doesn't cover becomes a `Finding:` line for the record, not a fix in this change.
+- Test first, as `/build` and `.claude/rules/coding.md` say. In the specs, change only the Implementation section, to describe the code as built. Don't work outside this plan's scope: if a criterion or decision gets in the way, stop and tell the user to run `/spec`. A problem this plan doesn't cover becomes a line in `specs/findings.md`, not a fix in this change.
 
 ## Tasks
 - [ ] (AC3) Add a test that "Hello World" with `.` gives `hello.world`, watch it fail, then add the `separator` argument to `slugify`

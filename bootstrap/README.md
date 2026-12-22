@@ -10,16 +10,16 @@ apm install <owner>/ai-pdlc/bootstrap#bootstrap-v0.2.0
 
 If the repo has no `.claude/` or `CLAUDE.md` yet, add `--target claude` (the package doesn't restrict targets, so APM needs to detect or be told which agent you use).
 
-Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use for open problems (findings) and lessons to apply (proposals), if any, creates `specs/constitution.md`, `specs/glossary.md` and `specs/README.md`, interviews you for the project's principles and first glossary entries, and adds `@specs/constitution.md` to your `CLAUDE.md`, all on a `pdlc/bootstrap` branch with a pull request for you to merge. It never overwrites existing files.
+Then, in Claude Code, run `/bootstrap` once. It creates `specs/constitution.md`, `specs/glossary.md` and `specs/README.md`, interviews you for the project's principles and first glossary entries, and adds `@specs/constitution.md` to your `CLAUDE.md`, all on a `pdlc/bootstrap` branch with a pull request for you to merge. It never overwrites existing files.
 
 ## What gets installed
 
 | Primitive | Name | What it does |
 | --- | --- | --- |
 | Skill | `/bootstrap` | One-time setup of `specs/` and the constitution |
-| Skill | `/spec` | Takes new work or a change: first interviews you about the problem and its domain (actors, inputs, outputs, edge cases, error states), in full for a new capability and only about what the change opens for an existing one. Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions, implementation) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate plans and open findings, and writes the plan `/build` works from, with a task checklist; commits both on the spec branch |
+| Skill | `/spec` | Takes new work or a change: first interviews you about the problem and its domain (actors, inputs, outputs, edge cases, error states), in full for a new capability and only about what the change opens for an existing one. Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions, implementation) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate plans and for listed problems it fixes, and writes the plan `/build` works from, with a task checklist; commits both on the spec branch |
 | Skill | `/build` | Works each plan against the current spec, red → green → refactor, on the plan's branch, ticking its checklist; its last commit deletes the plan and records what was done, and it opens the change's pull request |
-| Skill | `/retro` | The retro of one change, which `/build` runs as its last step: asks what went well and what was painful, has `retro-reviewer` look back on it (a change with no BLOCKERs, findings or blocked commands gets a three-line retro without it), asks you once which of its findings and proposals to file: the project's in your tracker, and, when the package itself got in the way, the package's sent back to the package's repo (`gpburdell56/ai-pdlc`, for its collaborators; your tracker, labelled `package`, when you can't reach it), and commits the retro as the message of a `Retro NNN:` commit on the change's branch, with your answers, so it joins the pull request |
+| Skill | `/retro` | The retro of one change, which `/build` runs as its last step: asks what went well and what was painful, has `retro-reviewer` look back on it (a change with no BLOCKERs and no findings, and nothing you want to add, gets a three-line retro without it), adds problems nobody wrote down to `specs/findings.md`, asks you once which lessons to add to the constitution, and commits the retro as the message of a `Retro NNN:` commit on the change's branch, with your answers, so it joins the pull request |
 | Skill | `/sync` | Brings an open branch (`spec/*`, or `change/*` from a one-step change) up to date when it clashes with what merged since, in git or only in meaning (one number taken twice, two components for one rule, one guarantee changed two ways): merges the default branch into it, combines what both changes mean in specs, tests and code, asks you where both decided the same thing differently, and has `acceptance-reviewer` review the result |
 | Instruction | `change` | Always-on (`.claude/rules/change.md`): how a change asked for in plain words is made, with no command: spec, tests and code in one step on a `change/<words>` branch, problems left for later in `specs/findings.md`, one independent review at the end; and what to do when a request goes against a recorded reason |
 | Instruction | `pdlc` | The rules of the skills (`.claude/rules/pdlc.md`), the same in every project: order of authority, principles, branches and the base definition of done. Not always on: each skill reads it first |
@@ -28,9 +28,9 @@ Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use 
 | Instruction | `grill` | How `/bootstrap` and `/spec` interview the user (`.claude/rules/grill.md`, scoped to `specs/**`): one question at a time with a recommended answer, until no branch is open |
 | Agent | `spec-reviewer` | Independent, read-only review of a spec change and its plan; `/spec` calls it before committing them (`.claude/agents/`) |
 | Agent | `acceptance-reviewer` | Independent, read-only review of finished work against its plan and the coding rules; `/build` calls it before its last commit, `/sync` before it commits a merge, and a one-step change at its end |
-| Agent | `retro-reviewer` | Independent, read-only retro of a finished change from its records, and, when the package got in the way, its session counts (`session_stats.py`, counts only); `/retro` calls it, as `/build`'s last step |
+| Agent | `retro-reviewer` | Independent, read-only retro of a finished change from its records; `/retro` calls it, as `/build`'s last step |
 
-All skills are user-invoked only (`disable-model-invocation: true`). The agents only report; the skill that calls them acts on the findings. No MCP servers and no hooks. Rules are installed to `.claude/rules/`; the package never writes `AGENTS.md` or changes `CLAUDE.md` (only `/bootstrap` adds one import line). `/bootstrap` also offers permission rules for `.claude/settings.json`, so you aren't asked to approve every git, pull request and tracker command the skills run: it shows them first, only adds, and its deny rules stop Claude from merging pull requests and deleting issues. The package's scripts (`check_specs.py`, `trace.py` and two `/bootstrap` helpers) use the Python standard library only. Don't run `apm compile` for this package: it would generate `AGENTS.md` from the rules.
+All skills are user-invoked only (`disable-model-invocation: true`). The agents only report; the skill that calls them acts on the report. No MCP servers and no hooks. Rules are installed to `.claude/rules/`; the package never writes `AGENTS.md` or changes `CLAUDE.md` (only `/bootstrap` adds one import line). `/bootstrap` also offers permission rules for `.claude/settings.json`, so you aren't asked to approve every git and pull request command the skills run: it shows them first, only adds, and its deny rules stop Claude from merging pull requests and deleting issues. The package's scripts (`check_specs.py`, `open_branches.py` and `permissions.py`) use the Python standard library only. Don't run `apm compile` for this package: it would generate `AGENTS.md` from the rules.
 
 ## Workflow
 
@@ -63,7 +63,7 @@ flowchart TD
     open -- "yes: built,<br/>not merged" --> waitmerge["Stop: merge it first"]
     open -- no --> fresh["Branch spec/NNN-change<br/>from the default branch"]
     amend --> read
-    fresh --> read["Read spec.md and the component<br/>specs it uses; list its open items"]
+    fresh --> read["Read spec.md and the component<br/>specs it uses; the listed problems"]
     read --> work{"Anything to build?"}
 
     work -- "no: only wording,<br/>a link or a new term" --> onestep["Make it in one step,<br/>as the change rule says:<br/>no plan, one review"]
@@ -84,19 +84,19 @@ flowchart TD
     blockers -- "unsettled choice" --> interview
     blockers -- "wording, ids, links" --> validate
     blockers -- "still open after 2:<br/>you don't accept it" --> stopspec["Stop: tell you<br/>what is still open"]
-    blockers -- "none, or you accept<br/>them as findings" --> file["You confirm the scope; commit the<br/>spec and the plan, push; no pull<br/>request yet"]
+    blockers -- "none, or you accept them:<br/>lines in findings.md" --> file["You confirm the scope; commit the<br/>spec and the plan, push; no pull<br/>request yet"]
 
     file --> build("/build NNN<br/>on the plan's branch:<br/>red, green, refactor for each task")
-    build -. "problem outside the plan" .-> finding["Finding: line,<br/>filed by the retro"]
+    build -. "problem outside the plan" .-> finding["A line in<br/>specs/findings.md"]
     build -. "a criterion or decision<br/>must change: stop" .-> input
     build --> accrev[["acceptance-reviewer"]]
     accrev -- "BLOCKER, up to 2 rounds" --> build
     accrev -- "still open after 2:<br/>you don't accept it" --> stopbuild["Stop: it needs<br/>/spec or more work"]
-    accrev -- "ready, or you accept<br/>the rest as findings" --> close["Last commit deletes the plan,<br/>its message is the record, with a<br/>Closes line for each finding it fixes;<br/>then /build opens the pull request"]
+    accrev -- "ready, or you accept the rest:<br/>lines in findings.md" --> close["Last commit deletes the plan,<br/>its message is the record, with a<br/>Closes line for the issue it fixes;<br/>then /build opens the pull request"]
     close --> retro("/retro, /build's last step:<br/>asks you two questions")
     retro -- "a clean change:<br/>a short retro" --> clash
     retro --> retrorev[["retro-reviewer"]]
-    retrorev --> filing["You choose once which findings and<br/>proposals to file; it files them and<br/>commits the retro on the branch"]
+    retrorev --> filing["Problems nobody wrote down go in<br/>findings.md; you say which lessons go<br/>in the constitution; the retro is<br/>committed on the branch"]
     filing --> clash{"Does it still fit with<br/>what merged since?"}
     clash -- yes --> merge
     clash -- no --> sync("/sync: merge the default branch<br/>into the branch, combine<br/>what both changes mean")
@@ -124,19 +124,18 @@ The loop names the file because a scheduled prompt can't start a user-invoked sk
 
 ## Requirements
 
-Git (2.38 or later for `/sync`), Claude Code and Python 3 for the scripts. Pull requests through the `gh` CLI are optional: without them the skills tell you which branch to merge. An issue tracker is optional and holds only findings and proposals: GitHub Issues through the `gh` CLI, or Jira, Linear or another tracker through its MCP server. `/retro` asks you about each finding and proposal before filing it; without a tracker it records them as `Open:` lines in its commit.
+Git (2.38 or later for `/sync`), Claude Code and Python 3 for the scripts. Pull requests through the `gh` CLI are optional: without them the skills tell you which branch to merge. An issue tracker is optional: `/spec #12` starts a change from an issue, read through the `gh` CLI or your tracker's MCP server. The skills write nothing there.
 
 ## Principles
 
-- One spec per capability, kept indefinitely. It holds the current state only; each change's tasks are in its plan on its branch, the record of each change is in its commit messages, open problems are `finding` issues in your tracker, and history is in git.
+- One spec per capability, kept indefinitely. It holds the current state only; each change's tasks are in its plan on its branch, the record of each change is in its commit messages, open problems are lines in `specs/findings.md`, and history is in git.
 - `/build` always reads the spec's current version.
 - One step by default. `/spec` and `/build` split a change in two, with a plan and a review between, only when you ask for them, and take the same steps for every change; how much they ask depends on what the change leaves open.
 - Every behaviour change starts with a failing test.
 - Rules shared by every project live in the package and update with it; `specs/constitution.md` holds only this project's facts and added rules, and may tighten the package rules but never contradict them. When two layers disagree, the higher one wins: package rules, constitution, glossary, component specs, capability specs, tests, code.
-- Approvals happen in conversation; `/retro` proposes but never applies changes to shared rules.
-- A package issue `/retro` sends is written for a reader who can't see your project: the version, the skill and step, what happened word for word, how to reproduce it with the package alone, and the change as a diff, with your project's names, specs and code left out. You see it before it is sent.
-- The tracker holds only `finding` and `proposal` issues, and the skills only file them: what is still open comes from git (the retros' Decisions lines and the `Closes` lines), so it reads the same with any tracker or none. Planned work is the open `spec/*` branches, each carrying its plan, so the process works the same on any tracker, or none, and with or without pull requests.
-- The record of each change is in git, where the whole team and `/retro` read it: `/spec`'s commit message has the spec review, `/build`'s last commit message has the acceptance review, the process and findings. The package keeps no other log, and adds no hook: `/retro` reads only counts from Claude Code's own session logs, on the machine they were made on, and only when the package got in the way; skills state their findings on a fixed line (`Finding:`) so the record and the test harness can read them back.
+- Approvals happen in conversation; `/retro` writes in the constitution only the lessons you approve, and never changes the package's rules.
+- A problem a change leaves is a line in `specs/findings.md`: what is wrong and how to reproduce it. It is added on the change's branch and deleted by the change that fixes it, so it is reviewed and merged with the work, and reads the same with any tracker or none. Planned work is the open `spec/*` branches, each carrying its plan, so the process works with or without pull requests.
+- The record of each change is in git, where the whole team and `/retro` read it: `/spec`'s commit message has the spec review, `/build`'s last commit message has the acceptance review and the process. The package keeps no other log, adds no hook and doesn't read Claude Code's session logs.
 
 ## Developing
 

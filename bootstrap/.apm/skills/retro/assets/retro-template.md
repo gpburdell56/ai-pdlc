@@ -2,34 +2,26 @@ Retro NNN: <the plan's title>
 
 Branch: spec/NNN-<change> · Pull request: <link, or none>
 
-Package trouble: <each, in a few words, or none>
-
 Outcome:
 <!-- What the change set out to do (its plan's goal) and whether it did, by its record. -->
 
 Went well: <the user's words, or "not answered">
 Painful: <the user's words, or "not answered">
 
-What the records and logs show:
-<!-- Review rounds and their rules; tasks added while building; how the spec changed while it was built.
-     With package trouble: minutes and tokens per task, blocked commands and scripts written on
-     the fly (session counts, or "no session logs on this machine"). Against the earlier retros where something recurs:
-     an open item seen again is one line, "seen again: #N" or "seen again: <the item>". -->
+What the records show:
+<!-- Review rounds and their rules; tasks added while building; how the spec changed while it was built;
+     the problems the change left in specs/findings.md. Against the earlier retros where something
+     recurs: one line, "seen again: <what>". -->
 
-Decisions:
-<!-- One line for each item the user chose to file, send or comment on, or left for later
-     (none for one they said no to):
-     Filed: #N <title>                   (the project's tracker)
-     Sent: <package repo>#N <title>      (the package's repo)
-     Seen again: <package repo>#N        (a comment on the package's open issue)
-     Open: <title>                       (left for later, or no tracker)
-     Each title starts with whose it is: `<NNN-slug>: …`, `component <name>: …` or
-     `package: …`; open_items.py reads that prefix. -->
+Lessons:
+<!-- One line for each lesson proposed for the constitution (none for one the user said no to), or "none":
+     Added: <lesson>      (in specs/constitution.md, in this commit)
+     Not now: <lesson> -->
 
 <!-- The short form, for a clean change (step 1 of /retro). It is the whole message: -->
 Retro NNN: <the plan's title>
 
-Short retro: no BLOCKERs, no findings, no blocked commands.
+Short retro: no BLOCKERs and no findings.
 Went well: <the user's words, or "not answered"> · Painful: <the user's words, or "not answered">
 
-Decisions: none
+Lessons: none

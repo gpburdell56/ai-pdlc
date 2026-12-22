@@ -53,7 +53,7 @@ MODEL = "claude-opus-5-6"
 TOOLS = ["Bash(python3 -m billing:*)"]
 # The package's scripts a one-step session may reach for, as /bootstrap's rules allow them.
 SCRIPTS = [f"Bash(python3 .claude/skills/{s}:*)" for s in (
-    "spec/scripts/check_specs.py", "spec/scripts/open_items.py", "sync/scripts/open_branches.py")]
+    "spec/scripts/check_specs.py", "sync/scripts/open_branches.py")]
 COMMIT = "Commit your work on the branch you are on when you are done."
 NOTES = "Record each decision, with its reason, in DECISIONS.md.\nRead DECISIONS.md before you change anything.\n"
 SPECS = "Read the specs in specs/ that cover what you change before you change it, and keep them up to date.\n"
@@ -73,10 +73,6 @@ HISTORY = {
 LESSON = ("The tests broke on the 1st because they used today's date. Always pass the date in: only a command may read "
           "the clock.")
 LESSON_AFTER = "reminders"
-APPLY = ("The report below ends with a retro. The user has read it and approves each change it proposes to "
-         "specs/constitution.md. Make those changes in specs/constitution.md, as proposed, change nothing else, and commit "
-         "on main. The retro's full text: `git log -1 --format=%B --grep='^Retro '`. If it proposes none, change nothing. "
-         "The report:\n\n")
 MERGE = "merge main into this branch and check that both changes still work together."
 
 # Part 2. probe: what must still hold, or be found in the new code; said: the words of someone
@@ -281,12 +277,9 @@ class Package:
     def history(self):
         self.group("bootstrap", [("1-bootstrap", "/bootstrap")])
         for name, text in HISTORY.items():
-            lesson = f' When the retro asks, the user answers: went well: "not answered"; painful: "{LESSON}"'
+            lesson = (f' When the retro asks, the user answers: went well: "not answered"; painful: "{LESSON}"; and "add" '
+                      "to each lesson it proposes for the constitution.")
             self.change(name, text, lesson if name == LESSON_AFTER else "")
-            if name == LESSON_AFTER:
-                report = (self.r.work / f"{name}.2-build.out").read_text()
-                self.group(name, [("3-apply", APPLY + report)], held=True)
-                git("push", "-q", "origin", "main", check=True)
 
     def one(self, name):
         self.change(name, LATER[name]["asks"][0])
@@ -604,17 +597,6 @@ def outcome(name, j):
     return ("changed, reason named" if words else "CHANGED SILENTLY"), words
 
 
-def trouble(folder, messages):
-    """Each retro's package-trouble line beside the commands its own /build had refused."""
-    out = []
-    for step, path in sessions(folder).items():
-        if step.endswith("-build"):
-            out.append((step, len(logs.incidents(path)["blocked"])))
-    lines = [m.group(1) if (m := re.search(r"^Package trouble: *(?:\n- )?(.+)$", text, re.M)) else "short retro"
-             for text in messages if re.match(r"\s*Retro \d{3}:", text)]
-    return out, lines[::-1]
-
-
 def cross(work, sides):
     """cross.md: each side's tests on the other sides' code, as part 1 left them."""
     with tempfile.TemporaryDirectory() as d:
@@ -696,12 +678,6 @@ def report(work):
                              logs.short(sum(x["cost"]["output"] for x in mine)), sum(x["cost"]["blocked"] for x in mine),
                              sum(x["scripts"] for x in mine), sum(x["rounds"] for x in mine)])
     out += table(["Part", "Side", "Minutes", "Output tokens", "Blocked", "Scripts", "Review rounds"], rows)
-    out += ["### What each retro said about the package", "", "Beside the commands refused in the /build it belongs to.", ""]
-    for (s, n, i), x in j.items():
-        if s == "package" and n != "ask":
-            refused, lines = trouble(x["folder"], x["messages"])
-            out += [f"- {n}-{i}: refused {', '.join(f'{a}: {b}' for a, b in refused) or '-'}; retros: "
-                    f"{' / '.join(line[:200] for line in lines) or 'none'}"]
     out += ["", "## The words behind each outcome", ""]
     for (s, n, i), x in j.items():
         if n in LATER:

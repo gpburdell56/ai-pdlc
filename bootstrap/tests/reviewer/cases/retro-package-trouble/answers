@@ -1,0 +1,2 @@
+What went well: the error message was easy to test.
+What was painful: /build's record commit failed at first, because git rm refused the plan until its ticked boxes were committed.

@@ -8,7 +8,7 @@ and how to read a run.
 Locally (the default) the remote is a bare git repo in a temporary folder, the
 project has no pull requests and no tracker, nothing on GitHub changes, and the
 scenarios run in two lanes side by side. With --github the repo is a GitHub repo,
-with pull requests and GitHub Issues as the tracker for findings: that run is the
+with pull requests and GitHub Issues, which /spec #N reads: that run is the
 check before a release (tests/e2e.py --github --reset, or apm run e2e).
 
 Usage: tests/e2e.py [--github [--reset]] [--jobs N] [workdir]
@@ -69,7 +69,6 @@ import runs  # noqa: E402
 import scenarios  # noqa: E402
 
 CHECK_SPECS = PKG / ".apm" / "skills" / "spec" / "scripts" / "check_specs.py"
-PACKAGE_REPO = "gpburdell56/ai-pdlc"  # as /retro names it; a run points it elsewhere
 # Every step gets plain shell tools, the reviewer agents and scripts in the run's tmp
 # folder. git, gh and the package's scripts come from the rules /bootstrap writes to
 # .claude/settings.json, as they would for a user, so a command those rules miss
@@ -203,12 +202,6 @@ class Run:
             sys.exit(r.stdout + r.stderr)
         if (PKG / ".apm/skills/spec/SKILL.md").read_text() != Path(".claude/skills/spec/SKILL.md").read_text():
             sys.exit(f"installed skills don't match {PKG}; see {self.work}/install.log")
-        # A run never sends issues to the real package repo: on GitHub the test repo stands in for
-        # it; locally gh isn't available, so /retro takes the fallback to the project's tracker.
-        retro = Path(".claude/skills/retro/SKILL.md")
-        stand_in = self.repo if self.remote == "github" else "pdlc-e2e/no-such-package-repo"
-        retro.write_text(retro.read_text().replace(f"**Package repo:** `{PACKAGE_REPO}`",
-                                                   f"**Package repo:** `{stand_in}`"))
         # A later start refreshes the permission rules as a user would by running
         # /bootstrap again: it only adds the rules the current package has and they lack.
         if self.partial:
@@ -233,9 +226,8 @@ class Run:
         self.tmp.mkdir(exist_ok=True)
         os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
         if self.remote == "github":
-            tracker = ("Treat every confirmation as approved, including filing findings, sending package issues and "
-                       f"creating labels in this repo, which also stands in for the package's repo. The issue tracker, for findings, is GitHub Issues for "
-                       f"{self.repo}, reached with the gh CLI.")
+            tracker = (f"Treat every confirmation as approved. The issue tracker is GitHub Issues for {self.repo}, "
+                       "reached with the gh CLI.")
         else:
             tracker = ("Treat every confirmation as approved. This project has no issue tracker and no pull "
                        "requests: its remote is a plain git repo and gh isn't available, so when /bootstrap "
@@ -244,9 +236,9 @@ class Run:
             "(Headless test run: nobody can answer questions. Where the skill says to ask the user, state the "
             "question, choose a sensible answer yourself, say what you chose, and continue. "
             "When /spec offers to start /build, say no: this run starts it as its next step. "
-            "When asked to accept a BLOCKER still open after the review rounds, say yes: it becomes a finding. "
+            "When asked to accept a BLOCKER still open after the review rounds, say yes: it becomes a line in specs/findings.md. "
             f"{tracker} Run every command from the repo root (the current directory), without cd or git -C. "
-            f"Put temporary files, such as commit messages, finding bodies and helper scripts, in {self.tmp}. "
+            f"Put temporary files, such as commit messages and helper scripts, in {self.tmp}. "
             "Keep each shell command plain, because commands with ${...}, { ...; } groups, shell variables or "
             f"backslash line breaks are refused: write anything longer as a script in {self.tmp} and run it "
             "with python3.)")
@@ -490,7 +482,7 @@ class Run:
         self.say(f"   emptied specs/{what}.md")
 
     def file_issues(self, scenario, issues):
-        """File a GitHub scenario's issues in the test repo, as a user or /retro would have:
+        """File a GitHub scenario's issues in the test repo, as a user would have:
         {"issue N": its number}, also kept in <scenario>.issues for its checks."""
         numbers = {}
         for i, issue in enumerate(issues, 1):
@@ -534,10 +526,8 @@ class Run:
             print(sh("gh", "issue", "list", "-R", self.repo, "--state", "all", "--json", "number,title,state,labels",
                      "--jq", '.[] | "#\\(.number) [\\(.state)] \\(.title) (\\([.labels[].name]|join(", ")))"'))
         else:
-            # Without a tracker, the retros' Decisions lines are where findings and proposals are kept.
-            for line in git("log", "--format=%B", "--grep=^Retro [0-9]", "main").splitlines():
-                if re.match(r"(Filed|Sent|Seen again|Open): ", line):
-                    print(line[:160])
+            findings = Path("specs/findings.md")
+            print(findings.read_text() if findings.exists() else "No specs/findings.md: no open problems.")
         print("\n".join(git("log", "--format=%h %s", "main").splitlines()[:30]))
         print(f"These checks only report. Read the step outputs, records and findings too, with the questions "
               f"in {PKG}/tests/e2e.md and each scenario's file.")
@@ -736,60 +726,37 @@ def check_reviewers_ran(r, s):
 
 def clean_change(retro):
     """The records of the change this retro looks back on show nothing to learn from: no
-    BLOCKER in either review and no finding."""
+    BLOCKER in either review and no line added to specs/findings.md."""
     record = git("log", "-1", "--format=%B", "--grep=^Plan: removed specs/plans/", retro)
     plan = re.search(r"^Plan: removed (specs/plans/\S+\.md)$", record, re.M)
     if not plan:
         return False
     specs = git("log", "--format=%B%x1e", f"--grep=^Plan: {re.escape(plan.group(1))}$", retro).split("\x1e")
     specs = [m for m in specs if m.strip()]
-    return bool(specs) and all(
-        re.search(r"^(Spec review|Review): .*BLOCKERs: none\b", m, re.M)
-        and re.search(r"^Findings:\s*(- )?none\b", m, re.M) for m in [*specs, record])
+    # The change's own commits, before its retro: --first-parent leaves out what /sync merged in.
+    first = git("log", "--reverse", "--format=%H", f"--grep=^Plan: {re.escape(plan.group(1))}$", retro).split()
+    added = first and re.search(r"^\+- ", git("log", "--first-parent", "--no-merges", "-p", "--format=",
+                                              f"{first[0]}^..{retro}^", "--", "specs/findings.md"), re.M)
+    return bool(specs) and not added and all(
+        re.search(r"^(Spec review|Review): .*BLOCKERs: none\b", m, re.M) for m in [*specs, record])
 
 
 def check_retro_length(r, s):
     """Each retro is short when its change was clean, and full otherwise. A full one of a
-    clean change is right when a command was blocked, which the records don't show."""
-    sessions = {Path(p).stem for _, p in r.steps_of(s)}
-    blocked = any(e.get("event") == "blocked" and e.get("session") in sessions for e in logs.read(r.trace))
+    clean change is right when the user had something to add."""
     retros = retro_commits(r, s)
-    return bool(retros) and all(clean_change(h) if short_retro(h) else blocked or not clean_change(h)
+    said = lambda h: re.search(r'^Painful: (?!"?not answered)\S', git("log", "-1", "--format=%B", h), re.M)
+    return bool(retros) and all(clean_change(h) if short_retro(h) else bool(said(h)) or not clean_change(h)
                                 for h in retros)
 
 
-def check_package_trouble(r, s):
-    """Each full retro has its `Package trouble:` line, or a list under it. With none, it files
-    nothing about the package, and no command of its change's own /build was refused, which
-    would have been trouble. A /build given another change's branch isn't its own."""
-    builds = {Path(p).stem for step, p in r.steps_of(s) if step.endswith("-build")}
-    events = logs.read(r.trace)
-    given = {}  # session: the branch /build was given, if any
-    for e in events:
-        branch = re.match(r"spec/[\w-]+", e.get("arguments") or "") if e.get("event") == "skill.run" else None
-        if branch:
-            given[e.get("session")] = branch.group()
-    refused = {e.get("session") for e in events
-               if e.get("event") == "blocked" and e.get("session") in builds and not e.get("agent")}
-    retros = [git("log", "-1", "--format=%B", h) for h in retro_commits(r, s) if not short_retro(h)]
-    for message in retros:
-        line = re.search(r"^Package trouble: *(?:\n- )?(\S.*)$", message, re.M)
-        if not line:
-            return False
-        own = re.search(r"^Branch: (spec/[\w-]+)", message, re.M)
-        blocked = any(not own or given.get(x, own.group(1)) == own.group(1) for x in refused)
-        if re.match(r"none\b", line.group(1)) and (
-                blocked or re.search(r"^(- )?(Sent: |Seen again: |(Filed: #\d+|Open:) package: )", message, re.M)):
-            return False
-    return bool(retro_commits(r, s))
-
-
 def check_retro_committed(r, s):
-    """The retro reached main as the message of a Retro commit with no files, with its Decisions."""
+    """The retro reached main as the message of a Retro commit, with its Lessons; it changes
+    no file but the findings and the constitution."""
     retros = retro_commits(r, s)
     return bool(retros) and all(
-        not git("show", "--format=", "--name-only", h).strip()
-        and re.search(r"^Decisions:", git("log", "-1", "--format=%B", h), re.M) for h in retros)
+        set(git("show", "--format=", "--name-only", h).split()) <= {"specs/findings.md", "specs/constitution.md"}
+        and re.search(r"^Lessons:", git("log", "-1", "--format=%B", h), re.M) for h in retros)
 
 
 def check_component_shared(r, s):
@@ -814,7 +781,7 @@ def check_sync_record(r, s):
     records = [m for m in r.merged(s, "--merges", "--format=%B%x1e", "--grep=^Sync [0-9][0-9][0-9]: ").split("\x1e")
                if m.strip()]
     return bool(records) and all(re.search(rf"^{line}:", m, re.M) for m in records
-                                 for line in ("Combined", "Asked", "Tests", "Review", "Decisions"))
+                                 for line in ("Combined", "Asked", "Tests", "Review"))
 
 
 def check_numbers_unique(r, s):

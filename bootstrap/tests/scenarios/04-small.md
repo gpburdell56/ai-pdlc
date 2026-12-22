@@ -1,7 +1,7 @@
 ---
 starts from: wording
 in full run: yes
-checks: plan-committed, plan-removed, build-record, git-writes-clean, reviewers-ran, retro-committed, retro-length, package-trouble, all-merged
+checks: plan-committed, plan-removed, build-record, git-writes-clean, reviewers-ran, retro-committed, retro-length, all-merged
 ---
 # Small change: one criterion on a built capability
 

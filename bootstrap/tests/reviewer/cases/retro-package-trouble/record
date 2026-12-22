@@ -1,0 +1,7 @@
+Build 001: a Title with no letters or digits is an error
+
+Review: 1 rounds, ready (BLOCKERs: none; suggestions left open: none)
+Process: 1 tasks (0 added: none)
+Tests: tests/test_slug.py
+Files: textkit/slug.py, tests/test_slug.py
+Plan: removed specs/plans/001-empty-title-error.md
