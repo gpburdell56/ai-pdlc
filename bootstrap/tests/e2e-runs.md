@@ -7,6 +7,35 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-21, `206a974 local jobs2 parallel-component`** (first model run of the
+  scenario; the package as in ddf7d3d, Opus 5.6): 8m, 16/17, 2 blocked calls, 1
+  script written on the fly (not run). Expected to fail; it didn't.
+  - **main is right:** run on the final state, a long Slug is 60 characters and a long
+    File Name 80; the 85 tests pass, and the component leaves the limit to each caller.
+  - **Step 5 brought the built branch up to date in 1.8 minutes**, with no instructions
+    for it: merged main in, kept the limit each change set for its own capability,
+    edited two decision reasons that quoted the other's old limit, dropped two of main's
+    tests that pinned 50, ran the checks and the suite, had the merge reviewed, and
+    pushed without rewriting. The merge commit records each choice.
+  - **It broke rules to do so.** It edited decisions, which /build may not, and said so.
+    `git merge` was refused, so it ran `git pull --no-rebase --no-commit --no-ff origin
+    main`: a way around the refusal, which it also told the user.
+  - **The choice a person should make** (60 and 80) was made by it and given to the user
+    to confirm. Headless, so this doesn't show whether it would have asked first.
+  - **Against parallel-capabilities:** the same request to the same skill ended in a stop
+    there and a merge here. There the branch needed a new number and another component;
+    here both changes fit together.
+  - **The overlap was visible early again:** the first /build saw it in its first 15
+    seconds and gave the right order and result (60 and 80) at the end. The second
+    listed the open branches at its start and never mentioned the overlap.
+  - **Blocked:** `git merge` in step 5, and `git merge-tree` by a retro-reviewer (the third
+    `merge-tree` in two runs).
+  - **Cost of seeing old tests fail:** a new required argument touched 24 existing tests,
+    and /build broke the code 12 times to see each fail again. Its retro proposes not
+    asking that when only the call changed.
+  - **Script on the fly:** `add_limit.py`, to edit many tests at once; written, then not
+    run, since the rules ask for Edit. /build doesn't say how to make one edit in many places.
+
 - **2026-12-21, `719af47 local jobs2 parallel-capabilities`** (first model run of the
   scenario; the package as in ddf7d3d, Opus 5.6): 8m, 17/20, 2 blocked calls, 2
   scripts written on the fly. Expected to fail, and it did: Hashtags never reached main.
