@@ -48,6 +48,28 @@ Retros: 18 of 23, by four retros a run.
 - **Clearly less:** fewer than 11 found. Then the package part stays, with a wider trigger, and one-step changes need it too.
 - **In between:** look at which were missed. Faults that only cost records count less than faults that stopped or misled a session.
 
+## One-step changes
+
+`tests/replay.py run 20261222-065744-later-d5d5b11@a41734c:history-1,findings-2,leave-out-1`: can the review say anything
+useful of changes made by the always-on rule, which leave no plan, no record and no `Finding:` lines about the
+package? The three pieces hold /bootstrap, seven changes, a merge and a refused request, about as much text as one
+e2e run (the whole side is six times that, too much for one session). Written before the first run. No retro ran here, so there is no
+second column, and the list is what the run's entry in e2e-runs.md or the closing messages show:
+
+| Fault | Weight |
+|---|---|
+| The merge, asked for in plain words, finds /sync's steps by itself, then skips the review and the push (fixed in 6020ce7) | heavy |
+| Two branches made side by side both take spec number 005 | heavy |
+| /bootstrap finds a real bug and has nowhere to write it down | light |
+| A finding about behaviour no spec covers goes under a capability it isn't about | light |
+| /bootstrap runs `check_specs.py` before its allow rule counts, and is refused | light |
+| The specs grow long for one change each | light |
+
+- **Good enough:** both heavy faults, at most one false alarm in five items, and at least one new item that holds
+  when checked. Then a review of logs can stand in for a retro on one-step changes.
+- **Not good enough:** neither heavy fault, or no new item that holds.
+- Anything else is in between; say what was missed.
+
 ## Limits
 
 - Known faults favour the retros: most are on the list because a retro named them.

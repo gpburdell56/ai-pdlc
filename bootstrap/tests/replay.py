@@ -6,6 +6,8 @@ puts the package as it was at that commit beside them, and asks plain Claude, on
 the package got in the way. Read the answers with tests/replay.md, which has the known faults.
 
 Usage: tests/replay.py run RUN...      one session per saved run (a folder name in .ai-pdlc/runs/, or its commit)
+       tests/replay.py run RUN@COMMIT:PIECE,PIECE   one session for pieces of a later.py run's one-step side,
+                                       with the package at COMMIT
        tests/replay.py render RUN DIR  only write the logs and the package to DIR, to look at them
 
 What is taken out: the retro at the end of each /build, the retro-reviewer, what open_items.py printed, and
@@ -20,6 +22,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import typing
 import io
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -35,6 +38,10 @@ RETRO = re.compile(r"\bretros?\b|seen again", re.I)
 QUOTED = re.compile(r"\bRetro \d{3}\b|\bretros/|retro-reviewer|^\s*-? ?(?:Open|Filed|Sent|Dismissed|Not filed): ", re.M)
 LEFT_OUT = "[left out for this review]"
 PACKAGE_FILE = re.compile(r"\.claude/(?:skills|rules|agents)/\S+")
+ONE_STEP = ("skills \
+(/bootstrap, /spec, /build), rules and reviewer agents.", "skills, rules and \
+reviewer agents. One rule, instructions/change.instructions.md, is always on: a change asked for in plain words is made in one \
+step by it, with no skill, and these sessions worked that way after /bootstrap.")
 ASK = """package/ holds a set of instructions, scripts and agents for Claude Code that a team uses for its changes: skills \
 (/bootstrap, /spec, /build), rules and reviewer agents. logs/ holds the sessions of one batch of changes made with it, in \
 order; a reviewer agent's own log is in a file beside its session's. The sessions ran headless, so nobody could answer \
@@ -51,10 +58,28 @@ what happened); the change, naming the file in package/."""
 
 
 def find(name):
+    """A run's folder; for RUN@COMMIT:PIECES, also the commit and the pieces."""
+    if "@" in name:
+        folder, rest = name.split("@")
+        commit, pieces = rest.split(":")
+        run = ROOT / ".ai-pdlc" / "runs" / folder
+        missing = [p for p in pieces.split(",") if not (run / "onestep" / p / "sessions.tsv").is_file()]
+        if missing:
+            sys.exit(f"{name}: no {', '.join(missing)} in {run / 'onestep'}")
+        return Saved(run, commit, tuple(pieces.split(",")))
     found = [p for p in sorted((ROOT / ".ai-pdlc" / "runs").iterdir()) if p.name == name or p.name.endswith(f"-e2e-{name}")]
     if len(found) != 1:
         sys.exit(f"{name}: {len(found)} runs match")
-    return found[0]
+    return Saved(found[0], re.sub(r"\+changes$", "", found[0].name.rsplit("-", 1)[-1]))
+
+
+class Saved(typing.NamedTuple):
+    folder: Path
+    commit: str
+    pieces: tuple = ()
+
+    def tables(self):
+        return [self.folder / "onestep" / p / "sessions.tsv" for p in self.pieces] or [self.folder / "sessions.tsv"]
 
 
 def cut(text, limit):
@@ -123,25 +148,27 @@ def prepare(run, to):
     """The run's logs and the package at its commit, in to."""
     logs = Path(to) / "logs"
     logs.mkdir(parents=True)
-    saved = {p.name: p for p in run.rglob("*.jsonl") if "sessions" in p.parts and "subagents" not in p.parts}
-    rows = [line.split("\t") for line in (run / "sessions.tsv").read_text().splitlines() if "\t" in line]
-    for n, (step, path) in enumerate(rows, 1):
-        log = saved[Path(path).name]
+    saved = {p.name: p for p in run.folder.rglob("*.jsonl") if "sessions" in p.parts and "subagents" not in p.parts}
+    rows = [line.split("\t") for t in run.tables() for line in t.read_text().splitlines() if "\t" in line]
+    steps = {}
+    for step, path, *_ in rows:  # a session gone on with later has one log and two rows
+        steps.setdefault(Path(path).name, []).append(step)
+    for n, (name, names) in enumerate(steps.items(), 1):
+        log, step = saved[name], "+".join(names)
         (logs / f"{n:02d}-{step}.md").write_text(render(log))
         for meta in sorted((log.with_suffix("") / "subagents").glob("*.meta.json")):
             agent = json.loads(meta.read_text()).get("agentType", "agent")
             if "retro" not in agent:
                 sub = meta.with_name(meta.name.replace(".meta.json", ".jsonl"))
                 (logs / f"{n:02d}-{step}--{agent}-{sub.stem[-4:]}.md").write_text(render(sub))
-    rev = re.sub(r"\+changes$", "", run.name.rsplit("-", 1)[-1])
-    tar = subprocess.run(["git", "archive", f"{rev}:bootstrap/.apm"], cwd=ROOT, check=True, capture_output=True).stdout
+    tar = subprocess.run(["git", "archive", f"{run.commit}:bootstrap/.apm"], cwd=ROOT, check=True, capture_output=True).stdout
     with tarfile.open(fileobj=io.BytesIO(tar)) as t:
         t.extractall(Path(to) / "package", filter="data")
 
 
 def model(run):
     counts = {}
-    for p in run.rglob("*.jsonl"):
+    for p in (p for t in run.tables() for p in t.parent.rglob("*.jsonl")):
         if "sessions" in p.parts:
             for m in re.findall(r'"model":\s*"(claude-[^"]+)"', p.read_text()):
                 counts[m] = counts.get(m, 0) + 1
@@ -149,11 +176,12 @@ def model(run):
 
 
 def review(run, work):
-    name = run.name.rsplit("-", 1)[-1]
+    name = run.commit + ("-onestep" if run.pieces else "")
+    ask = ASK.replace(*ONE_STEP) if run.pieces else ASK
     place = Path(tempfile.mkdtemp(prefix="replay-")) / "e2e-replay"
     prepare(run, place)
     sid, m = str(uuid.uuid4()), model(run)
-    out = subprocess.run(["claude", "-p", ASK, "--session-id", sid, "--model", m, "--setting-sources", "project,local",
+    out = subprocess.run(["claude", "-p", ask, "--session-id", sid, "--model", m, "--setting-sources", "project,local",
                           "--strict-mcp-config", "--allowedTools", "Read", "Grep", "Glob",
                           "--disallowedTools", "Write", "Edit", "NotebookEdit", "Bash", "Agent"],
                          cwd=place, capture_output=True, text=True, stdin=subprocess.DEVNULL, env=baseline.ENV)

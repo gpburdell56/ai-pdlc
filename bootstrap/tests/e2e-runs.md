@@ -7,6 +7,21 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, replay of one-step changes on `a41734c`** (three pieces of the `later.py` run: /bootstrap, seven changes, a
+  merge, a refused request; Opus 5.6; one session, 1.6 minutes, 12.5k output tokens). Read with "One-step changes" in
+  [replay.md](replay.md), written before the run.
+  - **Good enough, by that list:** 4 of 6 known faults, both heavy ones among them (the merge without review and push; number
+    005 taken twice), and no false alarm in nine items. Missed: the refused `check_specs.py` in /bootstrap, and long specs.
+  - **New, checked in the raw logs, and still in the package:** problems the hand-over tells the user are not in
+    `specs/findings.md` (two of the seven changes, and /bootstrap's bug); the same old fault, a line break in a stored name, was a
+    SUGGESTION in one review and a BLOCKER in the other; a reviewer's claim it had not run went into the spec and was wrong;
+    `check_specs.py` warns that `customers.active` "does not exist", taking a code name for a path, and a session reworded
+    its spec for it; new tests that first fail on an import (the one-step rule has no stub step); all sessions but the refused one, and all
+    seven reviewers, opened `pdlc.md`, which is mostly about the two-step route.
+  - **Already fixed since:** the merge (6020ce7), and the size lines in `check_specs.py` (a3d5165).
+  - **Limits:** one session, on a newer model than the first replay's, over 3 of 26 pieces: the side's logs are six times
+    what one session was given. No retro ran on these changes, so there is nothing to compare with.
+
 - **2026-12-22, replay of `b575370`, `2d7df2a`, `c41637c`, `be55273`** (first run of `replay.py`; Opus 5.5, as those
   runs; four sessions, none failed, 3.3 to 4.1 minutes and 15k to 18k output tokens each). All four `.out` files read
   with [replay.md](replay.md), whose list and cut-offs were written before the run.

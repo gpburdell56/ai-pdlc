@@ -58,5 +58,17 @@ class Render(unittest.TestCase):
         self.assertRegex(out, r"START[\s\S]*characters cut[\s\S]*END")
 
 
+class OneStep(unittest.TestCase):
+    def test_the_request_describes_one_step_changes(self):
+        ask = replay.ASK.replace(*replay.ONE_STEP)
+        self.assertNotEqual(ask, replay.ASK)
+        self.assertIn("change.instructions.md", ask)
+
+    def test_a_saved_run_reads_its_own_table_or_its_pieces(self):
+        run = replay.Saved(Path("/r"), "abc")
+        self.assertEqual(run.tables(), [Path("/r/sessions.tsv")])
+        self.assertEqual(run._replace(pieces=("a", "b")).tables(), [Path("/r/onestep/a/sessions.tsv"), Path("/r/onestep/b/sessions.tsv")])
+
+
 if __name__ == "__main__":
     unittest.main()
