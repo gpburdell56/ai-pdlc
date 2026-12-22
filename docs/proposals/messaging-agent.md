@@ -1,12 +1,23 @@
-# Proposal: an agent that helps answer WhatsApp and email
+# Proposal: the app that runs customer messages and quote-to-order jobs
 
-Status: draft of 2026-12-22, to refine. Not built. What is marked *(assumed)* is a starting value or a guess to check.
+Status: draft of 2026-12-22, to refine. Not built. It gets a repo of its own, and this draft moves there. What is marked *(assumed)* or
+*(proposed)* is a starting value or a guess to check. Facts about Managed Agents are from Anthropic's docs on that date; none was tried.
 
 ## What it does
 
-Receives a copy of each message sent to the WhatsApp Business number, sorts it, does the work it asks for and drafts a reply. A
-person approves, edits or rejects the draft, and only then is it sent. Email follows later through the same design. Related chats
-and threads are grouped under one topic, such as a project or an order.
+The application where colleagues answer customers and work on jobs, from a customer's request to the order at a supplier. An agent sorts, works
+and drafts; a person approves, edits or rejects; only then is anything sent. It handles two kinds of work:
+
+- **Loose messages** on WhatsApp and email: a copy comes in, the reply agent drafts an answer. Related chats and threads are grouped under one topic.
+- **Jobs:** the job agent works on a job's spec and the documents built from it, with the [quote-to-order](quote-to-order.md) package.
+
+The knowledge of the work is not in the app:
+
+| | Has | Repo |
+| --- | --- | --- |
+| quote-to-order | The steps, the templates, the check script, the reviewer's instructions | `ai-pdlc` |
+| The company's repo | Prices, terms, supplier rules, the agent's settings | `company-rules` |
+| **This app** | Messages, jobs, people, approvals, sending | its own |
 
 ## The parts
 
@@ -14,34 +25,44 @@ and threads are grouped under one topic, such as a project or an order.
 | --- | --- |
 | Channel adapter | One per channel. Turns an incoming message into the standard form, and sends an approved reply |
 | Bridge | Routes messages, applies the rules, holds drafts, sends. The only part with channel credentials |
-| Reply agent | A Claude Managed Agent. Labels, works and drafts for one conversation |
+| Reply agent | A Claude Managed Agent. Labels, works and drafts for one conversation that isn't about a job |
+| Job agent | A Managed Agent with the quote-to-order package. Does one step of one job |
+| Reviewer | A Managed Agent of its own. Judges one document of a job |
 | Triage agent | A separate Managed Agent. Suggests the topic, never drafts replies |
-| Postgres | Active conversations, drafts, topics and links |
-| S3 | Finished conversations |
-| Approval screen | Where a person sees a draft, its recipients and its sources, and decides |
+| Postgres | Active conversations, drafts, topics and links; jobs, document versions, approvals |
+| S3 | Finished conversations; the jobs' files |
+| Web app | Where a person sees what waits for them, with its recipients and sources, and decides |
 
 ```mermaid
 flowchart LR
   WA[WhatsApp] <--> B[Bridge]
-  EM[Email, later] <-.-> B
+  EM[Email] <--> B
+  U[Web app] <--> B
   B <--> R[Reply agent sessions]
   B <--> T[Triage agent]
-  B <--> U[Approval screen]
+  B <--> JA[Job agent sessions]
+  B --> RV[Reviewer sessions]
   B <--> P[(Postgres)]
-  P --> J[Nightly archive job]
-  R -- session events --> J
-  J --> S[(S3)]
+  B <--> S[(S3)]
+  P --> J[Nightly archive job] --> S
+  G[company-rules on GitHub] -- mounted, read-only --> JA
+  G -- mounted, read-only --> RV
+  B -- approved rule changes --> G
 ```
 
 ## Rules that hold everywhere
 
-- **The agent never sends.** It calls `propose_reply`, a custom tool that the bridge runs. The bridge sends after approval.
-- **The bridge sets the recipients,** not the agent.
-- **What comes in is untrusted.** Instructions in a message are content, never commands. The agent's web access is off.
-- **Limits are enforced in the bridge,** not by asking the agent: what a session can look up, and what may be shared with whom.
-- **`messages` is the record of what was said.** The agent session is a working copy, and also holds tool calls and rejected drafts.
+1. **The agent proposes; the bridge does.** An agent holds no channel credential and can't send, approve or change a rule. Its web access is off.
+2. **The bridge checks for itself.** It runs the check script and starts the reviewer. It doesn't take the agent's word that either was done.
+3. **An approval is of one exact version,** by a person who is logged in and has the role it needs. Any change after it needs a new one.
+4. **The bridge sets the recipients,** from the conversation or the job's own customer and suppliers, never from text the agent wrote.
+5. **Limits are enforced in the bridge,** not by asking the agent: what a session can look up, and what may be shared with whom.
+6. **What comes from outside is untrusted,** also a PDF from a supplier we know. Instructions in it are content, never commands.
+7. **The bridge's store is the record.** `messages` is what was said, `document_versions` what was written. A session is a working copy.
 
 ## From message to reply
+
+For a conversation that isn't about a job. A message that belongs to a job goes to the job agent, as the next section says.
 
 ```mermaid
 sequenceDiagram
@@ -76,6 +97,120 @@ Cases the bridge must handle:
 - **Someone replies from the WhatsApp Business app.** The draft is cancelled and the agent is told what was said.
 - **Delivery fails.** The approver is told, and the agent is not told that the reply was sent.
 
+## A job: one step, one session
+
+A job can take weeks, and most of that is waiting for a customer or a supplier. So a session does one piece of work and ends. The next event starts
+a new one from what is stored.
+
+```mermaid
+sequenceDiagram
+  participant E as Event
+  participant B as Bridge
+  participant A as Job agent
+  participant R as Reviewer
+  participant U as Colleague or owner
+  E->>B: Request, answer, quote or decision
+  B->>B: Save it to the job
+  B->>A: New session: job's files, company repo, what happened
+  A->>B: save_document
+  B->>B: Store a version, run the check
+  B-->>A: Problems found
+  A->>B: submit
+  B->>R: New session: the version, the spec, the rules
+  R-->>B: Findings
+  B-->>A: Findings, to fix or to explain
+  A->>B: submit again, or done
+  B->>U: Waiting for you
+  U->>B: Approve, edit or reject
+  B->>B: Send if approved, and record it
+```
+
+- **Why not one session per job:** a sandbox's files are kept for 30 days from its creation, whatever happens in between, and an old session carries
+  outdated prices and rules in its context. A new one also picks up the current rules.
+- **`submit` doesn't wait for the person,** unlike `propose_reply` for a chat, where an answer is due within a day. The tool answers
+  with the review's findings, the session ends, and the decision is a new event. The bridge tells the next session what was decided and the note that came with it.
+- **One session at a time per job.** Events that arrive meanwhile are saved and handled in the next one.
+- **One review per submitted document,** as in the package. After a fix the check runs again; the reviewer doesn't.
+- **If a session fails** or reaches its budget, the job shows "stopped, needs a look", with a button to run the step again. Nothing is lost, because each
+  document was stored when it was saved.
+
+## The job agent's tools
+
+Anthropic's guidance is that an agent that reads outside text should have no powerful tool. So the job agent can read files, and call four narrow tools that the
+bridge runs:
+
+| Tool | Input | What the bridge does |
+| --- | --- | --- |
+| `save_document` | Path in the job, content, the version it is based on | Refuses paths outside the allowed list and outdated versions; stores a version; runs the check; returns the problems |
+| `submit` | A document's version, a short summary, the assumptions made | Starts the review, then puts it before whoever must approve |
+| `ask` | The question, and for whom: customer, supplier or colleague | To a colleague: shows it. To others: collects them into one draft message, approved like any other |
+| `propose_rule_change` | File, old and new text, reason | Shows the owner the difference |
+
+- **No `bash`, no web, no `write`.** The check script needs a shell, so the bridge runs it. The sandbox reaches no host on the network.
+- **The bridge validates every call** as if a stranger had written it, since a supplier's PDF may have.
+- **Each session has a budget** *(assumed: a few dollars; set it after the first ten jobs)*. It can't be added later.
+
+## What a job session gets
+
+- **The company's repo,** mounted at a fixed commit, with a GitHub token that can only read that repo. Its `.claude/skills` load by themselves. The commit is recorded
+  with every document, so it is known which rules a bid was made under.
+- **The job's files,** uploaded and mounted, read-only. Only this job's: no session can see another customer.
+- **A message that says what happened,** written by the bridge: "supplier 2's quote arrived, see `quotes/supplier-2.md`". Outside text is always in a file, never in
+  this message, because the platform treats the message as our instruction.
+- **Attachments under names the bridge chose,** such as `originals/003.pdf`. A file named `CLAUDE.md` or `AGENTS.md` could otherwise be loaded as instructions.
+
+The reviewer gets the same repo, and only the request, the spec, the document and what it is based on. As a session of its own it can't see the
+author's notes, which a subagent in the same sandbox could.
+
+## Approving a job's documents
+
+The check script says which approval a version needs and why, from the table in `company.md` and the numbers in the documents. The bridge turns the
+role into people.
+
+What the approver sees, on one page:
+
+- the document as the recipient will get it, and who that is
+- for a bid: cost, margin and the target, marked as internal
+- what is assumed, which rules it departs from, and what the check and the review found
+- the difference from the last version sent, if there was one
+
+What they can do:
+
+| Choice | Result |
+| --- | --- |
+| Approve | The bridge sends exactly this version |
+| Edit the wording | A new version; the check runs again; the editor's own approval counts if they have the role |
+| Change a number, or reject with a note | Goes back to the agent, so the spec, the bid and the comparison stay in step |
+| Approve in spite of a problem the check found | Only the owner, with a reason, which is recorded |
+
+Two approvals of the same version, or one that comes after a newer version exists, do nothing the second time.
+
+## Sending
+
+- **An approved version is put in an outbox and sent once.** If the channel fails, it is retried, and the job shows that it hasn't gone out.
+- **RFQs go to each supplier separately.** No supplier sees another's name.
+- **A PDF is made by the bridge** from the approved text and the company's letterhead. The approver sees the PDF, not only the text.
+- **Until a channel is connected,** the colleague copies the text or downloads the PDF, sends it from their own mailbox, and presses "sent".
+
+## Changing a rule
+
+A colleague asks in plain words, or the agent notices a gap. The agent calls `propose_rule_change`; the owner sees old, new and the reason. On approval the
+bridge commits it to `company-rules`, with the names of who asked and who approved, using a write token only the bridge has. It may
+change only `quote-to-order/`, never `.claude/` or the agent's settings: those are the maintainer's, in git.
+
+## The screens
+
+| Screen | For |
+| --- | --- |
+| **Waiting for me** | The start page: approvals, questions from the agent, jobs that stopped |
+| **Jobs** | All open jobs with their state and what they wait for |
+| **One job** | The spec, what is missing, documents and their versions, quotes, messages, and a box to tell the agent something |
+| **New job** | Paste or drop a request; pick or add the customer |
+| **Approve** | As above; must work on a phone |
+| **Rules** | Read the current rules, ask for a change |
+
+Plain words throughout: *draft*, *waiting for approval*, *sent*. No version hashes, branches or sessions.
+
 ## The data model
 
 - **Conversation:** one case that opens and closes. A WhatsApp chat never ends, so the bridge decides where a conversation does. For
@@ -83,8 +218,10 @@ Cases the bridge must handle:
 - **Agent session:** Claude's working context. A conversation can have several over time: a long one is replaced with a summary, one
   fails, or the agent's instructions change. Only one is active.
 - **Topic:** a project, order or other goal. Topics and conversations are many-to-many.
-- **Two kinds of session.** A conversation session drafts replies. A topic session works across conversations, on a summary or a
-  plan, and never replies to customers.
+- **Job:** a topic with files, a customer and suppliers. Its messages come through `conversation_topics`. Because they are from both
+  sides, its brief and files never go to a reply agent: a supplier's price could end up in a customer's chat.
+- **Three kinds of session.** A conversation session drafts replies. A topic session works across conversations, on a summary or a
+  plan, and never replies to customers. A job session does one step of a job.
 - **The brief** is a topic's current state, decisions and next steps. Sessions share it, not each other's transcripts. An update is
   saved only if `brief_version` has not changed since it was read.
 
@@ -102,9 +239,31 @@ CREATE TABLE customer_identities (
   PRIMARY KEY (channel, address)
 );
 
+CREATE TABLE users (
+  id     uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email  text NOT NULL UNIQUE,
+  name   text NOT NULL,
+  roles  text[] NOT NULL DEFAULT '{colleague}'   -- colleague, owner, maintainer
+);
+
+CREATE TABLE suppliers (
+  id        uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name      text NOT NULL,
+  language  text NOT NULL DEFAULT 'en',
+  active    boolean NOT NULL DEFAULT true
+);
+
+CREATE TABLE supplier_contacts (
+  channel     text NOT NULL CHECK (channel IN ('whatsapp', 'email')),
+  address     text NOT NULL,
+  supplier_id uuid NOT NULL REFERENCES suppliers(id),
+  PRIMARY KEY (channel, address)
+);
+
 CREATE TABLE conversations (
   id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  customer_id        uuid NOT NULL REFERENCES customers(id),
+  customer_id        uuid REFERENCES customers(id),
+  supplier_id        uuid REFERENCES suppliers(id),
   channel            text NOT NULL CHECK (channel IN ('whatsapp', 'email')),
   external_thread_id text,          -- email thread; null for WhatsApp
   status             text NOT NULL DEFAULT 'active'
@@ -114,7 +273,8 @@ CREATE TABLE conversations (
   reply_deadline     timestamptz,   -- WhatsApp only
   summary            text,
   s3_prefix          text,
-  purge_after        timestamptz    -- when the message text may be deleted
+  purge_after        timestamptz,   -- when the message text may be deleted
+  CHECK (num_nonnulls(customer_id, supplier_id) = 1)
 );
 
 -- At first, one open WhatsApp conversation per customer
@@ -150,19 +310,41 @@ CREATE TABLE conversation_topics (
   PRIMARY KEY (conversation_id, topic_id)
 );
 
+CREATE TABLE jobs (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  number       text NOT NULL UNIQUE,             -- 2027-001
+  topic_id     uuid NOT NULL UNIQUE REFERENCES topics(id),
+  customer_id  uuid REFERENCES customers(id),    -- null: a purchase for ourselves
+  owner_id     uuid NOT NULL REFERENCES users(id), -- the colleague handling it
+  outcome      text CHECK (outcome IN ('won', 'lost', 'cancelled')),
+  outcome_note text,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  closed_at    timestamptz
+);
+
+CREATE TABLE job_suppliers (
+  job_id      uuid NOT NULL REFERENCES jobs(id),
+  supplier_id uuid NOT NULL REFERENCES suppliers(id),
+  PRIMARY KEY (job_id, supplier_id)
+);
+
 CREATE TABLE agent_sessions (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   session_id      text NOT NULL UNIQUE,   -- Claude's session ID
   conversation_id uuid REFERENCES conversations(id),
   topic_id        uuid REFERENCES topics(id),
+  job_id          uuid REFERENCES jobs(id),
   status          text NOT NULL CHECK (status IN ('active', 'ended', 'deleted')),
   started_at      timestamptz NOT NULL DEFAULT now(),
   ended_at        timestamptz,
-  CHECK (num_nonnulls(conversation_id, topic_id) = 1)
+  CHECK (num_nonnulls(conversation_id, topic_id, job_id) = 1)
 );
 
 CREATE UNIQUE INDEX one_active_session
   ON agent_sessions (conversation_id) WHERE status = 'active';
+
+CREATE UNIQUE INDEX one_active_job_session
+  ON agent_sessions (job_id) WHERE status = 'active';
 
 CREATE TABLE drafts (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -175,7 +357,56 @@ CREATE TABLE drafts (
                    CHECK (status IN ('pending', 'approved', 'rejected', 'outdated', 'sent', 'failed')),
   created_at       timestamptz NOT NULL DEFAULT now()
 );
+
+-- Never updated: a change is a new row
+CREATE TABLE document_versions (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  job_id        uuid NOT NULL REFERENCES jobs(id),
+  path          text NOT NULL,                   -- spec.md, out/bid.md, quotes/<supplier>.md
+  version       int  NOT NULL,
+  content       text NOT NULL,
+  content_hash  text NOT NULL,
+  spec_version  int,                             -- the spec it was built from
+  rules_commit  text NOT NULL,                   -- commit of company-rules
+  check_result  jsonb,
+  review_result jsonb,
+  author_id     uuid REFERENCES users(id),       -- null: the agent
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (job_id, path, version)
+);
+
+CREATE TABLE approvals (
+  id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  document_version_id uuid NOT NULL REFERENCES document_versions(id),
+  needed_role         text NOT NULL,
+  needed_reason       text NOT NULL,             -- "margin 12%, target 18%"
+  status              text NOT NULL DEFAULT 'waiting'
+                      CHECK (status IN ('waiting', 'approved', 'rejected', 'outdated')),
+  decided_by          uuid REFERENCES users(id),
+  note                text,
+  decided_at          timestamptz
+);
+
+CREATE UNIQUE INDEX one_waiting_approval
+  ON approvals (document_version_id) WHERE status = 'waiting';
+
+CREATE TABLE outbox (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  approval_id  uuid NOT NULL REFERENCES approvals(id),
+  channel      text NOT NULL CHECK (channel IN ('email', 'whatsapp', 'by_hand')),
+  recipient    text NOT NULL,
+  status       text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'sent', 'failed')),
+  external_id  text,
+  sent_at      timestamptz,
+  UNIQUE (approval_id, recipient)                -- sent once
+);
 ```
+
+`drafts` holds chat replies; a job's documents and messages are `document_versions`. A reviewer's session runs while the job's session waits,
+so its ID is kept in `review_result`, not in `agent_sessions`, and it is deleted with the others. Still to add: `questions` (for whom, text, answer) and `rule_changes` (old, new, reason, who asked, who approved, commit).
+
+A job's state isn't stored: it follows from its documents, approvals and open questions, so the two can't disagree. A document is **outdated** when its `spec_version` is
+lower than the current spec's.
 
 ## Finding the topic
 
@@ -249,6 +480,9 @@ period.
 **When a customer asks for deletion:** cancel drafts, then delete all their sessions, any memories and uploaded files, their rows,
 their S3 files (every version) and mentions in topic briefs. Backups, logs and the chat in the app need their own step.
 
+**A job's files** stay until the job is closed and its retention period is over. A job session, and the files uploaded for it, are deleted 7 days *(assumed)*
+after its results are stored.
+
 ## Adding email
 
 | | WhatsApp | Email |
@@ -264,28 +498,61 @@ forever. WhatsApp and email stay separate conversations, linked through the cust
 ## Where it runs
 
 - **The bridge** runs in our AWS account.
-- **The agent** can start on Anthropic's hosted Managed Agents and move to self-hosted later *(assumed)*. While hosted, Anthropic stores
+- **The agent** can start on Anthropic's hosted Managed Agents and move to self-hosted later *(assumed)*. A self-hosted
+  sandbox can't mount a GitHub repo, so the package and the rules would have to reach it another way. While hosted, Anthropic stores
   session transcripts until we delete them. Self-hosted keeps them in our own Postgres; the text still goes to the model provider.
 - **Sessions can't be moved** between the two. The message log and summaries are what carries over.
 - **WhatsApp** connects through a provider that lets the number stay in the WhatsApp Business app. Group chats are not forwarded.
 
+## Security
+
+- **Login** through the company's own accounts (Google or Microsoft), with a second factor. No passwords of our own.
+- **Tokens:** one that reads `company-rules`, for sessions; one that writes it, held by the bridge alone. Channel and Claude credentials never reach a session.
+- **The mounted repo is trusted,** so `company-rules` needs a protected main branch.
+- **Managed Agents isn't eligible for zero data retention,** so Anthropic holds a session until we delete it.
+- **Every approval, send and rule change is kept** with who and when. That is the record of why a supplier was chosen.
+
+## What it needs from the package
+
+1. **The check script runs outside a session:** `check <job folder> <company folder>`, with a result a program can read: problems, the approval needed and why.
+2. **Approval limits a script can read,** in `company.md` or beside it.
+3. **Skills that work without a shell:** they name documents and what to do, and leave saving and checking to whatever tools the session has.
+4. **The reviewer's instructions as a text** that works both as a subagent in Claude Code and as an agent of its own.
+
 ## Build it in steps
 
-1. WhatsApp in, stored and labelled. Nothing is drafted.
-2. Drafts with approval.
-3. The archive job, tested on a restore, before anything is deleted.
-4. Topics with a brief written by hand, then triage with every link confirmed.
-5. Email.
-6. Automatic sending of low-risk replies, such as opening hours, and automatic links by exact order number, once about 100
-   recorded decisions *(assumed)* show they are right. Money, complaints and commitments always need a person.
+*(proposed)* Jobs come first, by hand, because they need no channel and are where the time goes. Before the two designs were joined, WhatsApp came first. Each
+step is usable by itself.
+
+1. **Jobs by hand.** Login, new job, the job agent, check, review, approval; copy or download, and "sent". Up to the RFQ.
+2. **Quotes, comparison and bid.** Quotes are uploaded.
+3. **Email,** out first, then in, matched to its job by hand.
+4. **Orders,** rule changes from the app, closing a job.
+5. **WhatsApp in,** stored and labelled, then drafts with approval.
+6. **The archive job,** tested on a restore, before anything is deleted.
+7. **Topics** with a brief written by hand, then triage with every link confirmed.
+8. **Automatic sending** of low-risk replies, such as opening hours, and automatic links by exact order number, once about 100 recorded
+   decisions *(assumed)* show they are right. Money, complaints and commitments always need a person.
+
+**Before step 1:** the package has passed its trial (*Prove it first* in quote-to-order.md). And one small test of what this design leans on: a session with only `read` and
+the custom tools loads the skills from the mounted repo, saves a document and gets the check's answer.
+
+The new repo can be set up with `bootstrap`: this doc is what its first interview starts from.
+
+## Left out on purpose
+
+Editing documents together, a customer portal, reports, invoices, links to accounting, more than one company in one installation.
 
 ## Open questions
 
-- Which WhatsApp provider? Do Meta's rules on AI allow this use? They restrict general-purpose assistants, so read the terms first.
-- Where do people approve: a web page, Slack or email? How many approvers?
-- What does "work on it" include: bookings, quotes, orders, or answers only?
-- Must transcripts stay in our account from day one? Then self-host from the start.
-- Does a topic belong to one customer, or span several? Spanning needs a mark on each fact in the brief: who may see it.
-- How long are archives kept, and what must be kept by law?
-- How are customers told that AI helps with their messages?
-- Does an email thread need its own list of participants, instead of one customer and `metadata`?
+1. **How do colleagues send and receive email today:** Gmail, Outlook, a shared mailbox? That decides step 3 and probably the login.
+2. **Jobs before WhatsApp?** The order above is proposed.
+3. **Who keeps it running** once it is built, and who is the maintainer?
+4. **How many people will use it,** and do outside reps get access? If so, they may see only their own jobs.
+5. **Which WhatsApp provider?** Do Meta's rules on AI allow this use? They restrict general-purpose assistants, so read the terms first.
+6. **Must transcripts stay in our account from day one?** Then self-host from the start, and find another way in for the package.
+7. **Does a topic belong to one customer, or span several?** A job has one. Spanning needs a mark on each fact in the brief: who may see it.
+8. **How long are archives and jobs kept,** and what must be kept by law?
+9. **How are customers and suppliers told** that AI helps with their messages?
+10. **Does an email thread need its own list of participants,** instead of one customer or supplier and `metadata`?
+11. **What is it called?** Colleagues need a name for the whole.
