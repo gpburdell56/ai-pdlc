@@ -7,6 +7,43 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-21, `b7b7ed2 local jobs2`**, then `b7b7ed2+changes local jobs2 grounding`
+  (tests 0c3e41a to b7b7ed2: the `--index` NEXT line, task labels with their
+  capability, grounding after the size line, the new grounding scenario, an added
+  glossary term doesn't change the size, a bold `**Size:**` label reads as the
+  size line): 27m, 66/69 checks; grounding 5m, 14/14; 0 blocked calls, no script
+  written on the fly.
+  - **Confirmed, the NEXT line:** shared-component's /spec wrote its size line
+    after 5 calls, right after `--index` printed the NEXT line and before it read a
+    template or code: the first time today (it was missing or late in every run on
+    ebb92b7, 2947dfa, be55273 and 4c7c67a). A script's output moves the order where
+    the skill's text did not (the repeat test in 2b).
+  - **Lapse, worse (`size`, `size-measured`):** full-change (`/spec 001 …`, no
+    `--index`) wrote no size line at all, only "The change is full size" in its last
+    message (before, it wrote one there). Next: the branch lookup as a script whose
+    output ends with the NEXT line, which every /spec runs.
+  - **Harness, fixed in 70dd90e (`tests-counted`):** shared-component's record said
+    25 tests, which its plan's Red lines add up to; the check counted 27, because
+    two `test_ac4_*` tests renamed to `test_ac3_*` with their bodies unchanged read
+    as new. A test renamed with its body unchanged isn't counted now (unit test);
+    the check gives 25 on this record.
+  - **Confirmed, task labels:** shared-component's build tasks read `001 AC1+AC3`,
+    `002 AC1` … (were `AC1+AC3`).
+  - **Confirmed, grounding (12-grounding, `empties: glossary`):** the script emptied
+    the glossary on main; /spec wrote `Size: small — 001-slugs: …` after 6 calls,
+    before any question or edit, then added Caller, Slug and Title on its branch
+    (main-unmoved), measured small, and said "Adding entries doesn't change the
+    size". It stated no grounding question before choosing its answers, as the
+    headless note asks; it listed them in its last message.
+  - **Recurs:** spec-reviewer BLOCKERs `glossary` ×3 across the run.
+  - **Selection on 43b435f:** 17/19. small-new-term's request (keep "v2") needs a
+    new decision on 001 as it is, so it was a bad case: replaced (d95de9e), then
+    1/1. small-tweak-two-criteria "routed to nothing" (5 runs): it reads a later
+    "- Size: full, as stated above." recap; a bold label didn't match, which 6ce5ea0
+    fixes (unconfirmed: the saved log stops before the cut-off text, so
+    selection.py now keeps it in `said.txt`). On b7b7ed2: small-new-term and the new
+    wording-new-term 2/2.
+
 - **2026-12-21, `4c7c67a local jobs2`** (tests 11e163e to 4c7c67a: the glob-free
   lookup, /build's stop, `suggestions left open`, the size from the merge-base,
   the duplicate step, a grown change's path, grounding on the branch): 24m,
