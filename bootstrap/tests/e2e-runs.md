@@ -33,6 +33,10 @@ are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's number
     whole change since main (D6–D8, AC1 and AC3–AC7), not only the amendment.
     It first tried `git checkout -b` on the branch it already had locally
     (exit 128), then checked it out.
+  - **New, watch (missed in the first reading):** one-open-change's first /spec
+    wrote a script on the fly, `retarget.py`, to replace 50 with 60 across the
+    spec instead of editing it; the first in any run. /spec didn't report it as
+    a finding; the retro did, as an `Open:` line ("not now").
 
 - **2026-12-21, `be55273 local jobs2`** (tests 205c3e5, 71d2b06, be55273: /spec
   checks the branch first, validating also measures, Size lines carry the route):
