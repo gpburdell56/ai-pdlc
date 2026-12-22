@@ -279,6 +279,10 @@ def decisions():
     check("/retro and its template give the short retro the same first line, which e2e.py reads",
           "Short retro:" in retro_skill and re.search(r"^Short retro: ", retro_tpl, re.M) is not None
           and "Short retro: " in text(PKG / "tests" / "e2e.py"))
+    check("/retro gives the retro-reviewer the package trouble, and the template records it, as e2e.py reads it",
+          all("**Package trouble" in t for t in (retro_skill, retro_agent))
+          and re.search(r"^Package trouble: ", retro_tpl, re.M) is not None
+          and "Package trouble: " in text(PKG / "tests" / "e2e.py"))
     check("/retro names the package's repo once and sends package items there after asking",
           retro_skill.count("**Package repo:** `gpburdell56/ai-pdlc`") == 1
           and all(w in retro_skill for w in ("gh repo view", "Sent:", "Seen again:", "no project details")))

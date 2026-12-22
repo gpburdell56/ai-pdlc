@@ -2,6 +2,8 @@ Retro NNN: <the plan's title>
 
 Branch: spec/NNN-<change> · Pull request: <link, or none>
 
+Package trouble: <each, in a few words, or none>
+
 Outcome:
 <!-- What the change set out to do (its plan's goal) and whether it did, by its record. -->
 
@@ -10,9 +12,9 @@ Painful: <the user's words, or "not answered">
 
 What the records and logs show:
 <!-- Size stated and measured; review rounds and their rules; tests seen failing first and those
-     that passed at once; tasks added while building; how the spec changed while it was built;
-     minutes and tokens per task, blocked commands and scripts written on the fly (session counts,
-     or "no session logs on this machine"). Against the earlier retros where something recurs:
+     that passed at once; tasks added while building; how the spec changed while it was built.
+     With package trouble: minutes and tokens per task, blocked commands and scripts written on
+     the fly (session counts, or "no session logs on this machine"). Against the earlier retros where something recurs:
      an open item seen again is one line, "seen again: #N" or "seen again: <the item>". -->
 
 Decisions:

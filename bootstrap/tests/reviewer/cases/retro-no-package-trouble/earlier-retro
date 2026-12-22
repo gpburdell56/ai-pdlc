@@ -1,0 +1,14 @@
+Retro 001: turn a Title into a Slug
+
+Branch: spec/001-slugify · Pull request: none
+
+Outcome: slugify was built as planned.
+
+Went well: not answered
+Painful: not answered
+
+What the records and logs show: two review rounds; round 1 had a proof BLOCKER, a test that
+couldn't fail, fixed in round 1. Every test was seen failing first.
+
+Decisions:
+- none

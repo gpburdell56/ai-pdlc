@@ -171,13 +171,17 @@ class Reviewer(unittest.TestCase):
             self.assertIn("Filed: #12 001-slugs:", git("log", "--format=%B", "--grep=^Retro 001:", "origin/main"))
             self.assertEqual(git("show", "--format=", "--name-only", "origin/main").strip(), "")
 
-    def test_the_retro_prompt_gives_the_package_repos_open_issues_or_says_it_cant_be_reached(self):
+    def test_the_retro_prompt_gives_the_package_trouble_and_only_then_the_package_repos_issues(self):
         cases = reviewer.cases()
         with tempfile.TemporaryDirectory() as d:
             repo = reviewer.prepare(cases["retro-seen-in-package"], Path(d), lambda r: None)
             self.assertIn("#5 /build's record commit fails", reviewer.prompt(cases["retro-seen-in-package"], repo))
             repo = reviewer.prepare(cases["retro-record-finding"], Path(d), lambda r: None)
-            self.assertIn("The package's repo can't be reached.", reviewer.prompt(cases["retro-record-finding"], repo))
+            self.assertIn("Package trouble: /build's record commit failed",
+                          reviewer.prompt(cases["retro-seen-in-package"], repo))
+            quiet = reviewer.prompt(cases["retro-record-finding"], repo)
+            self.assertTrue(quiet.endswith("Package trouble: none"))
+            self.assertNotIn("package's repo", quiet)
 
     def test_seen_is_expected_as_a_seen_line(self):
         self.assertEqual(reviewer.judge("SEEN 5 again\nVERDICT: 0 findings, 0 proposals", ["+seen", "-record"]), [])
@@ -193,7 +197,7 @@ class Reviewer(unittest.TestCase):
             self.assertIn("What went well:", text)
             self.assertIn("- Filed: #12 001-slugs: slugify(None)", text)  # filed in an earlier retro, not closed
             repo = reviewer.prepare(cases["retro-record-finding"], Path(d), lambda r: None)
-            self.assertIn("Open findings and proposals for 001-slugs and the package:\nnone",
+            self.assertIn("Open findings and proposals for 001-slugs:\nnone",
                           reviewer.prompt(cases["retro-record-finding"], repo))
 
     def test_no_case_stands_in_for_the_tracker(self):

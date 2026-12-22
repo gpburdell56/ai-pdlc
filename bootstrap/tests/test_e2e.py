@@ -194,6 +194,35 @@ class Records(unittest.TestCase):
                 self.change(self.SHORT, **kw)
                 self.assertFalse(e2e.check_retro_length(self.run_, "s"))
 
+    def trouble(self, line, decisions="- none", blocked=None):
+        """check_package_trouble on a full retro with this line, in a run with this blocked call."""
+        self.tearDown()
+        self.setUp()
+        self.change(f"Retro 001: title\n\n{line}\n\nOutcome: done\n\nDecisions:\n{decisions}", size="full")
+        session = "11111111-2222-3333-4444-555555555555"
+        self.run_.sessions.write_text(f"s.2-build\t{self.tmp / (session + '.jsonl')}\n")
+        if blocked is not None:
+            self.run_.trace.write_text('{"session": "%s", "event": "blocked", "tool": "Bash", "command": "x"%s}\n'
+                                       % (session, blocked))
+        return e2e.check_package_trouble(self.run_, "s")
+
+    def test_a_full_retro_covers_the_package_only_when_it_caused_trouble(self):
+        self.assertTrue(self.trouble("Package trouble: none"))
+        self.assertTrue(self.trouble("Package trouble: none", "Open: 001-slugs: a gap in AC2"))
+        self.assertTrue(self.trouble("Package trouble: python3 -c was refused", "Open: package: allow it", blocked=""))
+        self.assertFalse(self.trouble("Package trouble: none", "Open: package: a faster review"))
+        self.assertFalse(self.trouble("Package trouble: none", "Sent: a/b#3 a faster review"))
+        self.assertFalse(self.trouble("Outcome: no such line"))
+
+    def test_a_refused_command_in_build_is_package_trouble(self):
+        self.assertFalse(self.trouble("Package trouble: none", blocked=""))
+        # /build doesn't see what a reviewer agent was refused.
+        self.assertTrue(self.trouble("Package trouble: none", blocked=', "agent": "spec-reviewer"'))
+
+    def test_a_short_retro_needs_no_package_trouble_line(self):
+        self.change(self.SHORT)
+        self.assertTrue(e2e.check_package_trouble(self.run_, "s"))
+
     def test_no_retro_has_no_right_length(self):
         self.spec()
         self.run_.trace = self.tmp / "trace.jsonl"

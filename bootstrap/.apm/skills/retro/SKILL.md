@@ -9,7 +9,7 @@ argument-hint: "[NNN or branch]"
 
 A retro looks back on one change, on its branch, once `/build` has written its record: `/build` runs these steps as its last one, in the same session. Run on its own, `/retro NNN` works on the capability's open `spec/NNN-*` branch whose plan `/build` has removed, or on the branch given in $ARGUMENTS. If there's none, say so: a change is ready for its retro once `/build` has written its record.
 
-What it finds goes to one of two places. A problem with this project, or a lesson for its constitution, goes to the project's tracker. A problem with the package, or a change to it, goes back to the package's repo, where its maintainers and collaborators can fix it for every project that uses it:
+A retro is about this project: its open problems, and lessons for its constitution, which go to the project's tracker. It looks at the package too only when the package got in the way (**Package trouble**, below). A problem with the package, or a change to it, goes back to the package's repo, where its maintainers and collaborators can fix it for every project that uses it:
 
 **Package repo:** `gpburdell56/ai-pdlc`
 
@@ -17,22 +17,30 @@ What it finds goes to one of two places. A problem with this project, or a lesso
 
 Ask the user two questions: what went well, and what was painful. They may skip them; then the answers are "not answered". Keep their words. These are the only questions before the list in step 3.
 
-**A clean small change gets a short retro.** Read the change's records (`git log --format='%h %s%n%b' origin/<default branch>..HEAD`). When all of these hold, skip steps 2 to 4, run no agent, and commit the short form in step 5:
+Then read the change's records (`git log --format='%h %s%n%b' origin/<default branch>..HEAD`), which settle how much to look at.
+
+**Package trouble** is any of these, and otherwise none:
+- A command was refused in this session, or a record says one was.
+- A script was written on the fly for a step the package gives.
+- A `Finding:` line says one of the package's instructions, scripts or rules didn't fit or didn't work.
+- A review ended its two rounds with a BLOCKER still open. One found and fixed isn't trouble: that is the review working.
+
+**A clean small change gets a short retro.** When all of these hold, skip steps 2 to 4, run no agent, and commit the short form in step 5:
 - Every `/spec` commit says small, in its **Size** line and its **Measured** line.
 - The **Spec review** and **Review** lines both say `BLOCKERs: none`.
 - **Findings** is none in every record.
-- No command was refused in this session.
+- There was no package trouble.
 - The user had nothing to add: they named nothing painful and nothing to look into, or didn't answer.
 
 If any of them doesn't hold, or you can't tell, do the full retro: go on with step 2.
 
 ## 2. Review
 
-List what is open in this project: `python3 .claude/skills/spec/scripts/open_items.py <NNN-slug> --package`, and for each component the change used, `python3 .claude/skills/spec/scripts/open_items.py component <name>`. It reads the earlier retros' Decisions lines and the `Closes` lines from git, and doesn't read the project's tracker.
+List what is open in this project: `python3 .claude/skills/spec/scripts/open_items.py <NNN-slug>` (with package trouble, add `--package`), and for each component the change used, `python3 .claude/skills/spec/scripts/open_items.py component <name>`. It reads the earlier retros' Decisions lines and the `Closes` lines from git, and doesn't read the project's tracker.
 
-Then see whether the package's repo can be reached. If the constitution's **Issue tracker** or **Pull requests** line names `gh`, run `gh repo view <package repo>` (it is private to its collaborators, so it fails without access or signed out); otherwise, as in a project that doesn't use `gh`, it can't be reached, and you run no `gh` command. If it can, list its open issues: `gh issue list -R <package repo> --state open --limit 200 --json number,title`.
+With package trouble only, see whether the package's repo can be reached; with none, skip this. If the constitution's **Issue tracker** or **Pull requests** line names `gh`, run `gh repo view <package repo>` (it is private to its collaborators, so it fails without access or signed out); otherwise, as in a project that doesn't use `gh`, it can't be reached, and you run no `gh` command. If it can, list its open issues: `gh issue list -R <package repo> --state open --limit 200 --json number,title`.
 
-Ask the `retro-reviewer` agent for the retro. Give it the branch, the plan's path and the commit that removed it, the user's answers word for word, what `open_items.py` printed, and the package's open issues (number and title) or "the package's repo can't be reached", nothing else: it reads the records, the specs, the earlier retros and the session counts itself, and you don't pass on your reasoning, so its retro isn't anchored on yours. If the agent can't be started, do the retro yourself from `.claude/agents/retro-reviewer.md`, and say in the retro that it wasn't independent.
+Ask the `retro-reviewer` agent for the retro. Give it the branch, the plan's path and the commit that removed it, the user's answers word for word, what `open_items.py` printed, and the package trouble: "none", or each one in a few words with the package's open issues (number and title) or "the package's repo can't be reached"; nothing else: it reads the records, the specs, the earlier retros and, with package trouble, the session counts itself, and you don't pass on your reasoning, so its retro isn't anchored on yours. If the agent can't be started, do the retro yourself from `.claude/agents/retro-reviewer.md`, and say in the retro that it wasn't independent.
 
 ## 3. Decide, once
 

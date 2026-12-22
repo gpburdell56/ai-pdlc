@@ -855,6 +855,23 @@ def check_retro_length(r, s):
                                 for h in retros)
 
 
+def check_package_trouble(r, s):
+    """Each full retro has its `Package trouble:` line. With none, it files nothing about the
+    package, and no command of /build's own was refused, which would have been trouble."""
+    builds = {Path(p).stem for step, p in r.steps_of(s) if step.endswith("-build")}
+    blocked = any(e.get("event") == "blocked" and e.get("session") in builds and not e.get("agent")
+                  for e in logs.read(r.trace))
+    retros = [git("log", "-1", "--format=%B", h) for h in retro_commits(r, s) if not short_retro(h)]
+    for message in retros:
+        line = re.search(r"^Package trouble: (.+)$", message, re.M)
+        if not line:
+            return False
+        if re.match(r"none\b", line.group(1)) and (
+                blocked or re.search(r"^(- )?(Sent: |Seen again: |(Filed: #\d+|Open:) package: )", message, re.M)):
+            return False
+    return bool(retro_commits(r, s))
+
+
 def check_retro_committed(r, s):
     """The retro reached main as the message of a Retro commit with no files, with its Decisions."""
     retros = retro_commits(r, s)

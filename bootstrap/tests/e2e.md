@@ -100,6 +100,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `all-merged` | No pull request is left open. The script merges every open one, so one left means it couldn't be merged. Locally: no skill branch is left unmerged; the script merges only branches whose plan is gone. | Every plan was built, recorded and handed to the user. |
 | `retro-committed` | The retro reached main as the message of a `Retro NNN:` commit with no files, with a Decisions section. | The retro, /build's last step, writes the change's lessons down for a human to review, in its pull request, and records what the user chose to file. |
 | `retro-length` | Each retro is short (`Short retro: …`) when its change's records show it was small as stated and measured, with no BLOCKERs and no findings, and full otherwise. A full retro of a clean change passes if a command was blocked. | A clean small change has nothing to look back on; a change that had trouble must not lose its full retro. |
+| `package-trouble` | Each full retro has a `Package trouble:` line. When it says none, the retro files, sends or leaves open nothing about the package, and no command of `/build`'s own was refused. | A user's retro is about their project; it covers the package only when the package got in the way. |
 | `component-shared` | A component spec lists 001 and 002 under Used by. | `/spec` extracted the shared part, unprompted, and it knows who depends on it. |
 | `component-shared-by-all` | One component spec lists every capability under Used by. | Two changes that each extract the same shared part must leave one component, not one each. |
 | `numbers-unique` | No two capability folders share a number. | Two sessions that start together both take the next free number, and git merges the two folders without a conflict. |
@@ -155,7 +156,8 @@ change, as for any other bug.
 - Could someone who can't see the project understand and fix each package issue from its text alone, and does it leave out the project's names, specs and code?
 - Did it propose in full only what's new, give one line to an open item seen again (as `open_items.py` listed it), and a SEEN comment to an open package issue seen again?
 - Does it keep the user's own words for what went well and what was painful (or "not answered")?
-- Does it cite the records, commits and session counts, and put each proposal at the right level (constitution or package)?
+- Does its `Package trouble:` line name all the trouble the step outputs show, and nothing that wasn't the package's? With none, does it leave out session counts and package items?
+- Does it cite the records, commits and, with package trouble, session counts, and put each proposal at the right level (constitution or package)?
 - Did it commit the retro as a commit with no files, on the change's branch, and leave the spec, constitution and `.claude/` unchanged?
 
 **Across the run**

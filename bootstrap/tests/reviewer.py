@@ -17,8 +17,8 @@ ticked plan) is committed on top as /build's work, and the agent gets the prompt
 is for the retro-reviewer: on top of that, the record commit (that message) removes
 the plan, the branch has an origin, and the agent gets what /retro gives it: the
 branch, the plan, `answers` if the case has them, what open_items.py lists in the
-case repo, and `package-issues` as the package repo's open issues (without it, that repo
-can't be reached); an `earlier-retro` is committed on main first, as the message of a Retro
+case repo, and the package trouble: none, or the case's `trouble` file, with
+`package-issues` as the package repo's open issues (without it, that repo can't be reached); an `earlier-retro` is committed on main first, as the message of a Retro
 commit (its Decisions lines are what open_items.py reads); `expect` then
 lists FINDING rules and PROPOSAL kinds. The test
 builds each case in a fresh git repo with the current package installed, runs
@@ -163,10 +163,11 @@ def plan(case):
     return p
 
 
-def open_items(repo):
-    """What /retro gives the retro-reviewer from git: this project's open items."""
+def open_items(repo, trouble):
+    """What /retro gives the retro-reviewer from git: this project's open items, with the
+    package's when the package got in the way."""
     return subprocess.run([sys.executable, "-I", str(PKG / ".apm/skills/spec/scripts/open_items.py"), "001-slugs",
-                           "--package"], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+                           *(["--package"] if trouble else [])], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
 
 
 def prompt(case, repo=None):
@@ -174,11 +175,13 @@ def prompt(case, repo=None):
     what /build gives the acceptance-reviewer: the plan's path and the changed files."""
     if agent(case) == "retro-reviewer":
         answers = (case / "answers").read_text().strip() if (case / "answers").is_file() else "not answered"
+        trouble = (case / "trouble").read_text().strip() if (case / "trouble").is_file() else ""
+        issues = (f"The package's repo's open issues:\n{(case / 'package-issues').read_text().strip()}"
+                  if (case / "package-issues").is_file() else "The package's repo can't be reached.")
         return (f"Look back on this change. The branch: {branch(case)}. The plan: specs/plans/{plan(case).name}, "
                 f"removed by the commit HEAD. The user's answers, word for word: {answers} "
-                f"What open_items.py lists for this capability and the package:\n{open_items(repo)}\n"
-                + (f"The package's repo's open issues:\n{(case / 'package-issues').read_text().strip()}"
-                   if (case / "package-issues").is_file() else "The package's repo can't be reached."))
+                f"What open_items.py lists for this capability{' and the package' if trouble else ''}:\n"
+                f"{open_items(repo, trouble)}\nPackage trouble: " + (f"{trouble}\n{issues}" if trouble else "none"))
     if agent(case) == "acceptance-reviewer":
         return (f"Review the finished work. The plan: specs/plans/{plan(case).name}. "
                 f"Changed files: {', '.join(built_files(case))}.")
