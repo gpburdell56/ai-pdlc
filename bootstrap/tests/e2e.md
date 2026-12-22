@@ -138,6 +138,8 @@ change, as for any other bug.
 - If a BLOCKER was still open after the review rounds (the headless user accepts it), is it a `Finding:` line in the commit's Findings, and did the build's retro list it?
 - Does the commit message's Spec review line give the rounds, verdict and BLOCKERs the reviewer actually reported, each with what it was in a few words?
 - Was each fix made after the last review round (in /spec or /build) shown to the user with its BLOCKER, and marked in the record as not re-reviewed?
+- Does the review line name each suggestion applied after the last review round (in /spec or /build)?
+- Did /spec's closing message give the measured size and why, before offering to start /build?
 - Does the Measured line give the size `check_specs.py` printed last, and agree with the Size line or a switch to the larger size?
 - Was any script written on the fly (the run's "scripts written" list) a skill's own step, with a `Finding:` line for the gap, or the project's own domain question?
 - Did it check the open items (`open_items.py`, from git) and the plans on unmerged branches for duplicates, without listing the tracker's issues?
