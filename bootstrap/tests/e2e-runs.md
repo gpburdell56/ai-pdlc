@@ -7,6 +7,48 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-21, `d561234 local jobs2`** (tests 754d96c to d561234: the short retro,
+  the package part of a retro only on package trouble, one `Red:` form with exact
+  test names, the size said once as an estimate): 17m, 76/77 checks, 1 blocked call,
+  2 scripts written on the fly.
+  - **Don't compare its minutes with earlier runs:** every session ran on Opus 5.6;
+    the b7b7ed2 full run (27m) was on Opus 5.5. Nothing here says how much of
+    the 10 minutes, or of the clean reviews, is the package and how much the model.
+  - **Confirmed, short retro:** small's retro is three lines and `Decisions: none`,
+    with no retro-reviewer, and its step output shows no trouble it leaves out. The
+    three full changes got full retros.
+  - **Confirmed, package trouble:** all three full retros say `Package trouble: none`,
+    did not run session_stats.py and propose nothing about the package. No /build
+    command was refused.
+  - **Confirmed, `Red:` lines:** every one names exact tests, there are no `Green:`
+    lines, and the totals match the diffs (17, 7, 5, 48). The 9 tests that passed at
+    once were each seen failing through `break_run.py`.
+  - **Confirmed, sizes in the records:** all 5 Size lines equal the measured size.
+  - **Lapse (no check, by design since d561234):** three of five /spec runs never
+    told the user the estimate: full-change and wording, though both ran `--index`
+    and got its NEXT line, and small, which only said later that "the measured size
+    matches: small". full-change's chat never gives a size at all. new-capability and
+    shared-component wrote the line after 9 and 8 calls. So the NEXT line is not
+    enough, and the user loses the chance to ask for another path.
+  - **New, records:** suggestions applied after the last review round are missing
+    from two of three Spec review lines. new-capability and shared-component say only
+    what was left open; shared-component's chat does say they weren't re-reviewed.
+    full-change recorded them. The template has a place for a BLOCKER fixed after the
+    last round, but none for a suggestion.
+  - **Blocked (`bootstrap.1`):** /bootstrap ran `check_specs.py`, which its skill
+    doesn't ask for, right after it wrote the rules that allow it. It was refused,
+    and /bootstrap reported that and went on. Watch.
+  - **On the fly, both the project's own questions:** `probe.py` (what invisible
+    characters do in a Slug; it became the finding) and `check_order.py` (whether
+    lower case before removing apostrophes changes any Slug; it doesn't).
+  - **Retro question now unanswered:** shared-component's retro doesn't say what
+    extracting the component cost or whether it was worth it ("Minutes and tokens
+    were not measured"). It follows from d1a0acd: the scenario still asks it.
+  - **spec-reviewer:** one BLOCKER in the run, `glossary` again (full-change).
+  - **Selection on d561234's text:** 16/20, every size right. The four misses three
+    times each: 11/12, against 8/12 on fa51c7a; the line comes about 15 seconds
+    later; several-could asked which capability 3/3 (0/3 before).
+
 - **2026-12-21, `b7b7ed2 local jobs2`**, then `b7b7ed2+changes local jobs2 grounding`
   (tests 0c3e41a to b7b7ed2: the `--index` NEXT line, task labels with their
   capability, grounding after the size line, the new grounding scenario, an added
