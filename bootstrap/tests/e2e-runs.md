@@ -7,6 +7,13 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, choices nobody confirmed in a one-step change** (after 0.3.0). Three saved changes told the user about a choice
+  they had not marked as assumed: `one-step.1` on 73f5c58, `one-step-merge.2` on 215c961 and `first-day-3` of the later.py run on
+  d5d5b11. Read from the hand-overs only, not a full count. The change rule now asks for the mark, in step 3 and again at the
+  hand-over, and the specs rule says which mark fits a choice made without asking (**Assumed for now**). The reviewer is
+  unchanged. **Not run with a model:** watch that each choice in a hand-over is a marked decision, and that small
+  implementation details don't become decisions.
+
 - **2026-12-22, issue #5: Implementation steps nothing needs** (reviewer cases on `cbaf59b`, Opus 5.6, three runs each). The
   issue asks for a new check in the spec-reviewer. **Not added: it already reports them.** Two new cases:
   - `implementation-step-not-needed`, trimming hyphens that can't be there: 3 of 3, a BLOCKER under `authority`.
