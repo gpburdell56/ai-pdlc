@@ -157,10 +157,12 @@ def run_case(cmd, cwd, timeout):
                             stdin=subprocess.DEVNULL, text=True)
     timer = threading.Timer(timeout, proc.kill)
     timer.start()
-    result = {"stated": None, "line": None, "last text": "", "route": None, "asked": False}
+    result = {"stated": None, "line": None, "last text": "", "route": None, "asked": False, "said": ""}
+    said = []
     try:
         for line in proc.stdout:
             result["asked"] = result["asked"] or asked(line)
+            said.append(last_text(line) or "")
             found = size_line(line)
             if found:
                 result["stated"], result["line"] = found
@@ -172,6 +174,7 @@ def run_case(cmd, cwd, timeout):
         proc.kill()
         proc.stdout.close()
         proc.wait()
+    result["said"] = "\n\n".join(t for t in said if t)
     result["seconds"] = time.time() - start
     return result
 
@@ -265,6 +268,9 @@ def main(argv=None):
         sid = str(uuid.uuid4())
         r = run_case(command(c["request"], claude, sid), cwd, a.timeout)
         runs.save(sid, cwd, work / "sessions" / c["case"])
+        # The saved log stops before the text that was cut off: keep what it said up to the stop.
+        (work / "sessions" / c["case"]).mkdir(parents=True, exist_ok=True)
+        (work / "sessions" / c["case"] / "said.txt").write_text(r["said"] + "\n")
         runs.forget(cwd)
         print(f"   {c['case']}: {r['stated'] or 'no size line'}, {r['route'] or 'no route'} "
               f"({r['seconds']:.0f}s)", flush=True)

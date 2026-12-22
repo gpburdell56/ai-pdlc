@@ -143,6 +143,20 @@ class Selection(unittest.TestCase):
             claude = fake_claude(d, [ask, text_event("Size: small — 001-slugs: one criterion.")])
             self.assertTrue(selection.run_case([claude], d, timeout=20)["asked"])
 
+    def test_a_bold_label_is_a_size_line(self):
+        # small-tweak-two-criteria, 5 runs: "routed to nothing" from a later "- Size: full, as stated above.";
+        # a bold label (`**Size:** full — 001-slugs:`) did not read as one.
+        found = selection.size_line(text_event("**Size:** full — 001-slugs: two criteria are added."))
+        self.assertEqual(found[0], "full")
+        self.assertEqual(selection.route_of(found[1]), "001-slugs")
+        self.assertEqual(selection.size_line(text_event("- **Size:** small (was wording) — 001-slugs: x"))[0], "small")
+
+    def test_keeps_what_the_session_said_before_the_stop(self):
+        with tempfile.TemporaryDirectory() as d:
+            claude = fake_claude(d, [text_event("Reading the spec."), text_event("Size: small — 001-slugs: one.")])
+            r = selection.run_case([claude], d, timeout=20)
+        self.assertEqual(r["said"], "Reading the spec.\n\nSize: small — 001-slugs: one.")
+
     def test_a_case_that_routes_to_ask_passes_only_if_it_asked(self):
         r = {"expected": "full", "stated": "full", "routes to": "ask", "route": "001-slugs"}
         self.assertTrue(selection.passed({**r, "asked": True}))

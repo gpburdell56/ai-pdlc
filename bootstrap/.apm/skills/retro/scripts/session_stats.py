@@ -33,7 +33,8 @@ SKILLS = {"bootstrap", "spec", "build", "retro"}
 
 # The fixed lines (events.md). Each starts its line, after any list marker.
 LEAD = r"^[^A-Za-z\n]*"
-SIZE = re.compile(LEAD + r"Size: (wording|small|full)\b(?:\s*\(was (wording|small|full)\))?\s*(?:[—–-]+\s*)?(.*)$", re.M)
+# A bold label (`**Size:** full`) reads as the size line too: a person reads it as one.
+SIZE = re.compile(LEAD + r"Size:(?:\*\*)? \**(wording|small|full)\b\**(?:\s*\(was (wording|small|full)\))?\s*(?:[—–-]+\s*)?(.*)$", re.M)
 FINDING = re.compile(LEAD + r"Finding: (.+?)\s*$", re.M)
 # The Plan: line of /spec's commit message (the plan it adds) and of /build's record (removed).
 PLAN = re.compile(r"(?<![\w-])Plan: (removed )?(specs/plans/[\w.-]+\.md)")
