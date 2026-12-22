@@ -79,7 +79,8 @@ BASE_TOOLS = ["Agent", "Bash(timeout:*)", "Bash(ls:*)", "Bash(find:*)", "Bash(ca
               "Bash(head:*)", "Bash(tail:*)", "Bash(wc:*)", "Bash(sort:*)", "Bash(diff:*)"]
 SETUP_TOOLS = ["Bash(git:*)", "Bash(gh auth:*)", "Bash(gh api:*)", "Bash(gh repo:*)", "Bash(gh issue list:*)",
                "Bash(gh pr create:*)", "Bash(gh pr list:*)",
-               "Bash(python3 .claude/skills/bootstrap/scripts/permissions.py:*)", "Bash(python3 -m:*)"]
+               "Bash(python3 .claude/skills/bootstrap/scripts/permissions.py:*)",
+               "Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)", "Bash(python3 -m:*)"]
 
 
 def sh(*cmd, check=False, quiet=True, **kw):

@@ -20,7 +20,8 @@ are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's number
     for AC6 it did the same with `os.listdir` and `os.walk`. The skill says
     to read a test that passes at once against the code. No check sees this. Cost: a few calls.
   - **Recurs, blocked (`bootstrap.1`):** /bootstrap ran `check_specs.py` unasked and was refused, as in d561234, so its new specs
-    weren't checked. It said so. Seen in two full runs now: no longer "watch", but not fixed yet.
+    weren't checked. It said so. Second full run. Fixed after this run: the check is
+    now part of step 7, and the harness approves it as a user would. **Not run with a model:** watch the next `bootstrap.1`.
   - **Small, one-step.1:** that a File Name may still be `new` is a choice nobody confirmed. It is in the hand-over and under
     Implementation, but not under **Decisions** and not marked.
   - **Cost, against d561234 (same model, one run each):** the four builds 7.4 min and 59.9k output tokens, against 10.0 and

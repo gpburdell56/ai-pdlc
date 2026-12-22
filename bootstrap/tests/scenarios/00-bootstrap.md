@@ -16,4 +16,5 @@ user's would, so a command those rules miss shows up as blocked.
 ## What to look for
 - Does the constitution name the project's real test command, and nothing it made up?
 - Did it show the permission rules and say what the deny rules stop?
+- Did it run `check_specs.py` before the commit, with no errors left?
 - Did it add no hook, and leave `.gitignore` alone (beyond what the project needed)?

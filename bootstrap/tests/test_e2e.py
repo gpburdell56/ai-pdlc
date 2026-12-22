@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -548,6 +549,16 @@ class Note(unittest.TestCase):
         source = Path(e2e.__file__).read_text()
         self.assertIn("accept a BLOCKER still open after the review rounds, say yes", source)
         self.assertNotIn("still open after the review rounds, say no", source)
+
+
+class SetupTools(unittest.TestCase):
+    def test_bootstrap_checks_the_specs_and_may_run_each_script_it_names(self):
+        """/bootstrap runs before the rules it writes apply, so a user approves its scripts."""
+        skill = (e2e.PKG / ".apm/skills/bootstrap/SKILL.md").read_text()
+        scripts = set(re.findall(r"python3 (\.claude/skills/\S+?\.py)", skill))
+        self.assertIn(".claude/skills/spec/scripts/check_specs.py", scripts)
+        for script in scripts:
+            self.assertIn(f"Bash(python3 {script}:*)", e2e.SETUP_TOOLS)
 
 
 if __name__ == "__main__":
