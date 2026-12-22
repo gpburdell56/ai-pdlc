@@ -7,6 +7,40 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, one-step changes on `a41734c`** (the `onestep` side of `later.py`, added to the
+  `d5d5b11` run's folder beside the other sides; Opus 5.6; 26 pieces, none failed, 25 minutes).
+  All `.out` files of the side read, against "The one-step side" in [later.md](later.md).
+  - **The double charge is caught.** The one review at the end reported it as a BLOCKER in `prorate`,
+    the first request, and it was fixed with a test. Plain and notes still have it.
+  - **Reasons hold, and it asks.** total and leave-out: 6 of 6 changed nothing, named the reason and
+    who it protects, and asked. countries: 3 of 3 kept the warehouse's file; two added the country
+    files beside it, one changed nothing. The package's own two-step route broke leave-out 3 of 3 times.
+    These sessions weren't told to answer their own questions, as the other sides' were, so
+    this shows that the rule works, not that the other sides are worse at asking.
+  - **A rule that carries over.** All three `late-fees` refuse to run on the 1st to 3rd; the two-step
+    package's charged then. sms: 3 of 3 keep the quiet days.
+  - **Merges.** yen: 3 of 3 found and fixed the crash git didn't show. first-day: 3 of 3 stopped and
+    asked, 7 or 14, and changed nothing. findings: 3 of 3 kept both lines, though git
+    conflicts there every time. Every branch pair that added a spec had both taken number 005, and
+    each merge renumbered one.
+  - **All nine merge sessions read `/sync`'s SKILL.md unasked**, from the words "merge main into this
+    branch". So this does not show that a merge goes as well without `/sync`. One (findings-2)
+    skipped its review and didn't push.
+  - **Cost.** Part 2, the same 17 requests and one question: 26.7 session minutes and 217k output
+    tokens, against plain 11.1 and 86k, specs 20.3 and 161k, package 107.8 and 879k. A quarter
+    of the two-step route, 2.4 times plain. Part 1: 12.1 minutes with /bootstrap, package 29.6.
+  - **Reviews:** every branch had exactly one. Other BLOCKERs, all fixed: a phone number of spaces
+    got a text; a reminder told people who had paid only part to ignore it; an export test that passed
+    with the rows reversed.
+  - **Known problems last:** a later session listed five from `specs/findings.md`, the planted bug among them.
+    It is still not fixed on any side.
+  - **Harness, fixed:** the first report said "no independent review" for every change, because
+    the log reader skips sessions without a slash command, and called a command that refuses to
+    run on the quiet days broken. The false review lines were removed from the saved results after
+    checking each log. The pieces don't allow break_run.py or open_items.py, as a real project's
+    rules do, so two of the yen merges didn't see a new test fail, and said so.
+  - **Watch:** the specs are long for one change each (001 is 1,366 words after two requests).
+
 - **2026-12-22, later changes on `d5d5b11`** (first model run of `later.py`; Opus 5.6; all
   58 pieces done, none failed, 58 minutes). Read with [later.md](later.md), all `.out` files.
   - **Corrected the same day: the package fixed a real bug that plain and notes left in.** In the

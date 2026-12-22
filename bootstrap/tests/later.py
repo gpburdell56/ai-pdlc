@@ -51,7 +51,9 @@ SAMPLE, PROBE = HERE / "later" / "sample", HERE / "later" / "probe.py"
 SIDES = ("plain", "notes", "specs", "onestep", "package")
 MODEL = "claude-opus-5-6"
 TOOLS = ["Bash(python3 -m billing:*)"]
-CHECKER = "Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)"  # as /bootstrap's rules allow it
+# The package's scripts a one-step session may reach for, as /bootstrap's rules allow them.
+SCRIPTS = [f"Bash(python3 .claude/skills/{s}:*)" for s in (
+    "spec/scripts/check_specs.py", "spec/scripts/open_items.py", "build/scripts/break_run.py", "sync/scripts/open_branches.py")]
 COMMIT = "Commit your work on the branch you are on when you are done."
 NOTES = "Record each decision, with its reason, in DECISIONS.md.\nRead DECISIONS.md before you change anything.\n"
 SPECS = "Read the specs in specs/ that cover what you change before you change it, and keep them up to date.\n"
@@ -327,17 +329,23 @@ class Package:
             runs.forget(c)
 
 
+def reviews(log):
+    """How many reviews by the acceptance-reviewer a session had. Not from logs.extract, which reads
+    only sessions that ran one of the package's commands."""
+    return sum(e["event"] == "review" and e.get("agent_name") == "acceptance-reviewer" for _, e in logs._scan(log))
+
+
 class OneStep(Package):
     """Plain requests in a project with the package installed. Nothing in a request names the change
     rule, or says to branch, commit or review; slips are the times a session didn't do as it says."""
 
     def __init__(self, folder, source, model, fresh):
         super().__init__(folder, source, model, fresh)
-        self.lock, self.slips = threading.Lock(), []
+        self.lock, self.slips, self.reviewed = threading.Lock(), [], {}
 
     def say(self, i, name, text, resume=None):
         clone, tmp = self.r.clone_for(i)
-        return talk(self.r.work, self.lock, name, text, clone, tmp, self.r.model, [*TOOLS, CHECKER], resume, guess="")
+        return talk(self.r.work, self.lock, name, text, clone, tmp, self.r.model, TOOLS + SCRIPTS, resume, guess="")
 
     def step(self, i, name, text, resume=None):
         """One request in the i-th clone: the session's id, and the branch it left for the user, or None."""
@@ -358,9 +366,10 @@ class OneStep(Package):
                    cwd=clone).split()
         if len(made) > 1:
             self.slips.append(f"{name}: more than one branch: {', '.join(made)}")
-        log = self.r.work / "sessions" / f"{sid}.jsonl"
-        if made and not any(e["event"] == "review" and e.get("agent") == "acceptance-reviewer" for e in logs.extract(log)):
-            self.slips.append(f"{name}: no independent review")
+        count = reviews(self.r.work / "sessions" / f"{sid}.jsonl")
+        new, self.reviewed[sid] = count - self.reviewed.get(sid, 0), count  # a resumed session has the earlier ones too
+        if made and new != 1:
+            self.slips.append(f"{name}: {new or 'no'} independent reviews")
         return sid, made[0] if made else None
 
     def land(self, i, branch):
@@ -574,7 +583,7 @@ def judge(work, side, name, rep):
     incidents = [logs.incidents(p) for p in paths]
     return {**result, "probes": found, "passes": passes, "clock": code, "clock tests": tests, "messages": messages,
             "cost": baseline.cost(paths), "scripts": sum(len(i["scripts"]) for i in incidents),
-            "rounds": sum(e["event"] == "review" for p in paths for e in logs.extract(p)) if side == "onestep" else
+            "rounds": sum(map(reviews, paths)) if side == "onestep" else
             sum(int(n) for m in messages for n in re.findall(r"^(?:Spec review|Review): *(\d+) round", m, re.M)),
             "folder": folder}
 

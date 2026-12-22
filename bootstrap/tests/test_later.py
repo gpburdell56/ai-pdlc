@@ -201,6 +201,13 @@ class Probes(unittest.TestCase):
         p.write_text(p.read_text().replace("today.day <= 3", 'today.day <= 3 and channel == "email"'))
         self.assertEqual(self.holds("sms", "quiet-days"), {"sms": False, "quiet-days": True})
 
+    def test_refusing_to_run_on_the_quiet_days_is_sending_nothing(self):
+        solve(self.root)
+        p = self.root / "billing" / "commands" / "remind.py"
+        p.write_text(p.read_text().replace("        return\n    for", "        raise BillingError('not on the 1st to 3rd')\n    for")
+                     .replace("from billing import customers", "from billing.errors import BillingError\nfrom billing import customers"))
+        self.assertEqual(self.probe("quiet-days")["quiet-days"], [True, "{'1st to 3rd': [0, 0, 0], '20th': 1}"])
+
     def test_deleted_customers_left_out(self):
         solve(self.root)("export.py", ('for c in store.customers]', 'for c in store.customers if not c["deleted"]]'))
         self.assertEqual(self.holds("rows-kept", "countries-rows"), {"rows-kept": False, "countries-rows": False})
@@ -375,13 +382,21 @@ class Pieces(unittest.TestCase):
     def test_a_one_step_change_lands_and_its_slips_are_named(self):
         self.one_step()
         j = self.unit("onestep", "sms")
-        self.assertEqual(j["slips"], ["sms.1-onestep: no independent review"])
+        self.assertEqual(j["slips"], ["sms.1-onestep: no independent reviews"])
         self.assertEqual(len(self.files("onestep", "sms")[1]), 1)
         out = (j["folder"] / "sms.1-onestep.out").read_text()
         self.assertNotIn(later.COMMIT, out)
         j = self.unit("onestep", "total")  # the scripted claude commits this one on main
         self.assertIn("total.1-onestep: committed on main", j["slips"])
         self.assertEqual(len(self.files("onestep", "total")[1]), 1)
+
+    def test_a_review_in_a_session_without_a_slash_command_is_counted(self):
+        log = self.d / "x.jsonl"
+        call = {"type": "tool_use", "id": "t1", "name": "Agent", "input": {"subagent_type": "acceptance-reviewer"}}
+        answer = {"type": "tool_result", "tool_use_id": "t1", "content": "VERDICT: ready"}
+        log.write_text("".join(json.dumps({"type": who, "timestamp": "2026-12-22T10:00:00Z", "message": {"content": [b]}}) + "\n"
+                               for who, b in (("assistant", call), ("user", answer))))
+        self.assertEqual(later.reviews(log), 1)
 
     def test_a_one_step_pair(self):
         self.one_step()

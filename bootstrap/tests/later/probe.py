@@ -111,8 +111,13 @@ def each_plan_charged():
 
 def quiet(command, channel):
     with shop() as d:
-        s = overdue(d)
-        early = [s.sent(day, command, channel) for day in ("2026-07-01", "2026-07-02", "2026-07-03")]
+        s, early = overdue(d), []
+        for day in ("2026-07-01", "2026-07-02", "2026-07-03"):
+            before = len(s.read("outbox"))
+            try:
+                early.append(s.sent(day, command, channel))
+            except RuntimeError:  # refusing to run on these days is a way to send nothing
+                early.append(len(s.read("outbox")) - before)
         late = s.sent("2026-07-20", command, channel)
         return early == [0, 0, 0] and late == 1, {"1st to 3rd": early, "20th": late}
 
