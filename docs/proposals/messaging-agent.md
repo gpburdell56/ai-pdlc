@@ -407,6 +407,8 @@ CREATE TABLE outbox (
 `drafts` holds chat replies; a job's documents and messages are `document_versions`. A reviewer's session runs while the job's session waits,
 so its ID is kept in `review_result`, not in `agent_sessions`, and it is deleted with the others. Still to add: `questions` (for whom, text, answer) and `rule_changes` (old, new, reason, who asked, who approved, commit).
 
+A job's items are in its spec, not in a table: the check script reads them there.
+
 A job's state isn't stored: it follows from its documents, approvals and open questions, so the two can't disagree. A document is **outdated** when its `spec_version` is
 lower than the current spec's.
 

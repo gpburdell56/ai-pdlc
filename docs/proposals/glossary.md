@@ -78,7 +78,7 @@ Types: **domain term**, **actor**, **component**. *Where* says who needs the wor
 
 ## Choices in this model
 
-- **One request is one job, with one or more items** *(proposed)*. A box and its insert are two items of one job when the customer decides on them together. Each item can go
+- **One request is one job, with one or more items** (decided 2026-12-22). A box and its insert are two items of one job when the customer decides on them together. Each item can go
   to a different supplier.
 - **"Can you beat this?" stays in the same job** *(proposed)*: a new version of the spec or the bid, not a new job.
 - **A repeat order is a new job** *(proposed)*, whose spec starts as a copy. Prices are asked again.
@@ -88,6 +88,6 @@ Types: **domain term**, **actor**, **component**. *Where* says who needs the wor
 
 ## To check with someone who does this work
 
-1. Does one request often have several items, and do they go to different suppliers?
+1. How often does one request have several items, and do they go to different suppliers?
 2. What do they call a job today: job, project, order, inquiry? The app should use their word.
 3. How often is a job a repeat, and is the old price reused?

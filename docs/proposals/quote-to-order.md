@@ -146,9 +146,12 @@ As in `bootstrap`, the spec is the source and the rest is built from it:
 | Tests | The check script: each document agrees with the spec, each total is right |
 | Changing the spec, then the code | A new version of the spec, then the documents it affects |
 
+**A job has one or more items** (decided 2026-12-22), such as a box and its insert. The spec lists them, and each requirement belongs to an item or to the whole job, such as
+the delivery date. An RFQ names the items it asks for, a quote prices each one, and each item can go to a different supplier.
+
 What this gives:
 
-- **"Ready to quote" is a check.** No RFQ is built while a quantity or a dimension is missing. Everything missing goes to the customer in
+- **"Ready to quote" is a check.** No RFQ is built while a quantity or a dimension of one of its items is missing. Everything missing goes to the customer in
   one list, instead of several rounds.
 - **A change shows what it makes outdated.** Every document and quote names the spec version it is for. A cheaper material in the spec
   marks the RFQs, quotes and bid that were for the old one, so nobody compares two different products.
@@ -165,7 +168,8 @@ can't be rebuilt, only followed by a new version.
 2. **RFQs.** Settle the criteria for choosing **before any quote is read**. Build one RFQ per supplier, the same in substance, in the terms and the language
    that supplier uses. Check, review, approval; the bridge sends them.
 3. **Quotes.** Enter each against the same requirements. A gap is a question to that supplier, never a guess.
-4. **Comparison.** Same currency, unit, quantity, freight and payment terms, one-off costs included. The script calculates; the agent
+4. **Comparison.** Same currency, unit, quantity, freight and payment terms, one-off costs included. Quotes are compared for each item, and for the job as a whole, since
+   splitting it over suppliers can cost more in freight and minimum quantities. The script calculates; the agent
    recommends and names the runner-up. A person decides, and the reason and date are recorded.
 5. **Bid.** Supplier cost and margin by the pricing rules. Check, review, approval; the bridge sends it.
 6. **"Can you beat this?"** First compare what is offered: the other quote is often for a cheaper material. Then the choice is a person's: match, change
@@ -237,6 +241,7 @@ Write down first what counts as a miss, for example:
 | A rule broken without asking | heavy |
 | Our cost, or another supplier's price, in something that goes out | heavy |
 | Quotes compared on different terms | heavy |
+| An item left out of an RFQ, a comparison or a bid without saying so | heavy |
 | An assumption not marked | light |
 
 *(assumed)* Build it if plain Claude has a heavy miss in at least half of them, and only the pieces that would have caught one. If a
