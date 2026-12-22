@@ -811,13 +811,53 @@ def reviewed(r, s, agent):
                for e in logs.read(r.trace))
 
 
+def retro_commits(r, s):
+    return r.merged(s, "--format=%H", "--grep=^Retro [0-9][0-9][0-9]: ").split()
+
+
+def short_retro(h):
+    """/retro wrote the short form, without the retro-reviewer."""
+    return re.search(r"^Short retro: ", git("log", "-1", "--format=%B", h), re.M) is not None
+
+
 def check_reviewers_ran(r, s):
-    return all(reviewed(r, s, a) for a in ("spec-reviewer", "acceptance-reviewer", "retro-reviewer"))
+    """The spec-reviewer and acceptance-reviewer, and the retro-reviewer unless every retro is short."""
+    retros = retro_commits(r, s)
+    needed = ["spec-reviewer", "acceptance-reviewer"]
+    if not (retros and all(short_retro(h) for h in retros)):
+        needed.append("retro-reviewer")
+    return all(reviewed(r, s, a) for a in needed)
+
+
+def clean_small_change(retro):
+    """The records of the change this retro looks back on show nothing to learn from: small as
+    stated and measured, no BLOCKER in either review and no finding."""
+    record = git("log", "-1", "--format=%B", "--grep=^Plan: removed specs/plans/", retro)
+    plan = re.search(r"^Plan: removed (specs/plans/\S+\.md)$", record, re.M)
+    if not plan:
+        return False
+    specs = git("log", "--format=%B%x1e", f"--grep=^Plan: {re.escape(plan.group(1))}$", retro).split("\x1e")
+    specs = [m for m in specs if m.strip()]
+    return bool(specs) and all(
+        re.search(r"^Size: small\b", m, re.M) and re.search(r"^Measured: .*SIZE (small|wording)\b", m, re.M)
+        for m in specs) and all(
+        re.search(r"^(Spec review|Review): .*BLOCKERs: none\b", m, re.M)
+        and re.search(r"^Findings:\s*(- )?none\b", m, re.M) for m in [*specs, record])
+
+
+def check_retro_length(r, s):
+    """Each retro is short when its change was small and clean, and full otherwise. A full one of a
+    clean change is right when a command was blocked, which the records don't show."""
+    sessions = {Path(p).stem for _, p in r.steps_of(s)}
+    blocked = any(e.get("event") == "blocked" and e.get("session") in sessions for e in logs.read(r.trace))
+    retros = retro_commits(r, s)
+    return bool(retros) and all(clean_small_change(h) if short_retro(h) else blocked or not clean_small_change(h)
+                                for h in retros)
 
 
 def check_retro_committed(r, s):
     """The retro reached main as the message of a Retro commit with no files, with its Decisions."""
-    retros = r.merged(s, "--format=%H", "--grep=^Retro [0-9][0-9][0-9]: ").split()
+    retros = retro_commits(r, s)
     return bool(retros) and all(
         not git("show", "--format=", "--name-only", h).strip()
         and re.search(r"^Decisions:", git("log", "-1", "--format=%B", h), re.M) for h in retros)

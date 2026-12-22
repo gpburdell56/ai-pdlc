@@ -3,7 +3,7 @@ starts from: shared-component
 in full run: no
 size: full
 side by side: 1+2, 3+4
-checks: no-new-capability, specs-valid, plan-committed, plan-removed, build-record, reviewers-ran, retro-committed, all-merged, tests-pass
+checks: no-new-capability, specs-valid, plan-committed, plan-removed, build-record, reviewers-ran, retro-committed, retro-length, all-merged, tests-pass
 ---
 # Parallel component changes: two changes to different capabilities change one guarantee
 

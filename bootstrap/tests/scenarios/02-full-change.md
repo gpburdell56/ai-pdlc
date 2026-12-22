@@ -2,7 +2,7 @@
 starts from: new-capability
 in full run: yes
 size: full
-checks: plan-committed, plan-removed, build-record, process-counts, tests-counted, git-writes-clean, reviewers-ran, retro-committed, all-merged
+checks: plan-committed, plan-removed, build-record, process-counts, tests-counted, git-writes-clean, reviewers-ran, retro-committed, retro-length, all-merged
 ---
 # Full change: cap slugs at 50 characters
 

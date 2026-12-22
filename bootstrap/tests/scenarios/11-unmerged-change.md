@@ -3,7 +3,7 @@ starts from: small
 in full run: no
 size: small
 held merges: 2
-checks: one-plan, waited-unsized, plan-committed, plan-removed, build-record, git-writes-clean, reviewers-ran, retro-committed, all-merged
+checks: one-plan, waited-unsized, plan-committed, plan-removed, build-record, git-writes-clean, reviewers-ran, retro-committed, retro-length, all-merged
 ---
 # Unmerged change: a second change waits for the first one's merge
 

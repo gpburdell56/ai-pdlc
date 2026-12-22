@@ -24,3 +24,11 @@ Decisions:
      Open: <title>                       (left for later, or no tracker)
      Each title starts with whose it is: `<NNN-slug>: …`, `component <name>: …` or
      `package: …`; open_items.py reads that prefix. -->
+
+<!-- The short form, for a clean small change (step 1 of /retro). It is the whole message: -->
+Retro NNN: <the plan's title>
+
+Short retro: small, no BLOCKERs, no findings, no blocked commands.
+Went well: <the user's words, or "not answered"> · Painful: <the user's words, or "not answered">
+
+Decisions: none

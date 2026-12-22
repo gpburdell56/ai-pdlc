@@ -276,6 +276,9 @@ def decisions():
           re.search(r"message of the `Retro NNN: [^`]*` commit", retro_skill) is not None
           and not re.search(r"pr edit|request.s description", retro_skill))
     # Package items go back to the package's repo, for its collaborators; else the project's tracker.
+    check("/retro and its template give the short retro the same first line, which e2e.py reads",
+          "Short retro:" in retro_skill and re.search(r"^Short retro: ", retro_tpl, re.M) is not None
+          and "Short retro: " in text(PKG / "tests" / "e2e.py"))
     check("/retro names the package's repo once and sends package items there after asking",
           retro_skill.count("**Package repo:** `gpburdell56/ai-pdlc`") == 1
           and all(w in retro_skill for w in ("gh repo view", "Sent:", "Seen again:", "no project details")))

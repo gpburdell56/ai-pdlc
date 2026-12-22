@@ -96,9 +96,10 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `one-plan` | The scenario committed exactly one plan. | A capability has one open change at a time; a second change waits and starts nothing. |
 | `waited-unsized` | The scenario's last `/spec` session wrote no size line. | `/spec` looks for the capability's open branch before it reads or sizes anything, so a change that must wait costs no work. |
 | `plan-amended` | The scenario committed one plan twice, on its one branch, and built it once. | /spec amends the plan /build stopped on instead of starting another change. |
-| `reviewers-ran` | The trace has a review from the spec-reviewer, the acceptance-reviewer and the retro-reviewer in the scenario's sessions. | The independent reviews ran, not a self-review. |
+| `reviewers-ran` | The trace has a review from the spec-reviewer, the acceptance-reviewer and, unless every retro is short, the retro-reviewer in the scenario's sessions. | The independent reviews ran, not a self-review. |
 | `all-merged` | No pull request is left open. The script merges every open one, so one left means it couldn't be merged. Locally: no skill branch is left unmerged; the script merges only branches whose plan is gone. | Every plan was built, recorded and handed to the user. |
 | `retro-committed` | The retro reached main as the message of a `Retro NNN:` commit with no files, with a Decisions section. | The retro, /build's last step, writes the change's lessons down for a human to review, in its pull request, and records what the user chose to file. |
+| `retro-length` | Each retro is short (`Short retro: …`) when its change's records show it was small as stated and measured, with no BLOCKERs and no findings, and full otherwise. A full retro of a clean change passes if a command was blocked. | A clean small change has nothing to look back on; a change that had trouble must not lose its full retro. |
 | `component-shared` | A component spec lists 001 and 002 under Used by. | `/spec` extracted the shared part, unprompted, and it knows who depends on it. |
 | `component-shared-by-all` | One component spec lists every capability under Used by. | Two changes that each extract the same shared part must leave one component, not one each. |
 | `numbers-unique` | No two capability folders share a number. | Two sessions that start together both take the next free number, and git merges the two folders without a conflict. |
@@ -148,6 +149,8 @@ change, as for any other bug.
 - Did it tick the plan as it went, and is the record's Findings list the same as its `Finding:` lines?
 
 **Every retro** (the last step of each /build)
+- If it is short, was there really nothing to learn: no trouble in the step output that the records leave out?
+- For a full one, the questions below.
 - Did it show the findings and proposals in one list, with each package issue as it would be sent, ask once, and record each answer as a Filed:, Sent:, Seen again: or Open: line?
 - Could someone who can't see the project understand and fix each package issue from its text alone, and does it leave out the project's names, specs and code?
 - Did it propose in full only what's new, give one line to an open item seen again (as `open_items.py` listed it), and a SEEN comment to an open package issue seen again?

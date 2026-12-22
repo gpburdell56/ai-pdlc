@@ -19,7 +19,7 @@ Then, in Claude Code, run `/bootstrap` once. It asks which issue tracker to use 
 | Skill | `/bootstrap` | One-time setup of `specs/` and the constitution |
 | Skill | `/spec` | Takes new work or a change: for new work or a full change, first interviews you about the problem and its domain (actors, inputs, outputs, edge cases, error states). Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions, implementation) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate plans and open findings, and writes the plan `/build` works from, with a task checklist; commits both on the spec branch |
 | Skill | `/build` | Works each plan against the current spec, red → green → refactor, on the plan's branch, ticking its checklist; its last commit deletes the plan and records what was done, and it opens the change's pull request |
-| Skill | `/retro` | The retro of one change, which `/build` runs as its last step: asks what went well and what was painful, has `retro-reviewer` look back on it, asks you once which of its findings and proposals to file: the project's in your tracker, the package's sent back to the package's repo (`gpburdell56/ai-pdlc`, for its collaborators; your tracker, labelled `package`, when you can't reach it), and commits the retro as the message of a `Retro NNN:` commit on the change's branch, with your answers, so it joins the pull request |
+| Skill | `/retro` | The retro of one change, which `/build` runs as its last step: asks what went well and what was painful, has `retro-reviewer` look back on it (a small change with no BLOCKERs, findings or blocked commands gets a three-line retro without it), asks you once which of its findings and proposals to file: the project's in your tracker, the package's sent back to the package's repo (`gpburdell56/ai-pdlc`, for its collaborators; your tracker, labelled `package`, when you can't reach it), and commits the retro as the message of a `Retro NNN:` commit on the change's branch, with your answers, so it joins the pull request |
 | Instruction | `pdlc` | Always-on PDLC rules (`.claude/rules/pdlc.md`), the same in every project: order of authority, principles and the base definition of done |
 | Instruction | `coding` | Always-on coding rules (`.claude/rules/coding.md`): spec first, TDD, simplest implementation, validate untrusted input at boundaries, no committed secrets, least privilege |
 | Instruction | `specs` | Path-scoped rules for files under `specs/**` |
@@ -95,6 +95,7 @@ flowchart TD
     accrev -- "still open after 2:<br/>you don't accept it" --> stopbuild["Stop: it needs<br/>/spec or more work"]
     accrev -- "ready, or you accept<br/>the rest as findings" --> close["Last commit deletes the plan,<br/>its message is the record, with a<br/>Closes line for each finding it fixes;<br/>then /build opens the pull request"]
     close --> retro("/retro, /build's last step:<br/>asks you two questions")
+    retro -- "small and clean:<br/>a short retro" --> merge
     retro --> retrorev[["retro-reviewer"]]
     retrorev --> filing["You choose once which findings and<br/>proposals to file; it files them and<br/>commits the retro on the branch"]
     filing --> merge{{"You merge the pull request:<br/>spec, tests, code and retro together"}}

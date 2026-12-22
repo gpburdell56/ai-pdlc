@@ -154,6 +154,67 @@ class Records(unittest.TestCase):
         self.run_.merge_local()
         self.assertFalse(e2e.check_retro_committed(self.run_, "s"))  # a retro with a file
 
+    def change(self, retro, size="small", spec="none", build="none", findings="none"):
+        """A merged change whose records say this, and its retro."""
+        git(self.clone, "checkout", "-q", "-b", "spec/001-title")
+        for message in (
+                f"Spec 001: title\n\nSize: small — one rule\nMeasured: SIZE {size} — AC1 changes\n"
+                f"Spec review: 1 round, ready (BLOCKERs: {spec}; suggestions left open: none)\n"
+                "Findings:\n- none\nPlan: specs/plans/001-title.md",
+                f"Build 001: title\n\nReview: 1 round, ready (BLOCKERs: {build}; suggestions left open: name it)\n"
+                f"Process: 1 tasks (0 added)\nFindings:\n- {findings}\nPlan: removed specs/plans/001-title.md"):
+            git(self.clone, "commit", "-q", "--allow-empty", "-m", message)
+        self.retro(retro)
+        self.run_.trace = self.tmp / "trace.jsonl"
+        self.run_.trace.write_text("")
+        self.run_.merge_local()
+
+    SHORT = "Retro 001: title\n\nShort retro: small, no BLOCKERs, no findings, no blocked commands.\n\nDecisions: none"
+    FULL = "Retro 001: title\n\nOutcome: done\n\nDecisions:\n- none"
+
+    def test_a_clean_small_change_gets_a_short_retro(self):
+        self.change(self.SHORT)
+        self.assertTrue(e2e.check_retro_length(self.run_, "s"))
+        self.assertTrue(e2e.check_retro_committed(self.run_, "s"))
+
+    def test_a_full_retro_of_a_clean_small_change_is_a_miss_unless_a_command_was_blocked(self):
+        self.change(self.FULL)
+        self.assertFalse(e2e.check_retro_length(self.run_, "s"))
+        session = "11111111-2222-3333-4444-555555555555"
+        self.run_.sessions.write_text(f"s.2-build\t{self.tmp / (session + '.jsonl')}\n")
+        self.run_.trace.write_text('{"session": "%s", "event": "blocked", "tool": "Bash", "command": "python3 -c"}\n' % session)
+        self.assertTrue(e2e.check_retro_length(self.run_, "s"))
+
+    def test_a_short_retro_must_be_earned(self):
+        for kw in ({"size": "full"}, {"spec": "glossary: x, fixed in round 1"}, {"build": "proof: x, fixed in round 1"},
+                   {"findings": "slugify(None) raises TypeError"}):
+            with self.subTest(**kw):
+                self.tearDown()
+                self.setUp()
+                self.change(self.SHORT, **kw)
+                self.assertFalse(e2e.check_retro_length(self.run_, "s"))
+
+    def test_no_retro_has_no_right_length(self):
+        self.spec()
+        self.run_.trace = self.tmp / "trace.jsonl"
+        self.run_.trace.write_text("")
+        self.build()
+        self.run_.merge_local()
+        self.assertFalse(e2e.check_retro_length(self.run_, "s"))
+
+    def test_only_a_short_retro_goes_without_the_retro_reviewer(self):
+        for retro, needed in ((self.SHORT, False), (self.FULL, True)):
+            with self.subTest(needed=needed):
+                self.tearDown()
+                self.setUp()
+                self.change(retro)
+                session = "11111111-2222-3333-4444-555555555555"
+                self.run_.sessions.write_text(f"s.2-build\t{self.tmp / (session + '.jsonl')}\n")
+                self.run_.trace.write_text("".join(
+                    '{"session": "%s", "event": "review", "agent": "%s"}\n' % (session, a)
+                    for a in ("spec-reviewer", "acceptance-reviewer")))
+                self.assertEqual(e2e.check_reviewers_ran(self.run_, "s"), not needed)
+
     def test_a_record_must_paste_the_test_first_lines(self):
         self.spec()
         self.build(paste=False)

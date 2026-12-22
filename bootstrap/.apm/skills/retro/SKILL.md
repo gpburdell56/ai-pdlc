@@ -17,6 +17,15 @@ What it finds goes to one of two places. A problem with this project, or a lesso
 
 Ask the user two questions: what went well, and what was painful. They may skip them; then the answers are "not answered". Keep their words. These are the only questions before the list in step 3.
 
+**A clean small change gets a short retro.** Read the change's records (`git log --format='%h %s%n%b' origin/<default branch>..HEAD`). When all of these hold, skip steps 2 to 4, run no agent, and commit the short form in step 5:
+- Every `/spec` commit says small, in its **Size** line and its **Measured** line.
+- The **Spec review** and **Review** lines both say `BLOCKERs: none`.
+- **Findings** is none in every record.
+- No command was refused in this session.
+- The user had nothing to add: they named nothing painful and nothing to look into, or didn't answer.
+
+If any of them doesn't hold, or you can't tell, do the full retro: go on with step 2.
+
 ## 2. Review
 
 List what is open in this project: `python3 .claude/skills/spec/scripts/open_items.py <NNN-slug> --package`, and for each component the change used, `python3 .claude/skills/spec/scripts/open_items.py component <name>`. It reads the earlier retros' Decisions lines and the `Closes` lines from git, and doesn't read the project's tracker.
@@ -46,4 +55,4 @@ Git keeps the project's items' status, not the tracker: a commit whose message s
 
 ## 5. Commit
 
-Write the retro from [assets/retro-template.md](assets/retro-template.md), with the agent's text for each part, without the template's comments, and one line under **Decisions** for each item the user chose to file, send or comment on, or left for later: `Filed: #N <title>` (the project's tracker), `Sent: <package repo>#N <title>`, `Seen again: <package repo>#N`, or `Open: <title>` for one not filed (not now, or no tracker). An item the user said no to gets no line. Each title starts with whose it is (`<NNN-slug>: …`, `component <name>: …` or `package: …`), so `open_items.py` can tell. Commit it on the change's branch as the message of the `Retro NNN: <the plan's title>` commit, with no files (`git commit --allow-empty -F <file>`), and push. It is one of the pull request's commits, so the user reviews it before merging. Never merge.
+Write the retro from [assets/retro-template.md](assets/retro-template.md), with the agent's text for each part, without the template's comments, and one line under **Decisions** for each item the user chose to file, send or comment on, or left for later: `Filed: #N <title>` (the project's tracker), `Sent: <package repo>#N <title>`, `Seen again: <package repo>#N`, or `Open: <title>` for one not filed (not now, or no tracker). An item the user said no to gets no line. Each title starts with whose it is (`<NNN-slug>: …`, `component <name>: …` or `package: …`), so `open_items.py` can tell. Commit it on the change's branch as the message of the `Retro NNN: <the plan's title>` commit, with no files (`git commit --allow-empty -F <file>`), and push. For a short retro, write the template's short form instead, with its `Short retro: …` line as it is: it has no decisions to record. It is one of the pull request's commits, so the user reviews it before merging. Never merge.
