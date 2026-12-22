@@ -405,8 +405,10 @@ class Run:
 
     def scenario(self, name):
         self.say(f"== scenario {name}")
-        self.snapshot(name)
         s = scenarios.load()[name]
+        if s.get("empties"):
+            self.empty(s["empties"])
+        self.snapshot(name)
         numbers = self.file_issues(name, s["issues"])
         for step, request in zip(scenarios.steps(s), s["requests"]):
             self.step(name, step, scenarios.request(request, numbers))
@@ -418,6 +420,16 @@ class Run:
         before = self.checks_ok, self.checks_all
         self.run_checks(name)
         self.keep_tag(name, passed=self.checks_ok - before[0] == self.checks_all - before[1])
+
+    def empty(self, what):
+        """Play a user who skipped part of /bootstrap: put the glossary back to the package's
+        template, with no entries, on main and its remote, before the scenario's first step."""
+        template = HERE.parent / ".apm" / "skills" / "bootstrap" / "assets" / f"{what}.md"
+        Path("specs", f"{what}.md").write_text(template.read_text())
+        git("add", f"specs/{what}.md")
+        git("commit", "-qm", f"e2e: the user empties specs/{what}.md", check=True)
+        git("push", "-q", "origin", "HEAD:main", check=True)
+        self.say(f"   emptied specs/{what}.md")
 
     def file_issues(self, scenario, issues):
         """File a GitHub scenario's issues in the test repo, as a user or /retro would have:

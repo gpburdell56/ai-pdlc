@@ -11,6 +11,8 @@ A scenario file is named NN-name.md. Its front matter holds what the run reads:
     held merges: 2                        steps after which the script doesn't play the
                                           user's merge, so a built branch stays unmerged
                                           into the next step (optional)
+    empties: glossary                     what the script puts back to the package's empty
+                                          template on main before the first step (optional)
 
 and its body has ## Why, ## Requests (a numbered list, one request per step) and
 ## What to look for (questions for the person reading the run). A GitHub scenario
@@ -36,6 +38,7 @@ from pathlib import Path
 
 DIR = Path(__file__).resolve().parent / "scenarios"
 SIZES = ("wording", "small", "full")
+EMPTIES = ("glossary",)
 SECTIONS = ("## Why", "## Requests", "## What to look for")
 ISSUE = re.compile(r"^(\d+)\.\s+\*\*(.+?)\*\*\s*(?:\((\w[\w-]*)\)\s*)?(.*)$", re.M)
 ISSUE_REF = re.compile(r"\{issue (\d+)\}")
@@ -128,6 +131,8 @@ def problems(folder, e2e_py, e2e_md):
             out.append(f"{n}: starts from {start}, which isn't baseline or a scenario")
         if "size" in s and s["size"] not in SIZES:
             out.append(f"{n}: size {s['size']}, not one of {', '.join(SIZES)}")
+        if "empties" in s and s["empties"] not in EMPTIES:
+            out.append(f"{n}: empties {s['empties']}, not {' or '.join(EMPTIES)}")
         raw = s.get("held merges raw", "")
         numbers = [x for x in re.split(r"[,\s]+", raw) if x]
         if any(not x.isdigit() or not 1 <= int(x) <= len(s["requests"]) for x in numbers):

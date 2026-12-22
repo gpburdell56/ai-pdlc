@@ -97,6 +97,12 @@ class Scenarios(unittest.TestCase):
         found = "\n".join(scenarios.problems(d, E2E_PY, E2E_MD))
         self.assertIn("a: held merges 3, x: each must be a step number", found)
 
+    def test_empties_names_what_the_script_empties_before_the_first_step(self):
+        d = self.folder({"00-a.md": scenario(), "01-b.md": scenario("a", full="no", extra="empties: glossary\n"),
+                         "02-c.md": scenario("a", full="no", extra="empties: constitution\n")})
+        self.assertEqual(scenarios.load(d)["b"]["empties"], "glossary")
+        self.assertEqual(scenarios.problems(d, E2E_PY, E2E_MD), ["c: empties constitution, not glossary"])
+
     def test_full_run_is_in_file_order(self):
         # In one clone a scenario runs on the state the one before it leaves, which
         # includes the state it starts from.

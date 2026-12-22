@@ -290,6 +290,40 @@ class Tags(unittest.TestCase):
         self.assertEqual(self.r.source(), self.store)
 
 
+class Empties(unittest.TestCase):
+    """A scenario that starts from a bootstrapped project with a part emptied, as a user who skipped it."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        origin, clone = self.tmp / "origin.git", self.tmp / "clone"
+        git(self.tmp, "init", "-q", "--bare", "-b", "main", str(origin))
+        git(self.tmp, "clone", "-q", str(origin), str(clone))
+        git(clone, "config", "user.email", "t@example.com")
+        git(clone, "config", "user.name", "t")
+        (clone / "specs").mkdir()
+        (clone / "specs" / "glossary.md").write_text("# Glossary\n\n| Term |\n| --- |\n| Slug |\n")
+        git(clone, "add", "-A")
+        git(clone, "commit", "-q", "-m", "bootstrap")
+        git(clone, "push", "-q", "origin", "HEAD:main")
+        self.origin, self.old = origin, os.getcwd()
+        os.chdir(clone)
+        self.r = object.__new__(e2e.Run)
+        self.r.log = self.tmp / "e2e.log"
+
+    def tearDown(self):
+        os.chdir(self.old)
+
+    def test_the_glossary_goes_back_to_the_template_on_mains_remote(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.r.empty("glossary")
+        template = (Path(e2e.__file__).resolve().parent.parent / ".apm" / "skills" / "bootstrap" / "assets"
+                    / "glossary.md").read_text()
+        self.assertEqual(git(self.tmp, "--git-dir", str(self.origin), "show", "main:specs/glossary.md"),
+                         template.strip())
+        self.assertEqual(git(Path.cwd(), "status", "--porcelain"), "")
+        self.assertFalse(e2e.check_glossary(self.r, "s"))  # the template has no entries
+
+
 class Note(unittest.TestCase):
     def test_the_headless_user_accepts_a_blocker_left_open_as_a_finding(self):
         # Declining left /spec with nothing committed and /build building on it (run 2026-12-20).

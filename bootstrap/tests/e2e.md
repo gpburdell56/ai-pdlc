@@ -57,6 +57,7 @@ full run has pushed the tag they start from:
 | [unmerged-change](scenarios/11-unmerged-change.md) | A second change to a capability whose first is built but not merged: it waits for the merge | small |
 | [declined-permissions](scenarios/09-declined-permissions.md) | A user who says no to the permission rules `/bootstrap` offers | |
 | [stopped-plan](scenarios/10-stopped-plan.md) | The user tells /build mid-way that a criterion must change: it stops, /spec amends its plan, /build finishes | full |
+| [grounding](scenarios/12-grounding.md) | /spec on a project whose glossary has no entries (`empties: glossary`): sized first, then grounding raises it to full | small, then full |
 
 
 ## Checks
