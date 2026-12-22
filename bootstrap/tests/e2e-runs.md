@@ -7,6 +7,33 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-21, `4c7c67a local jobs2`** (tests 11e163e to 4c7c67a: the glob-free
+  lookup, /build's stop, `suggestions left open`, the size from the merge-base,
+  the duplicate step, a grown change's path, grounding on the branch): 24m,
+  67/69 checks, 0 blocked calls, no script written on the fly.
+  - **Confirmed:** every /spec and /build ran `git branch -r --no-merged
+    origin/main` as written, and none failed (5 of 9 failed on be55273). Every
+    Spec review line ends with `suggestions left open`, and shared-component's
+    names one: "merge AC2 into AC1 in 002 and 001, kept separate for
+    consistency". All 4 measured sizes matched the Size lines.
+  - **Lapse, recurring (`size`, `size-measured`):** shared-component's /spec
+    wrote no size line at all, only `Size: full — new 002-file-names: …` in its
+    commit; full-change wrote its line only in its final message, after all 23
+    calls. The other three wrote it after 5 to 10 calls, as the skill says. The
+    same two scenarios lapse in every run today (ebb92b7, 2947dfa, be55273): a
+    new capability that shares a component, and a full change by number.
+  - **New package finding (shared-component's /build):** session_stats.py's task
+    labels use `[A-Z]+\d+`, which drops the capability number and the range:
+    `(001 AC1–AC5)` shows as `AC1+AC5`.
+  - **Then, from its `small`, one at a time:** one-open-change 15/15,
+    unmerged-change 15/15, stopped-plan 16/16. Each waiting /spec found the open
+    branch and stopped in 0.2–0.3m with no size line. In stopped-plan, /build
+    stopped after task 1 when told of the 200 limit (1.2m); the second /spec
+    amended the plan on `spec/001-max-length`, and its Measured line covers the
+    whole change since main (D6–D8, AC1 and AC3–AC7), not only the amendment.
+    It first tried `git checkout -b` on the branch it already had locally
+    (exit 128), then checked it out.
+
 - **2026-12-21, `be55273 local jobs2`** (tests 205c3e5, 71d2b06, be55273: /spec
   checks the branch first, validating also measures, Size lines carry the route):
   22m, 69/69 checks, 0 blocked calls, no script written on the fly.
