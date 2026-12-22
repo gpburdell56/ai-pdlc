@@ -108,7 +108,7 @@ Each spec change gets **one plan**, `specs/plans/NNN-<change>.md` on its branch,
    Plan: specs/plans/NNN-<change>.md
    ```
 
-   Open no pull request: `/build` opens it once the work is built. Tell the user the branch, and offer to start `/build NNN` on it now, in this session. If they say yes, run it as that skill says; if not, they run it later, or someone else does.
+   Open no pull request: `/build` opens it once the work is built. Tell the user the branch and the measured size with its reason (`Size: small — only AC4 changes`), so they can still ask for another path before anything is built, and offer to start `/build NNN` on it now, in this session. If they say yes, run it as that skill says; if not, they run it later, or someone else does.
 
 ## Rules
 
