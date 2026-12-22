@@ -23,9 +23,8 @@ trace holds only the fields below, never file contents or command output.
 | `size.switched` | line: `(was ` (a new size line after the measure grew) | size, was, why | /spec |
 | `review` | log: a reviewer agent's report (`BLOCKER <rule>` lines and `VERDICT:`; the retro-reviewer's `FINDING` and `PROPOSAL` lines and `VERDICT: <n> findings, <m> proposals`) | agent, round, verdict (ready, changes needed, or the retro-reviewer's counts), BLOCKERs by rule, tokens (the reviewer's own log) | /spec, /build, /retro |
 | `plan.committed` | log: a `git commit` whose message has a `Plan: specs/plans/…` line (the spec change and its plan) | plan | /spec |
-| `test.red` | plan: `Red: (` (the criterion id, the test, why it fails) | criterion, test | /build |
-| `test.passed-at-once` | plan: `passed at once —` (the earlier work that covers it, then `; fails with <the break>` once the code was broken to see it fail) | criterion, test, broken | /build |
-| `test.green` | plan: `Green: (` (the criterion id and the test) | criterion, test | /build |
+| `test.red` | plan: `Red: ` (the tests' exact names, a dash, why they fail) | tests, reason | /build |
+| `test.passed-at-once` | plan: `Red: … — passed at once` (then `; fails with <the break>` once the code was broken to see them fail) | tests, reason, broken | /build |
 | `task.ticked` | log: an edit to a plan in `specs/plans/` that ticks boxes | plan, boxes | /build |
 | `blocked` | log: a tool call refused for permission | tool, command | any |
 | `script.written` | log: a `.py` or `.sh` file written outside the project, or hidden in it | file | any |

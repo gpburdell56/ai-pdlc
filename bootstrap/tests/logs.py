@@ -36,7 +36,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".apm" / "skills" /
 from session_stats import (DENIED, SIZE, SKILLS, _add_tokens, _iso, _load, _scan, _ts, extract,  # noqa: E402,F401
                            incidents, short, task_costs, tokens)
 
+from check_specs import tally  # noqa: E402  (session_stats.py put its folder on the path)
+
 HERE = Path(__file__).resolve().parent
+
+
 def read(trace):
     trace = Path(trace)
     if not trace.exists():
@@ -319,21 +323,13 @@ def summary(events, since=None):
         lines.append("- none")
 
     lines += ["", "**Test first**"]
-    red = passed = broken = never = 0
-    for r, evs in runs:
-        seen = {}
-        for e in evs:
-            if e["event"] in ("test.red", "test.passed-at-once"):
-                seen[e["criterion"]] = e["event"]
-                broken += bool(e.get("broken"))
-            elif e["event"] == "test.green":
-                kind = seen.get(e["criterion"])
-                red += kind == "test.red"
-                passed += kind == "test.passed-at-once"
-                never += kind is None
-    total = red + passed + never
-    lines.append(f"- Tests seen failing before passing: {red} of {total}; passed at once: {passed} "
-                 f"(seen failing with the code broken: {broken}); never seen failing: {never}")
+    red = passed = broken = 0
+    for _, evs in runs:
+        first, once, seen = tally([{"tests": e["tests"], "once": e["event"] != "test.red", "broken": e.get("broken")}
+                                   for e in evs if e["event"] in ("test.red", "test.passed-at-once")])
+        red, passed, broken = red + len(first), passed + len(once), broken + len(seen)
+    lines.append(f"- Tests seen failing before passing: {red} of {red + passed}; passed at once: {passed} "
+                 f"(seen failing with the code broken: {broken})")
 
     lines += ["", "**Files read** (what each Read returned, the runs' subagents included)"]
     reads = [e for e in events if e["event"] == "file.read"]

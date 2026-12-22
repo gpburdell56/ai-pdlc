@@ -31,11 +31,9 @@ A Title with no letters or digits raises an error instead of giving an empty Slu
 
 ## Tasks
 - [x] (AC2) Change the AC2 test to expect a ValueError that includes the Title, watch it fail, then raise it in `slugify`
-  - Red: (AC2) test_ac2_no_letters_or_digits_is_an_error_naming_the_title fails: no ValueError raised
-  - Green: (AC2) test_ac2_no_letters_or_digits_is_an_error_naming_the_title
+  - Red: test_ac2_no_letters_or_digits_is_an_error_naming_the_title — no ValueError raised
 - [x] (AC2) (added) A Title of only spaces is an error too: the boundary the first task's test doesn't reach
-  - Red: (AC2) test_ac2_only_spaces_is_an_error passed at once — earlier work already raises; fails with the `if not slug` check removed
-  - Green: (AC2) test_ac2_only_spaces_is_an_error
+  - Red: test_ac2_only_spaces_is_an_error — passed at once; fails with the `if not slug` check removed
 
 ## Definition of done
 - [x] Every task above is ticked

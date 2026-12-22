@@ -50,16 +50,21 @@ per reason:
   full     anything more
 Plans (specs/plans/), retros and specs/README.md are ignored.
 
-With --test-first, reads the Red: and Green: lines /build wrote under the
-plan's tasks and prints the counts for the record's Process line, then each
-Green with no Red for the same criterion and test before it, and each test that
-passed at once and was never seen failing with the code broken (`; fails with`):
+With --test-first, reads the Red: lines /build wrote under the plan's tasks and
+prints the counts for the record, then each test that passed at once and was
+never seen failing with the code broken (`; fails with`):
 
     TEST-FIRST <k> of <n> tests seen failing first (<m> passed at once, <b> of them seen failing with the code broken)
-      - Green with no Red before it: (AC2) test_ac2_empty
-      - Passed at once, never seen failing: (AC3) test_ac3_blank
+      - Passed at once, never seen failing: test_ac3_blank
 
-A line may name tests one by one (`test_a, test_b`) or as `3 test_ac3_* tests`.
+A line names its tests exactly, then says why they fail; a name with a space or
+comma goes in backticks. A name seen twice is one test:
+
+    Red: test_ac3_empty, test_ac3_blank — no ValueError raised
+    Red: test_ac3_tabs — passed at once; fails with the strip() call removed
+
+It lists a line it can't read, such as a count or a pattern (`3 test_ac3_*
+tests`), and exits 1.
 """
 import re
 import subprocess
@@ -601,112 +606,59 @@ def size(root):
     return "wording", reasons or ["no criterion, decision or Implementation changed"]
 
 
-# The Red: and Green: lines /build writes under its plan's tasks. The test harness's
-# log reader uses test_lines() too, so the record's counts and its checks read them alike.
-LEAD = r"^[^A-Za-z\n]*"
-RED = re.compile(LEAD + r"Red: \(([^)]+)\) (.+?)(?: (?:still|both|all|each|now))? (fails?|passed at once)\b[:\s—–-]*(.*)$",
-                 re.M)
-GREEN = re.compile(LEAD + r"Green: \(([^)]+)\) (.+?)\s*$", re.M)
-BROKEN = re.compile(r"\bfails? (with|when)\b")
-AFTER = re.compile(r"\.\s.*$|;\s.*$|\s[—–]\s.*$")  # prose after a line's tests
-COUNTED = re.compile(r"^(\d+) (.+?) tests?(?: in \S+)?$")  # "4 a_* and b_* tests in tests/x.py"
+# The Red: lines /build writes under its plan's tasks: exact test names, then why they fail.
+# The test harness's log reader uses these too, so the record and its checks count alike.
+RED = re.compile(r"^[^A-Za-z\n]*(Red: .*?)\s*$", re.M)
+NAME = r"(?:`[^`]+`|[^\s,`*]+)"
+NAMED = re.compile(rf"Red: ({NAME}(?:, *{NAME})*) +[—–-]+ +(.+)")
 
 
-def _tests(field):
-    """[(name or pattern, how many tests it stands for)] from a Red or Green line."""
-    field = re.sub(r"\s+(both|each|all)$", "", field.strip(" `."))
-    field = re.sub(r"\s*\([^)]*\)$", "", field)  # "3 test_ac1_* tests (a, b)": a note, not tests
-    m = COUNTED.match(field)
-    names = [n.strip(" `") for n in re.split(r",\s*|\s+and\s+", m.group(2) if m else field) if n.strip(" `")]
-    if m:  # the count stands for all the patterns together
-        return [(n, int(m.group(1)) if i == 0 else 0) for i, n in enumerate(names)]
+def red_lines(text):
+    """Each Red: line in text, in order: dicts with its line, tests (names, none when it can't be
+    read), reason, once (passed at once) and broken (seen failing with the code broken)."""
     found = []
-    for n in names:
-        piece = COUNTED.match(n)
-        if piece:  # "6 test_ac2_* tests, test_ac2_sharp_s_splits": a count among names
-            found += _tests(n)
-        else:  # "test_x changed to 11 runs": the test is its name, the words after it are prose
-            found.append((re.match(r"[\w*]+", n).group(0) if re.match(r"[A-Za-z_][\w*]*\s", n) else n, 1))
+    for line in RED.findall(text):
+        m = NAMED.fullmatch(line)
+        names = [n.strip("`") for n in re.findall(NAME, m.group(1))] if m else []
+        if any("*" in n and " " not in n for n in names):  # a pattern in backticks
+            names = []
+        reason = m.group(2) if names else ""
+        once = reason.startswith("passed at once")
+        found.append({"line": line, "tests": names, "reason": reason, "once": once,
+                      "broken": once and re.search(r"\bfails? (with|when)\b", reason) is not None})
     return found
 
 
-def _ids(field):
-    return set(re.findall(r"\b(?:AC|G)\d+\b", field))
-
-
-def test_lines(text):
-    """Each Red: and Green: line in text, in order: dicts with kind (red, once or green),
-    criterion, tests (as written), [(name or pattern, count)], reason and, for once, broken."""
-    found = []
-    for m in RED.finditer(text):
-        once = m.group(3) == "passed at once"
-        field, reason = m.group(2), m.group(4).strip()
-        bare = re.fullmatch(r"(\d+) tests?", field.strip(" `."))
-        if bare:  # "3 tests fail: a, b, c — why", or "3 tests fail (a, b, c): why": the names come after the count
-            listed = re.match(r"\(([^)]*)\)", reason)
-            named = _tests(listed.group(1) if listed else AFTER.sub("", reason))
-            tests = [(n, int(bare.group(1)) if i == 0 else 0) for i, (n, _) in enumerate(named)] \
-                or [(field, int(bare.group(1)))]
-        else:
-            tests = _tests(field)
-        line = {"kind": "once" if once else "red", "criterion": m.group(1).strip(), "test": field.strip(" `"),
-                "tests": tests, "reason": reason, "at": m.start(),
-                "again": bool(re.search(r"\b(still|again)\b", m.group(0)))}
-        if once:
-            line["broken"] = bool(BROKEN.search(m.group(4)))
-        found.append(line)
-    for m in GREEN.finditer(text):
-        field = AFTER.sub("", m.group(2)).strip(" `.")
-        found.append({"kind": "green", "criterion": m.group(1).strip(), "test": field,
-                      "tests": _tests(field), "at": m.start()})
-    return sorted(found, key=lambda x: x["at"])
+def tally(lines):
+    """(tests seen failing first, tests that passed at once, those of them seen failing with the code
+    broken), as lists of names. A name counts once, by its first line."""
+    first, broken = {}, set()
+    for line in lines:
+        for name in line["tests"]:
+            first.setdefault(name, line["once"])
+            if line["broken"] or not line["once"]:
+                broken.add(name)
+    once = [n for n, o in first.items() if o]
+    return [n for n, o in first.items() if not o], once, [n for n in once if n in broken]
 
 
 def test_first(plan):
-    """(k seen failing, n tests, m passed at once, b of those seen failing with the code broken,
-    [greens with no red before them], [passed at once and never seen failing])."""
-    from fnmatch import fnmatchcase
-    text = Checker.strip_comments(Path(plan).read_text())
-    reds, k, m_once, broken, missing, unseen = [], 0, 0, 0, [], []
-    def seen(ids, name):
-        return any(ids & r_ids and any(name == r or fnmatchcase(name, r) or fnmatchcase(r, name) for r in r_tests)
-                   for r_ids, r_tests in reds)
-
-    for line in test_lines(text):
-        ids, tests, count = _ids(line["criterion"]), line["tests"], sum(c for _, c in line["tests"])
-        again = line["kind"] != "green" and tests and all(
-            ("*" not in t and any(ids & r_ids and t in r_tests for r_ids, r_tests in reds))  # named as before
-            or (line["kind"] == "red" and line["again"] and seen(ids, t)) for t, _ in tests)  # or "still fail(s)"
-        if again:
-            continue  # the same tests failing again: counted once
-        if line["kind"] == "red":
-            k += count
-        elif line["kind"] == "once":
-            m_once += count
-            if line["broken"]:
-                broken += count
-            else:
-                unseen += [(line["criterion"], t) for t, _ in tests]
-        if line["kind"] != "green":
-            reds.append((ids, [t for t, _ in tests]))
-            continue
-        for name, c in tests:
-            if not seen(ids, name):
-                missing.append((line["criterion"], name, c))
-    n = k + m_once + sum(c for _, _, c in missing)
-    return k, n, m_once, broken, missing, unseen
+    """The lines --test-first prints, and whether it could read every Red: line."""
+    lines = red_lines(Checker.strip_comments(Path(plan).read_text()))
+    red, once, broken = tally(lines)
+    out = [f"TEST-FIRST {len(red)} of {len(red) + len(once)} tests seen failing first "
+           f"({len(once)} passed at once, {len(broken)} of them seen failing with the code broken)"]
+    out += [f"  - Passed at once, never seen failing: {n}" for n in once if n not in broken]
+    unread = [line["line"] for line in lines if not line["tests"]]
+    out += [f"  - Can't read, write `Red: <test name>, <test name> — <why>`: {line}" for line in unread]
+    return out, not unread
 
 
 def main(argv):
     if len(argv) > 2 and argv[1] == "--test-first":
-        k, n, once, broken, missing, unseen = test_first(argv[2])
-        print(f"TEST-FIRST {k} of {n} tests seen failing first "
-              f"({once} passed at once, {broken} of them seen failing with the code broken)")
-        for ids, name, _ in missing:
-            print(f"  - Green with no Red before it: ({ids}) {name}")
-        for ids, name in unseen:
-            print(f"  - Passed at once, never seen failing: ({ids}) {name}")
-        return 0
+        lines, readable = test_first(argv[2])
+        print("\n".join(lines))
+        return 0 if readable else 1
     if len(argv) > 1 and argv[1] == "--size":
         result, reasons = size(argv[2] if len(argv) > 2 else ".")
         print(f"SIZE {result}")

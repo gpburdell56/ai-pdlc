@@ -50,7 +50,7 @@ class Log:
         return self
 
     def plan(self, line, plan="/p/specs/plans/001-empty-title.md"):
-        """/build adds a Red: or Green: line under its task in the plan."""
+        """/build adds a Red: line under its task in the plan."""
         return self.tool("Edit", {"file_path": plan, "old_string": "- [ ] (AC2) Change",
                                   "new_string": f"- [ ] (AC2) Change\n  - {line}"}, "ok")
 
@@ -96,13 +96,10 @@ RECORD = ("Build 001: empty titles raise\n\nReview: 1 round, ready\nFindings:\n-
 
 def build(log):
     return (log.command("build", "001")
-            .plan("Red: (AC2) `test_ac2_empty_title` fails: no ValueError raised")
-            .plan("Green: (AC2) `test_ac2_empty_title`")
+            .plan("Red: `test_ac2_empty_title` — no ValueError raised")
             .tool("Edit", PLAN_EDIT, "ok")
             .bash("git commit -qam 'AC2: raise on empty titles' -m 'ticks specs/plans/001-empty-title.md'", "")
-            .plan("Red: (AC3) test_ac3 passed at once — AC2's check covers it")
-            .plan("Green: (AC3) test_ac3")
-            .plan("Green: (AC4) test_ac4")
+            .plan("Red: test_ac3 — passed at once, AC2's check covers it")
             .bash("gh pr edit 9 --body x", "This command requires approval", error=True)
             .tool("Write", {"file_path": "/tmp/fix.py", "content": "x"}, "ok")
             .say("Finding: slugify accepts None and raises TypeError — slugify(None)")
@@ -138,18 +135,17 @@ class Extract(unittest.TestCase):
     def test_build_session(self):
         ev = self.events(build(Log()))
         names = [e["event"] for e in ev]
-        self.assertEqual(names, ["skill.run", "test.red", "test.green", "task.ticked", "test.passed-at-once",
-                                 "test.green", "test.green", "blocked", "script.written",
+        self.assertEqual(names, ["skill.run", "test.red", "task.ticked", "test.passed-at-once", "blocked", "script.written",
                                  "finding", "review", "build.recorded"])
         red = ev[1]
-        self.assertEqual((red["criterion"], red["test"], red["reason"]), ("AC2", "test_ac2_empty_title", "no ValueError raised"))
-        self.assertEqual((ev[3]["plan"], ev[3]["boxes"]), ("specs/plans/001-empty-title.md", 1))
-        self.assertEqual(ev[4]["criterion"], "AC3")
-        self.assertEqual((ev[7]["tool"], ev[7]["command"]), ("Bash", "gh pr edit 9 --body x"))
-        self.assertEqual(ev[8]["file"], "fix.py")
-        self.assertEqual(ev[9]["text"], "slugify accepts None and raises TypeError — slugify(None)")
-        self.assertEqual((ev[10]["agent"], ev[10]["verdict"]), ("acceptance-reviewer", "ready"))
-        self.assertEqual((ev[11]["plan"], ev[11]["findings"]), ("specs/plans/001-empty-title.md", 1))
+        self.assertEqual((red["tests"], red["reason"]), (["test_ac2_empty_title"], "no ValueError raised"))
+        self.assertEqual((ev[2]["plan"], ev[2]["boxes"]), ("specs/plans/001-empty-title.md", 1))
+        self.assertEqual((ev[3]["tests"], ev[3]["broken"]), (["test_ac3"], False))
+        self.assertEqual((ev[4]["tool"], ev[4]["command"]), ("Bash", "gh pr edit 9 --body x"))
+        self.assertEqual(ev[5]["file"], "fix.py")
+        self.assertEqual(ev[6]["text"], "slugify accepts None and raises TypeError — slugify(None)")
+        self.assertEqual((ev[7]["agent"], ev[7]["verdict"]), ("acceptance-reviewer", "ready"))
+        self.assertEqual((ev[8]["plan"], ev[8]["findings"]), ("specs/plans/001-empty-title.md", 1))
 
     def test_gh_commands_and_filed_lines_are_not_events(self):
         log = (Log().command("retro", "001")
@@ -243,7 +239,7 @@ class Extract(unittest.TestCase):
     def test_several_skills_in_one_session(self):
         ev = self.events(build(spec_small(Log())))
         runs = [(e["skill"], e["minutes"]) for e in ev if e["event"] == "skill.run"]
-        self.assertEqual(runs, [("spec", 12.0), ("build", 27.0)])
+        self.assertEqual(runs, [("spec", 12.0), ("build", 21.0)])
 
     def test_subagents_blocked_calls_and_scripts(self):
         main = Log().command("spec", "001 x").write(self.tmp)
@@ -392,24 +388,26 @@ class TaskCosts(unittest.TestCase):
 class SkillLines(unittest.TestCase):
     def test_builds_example_lines_are_read_as_their_events(self):
         text = (HERE.parent / ".apm" / "skills" / "build" / "SKILL.md").read_text()
-        lines = re.findall(r"`((?:Red|Green|Finding): [^`]+)`", text)
+        lines = re.findall(r"`((?:Red|Finding): [^`]+)`", text)
         log = Log().command("build", "7")
         for line in lines:
-            log.plan(line) if line.startswith(("Red", "Green")) else log.say(line)
+            log.plan(line) if line.startswith("Red") else log.say(line)
         ev = tr.extract(log.write(tempfile.mkdtemp()))
         self.assertEqual([e["event"] for e in ev[1:]],
-                         ["test.red", "test.red", "test.passed-at-once", "test.green", "finding"], lines)
-        self.assertEqual((ev[1]["criterion"], ev[1]["test"]), ("AC3", "test_ac3_rejects_empty_title"))
-        self.assertEqual((ev[2]["criterion"], ev[2]["test"]), ("AC3", "3 test_ac3_* tests"))
+                         ["test.red", "test.red", "test.passed-at-once", "finding"], lines)
+        self.assertEqual(ev[1]["tests"], ["test_ac3_rejects_empty_title"])
+        self.assertEqual(ev[2]["tests"], ["test_ac3_rejects_spaces", "test_ac3_rejects_none"])
+        self.assertTrue(ev[3]["broken"])
 
 
     def test_a_red_line_for_several_tests_at_once(self):
-        log = Log().command("build", "2").plan("Red: (G2) 4 `test_g2_*` tests fail: no ValueError raised\n"
-                                                "  - Red: (AC2) test_ac2_x fail: no Extension added")
+        log = Log().command("build", "2").plan("Red: test_g2_a, test_g2_b — no ValueError raised\n"
+                                                "  - Red: test_ac2_x — no Extension added\n"
+                                                "  - Red: 3 test_ac3_* tests fail: unreadable")
         ev = tr.extract(log.write(tempfile.mkdtemp()))
-        self.assertEqual([(e["event"], e["criterion"], e["test"], e["reason"]) for e in ev[1:]],
-                         [("test.red", "G2", "4 `test_g2_*` tests", "no ValueError raised"),
-                          ("test.red", "AC2", "test_ac2_x", "no Extension added")])
+        self.assertEqual([(e["event"], e["tests"], e["reason"]) for e in ev[1:]],
+                         [("test.red", ["test_g2_a", "test_g2_b"], "no ValueError raised"),
+                          ("test.red", ["test_ac2_x"], "no Extension added")])
 
 
 class TraceFile(unittest.TestCase):
@@ -428,38 +426,34 @@ class PassedAtOnce(unittest.TestCase):
     def test_a_break_that_made_it_fail_is_recorded(self):
         tmp = Path(tempfile.mkdtemp())
         log = (Log().command("build", "001")
-               .plan("Red: (AC3) test_ac3 passed at once — AC2's check covers it; fails with that check removed")
-               .plan("Red: (AC4) test_ac4 passed at once — AC2's check covers it")
-               .plan("Red: (AC5) test_ac5_a and test_ac5_b passed at once — AC2 covers them; both fail with it removed"))
+               .plan("Red: test_ac3 — passed at once; fails with AC2's check removed")
+               .plan("Red: test_ac4 — passed at once, AC2's check covers it")
+               .plan("Red: test_ac5_a, test_ac5_b — passed at once; both fail with it removed"))
         ev = [e for e in tr.extract(log.write(tmp)) if e["event"] == "test.passed-at-once"]
-        self.assertEqual([(e["criterion"], e["broken"]) for e in ev], [("AC3", True), ("AC4", False), ("AC5", True)])
+        self.assertEqual([(e["tests"][0], e["broken"]) for e in ev],
+                         [("test_ac3", True), ("test_ac4", False), ("test_ac5_a", True)])
 
 
 class PlanLines(unittest.TestCase):
-    """The trace reads Red: and Green: lines from /build's edits to its plan, not from chat."""
+    """The trace reads Red: lines from /build's edits to its plan, not from chat."""
 
     def events(self, log):
         return [e for e in tr.extract(log.write(tempfile.mkdtemp())) if e["event"].startswith("test.")]
 
     def test_a_line_said_in_chat_only_is_not_read(self):
-        self.assertEqual(self.events(Log().command("build", "1").say("Red: (AC2) test_x fails: boom")), [])
+        self.assertEqual(self.events(Log().command("build", "1").say("Red: test_x — boom")), [])
 
     def test_only_the_lines_an_edit_adds_are_read(self):
         log = Log().command("build", "1").tool("Edit", {
             "file_path": "/p/specs/plans/001-x.md",
-            "old_string": "- [ ] (AC2) x\n  - Red: (AC2) test_x fails: boom",
-            "new_string": "- [x] (AC2) x\n  - Red: (AC2) test_x fails: boom\n  - Green: (AC2) test_x"}, "ok")
-        self.assertEqual([e["event"] for e in self.events(log)], ["test.green"])
+            "old_string": "- [ ] (AC2) x\n  - Red: test_x — boom",
+            "new_string": "- [x] (AC2) x\n  - Red: test_x — boom\n  - Red: test_y — bang"}, "ok")
+        self.assertEqual([e["tests"] for e in self.events(log)], [["test_y"]])
 
     def test_an_edit_to_another_file_is_not_read(self):
         log = Log().command("build", "1").tool("Edit", {
-            "file_path": "/p/notes.md", "old_string": "a", "new_string": "  - Red: (AC2) test_x fails: boom"}, "ok")
+            "file_path": "/p/notes.md", "old_string": "a", "new_string": "  - Red: test_x — boom"}, "ok")
         self.assertEqual(self.events(log), [])
-
-    def test_prose_after_a_green_line_is_dropped(self):
-        log = Log().command("build", "1").plan("Green: (G3) 6 test_g3_* tests. Next, the break for the test that passed at once")
-        (e,) = self.events(log)
-        self.assertEqual((e["criterion"], e["test"]), ("G3", "6 test_g3_* tests"))
 
 
 class Summary(unittest.TestCase):
@@ -467,11 +461,11 @@ class Summary(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         ev = tr.extract(build(spec_small(Log())).write(tmp))
         text = tr.summary(ev)
-        for line in ["- /spec: 1 run, 12 min", "- /build: 1 run, 27 min",
+        for line in ["- /spec: 1 run, 12 min", "- /build: 1 run, 21 min",
                      "- Stated size matched the measure: 1 of 1",
                      "- spec-reviewer: 1 run, 2 rounds; BLOCKERs: size ×1",
                      "- acceptance-reviewer: 1 run, 1 round; BLOCKERs: none",
-                     "- Tests seen failing before passing: 1 of 3; passed at once: 1 (seen failing with the code broken: 0); never seen failing: 1",
+                     "- Tests seen failing before passing: 1 of 2; passed at once: 1 (seen failing with the code broken: 0)",
                      "- Blocked tool calls: 1", "- Scripts written on the fly: fix.py",
                      "- Findings noted: 1 (the retros list those filed)", "- Plans committed: 1; builds recorded: 1",
                      "- spec/001-empty-title: /spec, /build"]:

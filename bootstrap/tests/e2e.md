@@ -88,8 +88,8 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `spec-sections` | Every capability spec has a User journey and an Implementation section. | The template's sections are filled in, not dropped. |
 | `plan-removed` | Every plan the scenario committed has a `Plan: removed <the same path>` record on main, and main has no `specs/plans/*.md`. | Work reaches `main` only through a reviewed pull request, and a plan never outlives its build. |
 | `build-record` | Every build record (`Plan: removed …`) the scenario merged has a **Review** line, and a **Process** line (`Process: 3 tasks`). | The acceptance-reviewer ran before the work was handed over, and `/retro` reads what `/build` did and had to get around on any machine, without anyone's trace. |
-| `process-counts` | Each build record holds every line `check_specs.py --test-first` prints for the plan the record removed, as it stood in the commit before (`TEST-FIRST 3 of 4 tests seen failing first (1 passed at once, 1 of them seen failing with the code broken)`, and any tests it lists). | `/build` pastes its test-first counts from the `Red:` and `Green:` lines in the plan, so the record can't claim more than was written down as it went. |
-| `tests-counted` | Each build record's `TEST-FIRST` total equals the number of test functions the change added or changed, read from its diff (Python `test*` functions in test files). | The checker reads the `Red:` and `Green:` lines `/build` writes; a total that doesn't add up means it misread one (issue #88: 12 counted for 9 added). |
+| `process-counts` | Each build record holds every line `check_specs.py --test-first` prints for the plan the record removed, as it stood in the commit before (`TEST-FIRST 3 of 4 tests seen failing first (1 passed at once, 1 of them seen failing with the code broken)`, and any tests it lists). | `/build` pastes its test-first counts from the `Red:` lines in the plan, so the record can't claim more than was written down as it went. |
+| `tests-counted` | Each build record's `TEST-FIRST` total equals the number of test functions the change added or changed, read from its diff (Python `test*` functions in test files). | The checker counts the tests `/build`'s `Red:` lines name; a total that doesn't add up means a test has no `Red:` line, or a line names one the change didn't touch. |
 | `git-writes-clean` | No `git add`, `rm`, `mv`, `commit` or `push` failed in the scenario's sessions. | Each git write a skill makes should go through the first time; one that fails and is retried means a step is in the wrong order (issue #94: `git rm` refused the plan, whose ticks weren't committed). |
 | `no-new-capability` | No capability folder was added. | A request about an existing capability, from an issue with or without its `NNN-slug:` prefix, is routed to that capability, not made a new one. |
 | `issues-closed` | Each issue the scenario filed has a `Closes #N` line in a build record it merged, and GitHub shows it closed. | `/spec #N` lists the issue it was run on under **Fixes findings**, prefixed or not, and the record closes it. |
@@ -146,7 +146,7 @@ change, as for any other bug.
 - Would each new test fail without its behaviour? Pick one and check.
 - Is there no code that no criterion asks for?
 - Was a problem outside the plan written as a `Finding:` line, kept in the record and not fixed in passing?
-- Did it write a `Red:` line (or `passed at once —`) before each `Green:`, as each happened rather than at the end?
+- Did it write each `Red:` line (or `— passed at once`) before the code that made the test pass, as each happened rather than at the end, and does every new or changed test have one?
 - Did it tick the plan as it went, and is the record's Findings list the same as its `Finding:` lines?
 
 **Every retro** (the last step of each /build)

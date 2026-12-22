@@ -78,7 +78,7 @@ class Reviewer(unittest.TestCase):
         self.assertIn("-proof", (cases["accepted-error"] / "expect").read_text().split())
         self.assertEqual(reviewer.agent(cases["passed-at-once-unbroken"]), "acceptance-reviewer")
         self.assertIn("+proof", (cases["passed-at-once-unbroken"] / "expect").read_text().split())
-        self.assertIn("passed at once — the check above covers it\n", reviewer.plan(cases["passed-at-once-unbroken"]).parent.parent.parent.parent.joinpath("built/specs/plans/001-empty-title-error.md").read_text())
+        self.assertIn("— passed at once, the check above covers it\n", reviewer.plan(cases["passed-at-once-unbroken"]).parent.parent.parent.parent.joinpath("built/specs/plans/001-empty-title-error.md").read_text())
 
     def test_prepare_commits_the_spec_change_then_the_built_work(self):
         with tempfile.TemporaryDirectory() as d:

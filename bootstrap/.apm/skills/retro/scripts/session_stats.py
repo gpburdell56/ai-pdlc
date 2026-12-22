@@ -25,9 +25,9 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-# /build's Red: and Green: lines are read as check_specs.py --test-first reads them.
+# /build's Red: lines are read as check_specs.py --test-first reads them.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "spec" / "scripts"))
-from check_specs import test_lines  # noqa: E402
+from check_specs import red_lines  # noqa: E402
 
 SKILLS = {"bootstrap", "spec", "build", "retro"}
 
@@ -87,10 +87,6 @@ def _load(path):
         if "timestamp" in d and d.get("type") in ("user", "assistant"):
             out.append(d)
     return out
-
-
-def _clean(test):
-    return test.strip().strip("`").strip()
 
 
 def _findings(message):
@@ -224,14 +220,14 @@ def _scan(path, agent=None):
                         elif m:
                             add(t, "plan.committed", "log", plan=m.group(2))
                 elif name in ("Edit", "Write") and "/specs/plans/" in "/" + str(i.get("file_path", "")).lstrip("/"):
-                    # The Red: and Green: lines this edit adds under the plan's tasks.
+                    # The Red: lines this edit adds under the plan's tasks.
                     old = set(str(i.get("old_string", "")).splitlines())
                     added = "\n".join(l for l in str(i.get("new_string", i.get("content", ""))).splitlines()
                                       if l not in old)
-                    for line in test_lines(added):
-                        kind = {"red": "test.red", "once": "test.passed-at-once", "green": "test.green"}[line["kind"]]
-                        extra = {k: line[k] for k in ("reason", "broken") if k in line}
-                        add(t, kind, "plan", criterion=line["criterion"], test=_clean(line["test"]), **extra)
+                    for line in red_lines(added):
+                        if line["tests"]:
+                            add(t, "test.passed-at-once" if line["once"] else "test.red", "plan", tests=line["tests"],
+                                reason=line["reason"], **({"broken": line["broken"]} if line["once"] else {}))
                     boxes = (str(i.get("new_string", "")).lower().count("[x]")
                              - str(i.get("old_string", "")).lower().count("[x]"))
                     if boxes > 0:

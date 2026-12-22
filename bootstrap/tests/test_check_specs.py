@@ -564,196 +564,60 @@ if __name__ == "__main__":
 
 
 class TestFirstTest(unittest.TestCase):
-    """--test-first counts a plan's Red and Green lines for the record's Process line."""
+    """--test-first counts the tests a plan's Red: lines name, for the record."""
 
-    def run_plan(self, tasks):
+    def run_plan(self, *lines, code=0):
         with tempfile.TemporaryDirectory() as tmp:
             plan = Path(tmp) / "001-x.md"
-            plan.write_text("# 001-x: a change\n\n## Tasks\n<!-- - Red: (AC9) test_ac9_x fails: example -->\n"
-                            + textwrap.dedent(tasks) + "\n## Definition of done\n- [ ] done\n")
+            plan.write_text("# 001-x: a change\n\n## Tasks\n<!-- - Red: test_ac9_x — example -->\n- [x] (AC1) a task\n"
+                            + "".join(f"  - {line}\n" for line in lines) + "\n## Definition of done\n- [ ] done\n")
             result = subprocess.run([sys.executable, "-I", str(SCRIPT), "--test-first", str(plan)],
                                     capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(result.returncode, code, result.stdout + result.stderr)
         return result.stdout
 
-    def test_red_then_green(self):
-        out = self.run_plan("""\
-            - [x] (AC1) a title becomes a slug
-              - Red: (AC1) test_ac1_slug fails: no slugify
-              - Green: (AC1) test_ac1_slug
-            """)
-        self.assertEqual(out, "TEST-FIRST 1 of 1 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
+    @staticmethod
+    def counts(k, n, once=0, broken=0):
+        return (f"TEST-FIRST {k} of {n} tests seen failing first ({once} passed at once, "
+                f"{broken} of them seen failing with the code broken)\n")
 
-    def test_green_without_red_is_listed_and_counted(self):
-        out = self.run_plan("""\
-            - [x] (AC1) a title becomes a slug
-              - Red: (AC1) test_ac1_slug fails: no slugify
-              - Green: (AC1) test_ac1_slug
-            - [x] (AC2) an empty title is refused
-              - Green: (AC2) test_ac2_empty
-            """)
-        self.assertIn("TEST-FIRST 1 of 2 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n", out)
-        self.assertIn("  - Green with no Red before it: (AC2) test_ac2_empty\n", out)
+    def test_each_name_is_a_test(self):
+        self.assertEqual(self.run_plan("Red: test_ac1_a — no slugify", "Red: test_ac1_b, test_ac1_c — not cut, at all"),
+                         self.counts(3, 3))
 
-    def test_red_after_green_does_not_count(self):
-        out = self.run_plan("""\
-            - [x] (AC1) a title becomes a slug
-              - Green: (AC1) test_ac1_slug
-              - Red: (AC1) test_ac1_slug fails: no slugify
-            """)
-        self.assertIn("Green with no Red before it: (AC1) test_ac1_slug", out)
-
-    def test_several_tests_on_one_line(self):
-        out = self.run_plan("""\
-            - [x] (AC3) bad titles are refused
-              - Red: (AC3) 3 test_ac3_* tests fail: no ValueError raised
-              - Green: (AC3) 3 test_ac3_* tests
-            - [x] (AC4) digits stay
-              - Red: (AC4) test_ac4_digits fails: digits dropped
-              - Green: (AC4) test_ac4_digits, test_ac4_only_digits
-            """)
-        self.assertIn("TEST-FIRST 4 of 5 tests seen failing first", out)
-        self.assertIn("Green with no Red before it: (AC4) test_ac4_only_digits", out)
-        self.assertNotIn("(AC3)", out)
-
-    def test_a_count_of_several_patterns_and_a_red_again(self):
-        # From the plan of e2e run 2d7df2a's 001-length-cap (issue #88 in the test repo).
-        out = self.run_plan("""\
-            - [x] (AC3) long titles are cut
-              - Red: (AC3) test_ac3_drops_last and test_ac3_keeps_leading fail: no limit
-              - Green: (AC3) test_ac3_drops_last, test_ac3_keeps_leading
-              - Red: (AC3) 4 test_ac3_over_long_* and test_ac3_cut_* tests fail: comes back whole
-              - Green: (AC3) test_ac3_over_long_is_cut, test_ac3_cut_keeps_marks
-              - Red: (AC3) test_ac3_cut_one_mark and test_ac3_cut_several_marks still fail with a plain cut: marks lost
-              - Green: (AC3) test_ac3_cut_one_mark, test_ac3_cut_several_marks
-            """)
-        self.assertEqual(out, "TEST-FIRST 6 of 6 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
-
-    def test_a_bare_count_with_the_names_after_it(self):
-        # e2e run fa0a900's 001-slugs: counted as 1 test, so the record said 12 of 14.
-        out = self.run_plan("""\
-            - [x] (AC2) accents stay
-              - Red: (AC2) 3 tests fail: test_ac2_a, test_ac2_b, test_ac2_c — marks split groups
-              - Green: (AC2) test_ac2_a, test_ac2_b, test_ac2_c
-            """)
-        self.assertEqual(out, "TEST-FIRST 3 of 3 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
-
-    def test_a_bare_count_with_the_names_in_brackets_after_it(self):
-        # e2e run 9140738's stopped-plan: two names kept a bracket, so 15 for 13.
-        out = self.run_plan("""\
-            - [x] (AC6) a task
-              - Red: (AC6) 3 tests fail (test_ac6_a, test_ac6_b, test_ac6_c): no ValueError raised, or the wrong one
-              - Green: (AC6) test_ac6_a, test_ac6_b, test_ac6_c
-            """)
-        self.assertEqual(out, "TEST-FIRST 3 of 3 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
-
-    def test_a_count_with_a_note_after_it(self):
-        # Test repo issue #105, sent by Retro 001 in e2e run fa0a900: it read "2 of 5".
-        out = self.run_plan("""\
-            - [x] (AC1) a task
-              - Red: (AC1) 3 test_ac1_* tests (a, b) fail: x
-              - Green: (AC1) 3 test_ac1_* tests
-            """)
-        self.assertEqual(out, "TEST-FIRST 3 of 3 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
-
-    def test_a_later_red_a_pattern_matches_is_a_new_test(self):
-        # e2e run c41637c's 002-file-names: read as "failing again", so 28 of 29.
-        out = self.run_plan("""\
-            - [x] (AC1) a title becomes a name
-              - Red: (AC1) 2 test_ac1_* tests fail: stub returns ""
-              - Green: (AC1) 2 test_ac1_* tests
-            - [x] (AC1) it is exported
-              - Red: (AC1) test_ac1_exported fails: no such name
-              - Green: (AC1) test_ac1_exported
-            """)
-        self.assertEqual(out, "TEST-FIRST 3 of 3 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
-
-    def test_two_reds_with_the_same_pattern_are_different_tests(self):
-        # e2e run ebb92b7's 001-length-cap, read by the fix for c41637c: 4 of 8.
-        out = self.run_plan("""\
-            - [x] (AC3) cut
-              - Red: (AC3) 3 test_ac3_* tests (a, b, c) fail: not shortened
-              - Green: (AC3) 3 test_ac3_* tests
-              - Red: (AC3) 4 test_ac3_* tests (d, e, f, g) fail: not cut
-              - Green: (AC3) 4 test_ac3_* tests
-            """)
-        self.assertEqual(out, "TEST-FIRST 7 of 7 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
-
-    def test_a_test_changed_and_passed_at_once_again_is_counted_once(self):
-        # e2e run 2530e2f's 001-length-cap: 8 for 7 tests.
-        out = self.run_plan("""\
-            - [x] (AC4) accents
-              - Red: (AC4) test_ac4_accents passed at once — the loop covers it; fails with the check removed
-              - Green: (AC4) test_ac4_accents
-              - Red: (AC4) test_ac4_accents changed to 11 runs: passed at once — covered; fails with the check removed
-              - Green: (AC4) test_ac4_accents
-            """)
-        self.assertEqual(out, "TEST-FIRST 0 of 1 tests seen failing first (1 passed at once, 1 of them seen failing with the code broken)\n")
-
-    def test_a_count_and_a_name_on_one_green_line(self):
-        # e2e run 2530e2f's 001-slugs: /build split the line to get the count right.
-        out = self.run_plan("""\
-            - [x] (AC2) fold
-              - Red: (AC2) 2 test_ac2_* tests fail: not folded
-              - Red: (AC2) test_ac2_sharp_s_splits fails: ß kept
-              - Green: (AC2) 2 test_ac2_* tests, test_ac2_sharp_s_splits
-            """)
-        self.assertEqual(out, "TEST-FIRST 3 of 3 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
-
-    def test_a_count_with_its_file(self):
-        out = self.run_plan("""\
-            - [x] (AC1) a title becomes a file name
-              - Red: (AC1) 6 test_ac1_* tests in tests/test_file_name.py fail: stub returns ""
-              - Green: (AC1) 6 test_ac1_* tests
-            """)
-        self.assertEqual(out, "TEST-FIRST 6 of 6 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
-
-    def test_a_green_matched_by_a_red_pattern(self):
-        out = self.run_plan("""\
-            - [x] (AC3) bad titles are refused
-              - Red: (AC3) 2 test_ac3_* tests fail: no ValueError raised
-              - Green: (AC3) test_ac3_empty, test_ac3_blank
-            """)
-        self.assertEqual(out, "TEST-FIRST 2 of 2 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
+    def test_a_name_seen_again_is_the_same_test(self):
+        # Every miscount of the old forms came from guessing which tests a line meant.
+        self.assertEqual(self.run_plan("Red: test_ac1_a, test_ac1_b — no slugify", "Red: test_ac1_b — marks lost",
+                                       "Red: test_ac1_a — passed at once; fails with the ending changed"),
+                         self.counts(2, 2))
 
     def test_passed_at_once(self):
-        out = self.run_plan("""\
-            - [x] (AC1) a title becomes a slug
-              - Red: (AC1) test_ac1_slug fails: no slugify
-              - Green: (AC1) test_ac1_slug
-              - Red: (AC1) test_ac1_unicode passed at once — the slugify above covers it
-            """)
-        self.assertEqual(out, "TEST-FIRST 1 of 2 tests seen failing first (1 passed at once, 0 of them seen failing with the code broken)\n"
-                              "  - Passed at once, never seen failing: (AC1) test_ac1_unicode\n")
+        self.assertEqual(self.run_plan("Red: test_ac1_a — no slugify",
+                                       "Red: test_ac1_b, test_ac1_c — passed at once; fails with the lower() call removed"),
+                         self.counts(1, 3, 2, 2))
 
-    def test_passed_at_once_then_seen_failing_with_the_code_broken(self):
-        out = self.run_plan("""\
-            - [x] (AC1) a title becomes a slug
-              - Red: (AC1) test_ac1_slug fails: no slugify
-              - Green: (AC1) test_ac1_slug
-              - Red: (AC1) test_ac1_unicode passed at once — the slugify above covers it; fails with its lower() call removed
-            """)
-        self.assertEqual(out, "TEST-FIRST 1 of 2 tests seen failing first (1 passed at once, 1 of them seen failing with the code broken)\n")
+    def test_passed_at_once_and_never_seen_failing_is_listed(self):
+        self.assertEqual(self.run_plan("Red: test_ac1_b — passed at once, the check above covers it"),
+                         self.counts(0, 1, 1, 0) + "  - Passed at once, never seen failing: test_ac1_b\n")
 
-    def test_the_forms_build_writes(self):
-        out = self.run_plan("""\
-            - [x] (AC4) long titles
-              - Red: (AC4) 2 test_ac4_* tests fail: no cut
-              - Green: (AC4) 2 test_ac4_* tests. Next, the break for the two that passed at once
-              - Red: (AC4) test_ac4_c and test_ac4_d passed at once — G3 cuts at 50; both fail with the limit raised to 60
-              - Green: (AC4) test_ac4_c and test_ac4_d
-              - Red: (AC4) test_ac4_e passed at once — G3 cuts at 50; fails when the cut keeps the hyphen
-            """)
-        self.assertEqual(out, "TEST-FIRST 2 of 5 tests seen failing first (3 passed at once, 3 of them seen failing with the code broken)\n")
+    def test_a_test_seen_failing_later_with_the_code_broken_is_seen_failing(self):
+        self.assertEqual(self.run_plan("Red: test_ac1_b — passed at once",
+                                       "Red: test_ac1_b — passed at once; fails with the check removed"),
+                         self.counts(0, 1, 1, 1))
 
-    def test_the_criterion_must_match(self):
-        out = self.run_plan("""\
-            - [x] (AC1) a title becomes a slug
-              - Red: (AC1) test_slug fails: no slugify
-              - Green: (AC2) test_slug
-            """)
-        self.assertIn("Green with no Red before it: (AC2) test_slug", out)
+    def test_names_with_spaces_or_commas_go_in_backticks(self):
+        self.assertEqual(self.run_plan("Red: `AC1 rejects empty, blank titles`, `AC1 keeps digits` — no error"),
+                         self.counts(2, 2))
+        self.assertEqual(self.run_plan("Red: tests/test_a.py::T::test_ac1[x-1], `test_ac1_b` — no error"), self.counts(2, 2))
 
-    def test_no_test_lines(self):
-        out = self.run_plan("- [x] (AC1) docs only\n")
-        self.assertEqual(out, "TEST-FIRST 0 of 0 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)\n")
+    def test_a_line_it_cannot_read_is_an_error_not_a_guess(self):
+        for line in ("Red: (AC3) test_ac3_a fails: no ValueError", "Red: 3 test_ac3_* tests — no ValueError",
+                     "Red: test_ac3_* — no ValueError", "Red: test_ac3_a and test_ac3_b — no ValueError",
+                     "Red: test_ac3_a", "Red: (AC3) test_ac3_a — no ValueError", "Red: test_ac3_a, — no ValueError"):
+            with self.subTest(line=line):
+                out = self.run_plan("Red: test_ac1_a — no slugify", line, code=1)
+                self.assertIn(self.counts(1, 1), out)
+                self.assertIn(f"  - Can't read, write `Red: <test name>, <test name> — <why>`: {line}\n", out)
+
+    def test_other_lines_are_not_read(self):
+        self.assertEqual(self.run_plan("Green: test_ac1_a", "the Red: lines come later"), self.counts(0, 0))

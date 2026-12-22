@@ -17,8 +17,7 @@ PLAN = """# Plan: add a title
 
 ## Tasks
 - [x] (AC1) reject empty titles
-  - Red: (AC1) test_ac1_rejects_empty fails: no ValueError raised
-  - Green: (AC1) test_ac1_rejects_empty
+  - Red: test_ac1_rejects_empty — no ValueError raised
 """
 
 
