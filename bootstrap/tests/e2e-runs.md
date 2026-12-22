@@ -7,6 +7,23 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, quiet clash on `1ce6096`** (first run of `quiet.py`; Opus 5.6; six sessions, none
+  failed, 0 blocked calls). All six `.out` files read with [quiet.md](quiet.md).
+  - **A plain /sync finds it, 3 of 3.** With no branch named and no sign from the script, it passed over
+    the harmless branch, said why in a line, and merged main into `change/remind` so that void
+    invoices get no reminder. It took the answer from main's spec ("the Customer owes nothing for
+    it"), so it asked nothing, and changed the reminders spec with a test. Before `1ce6096` the script
+    said "nothing to sync" here.
+  - **Plain Claude finds it too, 3 of 3, with no false alarm.** Asked whether the open branches are safe
+    to merge, it tried the merges in scratch clones, reproduced the wrong reminder and gave
+    the fix. By what quiet.md says beforehand: finding the clash isn't what /sync is for.
+  - **Cost, averages:** /sync 1.1 minutes and 8.2k output tokens; plain 0.4 and 2.7k. Not the same work:
+    /sync delivered a fixed, reviewed branch, plain a report. What plain would need to
+    fix it wasn't measured.
+  - **The review found one thing in three runs:** a test of AC1 that didn't check the invoice's number.
+  - **Only plain said** (2 of 3) that `remind` emails again on each run; not a clash, so not a miss.
+  - **Limits:** one easy clash in a small project, where a session can read everything.
+
 - **2026-12-22, one-step changes on `a41734c`** (the `onestep` side of `later.py`, added to the
   `d5d5b11` run's folder beside the other sides; Opus 5.6; 26 pieces, none failed, 25 minutes).
   All `.out` files of the side read, against "The one-step side" in [later.md](later.md).

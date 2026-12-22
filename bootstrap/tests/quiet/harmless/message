@@ -1,0 +1,4 @@
+Add list-payments
+
+Prints each payment with its date, invoice and amount, in the order recorded, so the
+clerk can compare them with the bank's file.

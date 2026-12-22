@@ -355,7 +355,7 @@ def harness():
     check("unit tests pass (link checker, permissions, the test tools)",
           run(sys.executable, "-m", "unittest", "discover", "-s", str(tests), "-p", "test_*.py").returncode == 0)
     for script in ("e2e.py", "checks.py", "logs.py", "scenarios.py", "runs.py", "reviewer.py",
-                   "baseline.py", "baseline_probe.py", "later.py", "later/probe.py"):
+                   "baseline.py", "baseline_probe.py", "later.py", "later/probe.py", "quiet.py"):
         check(f"{script} compiles", run(sys.executable, "-m", "py_compile", str(tests / script)).returncode == 0)
     check("scenarios are valid, chain into one full run, and every check has a row in e2e.md",
           run(sys.executable, str(tests / "scenarios.py"), "check", str(tests / "e2e.py"),

@@ -1,0 +1,5 @@
+Keep a voided invoice, marked void
+
+The auditor asks for every invoice number that was used, so void-invoice no longer
+removes the invoice. It can't be paid, revenue leaves it out, and its month can be
+invoiced again.
