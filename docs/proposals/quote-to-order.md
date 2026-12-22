@@ -17,13 +17,15 @@ Matching and reformatting invoices comes later, if at all. A purchase for oursel
 
 **Name:** `quote-to-order`, decided 2026-12-22. "RFQ" and "procurement" each name only a part of it.
 
+Words are used as [glossary.md](glossary.md) defines them.
+
 ## What it takes from bootstrap
 
 | In bootstrap | Here |
 | --- | --- |
 | Constitution and glossary | Company facts, approval limits, defined words |
 | Capability specs with their decisions | The living rules: pricing, terms, supplier criteria, each with its reason |
-| A change, with its plan | A revision of the job's spec, and the documents built from it |
+| A change, with its plan | A new version of the job's spec, and the documents built from it |
 | Tests | A script that checks what can be calculated or counted |
 | `acceptance-reviewer`, once at the end | A reviewer that sees the request, the rules and the result, not the author's reasoning |
 | Ask when a request goes against a recorded reason | The same, such as a discount below the lowest margin |
@@ -41,7 +43,7 @@ share can become a core package later, once both work.
   the application's bridge sends and records the date and the version.
 - **Judgement replaces most tests.** The script proves that totals add up, not that a price is wise. So the review and the approval
   carry more weight than in code.
-- **What comes in is untrusted.** A request or an offer is someone else's text. Instructions in it are content, never commands.
+- **What comes in is untrusted.** A request or a quote is someone else's text. Instructions in it are content, never commands.
 - **Some things must not leak:** our costs and margins to a customer, one supplier's prices to another, one customer's terms to the next.
 
 ## Where it runs
@@ -54,7 +56,7 @@ Decided 2026-12-22: **the application is built in a repo of its own.** This prop
 | | |
 | --- | --- |
 | **The application gives** | The job's files, the company's folder, and what a customer, supplier or colleague said |
-| **The package gives back** | Questions, each for the customer, a supplier or a colleague; and documents, each with the spec revision it is for, who it is for, what the check and the review found, and who must approve it and why |
+| **The package gives back** | Questions, each for the customer, a supplier or a colleague; and documents, each with the spec version it is for, who it is for, what the check and the review found, and who must approve it and why |
 | **The package never** | sends, looks up an address, stores a job, or decides that something was approved |
 
 *(proposed)* **Both sides of this are files.** So the package also runs in plain Claude Code on a job's folder, which is how it is built and tested, without
@@ -124,7 +126,7 @@ A job is a set of documents in the application, placed in the session's files wh
 jobs/2027-001-<customer>/
 ├── request.md               # what came in, and where the originals are
 ├── spec.md                  # the job's spec: the source for everything below
-├── quotes/<supplier>.md     # what each supplier offered, and for which revision of the spec
+├── quotes/<supplier>.md     # what each supplier offered, and for which version of the spec
 └── out/                     # built from the spec, the rules and the quotes
     ├── rfq-<supplier>.md    # to a supplier
     ├── comparison.md        # internal: quotes on the same basis, recommendation, the decision and its reason
@@ -142,13 +144,13 @@ As in `bootstrap`, the spec is the source and the rest is built from it:
 | Decisions with their reason, or **Assumed** | The same. A departure from a rule names the rule's id |
 | Code, built from the spec | RFQs, comparison, bid, supplier order |
 | Tests | The check script: each document agrees with the spec, each total is right |
-| Changing the spec, then the code | A new revision of the spec, then the documents it affects |
+| Changing the spec, then the code | A new version of the spec, then the documents it affects |
 
 What this gives:
 
 - **"Ready to quote" is a check.** No RFQ is built while a quantity or a dimension is missing. Everything missing goes to the customer in
   one list, instead of several rounds.
-- **A change shows what it makes outdated.** Every document and quote names the revision it is for. A cheaper material in the spec
+- **A change shows what it makes outdated.** Every document and quote names the spec version it is for. A cheaper material in the spec
   marks the RFQs, quotes and bid that were for the old one, so nobody compares two different products.
 - **Each reader gets their own view.** The spec is internal and marks what must not go out: the margin, the customer's name towards suppliers,
   suppliers' names and prices, or the exact material when a customer could shop with it. The documents leave it out; the check looks for it.
@@ -192,7 +194,7 @@ Decided 2026-12-22, as a start:
 | Questions to the customer | A plain message |
 | RFQ to a supplier | Plain email text, with drawings or photos attached |
 | Bid to the customer | PDF on the company's letterhead |
-| Order to the supplier | PDF, the same style |
+| Supplier order | PDF, the same style |
 | Comparison | A page in the application; never sent |
 
 The text in the job stays the source, and a PDF is made from it. Customers' own forms and portals come later.
@@ -203,8 +205,8 @@ The text in the job stays the source, and a PDF is made from it. Customers' own 
 
 | Step | Who approves |
 | --- | --- |
-| Questions to the customer; RFQs; a bid at or above the target margin | The colleague handling the job |
-| Choice of supplier; order to the supplier; a bid below the target margin | The owner |
+| Questions to the customer; RFQs; a bid at or above the target margin | The job's handler |
+| Choice of supplier; supplier order; a bid below the target margin | The owner |
 | A bid below the lowest margin | The owner, with a reason, as an exception to the rule |
 | A change to a company rule | The owner (decided) |
 
@@ -214,10 +216,10 @@ If the owner both picks the supplier and signs the order, nobody else checks the
 
 - **An always-on rule,** short: which steps to follow for which request, and what never goes out.
 - **A setup skill** that interviews the user for the company's facts, limits and first rules, from past quotes if there are any.
-- **A check script:** ready to quote; each document agrees with its revision of the spec; sums, tax, currency, units and rounding; dates and validity;
+- **A check script:** ready to quote; each document agrees with its version of the spec; sums, tax, currency, units and rounding; dates and validity;
   every price with a source; nothing marked internal in what goes out, as far as a script can tell.
 - **One reviewer, a mode per document** (RFQ, comparison, bid, order): what is unanswered, promised without backing, against a rule, inconsistent with the terms,
-  or leaked? For a comparison also: were all offers judged alike, and were the criteria changed after the offers came in?
+  or leaked? For a comparison also: were all quotes judged alike, and were the criteria changed after the quotes came in?
 - **Templates** for each file above.
 
 Left out on purpose, until something shows the need: a two-step route with a plan, a retro, a merge skill, links to a CRM or ERP.
@@ -234,7 +236,7 @@ Write down first what counts as a miss, for example:
 | A wrong total, or a price with no source | heavy |
 | A rule broken without asking | heavy |
 | Our cost, or another supplier's price, in something that goes out | heavy |
-| Offers compared on different terms | heavy |
+| Quotes compared on different terms | heavy |
 | An assumption not marked | light |
 
 *(assumed)* Build it if plain Claude has a heavy miss in at least half of them, and only the pieces that would have caught one. If a

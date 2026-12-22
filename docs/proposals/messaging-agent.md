@@ -19,6 +19,8 @@ The knowledge of the work is not in the app:
 | The company's repo | Prices, terms, supplier rules, the agent's settings | `company-rules` |
 | **This app** | Messages, jobs, people, approvals, sending | its own |
 
+Words are used as [glossary.md](glossary.md) defines them.
+
 ## The parts
 
 | Part | Job |
@@ -44,7 +46,7 @@ flowchart LR
   B --> RV[Reviewer sessions]
   B <--> P[(Postgres)]
   B <--> S[(S3)]
-  P --> J[Nightly archive job] --> S
+  P --> J[Nightly archiving] --> S
   G[company-rules on GitHub] -- mounted, read-only --> JA
   G -- mounted, read-only --> RV
   B -- approved rule changes --> G
@@ -108,7 +110,7 @@ sequenceDiagram
   participant B as Bridge
   participant A as Job agent
   participant R as Reviewer
-  participant U as Colleague or owner
+  participant U as Handler or owner
   E->>B: Request, answer, quote or decision
   B->>B: Save it to the job
   B->>A: New session: job's files, company repo, what happened
@@ -315,7 +317,7 @@ CREATE TABLE jobs (
   number       text NOT NULL UNIQUE,             -- 2027-001
   topic_id     uuid NOT NULL UNIQUE REFERENCES topics(id),
   customer_id  uuid REFERENCES customers(id),    -- null: a purchase for ourselves
-  owner_id     uuid NOT NULL REFERENCES users(id), -- the colleague handling it
+  handler_id   uuid NOT NULL REFERENCES users(id),
   outcome      text CHECK (outcome IN ('won', 'lost', 'cancelled')),
   outcome_note text,
   created_at   timestamptz NOT NULL DEFAULT now(),
@@ -463,7 +465,7 @@ The test: if the existing topic were finished today, would this still need doing
 ## Keeping and deleting
 
 A conversation closes when someone marks it done or after 14 days *(assumed)* without a message, never while a draft is waiting or a
-reply is being delivered. The nightly job then:
+reply is being delivered. The nightly archiving then:
 
 1. Marks it `archiving`.
 2. Writes the messages, and the events of **every** session it had, to S3.
@@ -471,7 +473,7 @@ reply is being delivered. The nightly job then:
 4. Saves the location and a summary, and marks it `archived`.
 5. After 7 days *(assumed)*, deletes the message text from Postgres and the sessions from Claude.
 
-Deletion comes last, so a failed export loses nothing and the job can run again. If the customer writes before step 5, the
+Deletion comes last, so a failed export loses nothing and the archiving can run again. If the customer writes before step 5, the
 conversation reopens and the deletion is cancelled. After it, a new session starts from the summary.
 
 S3 is private and encrypted with our own KMS key. File names use internal IDs, not phone numbers. Files expire after the retention
@@ -529,7 +531,7 @@ step is usable by itself.
 3. **Email,** out first, then in, matched to its job by hand.
 4. **Orders,** rule changes from the app, closing a job.
 5. **WhatsApp in,** stored and labelled, then drafts with approval.
-6. **The archive job,** tested on a restore, before anything is deleted.
+6. **Archiving,** tested on a restore, before anything is deleted.
 7. **Topics** with a brief written by hand, then triage with every link confirmed.
 8. **Automatic sending** of low-risk replies, such as opening hours, and automatic links by exact order number, once about 100 recorded
    decisions *(assumed)* show they are right. Money, complaints and commitments always need a person.
