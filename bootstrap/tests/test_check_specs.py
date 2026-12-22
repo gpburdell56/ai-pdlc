@@ -507,10 +507,11 @@ class SizeTest(SpecTree):
         out = self.assertSize("full")
         self.assertIn("glossary term(s) removed: Editor", out)
 
-    def test_added_glossary_term_is_small(self):
+    def test_added_glossary_term_alone_is_wording(self):
         # 2026-12-21: adding a term changes the meaning of nothing already written; changing or removing one can.
+        # With nothing else, there is nothing to plan or build.
         self.edit("specs/glossary.md", "| Slug |", "| Reader | actor | A person who reads posts. | |\n| Slug |")
-        out = self.assertSize("small")
+        out = self.assertSize("wording")
         self.assertIn("glossary term(s) added: Reader", out)
 
     def test_added_glossary_term_with_one_changed_criterion_is_small(self):
