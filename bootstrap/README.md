@@ -112,7 +112,7 @@ flowchart TD
 
 ### When to run `/sync`
 
-After something merges, for each open branch that no longer fits with it. `/sync` with no branch takes the oldest built one that needs it, one per run, and says so when there is none. It checks for clashes in meaning as well as git conflicts, so run it even when git reports none; a branch with neither is left as it is. A clash that needs a new decision is a new spec change: `/sync` asks, and with your yes goes on as `/spec`.
+After something merges, for each open branch that no longer fits with it. `/sync` with no branch takes the oldest built one that needs it, one per run, and says so when there is none. It checks for clashes in meaning as well as git conflicts, so run it even when git reports none. When no branch shows a sign of a clash, it reads the changes of each built branch that main has moved past, since two changes can clash through different files; a branch that fits is left as it is. A clash that needs a new decision is a new spec change: `/sync` asks, and with your yes goes on as `/spec`.
 
 To have it watch, start Claude Code in a worktree of its own (`claude --worktree sync`), so it doesn't switch branches under you, and run:
 

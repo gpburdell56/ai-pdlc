@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The open branches of changes, and which of them no longer merge into the default branch as they are.
+"""The open branches of changes, and which of them may no longer fit with the default branch.
 
 Usage: python3 .claude/skills/sync/scripts/open_branches.py     (after git fetch --prune)
 
@@ -13,13 +13,20 @@ done) or built, and why it needs a sync, if it does:
       - both sides changed specs/001-slugs/spec.md, textkit/__init__.py
       - each side adds a component: title-splitter here, name-builder there
       - specs/002-hashtags/spec.md uses the component cache, which changed there
-    spec/001-length-cap: built, merges as it is
+    spec/001-length-cap: built, no sign of a clash, read both changes
+    change/list-plans: built, merges as it is
     spec/004-tags: replaced by spec/005-tags, delete it once that is merged
+    READ spec/001-length-cap
     NEXT /sync spec/002-hashtags
 
 "Here" is the branch, "there" the default branch since the branch left it. Only the first
 reason is a git conflict: the others are changes git can merge cleanly into something
 wrong. Entries added to the glossary on both sides are no reason on their own.
+
+These signs come from files, so two changes that clash through different files show none.
+A branch without a sign merges as it is only when it has all of the default branch. If the
+default branch has moved since, only reading both changes tells: READ names those built
+branches, oldest first.
 
 A branch is replaced when a commit of another open branch, or of the default branch since
 they parted, says `Replaces <branch>`, as /spec and /sync write it. The user deletes it.
@@ -79,6 +86,7 @@ def users(ref, specs, components):
 
 
 def reasons(default, branch):
+    """(why the branch needs a sync, whether the default branch changed since it left)."""
     base = git("merge-base", default, branch)
     here, there = changed(base, branch), changed(base, default)
     out = []
@@ -108,7 +116,7 @@ def reasons(default, branch):
         out.append(f"{spec} uses the component {name}, which changed there")
     for spec, name in users(default, specs(there), components(here, "AMD")):
         out.append(f"{spec}, changed there, uses the component {name}, which changed here")
-    return out
+    return out, bool(there)
 
 
 def main():
@@ -122,7 +130,7 @@ def main():
         print("No open branches.")
     replaced = {old: ref.removeprefix("origin/") for _, ref in found
                 for old in REPLACES.findall(git("log", "--format=%B", f"{default}..{ref}"))}
-    following = None
+    following, read = None, []
     for _, ref in sorted(found):
         name = ref.removeprefix("origin/")
         if name in REPLACES.findall(git("log", "--format=%B", f"{ref}..{default}")):
@@ -132,12 +140,18 @@ def main():
             print(f"{name}: replaced by {replaced[name]}, delete it once that is merged")
             continue
         planned = bool(git("ls-tree", "-r", "--name-only", ref, "specs/plans/"))
-        why = reasons(default, ref)
-        print(f"{name}: {'planned' if planned else 'built'}, {'needs a sync' if why else 'merges as it is'}")
+        why, moved = reasons(default, ref)
+        state = "needs a sync" if why else "no sign of a clash" if moved else "merges as it is"
+        if state == "no sign of a clash" and not planned:
+            state += ", read both changes"
+            read.append(name)
+        print(f"{name}: {'planned' if planned else 'built'}, {state}")
         for line in why:
             print(f"  - {line}")
         if why and not planned and following is None:
             following = name
+    if read:
+        print(f"READ {', '.join(read)}")
     print(f"NEXT /sync {following}" if following else "NEXT nothing to sync")
 
 

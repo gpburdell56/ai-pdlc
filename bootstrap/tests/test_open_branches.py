@@ -62,10 +62,26 @@ class OpenBranches(unittest.TestCase):
     def test_no_open_branch(self):
         self.assertEqual(self.run_script(), "No open branches.\nNEXT nothing to sync\n")
 
-    def test_a_branch_that_merges_as_it_is_needs_nothing(self):
+    def test_a_branch_with_all_of_main_merges_as_it_is(self):
+        self.branch("spec/001-a", {"code.py": "x = 2\n"})
+        self.assertEqual(self.run_script(), "spec/001-a: built, merges as it is\nNEXT nothing to sync\n")
+
+    def test_a_branch_main_moved_past_is_to_be_read_though_no_file_shows_a_clash(self):
+        # Two changes can clash through entirely different files.
         self.branch("spec/001-a", {"code.py": "x = 2\n"})
         self.main({"other.py": "y = 1\n"})
-        self.assertEqual(self.run_script(), "spec/001-a: built, merges as it is\nNEXT nothing to sync\n")
+        self.assertEqual(self.run_script(), "spec/001-a: built, no sign of a clash, read both changes\n"
+                                            "READ spec/001-a\nNEXT nothing to sync\n")
+
+    def test_the_branches_to_read_are_listed_oldest_first_without_planned_ones_or_the_next(self):
+        self.branch("spec/002-z", {"z.py": "z\n"})
+        self.branch("change/a", {"a.py": "a\n"})
+        self.branch("spec/003-p", {"p.py": "p\n", "specs/plans/003-p.md": "- [ ] t\n"})
+        self.branch("spec/004-c", {"code.py": "x = 4\n"})
+        self.main({"code.py": "x = 3\n"})
+        out = self.run_script()
+        self.assertIn("spec/003-p: planned, no sign of a clash\n", out)
+        self.assertTrue(out.endswith("READ spec/002-z, change/a\nNEXT /sync spec/004-c\n"), out)
 
     def test_a_conflict_names_its_files(self):
         self.branch("spec/001-a", {"code.py": "x = 2\n"})
@@ -122,7 +138,7 @@ class OpenBranches(unittest.TestCase):
     def test_glossary_entries_added_on_both_sides_are_no_reason_alone(self):
         self.branch("spec/001-a", {"specs/glossary.md": "a\na2\n\nb\n\nc\n"})
         self.main({"specs/glossary.md": "a\n\nb\n\nc\nc2\n"})
-        self.assertIn("spec/001-a: built, merges as it is", self.run_script())
+        self.assertIn("spec/001-a: built, no sign of a clash", self.run_script())
 
     def test_a_planned_branch_is_listed_but_is_not_next(self):
         self.branch("spec/001-a", {"code.py": "x = 2\n", "specs/plans/001-a.md": "- [ ] t\n"})

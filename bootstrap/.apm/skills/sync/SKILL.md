@@ -18,15 +18,16 @@ Run the commands as **Commands as the allow rules write them** in `.claude/rules
 ## Choose the branch
 
 1. Run `git status --short`. With uncommitted changes, stop and tell the user. Note the branch you are on.
-2. Run `git fetch --prune`, then `python3 .claude/skills/sync/scripts/open_branches.py`. It lists the open branches, and why each needs a sync.
-3. Take the branch in $ARGUMENTS, or else the one on its `NEXT` line; with none, say so and stop. One merge per run: the other branches may read differently once the user has merged this one. If the script says the branch is replaced, stop and tell the user to delete it instead. A branch still *planned* is synced only when $ARGUMENTS names it, since someone may be building it.
+2. Run `git fetch --prune`, then `python3 .claude/skills/sync/scripts/open_branches.py`. It lists the open branches, and the signs that one needs a sync. It compares files, not meaning.
+3. Take the branch in $ARGUMENTS, or else the one on its `NEXT` line. With neither, take the branches on its `READ` line, oldest first: they show no sign of a clash, but the default branch has moved since they left it, and two changes can clash through different files. Do steps 1 and 2 of **Understand both changes** for each, until one meets the default branch in a way that would go wrong if merged as it is, and go on with that one. For each other branch, say in one line what you compared and that it merges as it is, and change nothing. With no such line either, say so and stop. One merge per run: the other branches may read differently once the user has merged this one. If the script says the branch is replaced, stop and tell the user to delete it instead. A branch still *planned* is synced only when $ARGUMENTS names it, since someone may be building it.
 
 ## Understand both changes
 
 Read before you merge, so that a stop leaves nothing half done. `<default>` is the remote's default branch, such as `origin/main`.
 
 1. Find where they parted, `git merge-base <default> origin/<branch>`, and read each side's messages and changes since: `git log --format=%B <that commit>..<default>` and `git diff <that commit> <default>`, then the same for `origin/<branch>`. The `Spec NNN:` and `Build NNN:` messages, or a one-step change's own, say what each change is for.
-2. List each place where the two meet, whether git sees a conflict there or not: the same criterion, guarantee, decision, glossary term, function or test; a component one side changed and the other uses; a value one side changed and the other wrote down as it was; a rule both sides moved or wrote.
+2. List each place where the two meet, whether git sees a conflict there or not: the same criterion, guarantee, decision, glossary term, function or test; a component, function, command or stored data one side changed and the other uses; a rule one side set that the other's new behaviour must keep too; a value one side changed and the other wrote down as it was; a rule both sides moved or wrote.
+   If they meet nowhere, there is nothing to combine: say so and leave the branch as it is, unless the user asked for the merge itself.
 3. Settle each one:
    - **They fit together.** Each side changed a different thing, or only one side changed this one and the other carried its old value along (a File Name limit still written as 50 in the change that raised the Slug limit). Keep what each change set out to do.
    - **The branch's number is taken.** Give its capability the next free number, above every number on the default branch and in the open branches the script lists. Move the folder with `git mv`, then change the number in the spec's heading, links, glossary, plan and tests. The branch keeps its name, and its earlier commits the old number.
@@ -66,8 +67,8 @@ If the capability's number changed, close each open item its retro left under th
 
 Push the branch (`git push`). Never push to the default branch, and never merge the branch into it: that is the user's. Then switch back to the branch you started on, and run `open_branches.py` again after `git fetch --prune`: the branch now reads "merges as it is".
 
-Tell the user, in this order: that the branch (with its pull request, if it has one) is ready to merge, or on a planned branch to build; each place the two changes met and what you kept; each answer of theirs you used; tests removed; and the other branches that still need a sync.
+Tell the user, in this order: that the branch (with its pull request, if it has one) is ready to merge, or on a planned branch to build; each place the two changes met and what you kept; each answer of theirs you used; tests removed; the other branches that still need a sync; and those on the `READ` line, which this run didn't compare: the next `/sync`, after the user's merge, does.
 
 ## Unattended runs
 
-When nobody can answer, as in a loop or a scheduled run, a question is a stop: change nothing, start no `/spec`, and report the question with your recommendation, or the `/spec` request. Then go on to the next built branch the script says needs a sync, so one clash waiting for the user doesn't hold up the others, and end the run after one merge. Don't report the same clash again until one of the two branches has moved.
+When nobody can answer, as in a loop or a scheduled run, a question is a stop: change nothing, start no `/spec`, and report the question with your recommendation, or the `/spec` request. Then go on to the next built branch the script says needs a sync, so one clash waiting for the user doesn't hold up the others, then to those on its `READ` line, and end the run after one merge. Don't read the same branch or report the same clash again until it or the default branch has moved.
