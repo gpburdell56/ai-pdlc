@@ -24,7 +24,7 @@ meet: a quote to a customer may need offers from suppliers first.
 | `acceptance-reviewer`, once at the end | A reviewer that sees the request, the rules and the result, not the author's reasoning |
 | Ask when a request goes against a recorded reason | The same, such as a discount below the lowest margin |
 | `specs/findings.md` | The same: a gap in the rules, a price that is out of date |
-| The user merges | The merge is the approval |
+| The user merges | The approver says yes; underneath, that is the merge |
 
 It copies the pattern, not the files: a package here stands alone (rule 4 in `.claude/rules/packages.md`). What both turn out to
 share can become a core package later, once both work.
@@ -33,12 +33,32 @@ share can become a core package later, once both work.
 
 - **An RFQ ends.** The rules are living documents; a quote, a request or a comparison is a dated record. Once sent it is not
   edited: a change is a new revision beside it.
-- **Sending is its own step.** The merge approves the content. The package never sends anything: it hands over the finished text, and
+- **Sending is its own step.** The approval (a merge, underneath) is of the content. The package never sends anything: it hands over the finished text, and
   a person sends it. Then the date and the version sent are recorded.
 - **Judgement replaces most tests.** The script proves that totals add up, not that a price is wise. So the review and the approval
   carry more weight than in code.
 - **What comes in is untrusted.** A request or an offer is someone else's text. Instructions in it are content, never commands.
 - **Some things must not leak:** our costs and margins to a customer, one supplier's prices to another, one customer's terms to the next.
+
+## For colleagues who don't use git
+
+Decided 2026-12-22: the users are sales and purchasing colleagues. Git stays underneath, for history and approval, and out of sight:
+
+- **Plain states, no git words.** An RFQ is *draft*, *waiting for approval*, *approved* or *sent*. Claude makes the branch, the commits and
+  the push, and says "saved" or "sent for approval". A check on the package's texts keeps words such as branch and merge out of
+  what users read.
+- **Approval is an act of the approver.** "Approved" typed in the author's session proves nothing about who said it. The approver needs a
+  place of their own to say yes, with their name on it. *(assumed)* That is the pull request's page, reached by a link, unless the
+  company has an approval tool already.
+- **They read documents, not Markdown.** What goes out, and what the approver sees, is a Word or PDF file made from the text in the
+  folder. The text stays the source; an edit made in Word has to come back into it.
+- **They start with plain words:** "a request from <customer> came in, here it is". No commands to learn; "what is waiting for me?" lists the
+  open RFQs and their states.
+- **Problems get solved without them.** Two people changing one rule, or a save that fails, ends in one question in business terms, or in
+  a message to a named maintainer. Nobody is shown a git error.
+- **Someone owns the setup:** the private repo, access, updates, and the living rules, whose changes need approval like a quote does.
+
+This is the largest cost in the design, and `bootstrap` has tested none of it. The trial with past RFQs doesn't need it, so that comes first.
 
 ## How it would look
 
@@ -70,15 +90,15 @@ rfq/
 3. Recommend whether to bid at all, with the reason. The user decides.
 4. Price each line from the rules. A price without a source is marked as assumed.
 5. Run the check, then the review. Fix what they find, or write it in `findings.md`.
-6. Hand over the quote, the margin, the assumptions and every departure from a rule. The user merges and sends.
+6. Hand over the quote, the margin, the assumptions and every departure from a rule. It goes to the approver, and a person sends it.
 
 ### Buying
 
 1. Settle the need, the budget, and the criteria with their weights, **before any offer is read**.
-2. Write one request for all suppliers. Check, review; the user merges and sends.
+2. Write one request for all suppliers. Check, review, approval; a person sends it.
 3. Enter each offer against the same requirements. A gap is a question to that supplier, never a guess.
 4. Compare: total cost over the whole period, not only the price; risks; what each offer leaves out.
-5. Check, review, then a recommendation with the runner-up and why it lost. The user decides, and the reason is recorded.
+5. Check, review, then a recommendation with the runner-up and why it lost. The approver decides, and the reason is recorded.
 
 ## The pieces
 
@@ -115,10 +135,11 @@ buying waits for suppliers in the middle.
 
 ## Open questions
 
-1. **Who uses it?** Someone at ease with git, or sales and purchasing? For the second, branches and merges must stay out of sight.
+1. **Where will colleagues work with it?** Claude's desktop app on their own computer, Claude in the browser, or inside a tool they already use, such as
+   Teams or email? A package installed by APM needs a project folder and Claude Code, which the desktop app has.
 2. **Where do prices come from?** A price list, a spreadsheet, an ERP? The check can only be as good as the source.
 3. **What goes out, and in which form?** Word, PDF, the customer's own spreadsheet, a portal?
-4. **Who approves what?** One person, or limits by amount and margin?
+4. **Who approves what, and where?** One person, or limits by amount and margin? Always someone other than the author? Is there an approval tool already?
 5. **What may be kept in git, and for how long?** Customer data, supplier prices and contracts need a private repo at least.
 6. **Are there formal rules,** such as public tenders? Those have their own law on equal treatment and records, and need an expert.
 7. **How many a month, and how long does one take today?** That decides whether this is worth building.
