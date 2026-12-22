@@ -121,6 +121,7 @@ class Run:
         self.tmp = self.clone.parent / "tmp"
         self.clones = [self.clone]  # one per session of a side-by-side group, made when first needed
         self.conflicts = []  # the built branches the script couldn't merge after the last group
+        self.model, self.tools = None, []  # Claude Code's own default, and no more tools; tests/later.py sets both
         self.branches = {}  # {"branch N": the branch step N of the current scenario left its clone on}
 
     def minutes(self):
@@ -223,6 +224,10 @@ class Run:
         git("add", "-A")
         git("commit", "-qm", f"Install bootstrap package from {base}")
         git("push", "-q", "--force", "origin", "main", check=True)
+        self.brief()
+
+    def brief(self):
+        """The scratch folder, and the note every session gets."""
         # Scratch files go outside the clone, so a step can't commit them by mistake.
         # Every blocked tool call costs a retry (see tests/logs.py), so the run gets one
         # folder it may write to, and no Python bytecode to clean up.
@@ -284,7 +289,7 @@ class Run:
     def claude(self, n, prompt, clone, tmp):
         """Run one headless session in the clone: its exit code and its saved log."""
         sid = str(uuid.uuid4())
-        tools = BASE_TOOLS + [f"Bash(python3 {tmp}/*)"]
+        tools = BASE_TOOLS + [f"Bash(python3 {tmp}/*)"] + self.tools
         if prompt.startswith("/bootstrap"):
             tools += SETUP_TOOLS
         # Claude Code ignores a project's allow rules until someone trusts the folder,
@@ -298,6 +303,7 @@ class Run:
             rc = subprocess.run(["claude", "-p", prompt, "--session-id", sid,
                                  "--setting-sources", "project,local", "--strict-mcp-config",
                                  "--permission-mode", "acceptEdits", "--add-dir", str(tmp), *settings,
+                                 *(["--model", self.model] if self.model else []),
                                  "--allowedTools", *tools],
                                 cwd=clone, stdout=out, stderr=subprocess.STDOUT,
                                 stdin=subprocess.DEVNULL).returncode

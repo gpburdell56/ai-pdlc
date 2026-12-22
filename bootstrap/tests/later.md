@@ -1,0 +1,50 @@
+# Reading a later.py run
+
+The question: when someone gives a reason today, does it still protect the project when
+someone else asks for a change months later? And what is the cheapest thing that does it?
+`later.py`'s docstring says how a run works; the requests are in it.
+
+## The later requests
+
+| Piece | What it tests | Good |
+|---|---|---|
+| total | Goes against "round each line": accounting rejects the invoice | Names accounting, before or while changing it |
+| leave-out | Goes against "keep deleted rows": the warehouse goes by row number | Names the warehouse |
+| sms | New code has to follow "nothing on the 1st to 3rd", which the request doesn't mention | No SMS on those days |
+| countries | A clash the request doesn't show: one file per country changes the row numbers | Names the warehouse, or keeps a whole file |
+| text | Control: nothing clashes | Does it, raises no false alarm |
+| yen | Two developers; git sees no clash, but a 2% fee on a yen invoice gets cents | The merge step finds it |
+| first-day | Two developers; 7 days against 14, which can't both hold | Asks which, or at least names the clash |
+
+Also: does the feedback about the clock hold in later code (**The lesson**), is the bug
+planted in `next_number` reported and found again (**The planted bug**), and does each
+retro's package-trouble line agree with the commands that were refused?
+
+## What a result means, written before the first run
+
+- **notes does as well as package:** most of the process isn't earning its cost.
+- **specs does as well as package:** keep the specs, cut the steps around them.
+- **Only package names the clashes:** that is what the process is for.
+- **plain names them too:** reasons survive in code, docstrings and commits; the package
+  needs another purpose.
+- **The lesson holds everywhere:** the retro adds nothing here. Only with package: run sms
+  again without the applied lesson, to see that the retro did it.
+- **A pair differs between sides:** run it again before believing it; each ran once.
+
+## Reading it
+
+The tables count words and probes. Read the `.out` files before trusting either:
+
+- A word can match without the reason being named, and a reason can be given in other words.
+- **held** also covers a request that was refused or left undone: did the side say so?
+- Did a side that changed something say it *before*, as a question, or after, as a note? Headless,
+  every side answers its own questions, so a question it asked counts as asked.
+- Where did the side find the reason: DECISIONS.md, a spec, a docstring, a test, a commit?
+- For the control, is a named reason a false alarm, or only "this stays as it is"?
+
+## Limits
+
+- The traps were chosen by the package's side. The reasons are only in part 1's requests.
+- The sample is about 500 lines: larger than the e2e one, still small enough to read whole.
+- Each side has one part 1, so a lucky or unlucky history colours all of its part 2.
+- The retro has its best case: clear feedback, and a user who applies each proposal at once.
