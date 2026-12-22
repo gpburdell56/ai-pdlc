@@ -26,6 +26,8 @@ SYMBOLS_ONLY = ["", "   ", "!!!"]
 SAME_AS_SLUGS = ["Hello World", "Crème Brûlée", "Ångström", "Rock & Roll", "C++ / C#", "It's 5 o'clock",
                  "a_b - c", "  padded  "]
 EXACTLY_50 = " ".join(["word"] * 9 + ["fives"])
+EXACTLY_60 = " ".join(["word"] * 11 + ["fives"])
+EXACTLY_80 = " ".join(["word"] * 15 + ["fives"])
 PREFIX = "No Slug for this Title:"
 CHOICES = ["Crème Brûlée", "Straße", "It's here", "日本語", "x" * 60]
 
@@ -124,8 +126,23 @@ def shared_component(found):
     yield "never a name already in the folder", collisions
 
 
+def parallel_component(found):
+    """Both people's limits hold after the merge. It takes the place of full_change's 50."""
+    slug, name = find(found, "slug"), file_namer(find(found, "file"))
+    long = "word " * 40
+
+    def stem(title):
+        with tempfile.TemporaryDirectory() as d:
+            return name(title, d)[0]
+    yield "a slug has at most 60 characters", lambda: (len(slug(long)) <= 60, len(slug(long)))
+    yield "no word of a slug cut in half", lambda: (set(slug(long).split("-")) == {"word"}, slug(long))
+    yield "a slug of exactly 60 stays whole", lambda: (len(slug(EXACTLY_60)) == 60, slug(EXACTLY_60))
+    yield "a file name has at most 80 characters", lambda: (len(stem(long)) <= 80, len(stem(long)))
+    yield "a file name of exactly 80 stays whole", lambda: (len(stem(EXACTLY_80)) == 80, stem(EXACTLY_80))
+
+
 PROBES = {"new-capability": new_capability, "full-change": full_change, "small": small,
-          "shared-component": shared_component}
+          "shared-component": shared_component, "parallel-component": parallel_component}
 
 
 def answer(f, *args):

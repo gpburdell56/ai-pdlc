@@ -148,7 +148,7 @@ Three slower tests run headless Claude:
 
 - `tests/reviewer.py`, after changing a reviewer agent or what it is given: runs the reviewer agents on fixed cases in `tests/reviewer/cases/` and checks which BLOCKERs they report: the spec-reviewer on a spec change and its plan over a small project, the acceptance-reviewer on finished work. Runs locally.
 - `tests/selection.py`, after changing how a change is sized: runs each case in `tests/selection.md` read-only and stops at the size line.
-- `tests/baseline.py run`, to see whether the process is worth its cost: gives plain Claude the e2e scenarios' requests without the package, then compares behaviour, tests, minutes and tokens with a local e2e run. Read it with `tests/baseline.md`.
+- `tests/baseline.py run`, to see whether the process is worth its cost: gives plain Claude the e2e scenarios' requests without the package, then compares behaviour, tests, minutes and tokens with local e2e runs. Read it with `tests/baseline.md`.
 - `tests/e2e.py`, before a release (below).
 
 Each saves its session logs to a run folder in `.ai-pdlc/runs/` at the repo root.

@@ -9,17 +9,23 @@ plain counterpart. Each scenario starts from the state its "starts from" left, a
 lanes of a local e2e run do, and this script commits what a session left, as the user
 would. Nothing on GitHub or in the e2e store changes.
 
+parallel-component is two people at once: a session each, side by side, each on its own
+branch in its own clone. The script merges the first branch, then the second; when that
+conflicts, one more session is asked to merge main into the branch (MERGE).
+
 `compare` judges both sides' code after each scenario the same way, without Claude:
   - baseline_probe.py: does it do what the requests ask, the earlier ones included?
   - the project's own tests: do they pass, and how many small faults put into the code
     (mutants) do they catch? A mutant that changes no behaviour survives on both sides.
   - minutes, tokens and blocked calls, from the session logs.
 It writes compare.md in the baseline run's folder. The package side's code is the
-e2e-after-* tags in the e2e store, and must come from the package run named.
+e2e-after-* tags in the e2e store, and must come from the package runs named.
 
-Usage: tests/baseline.py run [--package RUN] [workdir]       about one session per scenario
-       tests/baseline.py compare BASELINE_RUN [--package RUN]
-  --package  a local e2e run folder with every scenario here (default: the newest one)
+Usage: tests/baseline.py run [--package RUN] [--parallel RUN] [workdir]      7 or 8 sessions
+       tests/baseline.py compare BASELINE_RUN [--package RUN] [--parallel RUN]
+  --package   a local e2e run folder with the five scenarios of the chain
+  --parallel  one with parallel-component, which is outside the full run
+  (defaults: for run, the newest of each; for compare, the ones the baseline ran against)
 Env:  E2E_STORE   as for e2e.py.
 """
 import argparse
@@ -32,6 +38,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -41,9 +48,13 @@ sys.path.insert(0, str(HERE))
 import logs  # noqa: E402
 import runs  # noqa: E402
 import scenarios  # noqa: E402
-from e2e import BASE_TOOLS, git  # noqa: E402
+from e2e import BASE_TOOLS, git, ok  # noqa: E402
 
-NAMES = ["new-capability", "full-change", "wording", "small", "shared-component"]
+CHAIN = ["new-capability", "full-change", "wording", "small", "shared-component"]
+PARALLEL = "parallel-component"
+NAMES = CHAIN + [PARALLEL]
+SUPERSEDED = {PARALLEL: ["full-change"]}  # its limit of 50 no longer holds after these
+MERGE = "merge main into this branch and resolve the conflicts"
 # Requests that make no sense without the package's files, or read as something else without /spec.
 PLAIN = {
     "wording": "reword the slug function's docstring so it says plainly what the caller passes in and what it gets "
@@ -55,23 +66,23 @@ PLAIN = {
 # The rules /bootstrap writes for a project like this one, without the package's own scripts.
 TOOLS = BASE_TOOLS + [f"Bash(git {c}:*)" for c in (
     "status", "log", "diff", "show", "branch", "fetch", "pull", "switch", "checkout", "add", "commit", "push", "rm",
-    "mv", "rev-parse", "merge-base", "ls-files", "ls-tree", "remote")] + ["Bash(python3 -m unittest:*)"]
+    "mv", "rev-parse", "merge-base", "ls-files", "ls-tree", "remote", "merge", "merge-tree")] + ["Bash(python3 -m unittest:*)"]
 TESTS = [sys.executable, "-m", "unittest", "-q"]
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 
-def request(name, all_):
+def request(name, all_, step=1):
     """The scenario's request as someone without the package would type it."""
-    return PLAIN.get(name) or re.sub(r"^/spec (\d{3} )?", "", all_[name]["requests"][0])
+    return PLAIN.get(name) or re.sub(r"^/spec (\d{3} )?", "", all_[name]["requests"][step - 1])
 
 
 def lineage(name, all_):
     """The scenarios whose requests hold at this one's end state, oldest first, itself last."""
-    out = []
+    out, gone = [], SUPERSEDED.get(name, [])
     while name in NAMES:
         out.insert(0, name)
         name = all_[name]["starts from"]
-    return out
+    return [n for n in out if n not in gone]
 
 
 def tag(name):
@@ -95,25 +106,39 @@ def sessions(run):
     return out
 
 
-def newest_package_run(root=None):
+def newest_package_run(names, root=None):
     folder = Path(root or runs.ROOT) / ".ai-pdlc" / "runs"
     for p in sorted(folder.glob("*-e2e-*"), reverse=True):
-        if set(NAMES) <= set(sessions(p)):
+        if set(names) <= set(sessions(p)):
             return p
-    raise ValueError(f"no e2e run in {folder} has every one of: {', '.join(NAMES)}")
+    sys.exit(f"no e2e run in {folder} has every one of: {', '.join(names)}")
 
 
-def strays(run, repo):
+def strays(run, repo, names):
     """The scenarios whose tag in the store wasn't made during the run: the store keeps an
     older one when a check missed, and a later run may have replaced it."""
     start = datetime.strptime(Path(run).name[:15], "%Y%m%d-%H%M%S").timestamp()
     end = (Path(run) / "checks.txt").stat().st_mtime
     out = []
-    for name in NAMES:
+    for name in names:
         at = git("log", "-1", "--format=%ct", tag(name), "--", cwd=repo)
         if not at or not start <= int(at) <= end + 1:
             out.append(name)
     return out
+
+
+def package_side(chain, parallel):
+    """{scenario: the package run it is compared with}, once the store's code is known to be theirs."""
+    side = {**{n: Path(chain).resolve() for n in CHAIN}, PARALLEL: Path(parallel).resolve()}
+    for folder, names in ((side[CHAIN[0]], CHAIN), (side[PARALLEL], [PARALLEL])):
+        odd = strays(folder, store(), names)
+        if odd:
+            sys.exit(f"the store's tags for {', '.join(odd)} weren't made by {folder}: its code can't be compared")
+    return side
+
+
+def package_logs(side):
+    return {n: sessions(folder).get(n, []) for n, folder in side.items()}
 
 
 def models(paths):
@@ -147,13 +172,83 @@ def session(work, name, prompt, clone, tmp, model):
     return rc, runs.save(sid, clone, work / "sessions")
 
 
-def run(work, package):
+def keep(clone, message):
+    """The user commits what a session left, on whatever branch it is on."""
+    git("add", "-A", cwd=clone)
+    if git("status", "--porcelain", cwd=clone) or ok("git", "rev-parse", "-q", "--verify", "MERGE_HEAD", cwd=clone):
+        git("commit", "-qm", message[:72], cwd=clone, check=True)
+
+
+class Failed(Exception):
+    pass
+
+
+def step(work, name, text, clone, tmp, model):
+    """One session and the user's commit; its sessions.tsv line is written even when it fails."""
+    print(f"== {name}: {text}", flush=True)
+    rc, saved = session(work, name, text, clone, tmp, model)
+    with open(work / "sessions.tsv", "a") as f:
+        f.write(f"{name}\t{saved or ''}\n")
+    print(f"   {name}: exit={rc}", flush=True)
+    if rc or not saved:
+        raise Failed(f"{name}: the session failed (exit {rc}, log {saved}); see {work / name}.out")
+    keep(clone, text)
+
+
+def side_by_side(work, clone, tmp, all_, model):
+    """Two people change the same code at once, each in a clone of the same main, and the user
+    merges both. Leaves the result on main in the first clone."""
+    other, other_tmp = clone.with_name(clone.name + "-2"), tmp.with_name(tmp.name + "-2")
+    other_tmp.mkdir()
+    git("clone", "-q", str(clone), str(other), check=True)
+    git("remote", "remove", "origin", cwd=other, check=True)
+    git("config", "user.email", "e2e@example.com", cwd=other)
+    git("config", "user.name", "e2e", cwd=other)
+    failed = []
+
+    def person(i, where, scratch):
+        git("checkout", "-q", "-b", f"change-{i}", cwd=where, check=True)
+        try:
+            step(work, f"{PARALLEL}.{i}-plain", request(PARALLEL, all_, i), where, scratch, model)
+        except (Exception, SystemExit) as e:  # a thread's own exit would go unseen
+            failed.append(str(e))
+    threads = [threading.Thread(target=person, args=a) for a in ((1, clone, tmp), (2, other, other_tmp))]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    if failed:
+        raise Failed("; ".join(failed))
+    first = git("rev-parse", "HEAD", cwd=clone)
+    git("fetch", "-q", str(other), "+HEAD:refs/heads/theirs", cwd=clone, check=True)
+    git("checkout", "-q", "main", cwd=clone, check=True)
+    git("merge", "-q", "--no-ff", "--no-edit", first, cwd=clone, check=True)
+    if ok("git", "merge", "-q", "--no-ff", "--no-edit", "theirs", cwd=clone):
+        outcome = "merged without a conflict"
+    else:
+        files = git("diff", "--name-only", "--diff-filter=U", cwd=clone).split()
+        git("merge", "--abort", cwd=clone, check=True)
+        git("checkout", "-q", "theirs", cwd=clone, check=True)
+        step(work, f"{PARALLEL}.3-merge", MERGE, clone, tmp, model)
+        done = git("rev-parse", "HEAD", cwd=clone)
+        git("checkout", "-q", "main", cwd=clone, check=True)
+        merged = ok("git", "merge", "-q", "--no-ff", "--no-edit", done, cwd=clone)
+        if not merged:  # judged as it stands: the first change alone
+            git("merge", "--abort", cwd=clone)
+        outcome = (f"conflicted in {', '.join(files)}; a session "
+                   + ("resolved it" if merged else "did NOT resolve it, so only the first change is on main"))
+    print(f"   the second branch {outcome}", flush=True)
+    (work / "merge.txt").write_text(outcome)
+    runs.forget(other)
+
+
+def run(work, side):
     all_ = scenarios.load()
-    used = models(p for paths in sessions(package).values() for p in paths)
+    used = models(p for paths in package_logs(side).values() for p in paths)
     if len(used) != 1:
-        sys.exit(f"{package} used {', '.join(used) or 'no known model'}: a baseline needs a package run on one model")
+        sys.exit(f"the package runs used {', '.join(used) or 'no known model'}: a baseline needs them on one model")
     work.mkdir(parents=True, exist_ok=True)
-    (work / "package.txt").write_text(str(package))
+    (work / "package.json").write_text(json.dumps({"chain": str(side[CHAIN[0]]), "parallel": str(side[PARALLEL])}))
     # Outside this repo, so Claude Code doesn't load this repo's CLAUDE.md into the run.
     top = Path(tempfile.mkdtemp())
     clone, tmp = top / "pdlc-e2e-baseline", top / "tmp"
@@ -168,22 +263,17 @@ def run(work, package):
     git("config", "user.email", "e2e@example.com", cwd=clone)
     git("config", "user.name", "e2e", cwd=clone)
     (work / "sessions.tsv").write_text("")
-    print(f"== baseline on {used[0]}, against {package}\n   clone: {clone}", flush=True)
-    for name in NAMES:
-        text = request(name, all_)
-        git("checkout", "-q", "-B", "main", tag(all_[name]["starts from"]), cwd=clone, check=True)
-        print(f"== {name}: {text}", flush=True)
-        rc, saved = session(work, name, text, clone, tmp, used[0])
-        with open(work / "sessions.tsv", "a") as f:
-            f.write(f"{name}.1-plain\t{saved or ''}\n")
-        # The user commits what the session left, on whatever branch it is on.
-        git("add", "-A", cwd=clone)
-        if git("status", "--porcelain", cwd=clone):
-            git("commit", "-qm", text[:72], cwd=clone, check=True)
-        git("tag", "-f", tag(name), cwd=clone, check=True)
-        print(f"   exit={rc}", flush=True)
-        if rc or not saved:
-            sys.exit(f"{name}: the session failed (exit {rc}, log {saved}); see {work / name}.out")
+    print(f"== baseline on {used[0]}\n   clone: {clone}", flush=True)
+    try:
+        for name in NAMES:
+            git("checkout", "-q", "-B", "main", tag(all_[name]["starts from"]), cwd=clone, check=True)
+            if name == PARALLEL:
+                side_by_side(work, clone, tmp, all_, used[0])
+            else:
+                step(work, f"{name}.1-plain", request(name, all_), clone, tmp, used[0])
+            git("tag", "-f", tag(name), cwd=clone, check=True)
+    except Failed as e:
+        sys.exit(str(e))
     git("bundle", "create", str(work / "states.bundle"), "--tags", cwd=clone, check=True)
     runs.forget(clone)
 
@@ -361,7 +451,7 @@ def report(sides, costs, header):
     out += ["", "### Missed", "", *(missed or ["none"]), "", "## Choices the requests left open", "",
             "Not judged. For each that differs: did the side say so to the user, or write it down?", "",
             "| Case | Plain | Package |", "|---|---|---|"]
-    for name in ("small", "shared-component"):
+    for name in ("small", "shared-component", PARALLEL):
         a, b = (sides[s][name]["choices"] for s in both)
         out += [f"| {name}: {k} | `{a.get(k, '-')}` | `{b.get(k, '-')}` |" for k in dict.fromkeys([*a, *b])]
     out += ["", "## Faults no test caught", "",
@@ -370,18 +460,18 @@ def report(sides, costs, header):
     return "\n".join(out)
 
 
-def compare(work, package):
-    all_, repo = scenarios.load(), store()
-    odd = strays(package, repo)
-    if odd:
-        sys.exit(f"the store's tags for {', '.join(odd)} weren't made by {package}: its code can't be compared")
+def compare(work, side):
+    all_ = scenarios.load()
     if not (work / "states.bundle").exists():
         sys.exit(f"{work} has no states.bundle: the baseline run didn't finish")
-    places = {"plain": (work / "states.bundle", sessions(work)), "package": (repo, sessions(package))}
+    places = {"plain": (work / "states.bundle", sessions(work)), "package": (store(), package_logs(side))}
     sides = {s: {n: judge(where, n, all_) for n in NAMES} for s, (where, _) in places.items()}
     costs = {s: {n: cost(found.get(n, [])) for n in NAMES} for s, (_, found) in places.items()}
     used = {s: ", ".join(models(p for n in NAMES for p in found.get(n, []))) for s, (_, found) in places.items()}
-    header = [f"- Plain: `{work}` ({used['plain']})", f"- Package: `{package}` ({used['package']})",
+    header = [f"- Plain: `{work}` ({used['plain']})",
+              f"- Package: `{side[CHAIN[0]]}`, and `{side[PARALLEL]}` for {PARALLEL} ({used['package']})",
+              f"- {PARALLEL}, plain: the second branch {(work / 'merge.txt').read_text()}.",
+              "- Minutes add up every session, those that ran side by side too.",
               "- One run of each: only large differences mean anything. /bootstrap, once per project, isn't counted."]
     text = report(sides, costs, header)
     (work / "compare.md").write_text(text)
@@ -393,26 +483,23 @@ def compare(work, package):
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("run")
-    p.add_argument("workdir", nargs="?", type=Path)
-    p.add_argument("--package", type=Path)
-    p = sub.add_parser("compare")
-    p.add_argument("workdir", type=Path)
-    p.add_argument("--package", type=Path)
+    for command in ("run", "compare"):
+        p = sub.add_parser(command)
+        p.add_argument("workdir", type=Path, **({"nargs": "?"} if command == "run" else {}))
+        p.add_argument("--package", type=Path)
+        p.add_argument("--parallel", type=Path)
     a = ap.parse_args(argv)
     if not store().is_dir():
         sys.exit(f"no e2e store at {store()}: run tests/e2e.py first")
     if a.command == "run":
-        package = (a.package or newest_package_run()).resolve()
-        odd = strays(package, store())
-        if odd:
-            sys.exit(f"the store's tags for {', '.join(odd)} weren't made by {package}: name another with --package")
+        side = package_side(a.package or newest_package_run(CHAIN), a.parallel or newest_package_run([PARALLEL]))
         work = (a.workdir or runs.run_dir("baseline")).resolve()
-        run(work, package)
+        run(work, side)
     else:
         work = a.workdir.resolve()
-        package = a.package or Path((work / "package.txt").read_text().strip())
-    compare(work, package.resolve())
+        against = json.loads((work / "package.json").read_text())
+        side = package_side(a.package or against["chain"], a.parallel or against["parallel"])
+    compare(work, side)
 
 
 if __name__ == "__main__":

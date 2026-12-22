@@ -52,6 +52,9 @@ def unique_file_name(folder, title, ext=".txt"):
     return Path(folder) / name
 '''
 
+SLUG_60 = GOOD.replace("50", "60").replace("51", "61")
+MERGED = SLUG_60.replace('"_".join(_words(title))', '"_".join(_words(title))[:80]')
+
 
 def probe(source, names):
     with tempfile.TemporaryDirectory() as d:
@@ -76,8 +79,9 @@ class Requests(unittest.TestCase):
 
     def test_no_plain_request_names_the_package(self):
         all_ = scenarios.load()
-        for n in baseline.NAMES:
-            self.assertNotRegex(baseline.request(n, all_), r"/\w+|\b\d{3}\b|\bspec\b|criterion|user journey")
+        asked = [baseline.request(n, all_) for n in baseline.NAMES] + [baseline.request(baseline.PARALLEL, all_, 2)]
+        for text in asked + [baseline.MERGE]:
+            self.assertNotRegex(text, r"/\w+|\b\d{3}\b|\bspec\b|criterion|user journey")
 
     def test_the_command_and_capability_are_dropped(self):
         all_ = {"small": {"requests": ["/spec 001 do it"]}, "new-capability": {"requests": ["/spec add it"]}}
@@ -92,6 +96,10 @@ class Requests(unittest.TestCase):
     def test_lineage_leaves_out_what_a_fork_did_not_build_on(self):
         self.assertEqual(baseline.lineage("shared-component", scenarios.load()),
                          ["new-capability", "full-change", "shared-component"])
+
+    def test_lineage_leaves_out_a_request_a_later_one_replaced(self):
+        self.assertEqual(baseline.lineage("parallel-component", scenarios.load()),
+                         ["new-capability", "shared-component", "parallel-component"])
 
 
 class Probe(unittest.TestCase):
@@ -122,6 +130,19 @@ class Probe(unittest.TestCase):
         self.assertIn("ValueError", found["choices"]["file name of ''"])
 
 
+class ParallelProbe(unittest.TestCase):
+    NAMES = "new-capability,shared-component,parallel-component"
+
+    def test_both_limits_hold(self):
+        self.assertEqual(missed(probe(MERGED, self.NAMES)), [])
+
+    def test_one_sides_limit_lost_in_the_merge(self):
+        self.assertEqual(missed(probe(MERGED.replace("[:80]", "[:50]"), self.NAMES)),
+                         ["a file name of exactly 80 stays whole"])
+        self.assertEqual(missed(probe(MERGED.replace("60", "50").replace("61", "51"), self.NAMES)),
+                         ["a slug of exactly 60 stays whole"])
+
+
 class Faults(unittest.TestCase):
     def state(self, d, test):
         for f in ("textkit", "tests"):
@@ -149,7 +170,7 @@ class Faults(unittest.TestCase):
 
 
 CLAUDE = '''#!/usr/bin/env python3
-import json, os, re, sys
+import json, os, re, subprocess, sys
 from pathlib import Path
 a = sys.argv
 prompt, sid, model = a[a.index("-p") + 1], a[a.index("--session-id") + 1], a[a.index("--model") + 1]
@@ -158,6 +179,19 @@ if prompt.startswith("add a function that turns"):
     code.write_text(Path(os.environ["GOOD"]).read_text())
 if prompt.startswith("reword"):
     code.write_text(code.read_text().replace("def slugify(title):", "def slugify(title):\\n    \\"\\"\\"Plain.\\"\\"\\""))
+if prompt.startswith("make the Slug"):
+    code.write_text(code.read_text().replace("50", "60").replace("51", "61"))
+if prompt.startswith("make the File Name"):
+    text = code.read_text().replace('"_".join(_words(title))', '"_".join(_words(title))[:80]')
+    if os.environ.get("CLASH"):  # the same line as the other person's
+        text = text.replace("50", "50 + 0")
+    code.write_text(text)
+if prompt.startswith("merge main"):
+    subprocess.run(["git", "merge", "-q", "main"])
+    if os.environ["CLASH"] == "resolved":
+        code.write_text(Path(os.environ["GOOD"]).with_name("merged.py").read_text())
+    else:
+        subprocess.run(["git", "merge", "--abort"])
 log = Path(os.environ["HOME"], ".claude/projects", re.sub(r"[^A-Za-z0-9]", "-", os.getcwd()), sid + ".jsonl")
 log.parent.mkdir(parents=True, exist_ok=True)
 rows = [{"type": "user", "timestamp": "2026-12-22T10:00:00Z", "message": {"content": prompt}},
@@ -187,10 +221,13 @@ class WholeRun(unittest.TestCase):
         self.git(repo, "init", "-q", "-b", "main")
         self.commit(repo, "e2e-baseline")
         code.write_text(GOOD)
-        for n in baseline.NAMES:
+        for n in baseline.CHAIN:
             self.commit(repo, f"e2e-after-{n}")
+        code.write_text(MERGED)
+        self.commit(repo, "e2e-after-parallel-component")
         good = self.d / "good.py"
         good.write_text(GOOD)
+        (self.d / "merged.py").write_text(MERGED)
         fake = self.d / "bin" / "claude"
         fake.parent.mkdir()
         fake.write_text(CLAUDE)
@@ -218,11 +255,18 @@ class WholeRun(unittest.TestCase):
         self.git(repo, "commit", "-q", "--allow-empty", "-m", tag)
         self.git(repo, "tag", tag)
 
-    def test_run_then_compare(self):
+    def compared(self, clash=""):
         work = self.d / "work"
-        with contextlib.redirect_stdout(io.StringIO()):
-            baseline.main(["run", "--package", str(self.package), str(work)])
-        text = (work / "compare.md").read_text()
+        with contextlib.redirect_stdout(io.StringIO()), mock.patch.dict(baseline.ENV, {"CLASH": clash}):
+            baseline.main(["run", "--package", str(self.package), "--parallel", str(self.package), str(work)])
+        return (work / "compare.md").read_text()
+
+    @mock.patch.object(baseline, "caught", return_value=(0, 0, []))  # slow; Faults tests it
+    def test_two_branches_that_merge_without_a_conflict(self, _):
+        text = self.compared()
+        self.assertIn("the second branch merged without a conflict", text)
+        self.assertIn("| parallel-component | plain | 3.0 | 2k |", text)
+        self.assertRegex(text, r"\| parallel-component \| plain \| 5/5 \| 14/14 \| yes ")
         self.assertIn("| new-capability | plain | 1.5 | 1k |", text)
         self.assertIn("(claude-test-1)", text)
         self.assertRegex(text, r"\| wording \| plain \| 1/1 \| 8/8 \| yes ")
@@ -230,11 +274,24 @@ class WholeRun(unittest.TestCase):
         self.assertIn("### Missed\n\nnone", text)
         self.assertEqual(list((self.d / ".claude" / "projects").iterdir()), [])
 
+    @mock.patch.object(baseline, "caught", return_value=(0, 0, []))  # slow; Faults tests it
+    def test_a_conflict_gets_a_session_of_its_own(self, _):
+        text = self.compared("resolved")
+        self.assertIn("conflicted in textkit/__init__.py; a session resolved it", text)
+        self.assertIn("| parallel-component | plain | 4.5 | 3k |", text)
+        self.assertRegex(text, r"\| parallel-component \| plain \| 5/5 \| 14/14 \| yes ")
+
+    @mock.patch.object(baseline, "caught", return_value=(0, 0, []))  # slow; Faults tests it
+    def test_a_conflict_left_unresolved_misses_the_second_change(self, _):
+        text = self.compared("left")
+        self.assertIn("did NOT resolve it", text)
+        self.assertIn("- parallel-component, plain: a file name has at most 80 characters", text)
+
     def test_a_tag_from_another_run_is_refused(self):
         late = self.d / "20990101-000000-e2e-abc1234"
         self.package.rename(late)
         with self.assertRaisesRegex(SystemExit, "weren't made by"):
-            baseline.main(["run", "--package", str(late), str(self.d / "work")])
+            baseline.main(["run", "--package", str(late), "--parallel", str(late), str(self.d / "work")])
 
 
 if __name__ == "__main__":
