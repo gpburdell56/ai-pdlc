@@ -370,7 +370,7 @@ class CheckSpecsTest(SpecTree):
 
 
 NEXT_LINE = ("NEXT once you know the capability: look for its open branch, read its spec, "
-             "then write the size line, before any other read, question or edit")
+             "then write its `Size:` line, before any other read, question or edit")
 
 
 class IndexTest(SpecTree):
@@ -398,7 +398,7 @@ class IndexTest(SpecTree):
         lines = self.run_index()
         self.assertEqual(lines[-1], NEXT_LINE)
         self.assertLess(lines[-1].index("branch"), lines[-1].index("spec"))
-        self.assertLess(lines[-1].index("spec"), lines[-1].index("size line"))
+        self.assertLess(lines[-1].index("spec"), lines[-1].index("`Size:`"))
 
     def test_a_summary_section_is_read_too(self):
         self.edit("specs/002-filenames/spec.md", "Summary: An Editor saves a document and gets a unique file name.\n\n",

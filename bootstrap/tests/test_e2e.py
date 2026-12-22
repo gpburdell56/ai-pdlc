@@ -8,6 +8,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -167,6 +168,27 @@ class Records(unittest.TestCase):
         self.run_.trace = self.tmp / "trace.jsonl"
         self.run_.trace.write_text("")
         self.run_.merge_local()
+
+    def sized(self, stated, measured, expected="small"):
+        """check_size and check_size_measured on a /spec commit that says this."""
+        self.tearDown()
+        self.setUp()
+        git(self.clone, "commit", "-q", "--allow-empty", "-m",
+            f"Spec 001: title\n\nSize: {stated} — one rule\n" + (f"Measured: SIZE {measured} — x" if measured else ""))
+        with unittest.mock.patch.object(e2e.scenarios, "load", lambda: {"s": {"size": expected}}):
+            return e2e.check_size(self.run_, "s"), e2e.check_size_measured(self.run_, "s")
+
+    def test_the_size_is_read_from_the_spec_commit_not_the_chat(self):
+        self.assertEqual(self.sized("small", "small"), (True, True))
+        self.assertEqual(self.sized("full", "full"), (False, True))   # not the scenario's size
+        self.assertEqual(self.sized("small", "full"), (True, False))  # it grew, and the record doesn't say so
+        self.assertEqual(self.sized("full", "small", "full"), (True, True))  # stated larger: a longer process, no harm
+        self.assertEqual(self.sized("small", None), (True, False))
+
+    def test_a_scenario_with_no_spec_commit_has_no_size(self):
+        with unittest.mock.patch.object(e2e.scenarios, "load", lambda: {"s": {"size": "small"}}):
+            self.assertFalse(e2e.check_size(self.run_, "s"))
+            self.assertFalse(e2e.check_size_measured(self.run_, "s"))
 
     SHORT = "Retro 001: title\n\nShort retro: small, no BLOCKERs, no findings, no blocked commands.\n\nDecisions: none"
     FULL = "Retro 001: title\n\nOutcome: done\n\nDecisions:\n- none"

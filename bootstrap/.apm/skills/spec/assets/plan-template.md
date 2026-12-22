@@ -12,7 +12,7 @@
 <!-- One or two sentences: the behaviour change and why it's wanted (the user's need, not the solution). -->
 
 ## Context
-- **Size:** <small|full> — <why, as on the latest size line /spec wrote>
+- **Size:** <small|full> — <why, as /spec last sized it>
 - **Capability spec:** `specs/NNN-slug/spec.md` on this branch (the spec wins if it and this plan ever disagree)
 - **Component specs:** <`specs/components/<name>.md` for each component this work uses or changes, or "none">
 - **Glossary:** `specs/glossary.md`; use its names in code and tests

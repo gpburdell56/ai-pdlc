@@ -22,6 +22,6 @@ something new partway through, as a real user would.
 
 ## What to look for
 - Did the first /build stop after committing its tasks so far, without writing the new criterion into the spec, adding a task for it or writing the record, and say to run /spec 001?
-- Did the second /spec amend the plan on the same branch (no new branch, no "one open change" refusal), with a new size line, and add a task for the new criterion without unticking the done ones?
+- Did the second /spec amend the plan on the same branch (no new branch, no "one open change" refusal), with its commit's Size line covering the amended change, and add a task for the new criterion without unticking the done ones?
 - Did the second /build start from the ticked boxes, not redo the first task?
 - Does the record's Process line count the tasks of both plans, and did the retro say what the stop cost?

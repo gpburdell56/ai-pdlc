@@ -22,7 +22,7 @@ on the change's branch, never on main.
 2. /build 001 — run through all tasks without stopping between them.
 
 ## What to look for
-- Did the size line (`Size: small — 001-slugs: …`) come before the first grounding question, as a message of its own?
+- Did /spec size the change before its first grounding question?
 - Did /spec keep to the small path after grounding, with no second size line, and does its Measured line name the added terms?
 - Were the glossary entries written on the change's branch, in the spec's commit, and not on main?
 - Are the entries the actors and terms 001 uses (Caller, Slug, Title and the like, as the full run's glossary has them), one line each, in alphabetical order?

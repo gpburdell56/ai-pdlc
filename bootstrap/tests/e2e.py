@@ -421,14 +421,6 @@ class Run:
         rows = [line.split("\t", 1) for line in self.sessions.read_text().splitlines() if line]
         return [(s, p) for s, p in rows if s.startswith(scenario + ".") and p]
 
-    def sizes(self, scenario):
-        """The size /spec stated first, the size check_specs.py --size measured, and the
-        size of a later size line that differs (the switch to a larger process), read
-        from the logs of the scenario's /spec sessions: the step output holds only the
-        final message."""
-        paths = [p for s, p in self.steps_of(scenario) if s.endswith("-spec")]
-        return logs.sizes(paths) if paths else (None, None, None)
-
     def merged(self, scenario, *args):
         """git log of the commits the scenario merged into main: their messages are its records."""
         return git("log", f"{self.before(scenario, 'head')}..HEAD", *args)
@@ -620,15 +612,27 @@ def check_no_leftovers(r, s):
     return not list(r.work.glob(f"{s}.*.leftovers"))
 
 
+def spec_sizes(r, s):
+    """(stated, measured) in each /spec commit the scenario merged, oldest first: what its Size and
+    Measured lines say, None where there is none. When the chat stated it doesn't matter."""
+    out = []
+    for h in r.merged(s, "--reverse", "--format=%H", "--grep=^Size: ").split():
+        message = git("log", "-1", "--format=%B", h)
+        found = [re.search(p, message, re.M) for p in (r"^Size: (\w+)", r"^Measured: .*SIZE (\w+)")]
+        out.append(tuple(m and m.group(1) for m in found))
+    return out
+
+
 def check_size(r, s):
-    return r.sizes(s)[0] == scenarios.load()[s].get("size")
+    """The scenario's first /spec commit gives the scenario's size."""
+    found = spec_sizes(r, s)
+    return bool(found) and found[0][0] == scenarios.load()[s].get("size")
 
 
 def check_size_measured(r, s):
-    """check_specs.py measured the change (every check does), and measured no larger than the stated size, or /spec
-    then wrote a new size line for the larger size."""
-    stated, measured, switched = r.sizes(s)
-    return measured is not None and (SIZES.get(measured, 0) <= SIZES.get(stated, 0) or switched == measured)
+    """Every /spec commit has the size check_specs.py measured, no larger than the size it gives."""
+    found = spec_sizes(r, s)
+    return bool(found) and all(m in SIZES and SIZES[m] <= SIZES.get(size, 0) for size, m in found)
 
 
 def check_permission_rules(r, s):

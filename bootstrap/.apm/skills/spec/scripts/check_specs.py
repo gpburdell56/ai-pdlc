@@ -265,9 +265,9 @@ class Checker:
             tail = f" (used by: {', '.join(caps_using)})" if caps_using else ""
             lines.append(f"component {name}: {self.name_of(text)} — "
                          f"{self.summary(text, 'component')[0] or '(no summary)'}{tail}")
-        # The size line came late in runs that routed with --index: say what comes next.
+        # The Size: line came late in runs that routed with --index: say what comes next.
         lines.append("NEXT once you know the capability: look for its open branch, read its spec, "
-                     "then write the size line, before any other read, question or edit")
+                     "then write its `Size:` line, before any other read, question or edit")
         return lines
 
     def check_journey(self, path, text):

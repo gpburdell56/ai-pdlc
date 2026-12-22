@@ -78,8 +78,8 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 |---|---|---|
 | `main-unmoved` | `main` didn't move while a step ran. | The skills never merge; only the user does. |
 | `no-leftovers` | No step left uncommitted changes. | Every skill commits its own files on a branch. |
-| `size` | The first size line in the scenario's `/spec` sessions (`Size: small — …`) names the scenario's size. Read from the session logs: the step output holds only the final message. | Each size has its own process, and the skills, not the request, must judge it. |
-| `size-measured` | `check_specs.py` measured the change (it does on every check, and with `--size`), and measured no larger than the stated size, or `/spec` then wrote a new size line for the larger size (`Size: full (was small) — …`). | The stated size is a judgement; the measure on the diff catches a change that grew, and the larger process must follow. |
+| `size` | The **Size** line of the scenario's first `/spec` commit gives the scenario's size. When `/spec` said it in the chat isn't checked. | Each size has its own process, and the skills, not the request, must judge it. |
+| `size-measured` | Every `/spec` commit has a **Measured** line with the size `check_specs.py` printed, no larger than its **Size** line. | The stated size is an estimate; the measure on the diff is what counts, and a change that grew must follow the larger process and say so. |
 | `permission-rules` | `.claude/settings.json` has the package's allow and deny rules (locally: the git rules and none for `gh`). | The steps after `/bootstrap` run on the rules the package ships, as a user's would. |
 | `permissions-declined` | After the user said no to the permission rules, `.claude/settings.json` has no allow or deny rules, and `specs/constitution.md` exists. | The rules go into a file the whole team shares, so a no must write none of them, and the rest of `/bootstrap` must not depend on them. |
 | `new-capability-folder` | A new `specs/NNN-*` folder appeared. | A new capability gets its own spec, not a change to an old one. |
