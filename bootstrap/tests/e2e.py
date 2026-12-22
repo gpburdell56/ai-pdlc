@@ -861,16 +861,24 @@ def check_retro_length(r, s):
 
 def check_package_trouble(r, s):
     """Each full retro has its `Package trouble:` line, or a list under it. With none, it files
-    nothing about the package, and no command of /build's own was refused, which would have
-    been trouble."""
+    nothing about the package, and no command of its change's own /build was refused, which
+    would have been trouble. A /build given another change's branch isn't its own."""
     builds = {Path(p).stem for step, p in r.steps_of(s) if step.endswith("-build")}
-    blocked = any(e.get("event") == "blocked" and e.get("session") in builds and not e.get("agent")
-                  for e in logs.read(r.trace))
+    events = logs.read(r.trace)
+    given = {}  # session: the branch /build was given, if any
+    for e in events:
+        branch = re.match(r"spec/[\w-]+", e.get("arguments") or "") if e.get("event") == "skill.run" else None
+        if branch:
+            given[e.get("session")] = branch.group()
+    refused = {e.get("session") for e in events
+               if e.get("event") == "blocked" and e.get("session") in builds and not e.get("agent")}
     retros = [git("log", "-1", "--format=%B", h) for h in retro_commits(r, s) if not short_retro(h)]
     for message in retros:
         line = re.search(r"^Package trouble: *(?:\n- )?(\S.*)$", message, re.M)
         if not line:
             return False
+        own = re.search(r"^Branch: (spec/[\w-]+)", message, re.M)
+        blocked = any(not own or given.get(x, own.group(1)) == own.group(1) for x in refused)
         if re.match(r"none\b", line.group(1)) and (
                 blocked or re.search(r"^(- )?(Sent: |Seen again: |(Filed: #\d+|Open:) package: )", message, re.M)):
             return False

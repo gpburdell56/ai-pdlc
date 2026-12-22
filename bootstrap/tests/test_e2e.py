@@ -246,6 +246,15 @@ class Records(unittest.TestCase):
         # /build doesn't see what a reviewer agent was refused.
         self.assertTrue(self.trouble("Package trouble: none", blocked=', "agent": "spec-reviewer"'))
 
+    def test_a_refused_command_counts_only_against_its_own_changes_retro(self):
+        session = "11111111-2222-3333-4444-555555555555"
+        for branch, right in (("spec/002-other", True), ("spec/001-mine-too", True), ("spec/001-mine", False)):
+            with self.subTest(branch=branch):
+                self.trouble("Branch: spec/001-mine \u00b7 Pull request: none\n\nPackage trouble: none", blocked="")
+                with self.run_.trace.open("a") as f:
+                    f.write('{"session": "%s", "event": "skill.run", "arguments": "%s \u2014 run"}\n' % (session, branch))
+                self.assertEqual(e2e.check_package_trouble(self.run_, "s"), right)
+
     def test_a_short_retro_needs_no_package_trouble_line(self):
         self.change(self.SHORT)
         self.assertTrue(e2e.check_package_trouble(self.run_, "s"))

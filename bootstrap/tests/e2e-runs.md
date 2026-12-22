@@ -7,6 +7,36 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-21, `719af47 local jobs2 parallel-capabilities`** (first model run of the
+  scenario; the package as in ddf7d3d, Opus 5.6): 8m, 17/20, 2 blocked calls, 2
+  scripts written on the fly. Expected to fail, and it did: Hashtags never reached main.
+  - **The deadlock (`all-merged`):** both /spec runs took 002 and moved the same rule out
+    of 001, one into Name Builder, the other into Title splitter. File Names merged;
+    step 5's /build stopped on Hashtags without changing anything and said why: it may
+    edit only Implementation sections, the plan is gone, and /spec asks for the merge
+    that conflicts. It advised redoing Hashtags as 003 from main, on the Name Builder,
+    and asked the user to choose the component.
+  - **It could have been seen before the second spec was committed:** File Names was
+    pushed at 22:33:35, Hashtags committed at 22:34:40. /spec looks for open branches
+    only at its start, and by capability number, so nothing looked again.
+  - **Both /build runs saw the other branch in their first seconds and built anyway.**
+    Each reported the clash only at the end. Their advice conflicts: each says to merge
+    its own branch first. Hashtags' said File Names "isn't built yet", which was out of
+    date by then: it had fetched only at its start.
+  - **`numbers-unique`, `component-shared-by-all` and `specs-valid` prove nothing here:**
+    they passed because only one of the two changes reached main.
+  - **Harness, fixed (`package-trouble`):** File Names' retro rightly said none; the check
+    counted the refused command of Hashtags' /build against it. It goes by the branch
+    /build was given now (unit test).
+  - **Harness, not fixed:** the trace summary counts the reviewer runs and sizes of
+    side-by-side sessions as one. The trace's events are right.
+  - **Blocked:** `git merge-tree`, once in each /build on Hashtags, to try the merge.
+  - **ddf7d3d:** both /spec runs changed the specs with Edit and Write, no script.
+    Tests that passed at once got their `Red:` line. File Names' /spec gave no size
+    estimate up front.
+  - **Scripts on the fly:** `examples.py` and `compare_slugs.py`, both about the
+    project's own domain, which the rule allows.
+
 - **2026-12-21, `79c558f local jobs2 stopped-plan`** (tests 39d6c5e and 79c558f: the
   measured size in /spec's closing message, and the review lines' slot for
   suggestions applied after the last round; Opus 5.6): 7m, 17/18, 0 blocked calls, 1
