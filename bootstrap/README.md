@@ -5,7 +5,7 @@ Spec-driven, test-first changes with Claude Code. Ask for a change in plain word
 ## Install
 
 ```sh
-apm install <owner>/ai-pdlc/bootstrap#bootstrap-v0.2.0
+apm install <owner>/ai-pdlc/bootstrap#bootstrap-v0.3.0
 ```
 
 If the repo has no `.claude/` or `CLAUDE.md` yet, add `--target claude` (the package doesn't restrict targets, so APM needs to detect or be told which agent you use).

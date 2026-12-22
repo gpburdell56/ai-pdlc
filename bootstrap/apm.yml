@@ -1,5 +1,5 @@
 name: bootstrap
-version: 0.2.0
+version: 0.3.0
 description: Spec-driven, test-first changes, in one step when asked for in plain words, or with /spec and /build when you want a plan first
 author: Simon Chen
 license: MIT

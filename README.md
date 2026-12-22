@@ -6,7 +6,7 @@ Packages that help a team build products with AI coding agents. Each is installe
 
 | Package | What it does | Install |
 | --- | --- | --- |
-| [bootstrap](bootstrap/README.md) | Spec-driven, test-first changes: a rule for making a change in one step, and `/spec`, `/build`, `/sync` and `/retro` for when you want a plan first | `apm install gpburdell56/ai-pdlc/bootstrap#bootstrap-v0.2.0` |
+| [bootstrap](bootstrap/README.md) | Spec-driven, test-first changes: a rule for making a change in one step, and `/spec`, `/build`, `/sync` and `/retro` for when you want a plan first | `apm install gpburdell56/ai-pdlc/bootstrap#bootstrap-v0.3.0` |
 
 Proposed, not built: [a package that reviews session logs](docs/proposals/session-review.md), and [one for requests for quote](docs/proposals/rfq.md).
 
@@ -35,4 +35,4 @@ apm.yml               this repo as an APM project; not a package
 
 ## Releasing a package
 
-Each package has its own version. Run its full tests, set `version` in its `apm.yml` and the install commands in its README and in the table above, then tag the commit `<package>-v<version>`, such as `bootstrap-v0.2.0`.
+Each package has its own version. Run its full tests, set `version` in its `apm.yml` and the install commands in its README and in the table above, then tag the commit `<package>-v<version>`, such as `bootstrap-v0.3.0`.
