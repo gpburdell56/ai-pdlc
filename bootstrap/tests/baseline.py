@@ -40,6 +40,7 @@ import sys
 import tempfile
 import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
@@ -176,7 +177,7 @@ def keep(clone, message):
     """The user commits what a session left, on whatever branch it is on."""
     git("add", "-A", cwd=clone)
     if git("status", "--porcelain", cwd=clone) or ok("git", "rev-parse", "-q", "--verify", "MERGE_HEAD", cwd=clone):
-        git("commit", "-qm", message[:72], cwd=clone, check=True)
+        git("commit", "-qm", message, cwd=clone, check=True)  # whole: a later session reads it
 
 
 class Failed(Exception):
@@ -465,7 +466,9 @@ def compare(work, side):
     if not (work / "states.bundle").exists():
         sys.exit(f"{work} has no states.bundle: the baseline run didn't finish")
     places = {"plain": (work / "states.bundle", sessions(work)), "package": (store(), package_logs(side))}
-    sides = {s: {n: judge(where, n, all_) for n in NAMES} for s, (where, _) in places.items()}
+    with ThreadPoolExecutor(4) as pool:  # each state is judged in its own folder
+        judged = {s: {n: pool.submit(judge, where, n, all_) for n in NAMES} for s, (where, _) in places.items()}
+    sides = {s: {n: f.result() for n, f in found.items()} for s, found in judged.items()}
     costs = {s: {n: cost(found.get(n, [])) for n in NAMES} for s, (_, found) in places.items()}
     used = {s: ", ".join(models(p for n in NAMES for p in found.get(n, []))) for s, (_, found) in places.items()}
     header = [f"- Plain: `{work}` ({used['plain']})",

@@ -7,6 +7,38 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, baseline on `b19350f`** (first run of plain Claude without the package, against
+  package runs `d561234` and, for parallel-component, `8ece6c0`; all Opus 5.6). Session
+  minutes 2.7 against 29.9, output tokens 20.6k against 239.5k: the package cost about 11
+  times as much. Neither side missed a probe.
+  - **No better code from the process here.** Both sides do all that was asked and keep the
+    earlier behaviour. Faults caught at the end: plain 47/54, package 46/49. Read, four of
+    plain's seven survivors are untested reserved Windows names, a real but small gap; the
+    package tests those. The rest on both sides are messages, or can't happen or matter much.
+  - **The package's reviews found nothing in the code.** Over these runs the acceptance
+    review had no BLOCKER; the spec review had two, both about the spec's own text (a term
+    defined in a spec, a wrong claim about 4-byte letters).
+  - **Plain Claude did unasked what the package's steps are for:** wrote boundary tests,
+    shared the accent rules between the two functions, kept the old tests, and ended each session
+    with the questions it would have asked and what it chose.
+  - **The merge took 0.2 minutes.** It conflicted, and the session kept 60 and 80, ran
+    both sides' tests and said why. /sync took 1.9 for the same answer.
+  - **Choices that differ:** plain drops accents (`creme-brulee`) and turns `½ cup` into
+    `1-2-cup`. The package keeps accents by decision, drops the `½`, and leaves a stray
+    combining dot in `i̇stanbul`. Neither request says which is right.
+  - **What only the package leaves behind:** the reasons, in the specs. Plain's main rules are
+    in docstrings; its reasons, the apostrophe rule and the open questions are only in the
+    closing messages, which a project doesn't keep. Nothing here tests what that is worth: no later
+    request depended on a reason.
+  - **Harness, fixed:** commit messages were cut at 72 characters, so the merge session
+    asked about a sentence the script had truncated; whole now. compare judges four states
+    at a time, with the same result.
+  - **Blocked:** one `python3 - <<EOF`. **Scripts on the fly:** `edit.py`, `edit_limits.py`,
+    `resolve.py`, all to edit files.
+  - **Limits:** one run each, on one small module with requests a single session holds
+    whole. It doesn't show the package is no use in a larger project; it shows this
+    sample can't show that it is.
+
 - **2026-12-21, `8ece6c0 local jobs2 parallel-component`** and **`parallel-capabilities`**,
   side by side (first model runs of /sync; Opus 5.6): 7m, 18/18 and 9m, 19/20; 0 blocked
   calls, 3 scripts written on the fly.

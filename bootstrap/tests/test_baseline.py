@@ -255,6 +255,10 @@ class WholeRun(unittest.TestCase):
         self.git(repo, "commit", "-q", "--allow-empty", "-m", tag)
         self.git(repo, "tag", tag)
 
+    def clone_of(self, bundle):
+        self.git(self.d, "clone", "-q", "-b", "e2e-after-parallel-component", bundle, "judged")
+        return self.d / "judged"
+
     def compared(self, clash=""):
         work = self.d / "work"
         with contextlib.redirect_stdout(io.StringIO()), mock.patch.dict(baseline.ENV, {"CLASH": clash}):
@@ -269,6 +273,9 @@ class WholeRun(unittest.TestCase):
         self.assertRegex(text, r"\| parallel-component \| plain \| 5/5 \| 14/14 \| yes ")
         self.assertIn("| new-capability | plain | 1.5 | 1k |", text)
         self.assertIn("(claude-test-1)", text)
+        log = subprocess.run(["git", "log", "--format=%B", "e2e-after-parallel-component"], capture_output=True,
+                             text=True, cwd=self.clone_of("work/states.bundle")).stdout
+        self.assertIn("File Names keep their own limit.", log)  # not cut short: the merge session reads it
         self.assertRegex(text, r"\| wording \| plain \| 1/1 \| 8/8 \| yes ")
         self.assertRegex(text, r"\| shared-component \| plain \| 10/10 \| 8/8 \| yes ")
         self.assertIn("### Missed\n\nnone", text)
