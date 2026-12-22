@@ -162,6 +162,9 @@ def contracts():
           and "(?:Retro|Sync)" in text(S / "spec" / "scripts" / "open_items.py"))
     check("/sync has the acceptance-reviewer review the merge, and the agent says how",
           "`acceptance-reviewer`" in sync and "**A merge.**" in text(A / "acceptance-reviewer.agent.md"))
+    check("/spec's commit has the Replaces line open_branches.py reads",
+          re.search(r"^\s*Replaces <branch>", text(S / "spec" / "SKILL.md"), re.M) is not None
+          and "Replaces" in text(S / "sync" / "scripts" / "open_branches.py"))
     check("/sync hands a clash that needs a new decision to /spec, which doesn't wait for the branch it replaces",
           ".claude/skills/spec/SKILL.md" in sync and "`replaces <branch>`" in sync
           and "says this change replaces" in text(S / "spec" / "SKILL.md"))

@@ -145,6 +145,21 @@ class OpenBranches(unittest.TestCase):
         self.git("push", "-q", "origin", "spec/001-a")
         self.assertIn("spec/001-a: built, merges as it is", self.run_script())
 
+    def test_a_replaced_branch_is_the_users_to_delete_and_never_next(self):
+        self.branch("spec/002-old", {"code.py": "x = 2\n"})
+        self.branch("spec/004-later", {"code.py": "x = 4\n"})
+        self.main({"code.py": "x = 3\n"})
+        self.git("checkout", "-qb", "spec/003-new", "main")
+        self.commit("Spec 003: again\n\nReplaces spec/002-old, which /sync could not merge", {"new.py": "y\n"})
+        self.git("push", "-q", "origin", "spec/003-new")
+        self.git("checkout", "-q", "main")
+        out = self.run_script()
+        self.assertIn("spec/002-old: replaced by spec/003-new, delete it once that is merged\n", out)
+        self.assertTrue(out.endswith("NEXT /sync spec/004-later\n"), out)
+        self.git("merge", "-q", "--no-ff", "--no-edit", "spec/003-new")
+        self.git("push", "-q", "origin", "main")
+        self.assertIn("spec/002-old: replaced by a change on origin/main, delete it\n", self.run_script())
+
     def test_other_branches_and_merged_ones_are_left_out(self):
         self.branch("pdlc/bootstrap", {"code.py": "x = 2\n"})
         self.git("push", "-q", "origin", "main:spec/001-merged")

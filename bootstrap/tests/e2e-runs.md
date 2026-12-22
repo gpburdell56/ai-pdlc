@@ -7,6 +7,29 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-21, `8ece6c0 local jobs2 parallel-component`** and **`parallel-capabilities`**,
+  side by side (first model runs of /sync; Opus 5.6): 7m, 18/18 and 9m, 19/20; 0 blocked
+  calls, 3 scripts written on the fly.
+  - **parallel-component, confirmed:** run on the final state, a long Slug is 60
+    characters and a long File Name 80; 82 tests pass. /sync took 1.9 minutes, kept the
+    limit each change set, asked nothing (each side only carried the other's old 50
+    along), reworded three decisions to fit both, removed main's two tests of 50 and said
+    why in the `Sync 002:` commit. The review found nothing.
+  - **parallel-capabilities, confirmed:** /sync touched nothing on Hashtags, said what
+    clashed, took yes for its question and went on as /spec: `spec/003-hashtags`, on
+    main's Title cleaner with one guarantee added, a free number, Hashtags' behaviour whole,
+    the old branch's tests and code named for reuse, and the retro's open item under
+    Fixes findings. 2.4 minutes. `all-merged` missed, rightly: the old branch is the
+    user's to delete. The new plan was not built, so the redo is unproven past its spec.
+  - **Package, fixed:** `open_branches.py` went on naming the replaced branch as NEXT, so
+    a loop would never reach the branch after it. /spec's commit has a `Replaces <branch>`
+    line now, which the script reads (unit test), and an unattended run goes on past a
+    clash that waits for the user. Neither has run with a model.
+  - **Still early and unused:** in both runs a /build again saw the clash from its start
+    and built anyway. They now send the user to /sync at the end, but each still says to merge its own branch.
+  - **Scripts on the fly:** `explore.py`, `check_split.py`, `compare_slugs.py`, all about the
+    project's own domain, which the rule allows.
+
 - **2026-12-21, `206a974 local jobs2 parallel-component`** (first model run of the
   scenario; the package as in ddf7d3d, Opus 5.6): 8m, 16/17, 2 blocked calls, 1
   script written on the fly (not run). Expected to fail; it didn't.

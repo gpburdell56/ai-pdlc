@@ -13,11 +13,15 @@ its plan, so /build isn't done) or built, and why it needs a sync, if it does:
       - each side adds a component: title-splitter here, name-builder there
       - specs/002-hashtags/spec.md uses the component cache, which changed there
     spec/001-length-cap: built, merges as it is
+    spec/004-tags: replaced by spec/005-tags, delete it once that is merged
     NEXT /sync spec/002-hashtags
 
 "Here" is the branch, "there" the default branch since the branch left it. Only the first
 reason is a git conflict: the others are changes git can merge cleanly into something
 wrong. Entries added to the glossary on both sides are no reason on their own.
+
+A branch is replaced when a commit of another open branch, or of the default branch since
+they parted, says `Replaces <branch>`, as /spec writes it. The user deletes it.
 
 NEXT names the oldest built branch that needs a sync, or says there is none. It reads the
 remote branches as last fetched, tries each merge without touching any file (git
@@ -29,6 +33,7 @@ import sys
 
 CAPABILITY = re.compile(r"^specs/((\d{3})-[\w-]+)/")
 COMPONENT = re.compile(r"^specs/components/([\w.-]+)\.md$")
+REPLACES = re.compile(r"^Replaces:? (spec/[\w-]+)", re.M)
 SPEC = re.compile(r"^specs/(\d{3}-[\w-]+/spec|components/[\w.-]+)\.md$")
 
 
@@ -114,9 +119,17 @@ def main():
             found.append((int(first[0]) if first else 0, ref))
     if not found:
         print("No open spec branches.")
+    replaced = {old: ref.removeprefix("origin/") for _, ref in found
+                for old in REPLACES.findall(git("log", "--format=%B", f"{default}..{ref}"))}
     following = None
     for _, ref in sorted(found):
         name = ref.removeprefix("origin/")
+        if name in REPLACES.findall(git("log", "--format=%B", f"{ref}..{default}")):
+            print(f"{name}: replaced by a change on {default}, delete it")
+            continue
+        if replaced.get(name, name) != name:
+            print(f"{name}: replaced by {replaced[name]}, delete it once that is merged")
+            continue
         planned = bool(git("ls-tree", "-r", "--name-only", ref, "specs/plans/"))
         why = reasons(default, ref)
         print(f"{name}: {'planned' if planned else 'built'}, {'needs a sync' if why else 'merges as it is'}")

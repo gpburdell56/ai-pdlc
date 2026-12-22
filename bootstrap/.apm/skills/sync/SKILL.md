@@ -15,7 +15,7 @@ Run the commands as **Commands as the allow rules write them** in `.claude/rules
 
 1. Run `git status --short`. With uncommitted changes, stop and tell the user. Note the branch you are on.
 2. Run `git fetch --prune`, then `python3 .claude/skills/sync/scripts/open_branches.py`. It lists the open `spec/*` branches, and why each needs a sync.
-3. Take the branch in $ARGUMENTS, or else the one on its `NEXT` line; with none, say so and stop. One branch per run: the next may read differently once this one is merged. A branch still *planned* is synced only when $ARGUMENTS names it, since someone may be building it.
+3. Take the branch in $ARGUMENTS, or else the one on its `NEXT` line; with none, say so and stop. One merge per run: the other branches may read differently once the user has merged this one. If the script says the branch is replaced, stop and tell the user to delete it instead. A branch still *planned* is synced only when $ARGUMENTS names it, since someone may be building it.
 
 ## Understand both changes
 
@@ -66,4 +66,4 @@ Tell the user, in this order: that the branch (with its pull request, if it has 
 
 ## Unattended runs
 
-When nobody can answer, as in a loop or a scheduled run, a question is a stop: change nothing, start no `/spec`, and report the question with your recommendation, or the `/spec` request. Don't report the same clash again until one of the two branches has moved.
+When nobody can answer, as in a loop or a scheduled run, a question is a stop: change nothing, start no `/spec`, and report the question with your recommendation, or the `/spec` request. Then go on to the next built branch the script says needs a sync, so one clash waiting for the user doesn't hold up the others, and end the run after one merge. Don't report the same clash again until one of the two branches has moved.
