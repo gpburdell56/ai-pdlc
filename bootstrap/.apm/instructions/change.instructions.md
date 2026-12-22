@@ -16,6 +16,10 @@ A request that changes what the code does is made in one step, in this session: 
 5. **Commit, then have it reviewed once.** Say in the message what changed and why. Ask the `acceptance-reviewer` agent to review this one-step change. Give it the branch, the default branch, and the user's request and answers word for word, nothing else: not your reasoning. Fix each BLOCKER, also when the fault was there before, with a failing test first if it is in the code, and commit the fixes. There is no second review. A BLOCKER that needs a choice is a question for the user; without an answer, it goes in `specs/findings.md`. If the agent can't be started, review it yourself from `.claude/agents/acceptance-reviewer.md` and say it wasn't independent.
 6. **Hand over.** Push, and open a pull request as the constitution's **Pull requests** line says. Never merge into the default branch. Tell the user what changed, each choice you made for them, what the review found, any fix it hasn't seen, and each finding you added.
 
+## Bringing a branch up to date
+
+Asked to merge the default branch into a branch, or to make two changes work together, follow `.claude/skills/sync/SKILL.md`, its review and push included, even when git shows no conflict.
+
 ## A request that goes against a recorded reason
 
 The reason may be in a spec, the glossary, the constitution, a comment, a test or a commit message. Before you change anything it protects, ask: name the reason, who it protects and what would go wrong, and give your recommendation. The request alone is not the answer, since whoever made it may not know the reason.

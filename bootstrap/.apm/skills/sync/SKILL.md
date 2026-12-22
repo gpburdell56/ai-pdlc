@@ -1,36 +1,38 @@
 ---
 name: sync
-description: Bring an open spec branch up to date with the default branch when the two clash, in git or in meaning, by merging the default branch into it and combining what both changes mean, in specs, tests and code, so the user can merge it as it is; a clash that needs a new decision goes back to /spec, once the user agrees. Use when the user runs /sync, or when a spec branch no longer merges.
+description: Bring an open branch of a change (`spec/*` or `change/*`) up to date with the default branch when the two clash, in git or in meaning, by merging the default branch into it and combining what both changes mean, in specs, tests and code, so the user can merge it as it is; a clash that needs a new decision is made again as a new change, once the user agrees. Use when the user runs /sync, or when a branch no longer merges.
 disable-model-invocation: true
 argument-hint: "[branch]"
 ---
 
 # /sync — bring an open branch up to date
 
+A branch is `spec/*`, from `/spec` and `/build`, or `change/*`, from a one-step change (`.claude/rules/change.md`), which has no plan and no `Spec NNN:` or `Build NNN:` messages. Asked in plain words to bring a branch up to date, or to merge the default branch into it, follow these steps for that branch, or for the one you are on.
+
 Read `.claude/rules/pdlc.md` first: the steps below rely on its rules, and it isn't loaded by itself.
 
-Two changes made at the same time were each specified, built and reviewed without the other. This skill merges the default branch into one of them, on its own branch, so that the result does what both changes meant. Git compares lines; you compare meaning: a merge without conflicts can still be wrong. It combines two changes and decides nothing new: a new decision goes through `/spec` and `/build`.
+Two changes made at the same time were each specified, built and reviewed without the other. This skill merges the default branch into one of them, on its own branch, so that the result does what both changes meant. Git compares lines; you compare meaning: a merge without conflicts can still be wrong. It combines two changes and decides nothing new: a new decision is a new change.
 
 Run the commands as **Commands as the allow rules write them** in `.claude/rules/pdlc.md` says, and change files with Edit and Write. If a command is refused, don't get the same effect with another one: tell the user.
 
 ## Choose the branch
 
 1. Run `git status --short`. With uncommitted changes, stop and tell the user. Note the branch you are on.
-2. Run `git fetch --prune`, then `python3 .claude/skills/sync/scripts/open_branches.py`. It lists the open `spec/*` branches, and why each needs a sync.
+2. Run `git fetch --prune`, then `python3 .claude/skills/sync/scripts/open_branches.py`. It lists the open branches, and why each needs a sync.
 3. Take the branch in $ARGUMENTS, or else the one on its `NEXT` line; with none, say so and stop. One merge per run: the other branches may read differently once the user has merged this one. If the script says the branch is replaced, stop and tell the user to delete it instead. A branch still *planned* is synced only when $ARGUMENTS names it, since someone may be building it.
 
 ## Understand both changes
 
 Read before you merge, so that a stop leaves nothing half done. `<default>` is the remote's default branch, such as `origin/main`.
 
-1. Find where they parted, `git merge-base <default> origin/<branch>`, and read each side's messages and changes since: `git log --format=%B <that commit>..<default>` and `git diff <that commit> <default>`, then the same for `origin/<branch>`. The `Spec NNN:` and `Build NNN:` messages say what each change is for.
+1. Find where they parted, `git merge-base <default> origin/<branch>`, and read each side's messages and changes since: `git log --format=%B <that commit>..<default>` and `git diff <that commit> <default>`, then the same for `origin/<branch>`. The `Spec NNN:` and `Build NNN:` messages, or a one-step change's own, say what each change is for.
 2. List each place where the two meet, whether git sees a conflict there or not: the same criterion, guarantee, decision, glossary term, function or test; a component one side changed and the other uses; a value one side changed and the other wrote down as it was; a rule both sides moved or wrote.
 3. Settle each one:
    - **They fit together.** Each side changed a different thing, or only one side changed this one and the other carried its old value along (a File Name limit still written as 50 in the change that raised the Slug limit). Keep what each change set out to do.
-   - **The branch's number is taken.** Give its capability the next free number, above every number on the default branch and in the open `spec/*` branches. Move the folder with `git mv`, then change the number in the spec's heading, links, glossary, plan and tests. The branch keeps its name, and its earlier commits the old number.
+   - **The branch's number is taken.** Give its capability the next free number, above every number on the default branch and in the open branches the script lists. Move the folder with `git mv`, then change the number in the spec's heading, links, glossary, plan and tests. The branch keeps its name, and its earlier commits the old number.
    - **Two components hold one rule.** If the default branch's component already guarantees all that the branch needs, use it and remove the branch's own. If a guarantee would have to change, stop (below).
    - **Both sides decided the same thing differently.** Two values, two behaviours or two definitions, each chosen on purpose. Ask the user, one question for each, with both sides, what each means for whoever uses it, and your recommendation. Never pick a side without asking.
-4. **A new decision is a spec change.** When combining them needs a guarantee, criterion or decision that neither side has, don't merge, and change nothing on the branch. Tell the user what clashes, and give the `/spec` request, in full, that makes the branch's change again on top of the default branch: what it should do, which component it builds on and what changes there, and `replaces <branch>`, whose specs, tests and code it reuses. Ask whether to redo it that way. If they agree, do it in this session: switch to the default branch, pull it, and follow `.claude/skills/spec/SKILL.md` with that request as its $ARGUMENTS, which ends by offering `/build` as usual. If not, stop. Either way, tell them the old branch stays until they delete it, with its pull request, once the new one is built.
+4. **A new decision is a spec change.** When combining them needs a guarantee, criterion or decision that neither side has, don't merge, and change nothing on the branch. Tell the user what clashes, and give the `/spec` request, in full, that makes the branch's change again on top of the default branch: what it should do, which component it builds on and what changes there, and `replaces <branch>`, whose specs, tests and code it reuses. For a `change/*` branch, give the request in plain words instead: it is made again as a one-step change on a new branch, whose commit message has the line `Replaces <branch>`. Ask whether to redo it that way. If they agree, do it in this session: for a `change/*` branch, as `.claude/rules/change.md` says from the up-to-date default branch; for a `spec/*` one, switch to the default branch, pull it, and follow `.claude/skills/spec/SKILL.md` with that request as its $ARGUMENTS, which ends by offering `/build` as usual. If not, stop. Either way, tell them the old branch stays until they delete it, with its pull request, once the new one is built.
 
 ## Merge
 
@@ -44,7 +46,7 @@ Read before you merge, so that a stop leaves nothing half done. `<default>` is t
 
 ## Commit
 
-Add the files and commit the merge, with its message written to a file outside the project with the Write tool (`git commit -F <file>`). NNN is the capability's number now:
+Add the files and commit the merge, with its message written to a file outside the project with the Write tool (`git commit -F <file>`). NNN is the capability's number now (for a branch that changes several, the first it changed). For a `change/*` branch, leave out the `Closes` lines and **Decisions**: a problem left is a line in `specs/findings.md`, and one this merge fixes has its line deleted.
 
 ```
 Sync NNN: merge <default branch> into <branch>

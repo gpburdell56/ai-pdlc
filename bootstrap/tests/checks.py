@@ -176,6 +176,9 @@ def contracts():
     check("the change rule asks the acceptance-reviewer once, with a fallback, and the agent says how it reviews it",
           "`acceptance-reviewer`" in change and ".claude/agents/acceptance-reviewer.md" in change
           and "**A one-step change.**" in text(A / "acceptance-reviewer.agent.md"))
+    check("the change rule sends a merge to /sync's steps, and its branches are ones /sync's script lists",
+          ".claude/skills/sync/SKILL.md" in change and "`change/<a-few-words>`" in change
+          and "change/" in text(S / "sync" / "scripts" / "open_branches.py"))
     check("the change rule, the specs rule, the reviewer and the specs README name one findings file",
           all("findings.md" in t for t in (change, text(I / "specs.instructions.md"),
                                            text(A / "acceptance-reviewer.agent.md"),

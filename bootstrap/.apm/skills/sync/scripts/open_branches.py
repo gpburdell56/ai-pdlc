@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""The open spec branches, and which of them no longer merge into the default branch as they are.
+"""The open branches of changes, and which of them no longer merge into the default branch as they are.
 
 Usage: python3 .claude/skills/sync/scripts/open_branches.py     (after git fetch --prune)
 
-Lists each unmerged origin/spec/* branch, oldest change first, as planned (it still has
-its plan, so /build isn't done) or built, and why it needs a sync, if it does:
+Lists each unmerged origin/spec/* branch (/spec and /build) and origin/change/* branch (a
+one-step change), oldest change first, as planned (it still has its plan, so /build isn't
+done) or built, and why it needs a sync, if it does:
 
     spec/002-hashtags: built, needs a sync
       - conflicts in tests/test_slugify.py
@@ -21,7 +22,7 @@ reason is a git conflict: the others are changes git can merge cleanly into some
 wrong. Entries added to the glossary on both sides are no reason on their own.
 
 A branch is replaced when a commit of another open branch, or of the default branch since
-they parted, says `Replaces <branch>`, as /spec writes it. The user deletes it.
+they parted, says `Replaces <branch>`, as /spec and /sync write it. The user deletes it.
 
 NEXT names the oldest built branch that needs a sync, or says there is none. It reads the
 remote branches as last fetched, tries each merge without touching any file (git
@@ -33,7 +34,7 @@ import sys
 
 CAPABILITY = re.compile(r"^specs/((\d{3})-[\w-]+)/")
 COMPONENT = re.compile(r"^specs/components/([\w.-]+)\.md$")
-REPLACES = re.compile(r"^Replaces:? (spec/[\w-]+)", re.M)
+REPLACES = re.compile(r"^Replaces:? ((?:spec|change)/[\w-]+)", re.M)
 SPEC = re.compile(r"^specs/(\d{3}-[\w-]+/spec|components/[\w.-]+)\.md$")
 
 
@@ -114,11 +115,11 @@ def main():
     default = default_branch()
     found = []
     for ref in git("branch", "-r", "--no-merged", default, "--format=%(refname:short)").splitlines():
-        if ref.startswith("origin/spec/"):
+        if ref.startswith(("origin/spec/", "origin/change/")):
             first = git("log", "--reverse", "--format=%ct", f"{default}..{ref}").split()
             found.append((int(first[0]) if first else 0, ref))
     if not found:
-        print("No open spec branches.")
+        print("No open branches.")
     replaced = {old: ref.removeprefix("origin/") for _, ref in found
                 for old in REPLACES.findall(git("log", "--format=%B", f"{default}..{ref}"))}
     following = None

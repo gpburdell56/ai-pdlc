@@ -60,7 +60,7 @@ class OpenBranches(unittest.TestCase):
         return r.stdout
 
     def test_no_open_branch(self):
-        self.assertEqual(self.run_script(), "No open spec branches.\nNEXT nothing to sync\n")
+        self.assertEqual(self.run_script(), "No open branches.\nNEXT nothing to sync\n")
 
     def test_a_branch_that_merges_as_it_is_needs_nothing(self):
         self.branch("spec/001-a", {"code.py": "x = 2\n"})
@@ -160,10 +160,22 @@ class OpenBranches(unittest.TestCase):
         self.git("push", "-q", "origin", "main")
         self.assertIn("spec/002-old: replaced by a change on origin/main, delete it\n", self.run_script())
 
+    def test_a_one_step_changes_branch_is_listed_and_can_be_next_or_replaced(self):
+        self.branch("change/late-fees", {"specs/002-fees/spec.md": "f\n"})
+        self.main({"specs/002-currencies/spec.md": "c\n"})
+        out = self.run_script()
+        self.assertIn("change/late-fees: built, needs a sync\n  - number 002 is taken by 002-currencies\n", out)
+        self.assertTrue(out.endswith("NEXT /sync change/late-fees\n"), out)
+        self.branch("change/fees-again", {"new.py": "y\n"})
+        self.git("checkout", "-q", "change/fees-again")
+        self.commit("Charge late fees\n\nReplaces change/late-fees", {"new.py": "z\n"})
+        self.git("push", "-q", "origin", "change/fees-again")
+        self.assertIn("change/late-fees: replaced by change/fees-again, delete it once that is merged\n", self.run_script())
+
     def test_other_branches_and_merged_ones_are_left_out(self):
         self.branch("pdlc/bootstrap", {"code.py": "x = 2\n"})
         self.git("push", "-q", "origin", "main:spec/001-merged")
-        self.assertIn("No open spec branches.", self.run_script())
+        self.assertIn("No open branches.", self.run_script())
 
 
 if __name__ == "__main__":
