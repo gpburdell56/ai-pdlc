@@ -51,7 +51,9 @@
      that `check_specs.py --test-first` can count them for the record. A task /build adds for a
      criterion listed here is marked (added) after its ids:
      - [x] (AC3) …
-       - Red: test_ac3_rejects_empty_title — no ValueError raised -->
+       - Red: test_ac3_rejects_empty_title — no ValueError raised
+     A test you expect to pass at once gets a Red: line too, once /build has seen it fail with
+     the code broken, so don't write in a task that it has none. -->
 - [ ] (ACn) …
 
 ## Definition of done
