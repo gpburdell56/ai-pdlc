@@ -43,8 +43,10 @@ per reason:
   wording  no acceptance criterion, guarantee, decision or Implementation
            changed, in capability or component specs
   small    one capability spec; at most one criterion added, changed or
-           removed; no decision changed; no glossary or constitution
-           change; no component guarantee, decision or Implementation change
+           removed, or only glossary terms added; no decision changed; no
+           glossary term changed or removed (adding one is small); no
+           constitution change; no component guarantee, decision or
+           Implementation change
   full     anything more
 Plans (specs/plans/), retros and specs/README.md are ignored.
 
@@ -473,6 +475,17 @@ def _parts(text):
     return blocks, decisions, _norm(Checker.section(text, "Implementation")[1])
 
 
+def _glossary(text):
+    """({term in lower case: (term, its row)}, the text outside the table's rows)."""
+    text = Checker.strip_comments(text)
+    rows = {}
+    for m in re.finditer(r"^\|(.*)\|\s*$", text, re.M):
+        cells = [c.strip() for c in m.group(1).split("|")]
+        if cells[0] and cells[0].lower() != "term" and not set(cells[0]) <= set("-: "):
+            rows[cells[0].lower()] = (cells[0], " | ".join(cells))
+    return rows, _norm(re.sub(r"^\|.*\|\s*$", "", text, flags=re.M))
+
+
 def _changed(old, new):
     return sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
 
@@ -503,14 +516,36 @@ def size(root):
                                capture_output=True, text=True).stdout.splitlines() if base != "HEAD" else []
     paths = dict.fromkeys([line[3:].split(" -> ")[-1].strip('"') for line in status.stdout.splitlines()]
                           + committed)
-    reasons, full, capabilities, components = [], False, [], []
+    reasons, full, capabilities, components, terms_added = [], False, [], [], False
     for path in paths:
         parts = Path(path).parts
         if "plans" in parts or "retros" in parts or path == "specs/README.md":
             continue
         if path == "specs/glossary.md":
-            full = True
-            reasons.append("the glossary changed")
+            # An added term changes the meaning of nothing already written, so it is
+            # small; a changed or removed one may change every spec that uses it.
+            shown = subprocess.run(["git", "show", f"{base}:{path}"], cwd=root, capture_output=True, text=True)
+            current = root / path
+            if shown.returncode != 0 or not current.is_file():
+                full = True
+                reasons.append("the glossary is new or deleted")
+                continue
+            (old_rows, old_text), (new_rows, new_text) = _glossary(shown.stdout), _glossary(current.read_text())
+            added = [new_rows[k][0] for k in new_rows if k not in old_rows]
+            removed = [old_rows[k][0] for k in old_rows if k not in new_rows]
+            changed = [new_rows[k][0] for k in new_rows if k in old_rows and new_rows[k] != old_rows[k]]
+            if added:
+                terms_added = True
+                reasons.append("glossary term(s) added: " + ", ".join(added))
+            if changed:
+                full = True
+                reasons.append("glossary term(s) changed: " + ", ".join(changed))
+            if removed:
+                full = True
+                reasons.append("glossary term(s) removed: " + ", ".join(removed))
+            if old_text != new_text:
+                full = True
+                reasons.append("the glossary's text changed")
         elif path == "specs/constitution.md":
             full = True
             reasons.append("the constitution changed")
@@ -562,7 +597,7 @@ def size(root):
         full = True
     if full:
         return "full", reasons
-    if criteria or "Implementation changed" in reasons:
+    if criteria or terms_added or "Implementation changed" in reasons:
         return "small", reasons
     return "wording", reasons or ["no criterion, decision or Implementation changed"]
 

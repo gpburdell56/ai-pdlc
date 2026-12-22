@@ -499,7 +499,29 @@ class SizeTest(SpecTree):
 
     def test_glossary_change_is_full(self):
         self.edit("specs/glossary.md", "A person who writes posts.", "A person who writes and edits posts.")
-        self.assertSize("full")
+        out = self.assertSize("full")
+        self.assertIn("glossary term(s) changed: Editor", out)
+
+    def test_removed_glossary_term_is_full(self):
+        self.edit("specs/glossary.md", "| Editor | actor | A person who writes posts. | |\n", "")
+        out = self.assertSize("full")
+        self.assertIn("glossary term(s) removed: Editor", out)
+
+    def test_added_glossary_term_is_small(self):
+        # 2026-12-21: adding a term changes the meaning of nothing already written; changing or removing one can.
+        self.edit("specs/glossary.md", "| Slug |", "| Reader | actor | A person who reads posts. | |\n| Slug |")
+        out = self.assertSize("small")
+        self.assertIn("glossary term(s) added: Reader", out)
+
+    def test_added_glossary_term_with_one_changed_criterion_is_small(self):
+        self.edit("specs/glossary.md", "| Slug |", "| Reader | actor | A person who reads posts. | |\n| Slug |")
+        self.edit("specs/001-slugs/spec.md", "- **Then** the result is empty", "- **Then** a ValueError is raised")
+        self.assertSize("small")
+
+    def test_glossary_text_outside_the_table_is_full(self):
+        self.edit("specs/glossary.md", "# Glossary\n", "# Glossary\n\nTerms are in British English.\n")
+        out = self.assertSize("full")
+        self.assertIn("the glossary's text changed", out)
 
     def test_component_guarantee_change_is_full(self):
         self.edit("specs/components/title-normaliser.md", "ASCII letters, digits and spaces", "ASCII letters and digits")
