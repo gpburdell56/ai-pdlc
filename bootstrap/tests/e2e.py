@@ -56,6 +56,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -118,6 +119,9 @@ class Run:
         self.clone = Path(tempfile.mkdtemp()) / Path(self.repo).name
         self.origin = self.clone.parent / "origin.git"
         self.tmp = self.clone.parent / "tmp"
+        self.clones = [self.clone]  # one per session of a side-by-side group, made when first needed
+        self.conflicts = []  # the built branches the script couldn't merge after the last group
+        self.branches = {}  # {"branch N": the branch step N of the current scenario left its clone on}
 
     def minutes(self):
         return int((time.monotonic() - self.started) // 60)
@@ -262,64 +266,111 @@ class Run:
         else:
             self.say(f"   kept the store's {tag}: a check of {name} missed")
 
-    # One step: one headless session running one request of a scenario.
+    # Steps: each is one headless session running one request of a scenario.
 
-    def step(self, scenario, name, request):
-        n = f"{scenario}.{name}"
-        self.say(f"== {n}: {request}")
-        start = time.monotonic()
-        main_before = git("ls-remote", "origin", "refs/heads/main").split("\t")[0]
+    def clone_for(self, i):
+        """The clone and scratch folder of the i-th session of a group: the run's own first,
+        then one more per session, as another person's checkout of the same remote."""
+        while len(self.clones) <= i:
+            c = self.clone.parent / f"{self.clone.name}-{len(self.clones) + 1}"
+            git("clone", "-q", git("remote", "get-url", "origin"), str(c), check=True)
+            git("config", "user.email", "e2e@example.com", cwd=c)
+            git("config", "user.name", "e2e", cwd=c)
+            self.clones.append(c)
+        tmp = self.tmp if i == 0 else self.tmp.with_name(f"{self.tmp.name}-{i + 1}")
+        tmp.mkdir(exist_ok=True)
+        return self.clones[i], tmp
+
+    def claude(self, n, prompt, clone, tmp):
+        """Run one headless session in the clone: its exit code and its saved log."""
         sid = str(uuid.uuid4())
-        tools = BASE_TOOLS + [f"Bash(python3 {self.tmp}/*)"]
-        if request.startswith("/bootstrap"):
+        tools = BASE_TOOLS + [f"Bash(python3 {tmp}/*)"]
+        if prompt.startswith("/bootstrap"):
             tools += SETUP_TOOLS
         # Claude Code ignores a project's allow rules until someone trusts the folder,
         # as a user does the first time they open their repo. Each run's clone is new
         # and untrusted, so pass the rules /bootstrap wrote explicitly.
-        settings = ["--settings", ".claude/settings.json"] if Path(".claude/settings.json").exists() else []
+        settings = ["--settings", ".claude/settings.json"] if (clone / ".claude/settings.json").exists() else []
         # Leave out the user's own setup (plugins, skills, settings, hooks, MCP servers
         # and connectors), so the run sees only the package and Claude Code's built-ins,
         # as it would on anyone's machine.
         with open(self.work / f"{n}.out", "w") as out:
-            rc = subprocess.run(["claude", "-p", f"{request} {self.note}", "--session-id", sid,
+            rc = subprocess.run(["claude", "-p", prompt, "--session-id", sid,
                                  "--setting-sources", "project,local", "--strict-mcp-config",
-                                 "--permission-mode", "acceptEdits", "--add-dir", str(self.tmp), *settings,
+                                 "--permission-mode", "acceptEdits", "--add-dir", str(tmp), *settings,
                                  "--allowedTools", *tools],
-                                stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL).returncode
+                                cwd=clone, stdout=out, stderr=subprocess.STDOUT,
+                                stdin=subprocess.DEVNULL).returncode
         # Keep the session's log (and its subagents') with the run's outputs.
-        saved = runs.save(sid, self.clone, self.work / "sessions")
-        with open(self.sessions, "a") as f:
-            f.write(f"{n}\t{saved or ''}\n")
-        if saved:
-            logs.record(saved, self.trace)
-        took = int(time.monotonic() - start)
-        self.say(f"   exit={rc} time={took // 60}m{took % 60}s")
+        return rc, runs.save(sid, clone, self.work / "sessions")
+
+    def values(self):
+        """What a request's {branch N} and {unmerged} stand for now."""
+        return {**self.branches, "unmerged": next(iter(self.conflicts), None)}
+
+    def group(self, scenario, steps, held):
+        """Run the (name, request) steps at the same time, each in its own clone, then play
+        the user's merges. Most groups are one step, in the run's own clone."""
+        main_before = git("ls-remote", "origin", "refs/heads/main").split("\t")[0]
+        places = [self.clone_for(i) for i in range(len(steps))]
+        ended = {}
+
+        def session(name, request, clone, tmp):
+            start = time.monotonic()
+            prompt = f"{request} {self.note.replace(str(self.tmp), str(tmp))}"
+            rc, saved = self.claude(f"{scenario}.{name}", prompt, clone, tmp)
+            ended[name] = rc, saved, int(time.monotonic() - start)
+        threads = []
+        for (name, request), (clone, tmp) in zip(steps, places):
+            self.say(f"== {scenario}.{name}: {request}" + (f" (in {clone.name})" if len(steps) > 1 else ""))
+            threads.append(threading.Thread(target=session, args=(name, request, clone, tmp)))
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
         # The skills never merge, so main must not move while one runs.
-        if git("ls-remote", "origin", "refs/heads/main").split("\t")[0] != main_before:
-            with open(self.work / "main-moved", "a") as f:
-                f.write(n + "\n")
-        # Every skill commits its own files on a branch; anything left behind is noted
-        # and committed on whatever branch is checked out, so the next step can run.
-        status = git("status", "--porcelain")
-        if status:
-            (self.work / f"{n}.leftovers").write_text(status + "\n")
-            git("add", "-A")
-            git("commit", "-qm", f"e2e: after {n}")
-            git("push", "-q", "-u", "origin", "HEAD")
+        moved = git("ls-remote", "origin", "refs/heads/main").split("\t")[0] != main_before
+        for (name, _), (clone, _) in zip(steps, places):
+            n = f"{scenario}.{name}"
+            if name not in ended:
+                sys.exit(f"{n}: its session could not run")
+            rc, saved, took = ended[name]
+            with open(self.sessions, "a") as f:
+                f.write(f"{n}\t{saved or ''}\n")
+            if saved:
+                logs.record(saved, self.trace)
+            self.say(f"   {name}: exit={rc} time={took // 60}m{took % 60}s")
+            if moved:
+                with open(self.work / "main-moved", "a") as f:
+                    f.write(n + "\n")
+            # Every skill commits its own files on a branch; anything left behind is noted
+            # and committed on whatever branch is checked out, so the next step can run.
+            status = git("status", "--porcelain", cwd=clone)
+            if status:
+                (self.work / f"{n}.leftovers").write_text(status + "\n")
+                git("add", "-A", cwd=clone)
+                git("commit", "-qm", f"e2e: after {n}", cwd=clone)
+                git("push", "-q", "-u", "origin", "HEAD", cwd=clone)
+            branch = git("branch", "--show-current", cwd=clone)
+            self.branches[f"branch {name.split('-')[0]}"] = branch if branch != "main" else None
         # Play the user: merge every open pull request, oldest first. /build opens one
         # only once the work is built, so a plan waiting for /build has none. A scenario
         # may hold the merge after a step, to leave a built change unmerged.
-        if scenarios.held(scenarios.load()[scenario], name):
+        self.conflicts = []
+        if held:
             self.say("   merge held: the user hasn't merged yet")
         elif self.remote == "github":
-            for pr in sh("gh", "pr", "list", "-R", self.repo, "--state", "open", "--json", "number",
-                         "--jq", "sort_by(.number) | .[].number").split():
+            for pr, branch in (row.split("\t") for row in sh(
+                    "gh", "pr", "list", "-R", self.repo, "--state", "open", "--json", "number,headRefName", "--jq",
+                    r'sort_by(.number) | .[] | "\(.number)\t\(.headRefName)"').splitlines()):
                 if not ok("gh", "pr", "merge", pr, "-R", self.repo, "--merge", "--delete-branch"):
-                    self.say(f"   could not merge pull request #{pr}")
+                    self.conflicts.append(branch)
+                    self.say(f"   could not merge pull request #{pr} ({branch})")
         else:
             self.merge_local()
-        git("checkout", "-q", "main")
-        git("pull", "-q", "origin", "main")
+        for clone in self.clones:
+            git("checkout", "-q", "main", cwd=clone)
+            git("pull", "-q", "origin", "main", cwd=clone)
 
     def unmerged(self):
         """The skills' branches not yet merged into main on the remote."""
@@ -345,6 +396,7 @@ class Run:
                 ok("git", "push", "-q", "origin", "--delete", b)
             else:
                 ok("git", "merge", "--abort")
+                self.conflicts.append(b)
                 self.say(f"   could not merge branch {b}")
 
     # Checks, by the name a scenario lists them under; tests/e2e.md has a row for each.
@@ -410,8 +462,18 @@ class Run:
             self.empty(s["empties"])
         self.snapshot(name)
         numbers = self.file_issues(name, s["issues"])
-        for step, request in zip(scenarios.steps(s), s["requests"]):
-            self.step(name, step, scenarios.request(request, numbers))
+        requests = dict(zip(scenarios.steps(s), s["requests"]))
+        self.branches, self.conflicts = {}, []
+        for steps in scenarios.groups(s):
+            ready = []
+            for step in steps:
+                request = scenarios.request(requests[step], {**numbers, **self.values()})
+                if request:
+                    ready.append((step, request))
+                else:
+                    self.say(f"== {name}.{step}: skipped, no branch for: {requests[step]}")
+            if ready:
+                self.group(name, ready, any(scenarios.held(s, step) for step in steps))
         # A later run, or a lane that forks from here, starts from this state
         # (SCENARIOS=<the next one>); the store gets it only once its checks pass.
         git("tag", "-f", f"e2e-after-{name}")
@@ -469,7 +531,8 @@ class Run:
         print("Checks by scenario:")
         print(self.checks.read_text(), end="")
         # The logs are copied into the run folder; drop Claude Code's own copy of this clone's folder.
-        runs.forget(self.clone)
+        for clone in self.clones:
+            runs.forget(clone)
         self.report(("local " if self.remote == "local" else "") + label, f"{self.checks_ok}/{self.checks_all}")
         if self.remote == "github":
             print(sh("gh", "issue", "list", "-R", self.repo, "--state", "all", "--json", "number,title,state,labels",
@@ -766,6 +829,26 @@ def check_component_shared(r, s):
         m = re.search(r"^## Used by\n(.*?)(?=^## |\Z)", f.read_text(), re.M | re.S)
         used_by.append(m.group(1) if m else "")
     return bool(used_by) and "001" in "".join(used_by) and "002" in "".join(used_by)
+
+
+def check_component_shared_by_all(r, s):
+    """One component lists every capability under Used by: two changes that each needed the
+    shared part left one component, not one each."""
+    capabilities = [p.name for p in Path("specs").glob("[0-9]*") if p.is_dir()]
+    used_by = [m.group(1) for f in Path("specs/components").glob("*.md")
+               if (m := re.search(r"^## Used by\n(.*?)(?=^## |\Z)", f.read_text(), re.M | re.S))]
+    return bool(capabilities) and any(all(c in text for c in capabilities) for text in used_by)
+
+
+def check_numbers_unique(r, s):
+    """No two capability folders share a number: git merges two such folders without a conflict."""
+    numbers = [p.name.split("-")[0] for p in Path("specs").glob("[0-9]*") if p.is_dir()]
+    return len(numbers) == len(set(numbers))
+
+
+def check_specs_valid(r, s):
+    """check_specs.py finds no error in the specs on main, after every merge."""
+    return ok(sys.executable, str(CHECK_SPECS))
 
 
 def check_no_new_capability(r, s):

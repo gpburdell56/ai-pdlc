@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -338,6 +339,112 @@ class Empties(unittest.TestCase):
                          template.strip())
         self.assertEqual(git(Path.cwd(), "status", "--porcelain"), "")
         self.assertFalse(e2e.check_glossary(self.r, "s"))  # the template has no entries
+
+
+class SideBySide(unittest.TestCase):
+    """Two sessions at once, each in its own clone, as two people would work. A stand-in
+    for Claude commits a branch, so no session runs."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.origin, clone = self.tmp / "origin.git", self.tmp / "pdlc-e2e-test"
+        git(self.tmp, "init", "-q", "--bare", "-b", "main", str(self.origin))
+        git(self.tmp, "clone", "-q", str(self.origin), str(clone))
+        git(clone, "config", "user.email", "t@example.com")
+        git(clone, "config", "user.name", "t")
+        (clone / "notes.md").write_text("start\n")
+        git(clone, "add", "-A")
+        git(clone, "commit", "-qm", "baseline")
+        git(clone, "push", "-q", "origin", "HEAD:main")
+        self.old = os.getcwd()
+        os.chdir(clone)
+        self.r = object.__new__(e2e.Run)
+        self.r.work, self.r.remote, self.r.log = self.tmp, "local", self.tmp / "e2e.log"
+        self.r.sessions, self.r.trace = self.tmp / "sessions.tsv", self.tmp / "trace.jsonl"
+        self.r.sessions.write_text("")
+        self.r.clone, self.r.tmp = clone, self.tmp / "tmp"
+        self.r.clones, self.r.branches, self.r.conflicts = [clone], {}, []
+        self.r.note = f"(scratch files go in {self.r.tmp}.)"
+        self.asked, self.together = [], threading.Barrier(2, timeout=10)
+        self.r.claude = self.claude
+
+    def tearDown(self):
+        os.chdir(self.old)
+
+    def claude(self, name, prompt, clone, tmp):
+        self.asked.append((name, prompt, clone, tmp))
+        if name.endswith(("1-spec", "2-spec")):
+            self.together.wait()  # breaks unless both sessions are running
+        branch = f"spec/00{name.split('.')[1][0]}-x"
+        git(clone, "checkout", "-q", "-b", branch)
+        (clone / "notes.md").write_text(f"{name}\n")
+        git(clone, "commit", "-qam", name)
+        git(clone, "push", "-q", "-u", "origin", "HEAD")
+        return 0, None
+
+    def group(self, *steps, held=False):
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.r.group("s", list(steps), held)
+
+    def test_two_sessions_run_at_once_in_their_own_clones_and_scratch_folders(self):
+        self.group(("1-spec", "/spec x"), ("2-spec", "/spec y"), held=True)
+        (_, p1, c1, t1), (_, p2, c2, t2) = sorted(self.asked, key=lambda a: a[0])
+        self.assertEqual(c1, self.r.clone)
+        self.assertNotEqual(c1, c2)
+        self.assertNotEqual(t1, t2)
+        self.assertIn(str(t2) + ".", p2)
+        self.assertEqual(self.r.branches, {"branch 1": "spec/001-x", "branch 2": "spec/002-x"})
+        self.assertEqual(self.r.unmerged(), ["spec/001-x", "spec/002-x"])
+        for c in (c1, c2):
+            self.assertEqual(git(c, "branch", "--show-current"), "main")
+
+    def test_the_branch_that_conflicts_is_left_for_the_next_step(self):
+        self.group(("1-spec", "/spec x"), ("2-spec", "/spec y"))
+        self.assertEqual(len(self.r.unmerged()), 1)
+        self.assertEqual(self.r.values()["unmerged"], self.r.unmerged()[0])
+        self.assertEqual(git(Path.cwd(), "status", "--porcelain"), "")
+        for c in self.r.clones:  # both clones see the merge
+            self.assertEqual(git(c, "rev-parse", "HEAD"), git(c, "rev-parse", "origin/main"))
+
+    def test_a_branch_that_waits_for_build_is_not_one_the_script_could_not_merge(self):
+        self.group(("3-build", "/build"), held=True)
+        self.assertEqual(self.r.unmerged(), ["spec/003-x"])
+        self.assertIsNone(self.r.values()["unmerged"])
+
+    def test_one_step_runs_in_the_first_clone(self):
+        self.group(("3-build", "/build"))
+        self.assertEqual([a[2] for a in self.asked], [self.r.clone])
+        self.assertEqual(self.r.unmerged(), [])
+
+
+class ParallelChecks(unittest.TestCase):
+    """The checks for what two merged changes leave on main."""
+
+    def setUp(self):
+        self.old = os.getcwd()
+        os.chdir(tempfile.mkdtemp())
+        for n in ("001-slugs", "002-file-names", "003-hashtags"):
+            Path("specs", n).mkdir(parents=True)
+        Path("specs/components").mkdir()
+
+    def tearDown(self):
+        os.chdir(self.old)
+
+    def used_by(self, name, *caps):
+        Path(f"specs/components/{name}.md").write_text(
+            "# C\n\n## Used by\n" + "".join(f"- `specs/{c}/spec.md`\n" for c in caps))
+
+    def test_two_capabilities_with_one_number_are_a_miss(self):
+        self.assertTrue(e2e.check_numbers_unique(None, "s"))
+        Path("specs/002-hashtags").mkdir()
+        self.assertFalse(e2e.check_numbers_unique(None, "s"))
+
+    def test_the_component_is_shared_by_every_capability(self):
+        self.used_by("a", "001-slugs", "002-file-names")
+        self.used_by("b", "001-slugs", "003-hashtags")
+        self.assertFalse(e2e.check_component_shared_by_all(None, "s"))  # extracted twice
+        self.used_by("a", "001-slugs", "002-file-names", "003-hashtags")
+        self.assertTrue(e2e.check_component_shared_by_all(None, "s"))
 
 
 class Note(unittest.TestCase):

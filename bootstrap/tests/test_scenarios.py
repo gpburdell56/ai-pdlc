@@ -103,6 +103,33 @@ class Scenarios(unittest.TestCase):
         self.assertEqual(scenarios.load(d)["b"]["empties"], "glossary")
         self.assertEqual(scenarios.problems(d, E2E_PY, E2E_MD), ["c: empties constitution, not glossary"])
 
+    def test_side_by_side_steps_run_as_one_group(self):
+        d = self.folder({"00-a.md": scenario(), "01-b.md": scenario(
+            "a", full="no", extra="side by side: 1+2, 3+4\n",
+            requests=("/spec x", "/spec y", "/build {branch 1}", "/build {branch 2}", "/build {unmerged}: conflicts"))})
+        s = scenarios.load(d)["b"]
+        self.assertEqual(scenarios.groups(s), [["1-spec", "2-spec"], ["3-build", "4-build"], ["5-build"]])
+        self.assertEqual(scenarios.groups(scenarios.load(d)["a"]), [["1-bootstrap"]])
+        self.assertEqual(scenarios.problems(d, E2E_PY, E2E_MD), [])
+
+    def test_side_by_side_steps_must_follow_each_other(self):
+        for raw in ("1+3", "1", "2+3, 3+4", "3+9", "a+b", "2+1"):
+            with self.subTest(raw=raw):
+                d = self.folder({"00-a.md": scenario(extra=f"side by side: {raw}\n", requests=("/spec x",) * 4)})
+                self.assertEqual(scenarios.problems(d, E2E_PY, E2E_MD),
+                                 [f"a: side by side {raw}: each must be steps that follow each other, such as 1+2"])
+
+    def test_a_request_names_the_branch_of_an_earlier_step(self):
+        values = {"branch 1": "spec/002-x", "branch 2": None, "unmerged": ""}
+        self.assertEqual(scenarios.request("/build {branch 1}", values), "/build spec/002-x")
+        self.assertIsNone(scenarios.request("/build {branch 2}", values))  # that step made no branch
+        self.assertIsNone(scenarios.request("/build {unmerged}: conflicts", values))  # everything merged
+        d = self.folder({"00-a.md": scenario(extra="side by side: 1+2\n",
+                                             requests=("/spec x", "/build {branch 1}", "/build {branch 3}"))})
+        self.assertEqual(scenarios.problems(d, E2E_PY, E2E_MD),
+                         ["a: step 2 names {branch 1}, which isn't done before it",
+                          "a: step 3 names {branch 3}, which isn't done before it"])
+
     def test_full_run_is_in_file_order(self):
         # In one clone a scenario runs on the state the one before it leaves, which
         # includes the state it starts from.

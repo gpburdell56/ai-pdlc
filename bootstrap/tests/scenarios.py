@@ -11,6 +11,9 @@ A scenario file is named NN-name.md. Its front matter holds what the run reads:
     held merges: 2                        steps after which the script doesn't play the
                                           user's merge, so a built branch stays unmerged
                                           into the next step (optional)
+    side by side: 1+2, 3+4                steps that run at the same time, each in its own
+                                          clone, as two people would work; the script plays
+                                          the user's merges once all of them end (optional)
     empties: glossary                     what the script puts back to the package's empty
                                           template on main before the first step (optional)
 
@@ -18,7 +21,9 @@ and its body has ## Why, ## Requests (a numbered list, one request per step) and
 ## What to look for (questions for the person reading the run). A GitHub scenario
 may have ## Issues, a numbered list of issues e2e.py files in the test repo before
 its first step, each `N. **<title>** (<label>) <body>` (the label is optional); a
-request names one as `{issue N}`, which becomes its number.
+request names one as `{issue N}`, which becomes its number. A request may also name
+`{branch N}`, the branch step N left its clone on, and `{unmerged}`, a built branch the
+script couldn't merge; a step whose branch doesn't exist is skipped.
 
 A scenario runs on the state the one it starts from leaves, or on any later state
 of the same run: in one clone, the full run goes through the scenarios in file order.
@@ -42,6 +47,8 @@ EMPTIES = ("glossary",)
 SECTIONS = ("## Why", "## Requests", "## What to look for")
 ISSUE = re.compile(r"^(\d+)\.\s+\*\*(.+?)\*\*\s*(?:\((\w[\w-]*)\)\s*)?(.*)$", re.M)
 ISSUE_REF = re.compile(r"\{issue (\d+)\}")
+BRANCH_REF = re.compile(r"\{branch (\d+)\}")
+REF = re.compile(r"\{(issue \d+|branch \d+|unmerged)\}")
 
 
 def parse(path):
@@ -67,9 +74,12 @@ def parse(path):
     return s
 
 
-def request(text, numbers):
-    """The request with each {issue N} replaced by the number e2e.py filed it as."""
-    return ISSUE_REF.sub(lambda m: numbers[f"issue {m.group(1)}"], text)
+def request(text, values):
+    """The request with each {issue N}, {branch N} and {unmerged} replaced by its value, or
+    None when one has none, such as {unmerged} when every branch merged."""
+    if not all(values.get(name) for name in REF.findall(text)):
+        return None
+    return REF.sub(lambda m: values[m.group(1)], text)
 
 
 def load(folder=DIR):
@@ -84,6 +94,32 @@ def held(s, step):
 def steps(s):
     """Step names: the request's number and its skill, e.g. 2-spec."""
     return [f"{i}-{r.split()[0].lstrip('/')}" for i, r in enumerate(s["requests"], 1)]
+
+
+def side_by_side(s):
+    """The step numbers of each side-by-side group, or None if the field isn't valid."""
+    out, last = [], 0
+    for part in filter(None, (p.strip() for p in s.get("side by side", "").split(","))):
+        if not re.fullmatch(r"\d+(\+\d+)+", part):
+            return None
+        numbers = [int(x) for x in part.split("+")]
+        if numbers != list(range(numbers[0], numbers[0] + len(numbers))) or numbers[0] <= last \
+                or numbers[-1] > len(s["requests"]):
+            return None
+        out.append(numbers)
+        last = numbers[-1]
+    return out
+
+
+def groups(s):
+    """The step names in the order they run: a list per group, one step unless side by side."""
+    names, together = steps(s), {g[0]: g for g in side_by_side(s) or []}
+    out, i = [], 1
+    while i <= len(names):
+        g = together.get(i, [i])
+        out.append([names[n - 1] for n in g])
+        i += len(g)
+    return out
 
 
 def order(folder=DIR, names=None, remote="local"):
@@ -137,6 +173,14 @@ def problems(folder, e2e_py, e2e_md):
         numbers = [x for x in re.split(r"[,\s]+", raw) if x]
         if any(not x.isdigit() or not 1 <= int(x) <= len(s["requests"]) for x in numbers):
             out.append(f"{n}: held merges {raw}: each must be a step number")
+        if side_by_side(s) is None:
+            out.append(f"{n}: side by side {s['side by side']}: each must be steps that follow each other, "
+                       "such as 1+2")
+        together = {i: g[0] for g in side_by_side(s) or [] for i in g}
+        for i, r in enumerate(s["requests"], 1):
+            for b in BRANCH_REF.findall(r):
+                if not 1 <= int(b) < together.get(i, i):
+                    out.append(f"{n}: step {i} names {{branch {b}}}, which isn't done before it")
         for c in s["checks"]:
             if c not in defined:
                 out.append(f"{n}: no check named {c} in e2e.py")

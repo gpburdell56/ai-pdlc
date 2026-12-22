@@ -57,8 +57,15 @@ full run has pushed the tag they start from:
 | [unmerged-change](scenarios/11-unmerged-change.md) | A second change to a capability whose first is built but not merged: it waits for the merge | small |
 | [declined-permissions](scenarios/09-declined-permissions.md) | A user who says no to the permission rules `/bootstrap` offers | |
 | [stopped-plan](scenarios/10-stopped-plan.md) | The user tells /build mid-way that a criterion must change: it stops, /spec amends its plan, /build finishes | full |
+| [parallel-capabilities](scenarios/13-parallel-capabilities.md) | Two people start a new capability at the same moment, in two clones; both need the same shared part and take the same number | full |
+| [parallel-component](scenarios/14-parallel-component.md) | Two people change different capabilities at the same moment, and both changes rewrite one component | full |
 | [grounding](scenarios/12-grounding.md) | /spec on a project whose glossary has no entries (`empties: glossary`): sized first, then grounding adds terms, which keeps it small | small |
 
+A scenario with `side by side: 1+2` runs those steps at the same time, each in its own
+clone of the same remote, as two people would. The script merges only after both end, so
+neither session sees the other's branch while it works. A later request can name the
+branch a step left (`{branch 1}`), or the built branch the script couldn't merge
+(`{unmerged}`); a step whose branch doesn't exist is skipped and the log says so.
 
 ## Checks
 
@@ -93,8 +100,11 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `all-merged` | No pull request is left open. The script merges every open one, so one left means it couldn't be merged. Locally: no skill branch is left unmerged; the script merges only branches whose plan is gone. | Every plan was built, recorded and handed to the user. |
 | `retro-committed` | The retro reached main as the message of a `Retro NNN:` commit with no files, with a Decisions section. | The retro, /build's last step, writes the change's lessons down for a human to review, in its pull request, and records what the user chose to file. |
 | `component-shared` | A component spec lists 001 and 002 under Used by. | `/spec` extracted the shared part, unprompted, and it knows who depends on it. |
+| `component-shared-by-all` | One component spec lists every capability under Used by. | Two changes that each extract the same shared part must leave one component, not one each. |
+| `numbers-unique` | No two capability folders share a number. | Two sessions that start together both take the next free number, and git merges the two folders without a conflict. |
+| `specs-valid` | `check_specs.py` finds no error in the specs on main after the last merge. | Specs that were each valid on their own branch can contradict each other once merged. |
 | `glossary` | The glossary has more than two entries. | `/spec` records the domain's terms as it meets them. |
-| `tests-pass` | The sample project's tests pass at the end (printed as `run: tests-pass`). | /build must leave the suite green. |
+| `tests-pass` | The sample project's tests pass at the end of the run (printed as `run: tests-pass`), and at the end of a scenario that lists it. | /build must leave the suite green. |
 
 The incident report (`logs.py incidents`) adds these, and counts them with
 the checks above in the history:
