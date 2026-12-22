@@ -114,9 +114,11 @@ def package_lint():
     check("rule pdlc is loaded only for the work on a plan; every skill reads it first",
           frontmatter(I / "pdlc.instructions.md", "applyTo") == '"specs/plans/**"'
           and all("Read `.claude/rules/pdlc.md` first" in text(f) for f in S.glob("*/SKILL.md")))
-    mr = PKG.parent / ".claude" / "rules" / "package-agents.md"
-    check("maintainer rule for agents exists, scoped to agent files",
-          lambda: "bootstrap/.apm/agents/" in text(mr) and re.search(r"^paths:", text(mr), re.M) is not None)
+    # The maintainer rules load for any package's files, and CLAUDE.md names them for a package not started yet.
+    for name, glob in (("packages", "*/.apm/**"), ("package-agents", "*/.apm/agents/**")):
+        check(f"maintainer rule {name} exists, is scoped to every package, and CLAUDE.md names it",
+              lambda: re.search(rf'^paths:\n  - "{re.escape(glob)}"$', text(PKG.parent / ".claude" / "rules" / f"{name}.md"), re.M)
+              and f".claude/rules/{name}.md" in text(PKG.parent / "CLAUDE.md"))
 
 
 def contracts():
@@ -219,6 +221,8 @@ def decisions():
     pkg = (S, I, A)
     check("the always-on rule for a change stays short: at most 650 words (the pdlc rule was 2,100)",
           lambda: len(text(I / "change.instructions.md").split()) <= 650)
+    check("the always-on coding rule stays short: at most 450 words",
+          lambda: len(text(I / "coding.instructions.md").split()) <= 450)
     check("the package's one reader of session logs is /retro's counts-only script",
           [p.relative_to(S) for p in mentions(r'"projects"|\.claude/projects', S, I, A, flags=0)]
           == [Path("retro/scripts/session_stats.py")])

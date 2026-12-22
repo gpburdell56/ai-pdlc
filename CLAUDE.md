@@ -16,4 +16,5 @@ APM packages for an AI product development lifecycle. Each package lives in its 
 
 ## Changing a package
 
+- Before starting a new package or changing one, read `.claude/rules/packages.md`: what every package in this repo follows.
 - Before adding or changing an agent in a package, read `.claude/rules/package-agents.md`.
