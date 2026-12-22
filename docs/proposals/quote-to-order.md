@@ -183,6 +183,20 @@ The cost is the supplier's quote for this job, not a price list. How the custome
 The script calculates the price. The approver can change it, with a reason. If the owner turns out to set each margin by feel, the first two
 become a suggestion from past jobs, and the owner fills in the margin for each bid.
 
+### What goes out, and in which form
+
+Decided 2026-12-22, as a start:
+
+| Document | Form |
+| --- | --- |
+| Questions to the customer | A plain message |
+| RFQ to a supplier | Plain email text, with drawings or photos attached |
+| Bid to the customer | PDF on the company's letterhead |
+| Order to the supplier | PDF, the same style |
+| Comparison | A page in the application; never sent |
+
+The text in the job stays the source, and a PDF is made from it. Customers' own forms and portals come later.
+
 ## The pieces
 
 - **An always-on rule,** short: which steps to follow for which request, and what never goes out.
@@ -220,8 +234,7 @@ and it needs no supplier's answer to test. The comparison comes second.
 
 1. **How is the margin set today:** by a rule, or by the owner for each job? Is there a lowest one? To ask a real owner;
    until then the assumption above holds.
-2. **What goes out, and in which form?** Word, PDF, the customer's own spreadsheet, a portal?
-3. **Who approves what?** One person, or limits by amount and margin? The agent is the author now: is one colleague's yes enough?
-4. **What may be kept, where, and for how long?** Customer data, supplier prices and contracts. While hosted, Anthropic also stores the sessions until we delete them.
-5. **Are there formal rules,** such as public tenders? Those have their own law on equal treatment and records, and need an expert.
-6. **How many a week, and how long does one take?** To be measured.
+2. **Who approves what?** One person, or limits by amount and margin? The agent is the author now: is one colleague's yes enough?
+3. **What may be kept, where, and for how long?** Customer data, supplier prices and contracts. While hosted, Anthropic also stores the sessions until we delete them.
+4. **Are there formal rules,** such as public tenders? Those have their own law on equal treatment and records, and need an expert.
+5. **How many a week, and how long does one take?** To be measured.
