@@ -7,6 +7,17 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, `215c961 local`, `one-step-merge`** (its first run with a model) **and `bootstrap`**, side by side (Opus 5.6):
+  3m, 13/13 and 0.7m, 5/5; 0 blocked calls, no script on the fly. Outputs, tool calls, records and the merged code read.
+  - **Fixed, bootstrap:** it ran `check_specs.py` before the commit, not refused, 0 errors.
+  - **Confirmed, a merge in plain words follows /sync:** the session read /sync's SKILL.md first, ran `open_branches.py`,
+    compared both sides, resolved, tested, had one review, and pushed a `Sync 001:` record. Nothing was rewritten and nothing
+    asked, rightly. On main a Slug stops at 60 and a File Name at 80 (tried by hand); 71 tests, none removed.
+  - **Better than asked:** the 80 change saw that 80 characters can take 320 bytes, against the reason recorded in 002 D5, so
+    it added a limit of 200 bytes and marked it assumed. The merge then found what neither side had alone: that limit can
+    now cut a Slug of rare 4-byte characters at 50 to 59. It kept it, tested it and told the user.
+  - **Cost, against `parallel-component` on 8ece6c0** (the same two requests in two steps): 6.0 session minutes against 11.5.
+
 - **2026-12-22, `73f5c58 local jobs2`, full run** (the first with a model since steps (b) to (e) of the cut and the replay
   fixes; Opus 5.6): 17m, 69/70 checks, 1 blocked call, 2 scripts written on the fly. All `.out` files, the records on main, the
   tool calls and the reviewers' last messages read; seven faults put into the final code by hand, all caught by its tests.
@@ -21,7 +32,7 @@ are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's number
     to read a test that passes at once against the code. No check sees this. Cost: a few calls.
   - **Recurs, blocked (`bootstrap.1`):** /bootstrap ran `check_specs.py` unasked and was refused, as in d561234, so its new specs
     weren't checked. It said so. Second full run. Fixed after this run: the check is
-    now part of step 7, and the harness approves it as a user would. **Not run with a model:** watch the next `bootstrap.1`.
+    now part of step 7, and the harness approves it as a user would. Confirmed on 215c961, above.
   - **Small, one-step.1:** that a File Name may still be `new` is a choice nobody confirmed. It is in the hand-over and under
     Implementation, but not under **Decisions** and not marked.
   - **Cost, against d561234 (same model, one run each):** the four builds 7.4 min and 59.9k output tokens, against 10.0 and
