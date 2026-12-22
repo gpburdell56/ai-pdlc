@@ -228,6 +228,9 @@ def decisions():
     pkg = (S, I, A)
     check("the always-on rule for a change stays short: at most 650 words (the pdlc rule was 2,100)",
           lambda: len(text(I / "change.instructions.md").split()) <= 650)
+    check("what to do with a test that passes at once is written once, in the coding rule, and /build points there",
+          set(mentions(r"passes at once", *pkg)) == {I / "coding.instructions.md", S / "build" / "SKILL.md"}
+          and re.search(r"passes at once.*`\.claude/rules/coding\.md`", text(S / "build" / "SKILL.md")))
     check("the always-on coding rule stays short: at most 450 words",
           lambda: len(text(I / "coding.instructions.md").split()) <= 450)
     check("the package reads no session logs: that reader is the test harness's (tests/session_stats.py)",
@@ -289,7 +292,7 @@ def decisions():
                        r"|\((small|full) only\)", *pkg, flags=0))
     check("/spec and /build show the user each fix made after the last review round",
           all("after the last round" in text(S / k / "SKILL.md") for k in ("spec", "build")))
-    check("test first leaves no paperwork: no Red: lines, no counts and no forced breaks (the cut, 2026-12-22)",
+    check("test first leaves no paperwork: no Red: lines, no counts, no script to break the code (the cut, 2026-12-22)",
           not mentions(r"\bRed:|TEST-FIRST|--test-first|break_run|passed at once|with the code broken", *pkg, flags=0)
           and not (S / "build" / "scripts").exists())
     check("/build commits the ticked Definition of done before the record's git rm, and finds unticked boxes with Grep or grep",

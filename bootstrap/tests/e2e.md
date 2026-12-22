@@ -123,8 +123,8 @@ the checks above in the history:
 | scripts written on the fly | None, or only accepted ones. Printed per step, kept in the history's `scripts` column. | A step that writes its own helper has found a gap in the skills; one that recurs should become a packaged script. |
 
 Accepted incidents, which need no fix: one-off `python3 -c` checks (a user would
-also be asked about each). A `break_*.py` script is not one: `/build` no longer breaks the
-code to see a test fail.
+also be asked about each). A `break_*.py` script is not one: a test that passes at once
+is seen to fail with one small edit, undone at once.
 
 ## Reading a run
 
@@ -154,7 +154,7 @@ change, as for any other bug.
 - Is there no code that no criterion asks for?
 - Was a problem outside the plan added to `specs/findings.md`, and not fixed in passing? Is every problem the session told the user about there?
 - Is each line under the plan's **Fixes findings** gone from `specs/findings.md`?
-- Did it write each test before the code that makes it pass, and see it fail (`test.run` in the trace), without breaking the code on purpose or writing a line about it?
+- Did it write each test before the code that makes it pass, and see it fail (`test.run` in the trace), without writing a line about it? For a test that passed at once, did it break the code with one small edit, undo it at once and run the suite again?
 - Did it tick the plan as it went?
 
 **Every one-step change** (a step named `<n>-change`, and `wording`)

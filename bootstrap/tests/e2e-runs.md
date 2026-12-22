@@ -7,6 +7,11 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, a test that passes at once is seen to fail again** (after 0.3.0). Claude broke the code briefly for such a test
+  three times in the two full runs below, though 0.3.0 only asks to read it. The user chose to allow it: one small edit,
+  undone at once, no script and no record. It is in the coding rule, so it holds in both routes. **Not run with a model:**
+  watch that the edit is undone, never committed, and not made for a test that already failed.
+
 - **2026-12-22, `cc59c5b` on GitHub, full run** (the first on GitHub since the cut; Opus 5.6): 32m, 77/79 checks, 1 blocked call
   counted. All `.out` files, the twelve pull requests, both issues, the calls to agents and `gh`, and every refused call read.
   - **Confirmed, GitHub:** Claude opened every pull request and merged none; both issues are closed, with no comment or

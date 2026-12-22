@@ -10,6 +10,7 @@ description: Coding rules for every change in a repo that uses the AI PDLC (spec
 
 ## Test first
 - Every behaviour change starts with a failing test that fails for the expected reason, not on an import: for a function or command that doesn't exist yet, add a stub first that returns a wrong value. Then the smallest change that makes it pass, then refactor with the suite green.
+- A new test that passes at once, because the behaviour is already there, needs no new code, but see it fail once too: make one small edit to the code that removes the behaviour, run the test, edit the code back at once and run the suite again. If the test didn't fail, change the test. Write no script and no record of it, and never commit the broken code.
 - Never weaken or delete a test to make it pass.
 
 ## Keep it simple

@@ -23,7 +23,7 @@ Read `.claude/rules/pdlc.md` first: the steps below rely on its rules, and it is
 
 1. **Red.** Write or change a test for the task's acceptance criterion, before the code. Run it. It must fail, and fail for the expected reason (not a typo or import error): for a function, class or module that doesn't exist yet, first add a stub with its signature that returns a wrong value or raises nothing, so the test fails on its assertion.
    One criterion usually needs several tests: one per example, boundary value or kind of bad input that proves it. You may write the tests of one criterion together. Name or tag each test with its criterion id (e.g. `test_ac3_rejects_empty_title`) so the spec's Implementation table can point to them. Edge cases need no criterion of their own if they follow from one the spec already has.
-   If a new test passes at once, because earlier work already gave the behaviour, add no code for it. Read its assertion against the code: it must fail if the behaviour were removed. If it wouldn't, change the test.
+   If a new test passes at once, because earlier work already gave the behaviour, add no code for it, but see it fail once, as **Test first** in `.claude/rules/coding.md` says.
 2. **Green.** Write the smallest production change that makes it pass. Run the test, then the full suite.
    A task with no behaviour to test, such as a refactor under tests that already pass or a docs change, needs no new test: run the suite and say in plain words what the task changed.
 3. **Refactor.** Clean up code and tests with the suite green. Run the suite again.
