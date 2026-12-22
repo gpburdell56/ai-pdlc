@@ -8,7 +8,7 @@ Status: draft of 2026-12-22, to refine. Not built. It gets a repo of its own, an
 The application where colleagues answer customers and work on jobs, from a customer's request to the order at a supplier. An agent sorts, works
 and drafts; a person approves, edits or rejects; only then is anything sent. It handles two kinds of work:
 
-- **Loose messages** on WhatsApp and email: a copy comes in, the reply agent drafts an answer. Related chats and threads are grouped under one topic.
+- **Loose messages** on WhatsApp and email: a copy comes in, the reply agent drafts an answer.
 - **Jobs:** the job agent works on a job's spec and the documents built from it, with the [quote-to-order](quote-to-order.md) package.
 
 The knowledge of the work is not in the app:
@@ -30,8 +30,8 @@ Words are used as [glossary.md](glossary.md) defines them.
 | Reply agent | A Claude Managed Agent. Labels, works and drafts for one conversation that isn't about a job |
 | Job agent | A Managed Agent with the quote-to-order package. Does one step of one job |
 | Reviewer | A Managed Agent of its own. Judges one document of a job |
-| Triage agent | A separate Managed Agent. Suggests the topic, never drafts replies |
-| Postgres | Active conversations, drafts, topics and links; jobs, document versions, approvals |
+| Triage agent, later | A separate Managed Agent. Suggests the topic, never drafts replies |
+| Postgres | Active conversations, drafts, links to jobs; jobs, document versions, approvals |
 | S3 | Finished conversations; the jobs' files |
 | Web app | Where a person sees what waits for them, with its recipients and sources, and decides |
 
@@ -41,7 +41,7 @@ flowchart LR
   EM[Email] <--> B
   U[Web app] <--> B
   B <--> R[Reply agent sessions]
-  B <--> T[Triage agent]
+  B <-.-> T[Triage agent, later]
   B <--> JA[Job agent sessions]
   B --> RV[Reviewer sessions]
   B <--> P[(Postgres)]
@@ -136,6 +136,18 @@ sequenceDiagram
 - **If a session fails** or reaches its budget, the job shows "stopped, needs a look", with a button to run the step again. Nothing is lost, because each
   document was stored when it was saved.
 
+## Which job a message belongs to
+
+Decided 2026-12-22: **a message is linked to a job itself, not through its conversation or a topic.** One WhatsApp chat can be about two jobs, and one job can have
+messages by WhatsApp and email.
+
+1. **Certain:** a reply in the thread of an email we sent for a job, or a message with the job's number from that job's customer or supplier. Linked by itself.
+2. **Likely:** the sender has one open job. The bridge suggests it, and a colleague confirms.
+3. **Otherwise** a colleague picks a job, starts a new one, or says it belongs to none. Then it goes to the reply agent.
+
+A session sees only confirmed links, since a wrong one could show one customer's information to another. A link can be undone. A message can belong to more
+than one job.
+
 ## The job agent's tools
 
 Anthropic's guidance is that an agent that reads outside text should have no powerful tool. So the job agent can read files, and call four narrow tools that the
@@ -219,13 +231,9 @@ Plain words throughout: *draft*, *waiting for approval*, *sent*. No version hash
   email it is the thread.
 - **Agent session:** Claude's working context. A conversation can have several over time: a long one is replaced with a summary, one
   fails, or the agent's instructions change. Only one is active.
-- **Topic:** a project, order or other goal. Topics and conversations are many-to-many.
-- **Job:** a topic with files, a customer and suppliers. Its messages come through `conversation_topics`. Because they are from both
-  sides, its brief and files never go to a reply agent: a supplier's price could end up in a customer's chat.
-- **Three kinds of session.** A conversation session drafts replies. A topic session works across conversations, on a summary or a
-  plan, and never replies to customers. A job session does one step of a job.
-- **The brief** is a topic's current state, decisions and next steps. Sessions share it, not each other's transcripts. An update is
-  saved only if `brief_version` has not changed since it was read.
+- **Job:** a customer's request with its files, messages and suppliers. Its messages are from both sides, so its files never go to a reply
+  agent: a supplier's price could end up in a customer's chat.
+- **Two kinds of session.** A conversation session drafts replies. A job session does one step of a job.
 
 ```sql
 CREATE TABLE customers (
@@ -296,26 +304,9 @@ CREATE TABLE messages (
   UNIQUE (channel, external_id)     -- rejects duplicates
 );
 
-CREATE TABLE topics (
-  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  title         text NOT NULL,
-  status        text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
-  brief         text NOT NULL DEFAULT '',
-  brief_version int  NOT NULL DEFAULT 1
-);
-
-CREATE TABLE conversation_topics (
-  conversation_id uuid NOT NULL REFERENCES conversations(id),
-  topic_id        uuid NOT NULL REFERENCES topics(id),
-  linked_by       text NOT NULL CHECK (linked_by IN ('user', 'agent', 'rule')),
-  confirmed       boolean NOT NULL DEFAULT false,  -- context is shared only when true
-  PRIMARY KEY (conversation_id, topic_id)
-);
-
 CREATE TABLE jobs (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   number       text NOT NULL UNIQUE,             -- 2027-001
-  topic_id     uuid NOT NULL UNIQUE REFERENCES topics(id),
   customer_id  uuid REFERENCES customers(id),    -- null: a purchase for ourselves
   handler_id   uuid NOT NULL REFERENCES users(id),
   outcome      text CHECK (outcome IN ('won', 'lost', 'cancelled')),
@@ -330,16 +321,23 @@ CREATE TABLE job_suppliers (
   PRIMARY KEY (job_id, supplier_id)
 );
 
+CREATE TABLE message_jobs (
+  message_id uuid NOT NULL REFERENCES messages(id),
+  job_id     uuid NOT NULL REFERENCES jobs(id),
+  linked_by  text NOT NULL CHECK (linked_by IN ('user', 'rule')),
+  confirmed  boolean NOT NULL DEFAULT false,     -- a session sees it only when true
+  PRIMARY KEY (message_id, job_id)
+);
+
 CREATE TABLE agent_sessions (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   session_id      text NOT NULL UNIQUE,   -- Claude's session ID
   conversation_id uuid REFERENCES conversations(id),
-  topic_id        uuid REFERENCES topics(id),
   job_id          uuid REFERENCES jobs(id),
   status          text NOT NULL CHECK (status IN ('active', 'ended', 'deleted')),
   started_at      timestamptz NOT NULL DEFAULT now(),
   ended_at        timestamptz,
-  CHECK (num_nonnulls(conversation_id, topic_id, job_id) = 1)
+  CHECK (num_nonnulls(conversation_id, job_id) = 1)
 );
 
 CREATE UNIQUE INDEX one_active_session
@@ -412,7 +410,36 @@ A job's items are in its spec, not in a table: the check script reads them there
 A job's state isn't stored: it follows from its documents, approvals and open questions, so the two can't disagree. A document is **outdated** when its `spec_version` is
 lower than the current spec's.
 
-## Finding the topic
+## Later: topics
+
+Decided 2026-12-22: not in the first versions. A topic groups messages about one goal that isn't a job, such as a complaint or a question about a delivery. Until
+then, messages without a job are grouped only by customer. A message about a job needs no topic.
+
+- **The brief** is a topic's current state, decisions and next steps. Sessions share it, not each other's transcripts. An update is
+  saved only if `brief_version` has not changed since it was read.
+- **A third kind of session** works on a topic across conversations, on a summary or a plan, and never replies to customers.
+
+```sql
+CREATE TABLE topics (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title         text NOT NULL,
+  status        text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+  brief         text NOT NULL DEFAULT '',
+  brief_version int  NOT NULL DEFAULT 1
+);
+
+CREATE TABLE message_topics (
+  message_id uuid NOT NULL REFERENCES messages(id),
+  topic_id   uuid NOT NULL REFERENCES topics(id),
+  linked_by  text NOT NULL CHECK (linked_by IN ('user', 'agent', 'rule')),
+  confirmed  boolean NOT NULL DEFAULT false,     -- context is shared only when true
+  PRIMARY KEY (message_id, topic_id)
+);
+```
+
+`agent_sessions` then gets a `topic_id`, and its check allows it.
+
+### Finding the topic
 
 ```mermaid
 sequenceDiagram
@@ -421,7 +448,7 @@ sequenceDiagram
   participant B as Bridge
   participant T as Triage agent
   participant U as Approver
-  CH->>B: First message of a conversation
+  CH->>B: First message about something new, no job
   B->>P: Find candidate topics
   P-->>B: Shortlist
   B->>T: Message and shortlist
@@ -484,6 +511,8 @@ period.
 **When a customer asks for deletion:** cancel drafts, then delete all their sessions, any memories and uploaded files, their rows,
 their S3 files (every version) and mentions in topic briefs. Backups, logs and the chat in the app need their own step.
 
+**A message linked to an open job isn't deleted,** even when its conversation is archived. It goes with the job.
+
 **A job's files** stay until the job is closed and its retention period is over. A job session, and the files uploaded for it, are deleted 7 days *(assumed)*
 after its results are stored.
 
@@ -530,11 +559,11 @@ step is usable by itself.
 
 1. **Jobs by hand.** Login, new job, the job agent, check, review, approval; copy or download, and "sent". Up to the RFQ.
 2. **Quotes, comparison and bid.** Quotes are uploaded.
-3. **Email,** out first, then in, matched to its job by hand.
+3. **Email,** out first, then in, linked to its job by the rules above.
 4. **Orders,** rule changes from the app, closing a job.
-5. **WhatsApp in,** stored and labelled, then drafts with approval.
+5. **WhatsApp in,** stored, labelled and linked to jobs, then drafts with approval.
 6. **Archiving,** tested on a restore, before anything is deleted.
-7. **Topics** with a brief written by hand, then triage with every link confirmed.
+7. **Topics** for what isn't a job, with a brief written by hand, then triage with every link confirmed.
 8. **Automatic sending** of low-risk replies, such as opening hours, and automatic links by exact order number, once about 100 recorded
    decisions *(assumed)* show they are right. Money, complaints and commitments always need a person.
 
@@ -555,7 +584,7 @@ Editing documents together, a customer portal, reports, invoices, links to accou
 4. **How many people will use it,** and do outside reps get access? If so, they may see only their own jobs.
 5. **Which WhatsApp provider?** Do Meta's rules on AI allow this use? They restrict general-purpose assistants, so read the terms first.
 6. **Must transcripts stay in our account from day one?** Then self-host from the start, and find another way in for the package.
-7. **Does a topic belong to one customer, or span several?** A job has one. Spanning needs a mark on each fact in the brief: who may see it.
+7. **Does a topic,** once there are any, belong to one customer or span several? Spanning needs a mark on each fact in the brief: who may see it.
 8. **How long are archives and jobs kept,** and what must be kept by law?
 9. **How are customers and suppliers told** that AI helps with their messages?
 10. **Does an email thread need its own list of participants,** instead of one customer or supplier and `metadata`?

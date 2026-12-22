@@ -20,8 +20,7 @@ erDiagram
   JOB ||--o| CUSTOMER_ORDER : "is won by"
   JOB ||--o{ SUPPLIER_ORDER : "is placed with"
   SUPPLIER ||--o{ SUPPLIER_ORDER : receives
-  JOB ||--|| TOPIC : "has its messages under"
-  TOPIC }o--o{ CONVERSATION : groups
+  JOB }o--o{ MESSAGE : "is discussed in"
   CONVERSATION ||--|{ MESSAGE : contains
   JOB ||--o{ SESSION : "is worked on in"
 ```
@@ -33,7 +32,7 @@ Four pairs that are easy to mix up:
 | | | The difference |
 | --- | --- | --- |
 | **Quote** | **Bid** | A quote comes in, from a supplier to us. A bid goes out, from us to the customer |
-| **Topic** | **Job** | A topic groups messages about one goal. It gets a job when there is something to quote. Every job has one topic; many topics never have a job |
+| **Job** | **Conversation** | A job is work, a conversation is a channel. One chat can be about two jobs, so each message is linked to its job, not the whole conversation |
 | **Conversation** | **Session** | A conversation is between people. A session is Claude at work, and nobody outside sees it |
 | **Check** | **Review** | A script checks what can be calculated. An agent reviews what needs judgement. Neither is an approval: only a person approves |
 
@@ -47,7 +46,7 @@ Types: **domain term**, **actor**, **component**. *Where* says who needs the wor
 | Approver | actor | Whoever has the role that an approval needs: the job's handler or the owner | both |
 | Bid | domain term | What we offer the customer: price and terms for the items in the spec. Not "quote" or "offer" | both |
 | Bridge | component | The app's service: routes messages, runs agents, checks, sends. Colleagues never see the word | app |
-| Brief | domain term | A topic's current state, decisions and next steps, in a few lines | app |
+| Brief | domain term | Later: a topic's current state, decisions and next steps, in a few lines | app |
 | Check | domain term | The script's result on a document: totals, missing fields, agreement with the spec, the approval needed | both |
 | Colleague | actor | Anyone at the company who uses the app | both |
 | Comparison | domain term | The quotes for one spec version on the same basis, with a recommendation, and later the choice and its reason. Internal | both |
@@ -71,7 +70,7 @@ Types: **domain term**, **actor**, **component**. *Where* says who needs the wor
 | Spec | domain term | The job's items, requirements and decisions: the source its documents are built from. Internal | both |
 | Supplier | actor | Who makes or sells us the goods. Not "factory" or "vendor" | both |
 | Supplier order | domain term | Our order to a supplier. Our "PO" | both |
-| Topic | domain term | A goal that messages are grouped under, within or across conversations | app |
+| Topic | domain term | Later: a goal that isn't a job, such as a complaint, that messages are grouped under | app |
 | Version | domain term | One saved state of a document. Never changed: a change is the next version. Not "revision" | both |
 
 "Order" alone isn't used: it is a customer order or a supplier order.
