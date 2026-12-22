@@ -10,10 +10,10 @@ checks: no-new-capability, specs-valid, plan-committed, plan-removed, build-reco
 ## Why
 One open change per capability doesn't cover this: the changes are to 001 and 002, but
 both capabilities take their 50-character limit from the same component, so both changes
-rewrite the same guarantees, decision and function. /spec looks at the open changes of
-every capability that uses a component, but here neither branch is pushed when the other
-starts. Whichever merges second conflicts, in the specs and in the code, after its plan
-is gone. Both limits must hold at the end: 60 characters for a Slug, 80 for a File Name.
+rewrite the same guarantees, decision and function. /spec looks only for an open change to
+its own capability, so neither waits for the other. Whichever merges second conflicts, in
+the specs and in the code, after its plan is gone, and /sync combines them. Both limits
+must hold at the end: 60 characters for a Slug, 80 for a File Name.
 
 ## Requests
 1. /spec 001 make the Slug length limit 60 characters instead of 50. File Names keep their own limit.
