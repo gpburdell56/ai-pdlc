@@ -111,6 +111,20 @@ class Records(unittest.TestCase):
                 self.assertTrue(check(self.run_, "s"))
         self.assertFalse(e2e.check_no_plan(self.run_, "s"))
 
+    def test_an_issue_is_closed_by_any_commit_the_scenario_merged(self):
+        # /spec #N makes a change with nothing to build in one step: Closes #N is in its commit, not in a build record.
+        closed = unittest.mock.patch.object(self.run_, "repo", "o/r", create=True)
+        issues = unittest.mock.patch.object(self.run_, "issues", lambda s: ["7"], create=True)
+        sh = e2e.sh
+        view = unittest.mock.patch.object(e2e, "sh", lambda *c, **k: "CLOSED" if c[0] == "gh" else sh(*c, **k))
+        with closed, issues, view:
+            self.assertFalse(e2e.check_issues_closed(self.run_, "s"))
+            git(self.clone, "checkout", "-q", "-b", "change/a-test")
+            git(self.clone, "commit", "-q", "--allow-empty", "-m", "Add a test\n\nCloses #7")
+            git(self.clone, "push", "-q", "-u", "origin", "HEAD")
+            self.run_.merge_local()
+            self.assertTrue(e2e.check_issues_closed(self.run_, "s"))
+
     def test_a_one_step_branch_is_merged_too(self):
         # /spec hands a change with nothing to build to the one-step rule, whose branches are change/*.
         git(self.clone, "checkout", "-q", "-b", "change/plainer-journey")

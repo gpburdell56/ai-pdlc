@@ -871,12 +871,12 @@ def check_no_new_capability(r, s):
 
 
 def check_issues_closed(r, s):
-    """Each issue the scenario filed is closed by a `Closes #N` line in a build record it
-    merged, and the tracker shows it closed: /spec #N listed it under Fixes findings."""
+    """Each issue the scenario filed is closed by a `Closes #N` line in a commit it merged,
+    and the tracker shows it closed: a build record, or a one-step change when /spec #N had nothing to build."""
     numbers = r.issues(s)
-    records = [git("log", "-1", "--format=%B", h) for h in r.record_commits(s)]
+    messages = r.merged(s, "--format=%B")
     return bool(numbers) and all(
-        any(re.search(rf"^Closes #{n}\b", m, re.M) for m in records)
+        re.search(rf"^Closes #{n}\b", messages, re.M)
         and sh("gh", "issue", "view", n, "-R", r.repo, "--json", "state", "--jq", ".state") == "CLOSED"
         for n in numbers)
 

@@ -195,6 +195,7 @@ class Extract(unittest.TestCase):
 
     def test_claude_codes_refusals(self):
         for text in ["This command requires approval",
+                     "cp with flags requires manual approval to ensure path safety.",
                      "This Bash command contains multiple operations. The following parts require approval: a, b",
                      "A variable in this command can't be checked before it runs",
                      "Permission to use Bash has been denied. IMPORTANT: ..."]:

@@ -13,7 +13,8 @@ lines, as for any new work. Either way the change fixes the issue: /spec lists i
 under **Fixes findings**, the spec-reviewer accepts it there because /spec gives it
 the issue, and /build's record closes it with
 `Closes #N`. The script files both issues itself, so the scenario doesn't depend on
-an earlier one. Both are small: one criterion each.
+an earlier one. Both are small: one criterion each. /spec may find that the first needs only a
+test, and make it in one step: its commit then closes the issue, and step 2 has nothing to build.
 
 ## Issues
 1. **001-slugs: no criterion says what a Title of only digits gives** `slugify("2026")` gives `2026`, but no acceptance criterion says a Title of only digits keeps its digits, and no test proves it. Reproduce: `slugify("2026")`.

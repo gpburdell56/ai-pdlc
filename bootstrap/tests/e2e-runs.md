@@ -7,6 +7,23 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-22, `cc59c5b` on GitHub, full run** (the first on GitHub since the cut; Opus 5.6): 32m, 77/79 checks, 1 blocked call
+  counted. All `.out` files, the twelve pull requests, both issues, the calls to agents and `gh`, and every refused call read.
+  - **Confirmed, GitHub:** Claude opened every pull request and merged none; both issues are closed, with no comment or
+    label added, and no `gh` call was refused. A 502 from GitHub while opening one was checked, not blindly retried.
+  - **Confirmed for the first time:** a second review round is a new `Agent` call (`shared-component.1`). Its BLOCKER was real, a
+    Greek capital sigma that lower case treats differently, and /spec ran the case before it fixed the spec. /build added three
+    findings of its own over two scenarios, and three full retros ran with their reviewer; none proposed a lesson.
+  - **Miss `issues-closed`, the harness, fixed:** /spec #119 found that AC1 already covers the case, so it added only a test, in
+    one step, with `Closes #119` in the commit. The check looked only in build records. /build then had nothing to do and said so.
+  - **Miss, blocked (`fix-issues.2`):** `git ls-remote`, in that same step with nothing to build. Accepted, and not
+    added to the rules: its `--upload-pack` option can run a command.
+  - **Not counted, fixed:** /bootstrap's `cp -n` was refused with "requires manual approval", which the log reader didn't know.
+  - **Recurs, code broken on purpose** to see a test fail that passed at once (`fix-issues.1`, one step), and undone.
+  - **Scripts on the fly:** five of the six are about Unicode, the project's own question. `edit_spec.py` (`one-step.1`) edits the spec,
+    against the `change` rule. It was seen before; watch.
+  - **Still not run with a model:** `(review open)`, an accepted BLOCKER's line, a lesson written in the constitution.
+
 - **2026-12-22, `215c961 local`, `one-step-merge`** (its first run with a model) **and `bootstrap`**, side by side (Opus 5.6):
   3m, 13/13 and 0.7m, 5/5; 0 blocked calls, no script on the fly. Outputs, tool calls, records and the merged code read.
   - **Fixed, bootstrap:** it ran `check_specs.py` before the commit, not refused, 0 errors.

@@ -32,7 +32,7 @@ TEST_FAILED = re.compile(r"^[\s\d]*(?:FAILED|ERRORS?)\b|^=+ .*\b\d+ (?:failed|er
 SUBCOMMANDS = {"git", "gh", "python", "python3", "npm", "pnpm", "yarn", "uv", "pip", "cargo", "go", "make"}
 VERDICT = re.compile(r"VERDICT: (.+)")
 # Claude Code's own wording when it refuses a tool call (not a command's own errors).
-DENIED = re.compile(r"requires? approval|Permission to use \w+ has been denied|can.t be checked before it runs"
+DENIED = re.compile(r"requires? (?:manual )?approval|Permission to use \w+ has been denied|can.t be checked before it runs"
                     r"|general rule")
 SCRIPT_FILE = re.compile(r"\.(py|sh)$")
 REDIRECT = re.compile(r"(?:>|\btee\s+(?:-a\s+)?)\s*([^\s;|&<>]+\.(?:py|sh))\b")
