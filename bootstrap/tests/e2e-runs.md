@@ -7,6 +7,29 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-21, `5be5574 local jobs2 grounding`** and **`stopped-plan`**, side by side
+  (the package as in d561234, Opus 5.6): 2m, 16/16 and 6m, 18/18; 0 blocked calls, 1
+  script written on the fly.
+  - **Confirmed, grounding:** /spec wrote `Size: small — 001-slugs: …` after 8 calls,
+    before any edit, then added Caller, Slug and Title on its branch and measured
+    small, with the added terms in its Measured line. It asked no grounding question
+    (headless) and told the user to check the definitions. Short retro.
+  - **Confirmed, stopped-plan:** /build committed task 1, stopped before task 2, named
+    the decisions the new rule reverses and gave the /spec command. The second /spec
+    amended the plan on the same branch, kept the ticked task and measured the whole
+    change. The second /build started at the first unticked task. The record counts all
+    4 tasks and 13 tests, and the retro says what the stop cost (nothing redone).
+  - **Recurs, size not told to the user:** neither /spec in stopped-plan gave an
+    estimate; the first says only "measures as full size" at the end. With the
+    d561234 run that is 5 of 8 /spec runs.
+  - **Recurs, records:** both /spec runs in stopped-plan applied the reviewer's
+    suggestions after its last round and recorded only `suggestions left open: none`.
+    With the d561234 run, 4 of the 5 that applied some don't record it.
+  - **Recurs, a script to edit the spec:** stopped-plan's first /spec wrote
+    `edit_spec.py`, then told the user it should have used Edit, and checked the
+    diff. Its commit's Findings say none. The second of its kind, after `retarget.py`
+    (4c7c67a, one-open-change).
+
 - **2026-12-21, `d561234 local jobs2`** (tests 754d96c to d561234: the short retro,
   the package part of a retro only on package trouble, one `Red:` form with exact
   test names, the size said once as an estimate): 17m, 76/77 checks, 1 blocked call,
