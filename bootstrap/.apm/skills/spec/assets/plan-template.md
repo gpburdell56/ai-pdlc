@@ -46,14 +46,8 @@
 ## Tasks
 <!-- Ordered, small; each is one or a few red → green → refactor cycles and names its AC ids.
      Include tasks to change or remove the tests of criteria that changed or were removed.
-     /build writes a Red: line under its task for the tests it saw fail, by their exact names, so
-     that `check_specs.py --test-first` can count them for the record. A task /build adds for a
-     criterion listed here is marked (added) after its ids:
-     - [x] (AC3) …
-       - Red: test_ac3_rejects_empty_title — no ValueError raised
-     A test you expect to pass at once gets a Red: line too, once /build has seen it fail with
-     the code broken, so don't write in a task that it has none. Only a test whose call alone
-     changes, with the same values and assertions, needs none. -->
+     A task /build adds for a criterion listed here is marked (added) after its ids:
+     - [x] (AC3) (added) … -->
 - [ ] (ACn) …
 
 ## Definition of done

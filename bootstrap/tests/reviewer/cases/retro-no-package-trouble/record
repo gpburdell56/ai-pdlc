@@ -2,7 +2,6 @@ Build 001: a Title with no letters or digits is an error
 
 Review: 2 rounds, ready (BLOCKERs: proof: the test only checked that slugify raises, not the message, fixed in round 1; suggestions left open: none)
 Process: 1 tasks (0 added: none)
-TEST-FIRST 1 of 1 tests seen failing first (0 passed at once, 0 of them seen failing with the code broken)
 Tests: tests/test_slug.py
 Files: textkit/slug.py, tests/test_slug.py
 Findings:

@@ -3,7 +3,6 @@
 
 Usage: python3 check_specs.py [repo_root]
        python3 check_specs.py --index [repo_root]
-       python3 check_specs.py --test-first specs/plans/NNN-<change>.md
 
 Reads specs/glossary.md, specs/NNN-slug/spec.md and specs/components/*.md and
 reports broken links between them, and headings that don't say which kind of
@@ -26,22 +25,6 @@ without reading every spec:
     INDEX <n> capabilities, <m> components; next folder number <NNN>
     001-slugs: Slugs — <summary> (components: title-normaliser)
     component title-normaliser: Title normaliser — <summary> (used by: 001-slugs)
-
-With --test-first, reads the Red: lines /build wrote under the plan's tasks and
-prints the counts for the record, then each test that passed at once and was
-never seen failing with the code broken (`; fails with`):
-
-    TEST-FIRST <k> of <n> tests seen failing first (<m> passed at once, <b> of them seen failing with the code broken)
-      - Passed at once, never seen failing: test_ac3_blank
-
-A line names its tests exactly, then says why they fail; a name with a space or
-comma goes in backticks. A name seen twice is one test:
-
-    Red: test_ac3_empty, test_ac3_blank — no ValueError raised
-    Red: test_ac3_tabs — passed at once; fails with the strip() call removed
-
-It lists a line it can't read, such as a count or a pattern (`3 test_ac3_*
-tests`), and exits 1.
 """
 import re
 import subprocess
@@ -448,59 +431,7 @@ class Checker:
         return self.problems
 
 
-# The Red: lines /build writes under its plan's tasks: exact test names, then why they fail.
-# The test harness's log reader uses these too, so the record and its checks count alike.
-RED = re.compile(r"^[^A-Za-z\n]*(Red: .*?)\s*$", re.M)
-NAME = r"(?:`[^`]+`|[^\s,`*]+)"
-NAMED = re.compile(rf"Red: ({NAME}(?:, *{NAME})*) +[—–-]+ +(.+)")
-
-
-def red_lines(text):
-    """Each Red: line in text, in order: dicts with its line, tests (names, none when it can't be
-    read), reason, once (passed at once) and broken (seen failing with the code broken)."""
-    found = []
-    for line in RED.findall(text):
-        m = NAMED.fullmatch(line)
-        names = [n.strip("`") for n in re.findall(NAME, m.group(1))] if m else []
-        if any("*" in n and " " not in n for n in names):  # a pattern in backticks
-            names = []
-        reason = m.group(2) if names else ""
-        once = reason.startswith("passed at once")
-        found.append({"line": line, "tests": names, "reason": reason, "once": once,
-                      "broken": once and re.search(r"\bfails? (with|when)\b", reason) is not None})
-    return found
-
-
-def tally(lines):
-    """(tests seen failing first, tests that passed at once, those of them seen failing with the code
-    broken), as lists of names. A name counts once, by its first line."""
-    first, broken = {}, set()
-    for line in lines:
-        for name in line["tests"]:
-            first.setdefault(name, line["once"])
-            if line["broken"] or not line["once"]:
-                broken.add(name)
-    once = [n for n, o in first.items() if o]
-    return [n for n, o in first.items() if not o], once, [n for n in once if n in broken]
-
-
-def test_first(plan):
-    """The lines --test-first prints, and whether it could read every Red: line."""
-    lines = red_lines(Checker.strip_comments(Path(plan).read_text()))
-    red, once, broken = tally(lines)
-    out = [f"TEST-FIRST {len(red)} of {len(red) + len(once)} tests seen failing first "
-           f"({len(once)} passed at once, {len(broken)} of them seen failing with the code broken)"]
-    out += [f"  - Passed at once, never seen failing: {n}" for n in once if n not in broken]
-    unread = [line["line"] for line in lines if not line["tests"]]
-    out += [f"  - Can't read, write `Red: <test name>, <test name> — <why>`: {line}" for line in unread]
-    return out, not unread
-
-
 def main(argv):
-    if len(argv) > 2 and argv[1] == "--test-first":
-        lines, readable = test_first(argv[2])
-        print("\n".join(lines))
-        return 0 if readable else 1
     if len(argv) > 1 and argv[1] == "--index":
         root = Path(argv[2] if len(argv) > 2 else ".")
         if not (root / "specs").is_dir():

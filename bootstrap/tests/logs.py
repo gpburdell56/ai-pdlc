@@ -35,8 +35,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".apm" / "skills" /
 from session_stats import (DENIED, SKILLS, _add_tokens, _iso, _load, _scan, _ts, extract,  # noqa: E402,F401
                            incidents, short, task_costs, tokens)
 
-from check_specs import tally  # noqa: E402  (session_stats.py put its folder on the path)
-
 HERE = Path(__file__).resolve().parent
 
 
@@ -291,15 +289,6 @@ def summary(events, since=None):
         lines.append(f"- {name}: {n} run{'s' * (n != 1)}, {a['rounds']} round{'s' * (a['rounds'] != 1)}; BLOCKERs: {b}")
     if not agents:
         lines.append("- none")
-
-    lines += ["", "**Test first**"]
-    red = passed = broken = 0
-    for _, evs in runs:
-        first, once, seen = tally([{"tests": e["tests"], "once": e["event"] != "test.red", "broken": e.get("broken")}
-                                   for e in evs if e["event"] in ("test.red", "test.passed-at-once")])
-        red, passed, broken = red + len(first), passed + len(once), broken + len(seen)
-    lines.append(f"- Tests seen failing before passing: {red} of {red + passed}; passed at once: {passed} "
-                 f"(seen failing with the code broken: {broken})")
 
     lines += ["", "**Files read** (what each Read returned, the runs' subagents included)"]
     reads = [e for e in events if e["event"] == "file.read"]

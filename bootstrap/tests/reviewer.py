@@ -229,7 +229,7 @@ def prompt(case, repo=None):
                 f"The user's request: {(case / 'request').read_text().strip()} The user's answers: none, nothing was asked.")
     if is_merge(case):
         return (f"Review this merge, which isn't committed yet. The branch: {branch(case)}. The default branch, "
-                "merged into it: origin/main. The user's answers: none were asked. Tests the merge adds: none.")
+                "merged into it: origin/main. The user's answers: none were asked.")
     if agent(case) == "acceptance-reviewer":
         return (f"Review the finished work. The plan: specs/plans/{plan(case).name}. "
                 f"Changed files: {', '.join(built_files(case))}.")

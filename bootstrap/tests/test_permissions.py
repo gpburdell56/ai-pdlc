@@ -24,7 +24,6 @@ class Rules(unittest.TestCase):
                      "Bash(python3 .claude/skills/sync/scripts/open_branches.py:*)",
                      "Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)",
                      "Bash(python3 .claude/skills/spec/scripts/open_items.py:*)",
-                     "Bash(python3 .claude/skills/build/scripts/break_run.py:*)",
                      "Bash(python3 .claude/skills/retro/scripts/session_stats.py:*)"):
             self.assertIn(rule, allow)
         self.assertFalse(any("issue.py" in r for r in allow))

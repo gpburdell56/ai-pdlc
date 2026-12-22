@@ -1,2 +1,2 @@
 #5 /build's record commit fails: git rm refuses the plan while its ticked Definition-of-done boxes aren't committed
-#6 check_specs.py --test-first misreads a Red line with two patterns
+#6 check_specs.py --index leaves out a component with no Used by section

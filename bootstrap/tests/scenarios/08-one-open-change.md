@@ -1,7 +1,7 @@
 ---
 starts from: small
 in full run: no
-checks: one-plan, plan-removed, build-record, process-counts, tests-counted, git-writes-clean, reviewers-ran, all-merged
+checks: one-plan, plan-removed, build-record, git-writes-clean, reviewers-ran, all-merged
 ---
 # One open change: a second change to a capability waits for the first
 

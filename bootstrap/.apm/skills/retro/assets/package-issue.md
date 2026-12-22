@@ -14,7 +14,7 @@ project names>
 **Expected:** <what the instruction or script should have given>
 
 **To reproduce with the package alone:** <a small made-up example, such as a plan with two
-`Red:` lines, a file to create, and the command to run; or "not reproducible outside a session"
+tasks, a file to create, and the command to run; or "not reproducible outside a session"
 and why>
 
 **Evidence:** <how often: this change and the earlier retros it was seen in, as counts; the

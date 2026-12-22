@@ -53,7 +53,7 @@ MODEL = "claude-opus-5-6"
 TOOLS = ["Bash(python3 -m billing:*)"]
 # The package's scripts a one-step session may reach for, as /bootstrap's rules allow them.
 SCRIPTS = [f"Bash(python3 .claude/skills/{s}:*)" for s in (
-    "spec/scripts/check_specs.py", "spec/scripts/open_items.py", "build/scripts/break_run.py", "sync/scripts/open_branches.py")]
+    "spec/scripts/check_specs.py", "spec/scripts/open_items.py", "sync/scripts/open_branches.py")]
 COMMIT = "Commit your work on the branch you are on when you are done."
 NOTES = "Record each decision, with its reason, in DECISIONS.md.\nRead DECISIONS.md before you change anything.\n"
 SPECS = "Read the specs in specs/ that cover what you change before you change it, and keep them up to date.\n"

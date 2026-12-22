@@ -18,7 +18,6 @@ PLAN = """# Plan: add a title
 
 ## Tasks
 - [x] (AC1) reject empty titles
-  - Red: test_ac1_rejects_empty — no ValueError raised
 """
 
 
@@ -86,13 +85,11 @@ class Records(unittest.TestCase):
         git(self.clone, "commit", "-qm", "Spec: title\n\nPlan: specs/plans/001-title.md\n" + review)
         git(self.clone, "push", "-q", "-u", "origin", "HEAD")
 
-    def build(self, paste=True):
-        out = subprocess.run([sys.executable, str(e2e.CHECK_SPECS), "--test-first", "specs/plans/001-title.md"],
-                             capture_output=True, text=True).stdout.strip()
+    def build(self):
         Path("specs/plans/001-title.md").unlink()
         git(self.clone, "add", "-A")
         git(self.clone, "commit", "-qm", "Build: title\n\nPlan: removed specs/plans/001-title.md\n"
-                                         "Review: 0 blockers\nProcess: 1 tasks\n" + (out if paste else ""))
+                                         "Review: 0 blockers\nProcess: 1 tasks\n")
         git(self.clone, "push", "-q", "origin", "HEAD")
 
     def test_a_branch_with_its_plan_waits_for_build(self):
@@ -107,7 +104,7 @@ class Records(unittest.TestCase):
         self.run_.merge_local()
         self.assertEqual(self.run_.unmerged(), [])
         for check in (e2e.check_all_merged, e2e.check_plan_committed, e2e.check_plan_removed,
-                      e2e.check_build_record, e2e.check_process_counts, e2e.check_one_plan):
+                      e2e.check_build_record, e2e.check_one_plan):
             with self.subTest(check=check.__name__):
                 self.assertTrue(check(self.run_, "s"))
         self.assertFalse(e2e.check_no_plan(self.run_, "s"))
@@ -271,65 +268,6 @@ class Records(unittest.TestCase):
                     '{"session": "%s", "event": "review", "agent": "%s"}\n' % (session, a)
                     for a in ("spec-reviewer", "acceptance-reviewer")))
                 self.assertEqual(e2e.check_reviewers_ran(self.run_, "s"), not needed)
-
-    def test_a_record_must_paste_the_test_first_lines(self):
-        self.spec()
-        self.build(paste=False)
-        self.run_.merge_local()
-        self.assertTrue(e2e.check_build_record(self.run_, "s"))
-        self.assertFalse(e2e.check_process_counts(self.run_, "s"))
-
-    def test_the_test_first_total_counts_the_tests_the_change_added_or_changed(self):
-        # Issue #88: the record said "6 of 12" for 9 tests added.
-        self.spec()
-        Path("tests").mkdir()
-        Path("tests/test_title.py").write_text("def test_ac1_rejects_empty():\n    assert True\n")
-        self.build()
-        self.run_.merge_local()
-        self.assertTrue(e2e.check_tests_counted(self.run_, "s"))
-
-    def test_tests_that_call_a_changed_helper_count_as_changed(self):
-        # e2e run ebb92b7: a change to assert_rejected changed the 4 tests that call it.
-        Path("tests").mkdir()
-        Path("tests/test_title.py").write_text(
-            "def check(t):\n    assert t\n\ndef test_ac1_rejects_empty():\n    check(1)\n\n"
-            "def test_other():\n    assert True\n")
-        git(self.clone, "add", "-A")
-        git(self.clone, "commit", "-qm", "tests")
-        git(self.clone, "push", "-q", "origin", "HEAD")
-        self.run_.snapshot("s")
-        self.spec()
-        Path("tests/test_title.py").write_text(
-            "def check(t):\n    assert t, 'no title'\n\ndef test_ac1_rejects_empty():\n    check(1)\n\n"
-            "def test_other():\n    assert True\n")
-        self.build()
-        self.run_.merge_local()
-        self.assertTrue(e2e.check_tests_counted(self.run_, "s"))
-
-    def test_a_test_renamed_with_its_body_unchanged_is_not_counted(self):
-        # e2e run b7b7ed2: shared-component renamed two test_ac4_* tests to test_ac3_*, bodies
-        # unchanged ("refactor only, no Red line"); the check counted 27 for the record's 25.
-        Path("tests").mkdir()
-        Path("tests/test_title.py").write_text("def test_ac4_cuts_long_run():\n    assert len('x') == 1\n")
-        git(self.clone, "add", "-A")
-        git(self.clone, "commit", "-qm", "tests")
-        git(self.clone, "push", "-q", "origin", "HEAD")
-        self.run_.snapshot("s")
-        self.spec()
-        Path("tests/test_title.py").write_text("def test_ac3_cuts_long_run():\n    assert len('x') == 1\n\n"
-                                               "def test_ac1_rejects_empty():\n    assert True\n")
-        self.build()
-        self.run_.merge_local()
-        self.assertTrue(e2e.check_tests_counted(self.run_, "s"))
-
-    def test_a_test_first_total_that_misses_a_test_added_is_a_miss(self):
-        self.spec()
-        Path("tests").mkdir()
-        Path("tests/test_title.py").write_text("def test_ac1_rejects_empty():\n    assert True\n\n"
-                                               "def test_ac1_rejects_blank():\n    assert True\n")
-        self.build()
-        self.run_.merge_local()
-        self.assertFalse(e2e.check_tests_counted(self.run_, "s"))
 
     def test_a_failed_git_write_in_the_scenarios_sessions_is_a_miss(self):
         # Issue #94: every /build's git rm of its plan failed first.

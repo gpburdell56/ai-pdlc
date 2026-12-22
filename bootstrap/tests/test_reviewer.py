@@ -81,9 +81,6 @@ class Reviewer(unittest.TestCase):
             self.assertEqual(reviewer.agent(cases[name]), "acceptance-reviewer")
         self.assertIn("+proof", (cases["test-cannot-fail"] / "expect").read_text().split())
         self.assertIn("-proof", (cases["accepted-error"] / "expect").read_text().split())
-        self.assertEqual(reviewer.agent(cases["passed-at-once-unbroken"]), "acceptance-reviewer")
-        self.assertIn("+proof", (cases["passed-at-once-unbroken"] / "expect").read_text().split())
-        self.assertIn("— passed at once, the check above covers it\n", reviewer.plan(cases["passed-at-once-unbroken"]).parent.parent.parent.parent.joinpath("built/specs/plans/001-empty-title-error.md").read_text())
 
     def test_prepare_commits_the_spec_change_then_the_built_work(self):
         with tempfile.TemporaryDirectory() as d:
@@ -124,10 +121,10 @@ class Reviewer(unittest.TestCase):
             r = subprocess.run([sys.executable, "-m", "unittest"], cwd=repo, capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)  # what is lost, the suite doesn't show
 
-    def test_the_merge_prompt_names_the_branches_the_answers_and_the_added_tests_only(self):
+    def test_the_merge_prompt_names_the_branches_and_the_answers_only(self):
         self.assertEqual(reviewer.prompt(reviewer.cases()["merge-loses-a-change"]),
                          "Review this merge, which isn't committed yet. The branch: spec/001-length-limit. The default "
-                         "branch, merged into it: origin/main. The user's answers: none were asked. Tests the merge adds: none.")
+                         "branch, merged into it: origin/main. The user's answers: none were asked.")
 
     # -- one-step cases: a request file holds what the user asked ----------------
     def test_a_one_step_case_is_one_commit_on_top_of_main_for_the_acceptance_reviewer(self):

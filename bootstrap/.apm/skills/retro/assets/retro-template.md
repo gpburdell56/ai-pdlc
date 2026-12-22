@@ -11,8 +11,7 @@ Went well: <the user's words, or "not answered">
 Painful: <the user's words, or "not answered">
 
 What the records and logs show:
-<!-- Review rounds and their rules; tests seen failing first and those
-     that passed at once; tasks added while building; how the spec changed while it was built.
+<!-- Review rounds and their rules; tasks added while building; how the spec changed while it was built.
      With package trouble: minutes and tokens per task, blocked commands and scripts written on
      the fly (session counts, or "no session logs on this machine"). Against the earlier retros where something recurs:
      an open item seen again is one line, "seen again: #N" or "seen again: <the item>". -->

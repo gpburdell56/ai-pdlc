@@ -262,9 +262,9 @@ def decisions():
           all("after the last round" in text(S / k / "SKILL.md") for k in ("spec", "build")))
     check("/retro runs gh only in a project whose constitution names it",
           re.search(r"line names `gh`, run `gh repo view", text(S / "retro" / "SKILL.md")) is not None)
-    check("/build breaks the code for a test that passed at once with break_run.py, not a script of its own",
-          "python3 .claude/skills/build/scripts/break_run.py" in text(build_md)
-          and not re.search(r"short script that breaks the code", text(build_md)))
+    check("test first leaves no paperwork: no Red: lines, no counts and no forced breaks (the cut, 2026-12-22)",
+          not mentions(r"\bRed:|TEST-FIRST|--test-first|break_run|passed at once|with the code broken", *pkg, flags=0)
+          and not (S / "build" / "scripts").exists())
     check("/build commits the ticked Definition of done before the record's git rm, and finds unticked boxes with Grep or grep",
           re.search(r"commit the ticked plan[^.]*before[^.]*git rm", text(build_md), re.I) is not None
           and re.search(r"`- \[ \]` with the Grep tool, or with `grep", text(build_md)) is not None)
@@ -381,7 +381,6 @@ def install(work):
     check("deploys skill assets", (c / "skills" / "bootstrap" / "assets" / "constitution.md").is_file())
     check("deploys the link checker", (c / "skills" / "spec" / "scripts" / "check_specs.py").is_file())
     check("deploys the open items script", (c / "skills" / "spec" / "scripts" / "open_items.py").is_file())
-    check("deploys the break-and-run script", (c / "skills" / "build" / "scripts" / "break_run.py").is_file())
     check("deploys the open branches script", (c / "skills" / "sync" / "scripts" / "open_branches.py").is_file())
     settings = c / "settings.json"
     check("deploys no trace and no hook",
