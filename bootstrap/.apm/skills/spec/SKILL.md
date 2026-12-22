@@ -37,6 +37,7 @@ Spec changes are made on a branch, without asking, as **Branches and pull reques
 - Its plan is still on the branch (not built yet, or `/build` stopped before its last commit, as that branch's last commit or the user says): if this change belongs with it, such as a criterion or decision `/build` said must change, amend that plan there (see **Write the plan**). If not, stop: tell the user the open change must be built and merged first (`/build NNN`, then their merge), and start nothing.
 - It has no plan (built, or a wording change, waiting for the merge): stop, and ask the user to merge it first, after `/sync <branch>` if it no longer merges as it is.
 - For a component change, the open changes of the capabilities it's used by count too: one whose plan changes the component is handled as above, on its branch, since both can't change the component at once.
+- A branch that $ARGUMENTS says this change replaces doesn't count as open. Take what still holds from its specs, and name it in the plan, for `/build` to reuse its tests and code.
 - None: create `spec/NNN-<change>` (a few words in kebab case, e.g. `spec/001-length-cap`) from the up-to-date default branch. For a component change, name it after the first capability it affects.
 
 ## Use the glossary

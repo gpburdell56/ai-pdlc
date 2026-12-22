@@ -105,6 +105,20 @@ class OpenBranches(unittest.TestCase):
         self.assertIn("  - specs/002-b/spec.md, changed there, uses the component cache, which changed here\n",
                       self.run_script())
 
+    def test_one_code_file_changed_on_both_sides_needs_a_sync_though_git_sees_no_conflict(self):
+        lines = [f"x{i} = {i}\n" for i in range(12)]
+        self.main({"code.py": "".join(lines)})
+        self.branch("spec/001-a", {"code.py": "".join(["x0 = 9\n", *lines[1:]])})
+        self.main({"code.py": "".join([*lines[:-1], "x11 = 9\n"])})
+        out = self.run_script()
+        self.assertIn("needs a sync\n  - both sides changed code.py\n", out)
+        self.assertNotIn("conflicts in", out)
+
+    def test_a_file_in_conflict_is_named_once(self):
+        self.branch("spec/001-a", {"code.py": "x = 2\n"})
+        self.main({"code.py": "x = 3\n"})
+        self.assertNotIn("both sides changed", self.run_script())
+
     def test_glossary_entries_added_on_both_sides_are_no_reason_alone(self):
         self.branch("spec/001-a", {"specs/glossary.md": "a\na2\n\nb\n\nc\n"})
         self.main({"specs/glossary.md": "a\n\nb\n\nc\nc2\n"})

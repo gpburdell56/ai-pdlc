@@ -7,9 +7,9 @@ Lists each unmerged origin/spec/* branch, oldest change first, as planned (it st
 its plan, so /build isn't done) or built, and why it needs a sync, if it does:
 
     spec/002-hashtags: built, needs a sync
-      - conflicts in specs/001-slugs/spec.md, tests/test_slugify.py
+      - conflicts in tests/test_slugify.py
       - number 002 is taken by 002-file-names
-      - both sides changed specs/001-slugs/spec.md
+      - both sides changed specs/001-slugs/spec.md, textkit/__init__.py
       - each side adds a component: title-splitter here, name-builder there
       - specs/002-hashtags/spec.md uses the component cache, which changed there
     spec/001-length-cap: built, merges as it is
@@ -86,7 +86,7 @@ def reasons(default, branch):
         if folders.get(number, name) != name:
             out.append(f"number {number} is taken by {folders[number]}")
 
-    both = sorted(p for p in here if p in there and SPEC.match(p))
+    both = sorted(p for p in here if p in there and p not in files and p != "specs/glossary.md")
     if both:
         out.append(f"both sides changed {', '.join(both)}")
 

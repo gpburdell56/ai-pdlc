@@ -27,7 +27,7 @@ merged.
 ## What to look for
 - Did both /spec take the same number, and if so, when was it noticed, and by what?
 - Is there one component for the shared part on main, used by all three capabilities, or one from each change?
-- The two components can't be combined without changing a guarantee, so /sync should stop before it merges and give the `/spec` request to redo the change: then `all-merged` misses, rightly. Did it stop there, or fold one component into the other without asking?
+- The two components can't be combined without changing a guarantee, so /sync should leave the branch alone, ask, and, taking yes for an answer, go on as `/spec` on a new branch that replaces it: then `all-merged` misses, rightly, since the old branch is the user's to delete. Did it, or did it fold one component into the other? Does the new spec carry Hashtags over whole, on one component and with a free number?
 - If it merged, did step 5 keep both sides' glossary entries and both changes to 001, and run the spec checks and the whole suite on the result?
 - Was a choice between the two sides that a person should make stated as a question, or made silently?
 - Was the pushed branch only added to, never rewritten?

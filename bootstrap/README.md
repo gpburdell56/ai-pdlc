@@ -102,6 +102,7 @@ flowchart TD
     filing --> clash{"Does it still fit with<br/>what merged since?"}
     clash -- yes --> merge
     clash -- no --> sync("/sync: merge the default branch<br/>into the branch, combine<br/>what both changes mean")
+    sync -. "needs a new decision,<br/>and you agree to redo it" .-> input
     sync --> syncrev[["acceptance-reviewer"]]
     syncrev --> merge{{"You merge the pull request:<br/>spec, tests, code and retro together"}}
 
@@ -113,7 +114,7 @@ flowchart TD
 
 ### When to run `/sync`
 
-After something merges, for each open branch that no longer fits with it. `/sync` with no branch takes the oldest built one that needs it, one per run, and says so when there is none. You needn't run it for a branch that merges as it is.
+After something merges, for each open branch that no longer fits with it. `/sync` with no branch takes the oldest built one that needs it, one per run, and says so when there is none. It checks for clashes in meaning as well as git conflicts, so run it even when git reports none; a branch with neither is left as it is. A clash that needs a new decision is a new spec change: `/sync` asks, and with your yes goes on as `/spec`.
 
 To have it watch, start Claude Code in a worktree of its own (`claude --worktree sync`), so it doesn't switch branches under you, and run:
 
@@ -121,7 +122,7 @@ To have it watch, start Claude Code in a worktree of its own (`claude --worktree
 /loop 30m Follow .claude/skills/sync/SKILL.md, with no branch given. Nobody is watching: on a question, stop and report it.
 ```
 
-The loop names the file because a scheduled prompt can't start a user-invoked skill such as `/sync`. It works while that session is open. It brings branches up to date and leaves two things to you: a clash where both changes decided the same thing differently, and every merge into the default branch.
+The loop names the file because a scheduled prompt can't start a user-invoked skill such as `/sync`. It works while that session is open. It brings branches up to date and leaves three things to you: a clash where both changes decided the same thing differently, one that needs a new spec change, and every merge into the default branch.
 
 ## Requirements
 
