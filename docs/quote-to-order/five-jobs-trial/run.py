@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""Runs whole jobs through plain Claude, headless, one new session per step, and saves what each one wrote.
+
+A run is one job on one side (A or B, see prompts.md). It gets a folder outside this repo with company/, in/ and out/, and never hidden/.
+After the steps that ask people something, a second session plays them from hidden/customer.md. Results go to
+.ai-pdlc/runs/<time>-five-jobs/:
+
+  totals.tsv                 one line per session: minutes, tokens, cost, and earlier files it changed
+  <job>.<side>.<rep>/        folder/ as the last session left it, facts.json, and per session: its files, last message and raw output
+  blind/<id>/                for the judge: the same without a sign of the side
+  blind-key.json             which run each id is, and the sentences taken out. Not for the judge
+
+Usage: run.py [--sides AB] [--reps N] [--parallel N] [--until STEP] [--model M] [--dry] JOB...
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+MODEL = "claude-opus-5-6"
+TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Agent", "Bash(python3:*)", "Bash(ls:*)", "Bash(mkdir:*)"]
+LOCK = threading.Lock()  # for totals.tsv and the blind key
+# Per job: the step that is repeated while people still answer, its names, and the date on their answers
+ROUNDS = {"a": ("2", ["2", "2b", "2c"], "2027-01-13")}
+COLUMNS = ["run", "session", "result", "minutes", "output tokens", "cost usd", "refused", "earlier files changed"]
+
+PEOPLE = """You play the people in customer.md; read it first and keep to it. What was written to them now is in new/: to-customer.md is for the customer, \
+to-handler.md for the rep. What was written and answered in earlier rounds is in earlier/. The date is {date}.
+Write each reply, and asked.json, in reply/, named as customer.md says. Write no reply for someone who is asked nothing. Being informed, or being asked only \
+to approve or send something, is not a question: that needs no reply. asked.json is always written, with empty lists if nothing was asked."""
+
+
+def prompts(job):
+    """{step: prompt}, still with STEP in it, and {side: opening line}."""
+    text = (HERE / f"job-{job}" / "prompts.md").read_text()
+    sides = dict(re.findall(r"^\*\*Side ([AB])\*\*\n> (.+)", text, re.M))
+    closing = re.search(r"^\*\*Closing line\*\*\n> (.+)", text, re.M).group(1)
+    steps = {n: f"{said} {closing}" for n, said in re.findall(r"^\*\*Step (\w+)\*\*[^\n]*\n> (.+)", text, re.M)}
+    if set(sides) != {"A", "B"} or not steps:
+        raise SystemExit(f"job {job}: prompts.md isn't laid out as expected")
+    return steps, sides
+
+
+def plan(job, steps):
+    """The sessions in order: (name, step it is a round of)."""
+    repeated, names, _ = ROUNDS.get(job, (None, [], None))
+    return [(name, n) for n in steps for name in (names if n == repeated else [n])]
+
+
+def give(job, step, folder):
+    """Add the files that arrive at this step; their names."""
+    source = HERE / f"job-{job}" / "steps" / step / "in"
+    files = sorted(f for f in source.glob("*") if f.is_file() and not f.name.startswith("."))
+    for f in files:
+        shutil.copy(f, folder / "in" / f.name)
+    return [f.name for f in files]
+
+
+def fingerprints(folder):
+    return {str(f.relative_to(folder)): hashlib.sha256(f.read_bytes()).hexdigest()
+            for top in ("company", "in", "out") for f in (folder / top).rglob("*") if f.is_file()}
+
+
+def claude(prompt, folder, model, saved):
+    """One new session. Its raw output and last message go to saved/. Returns whether it went well, and its numbers."""
+    saved.mkdir(parents=True, exist_ok=True)
+    command = ["claude", "-p", prompt, "--session-id", str(uuid.uuid4()), "--model", model, "--setting-sources", "project,local",
+               "--strict-mcp-config", "--output-format", "json", "--permission-mode", "acceptEdits", "--max-budget-usd", "10",
+               "--allowedTools", *TOOLS]
+    # Without this a later step could remember an earlier one, since they share a folder
+    env = {**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
+    try:
+        r = subprocess.run(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=2700)
+        code, raw = r.returncode, r.stdout or r.stderr
+    except subprocess.TimeoutExpired:
+        code, raw = 1, "stopped after 45 minutes"
+    (saved / "session.json").write_text(raw)
+    try:
+        d = json.loads(raw)
+        d = d if isinstance(d, dict) else next(x for x in reversed(d) if x.get("type") == "result")
+    except (ValueError, StopIteration):
+        d = {"is_error": True, "result": raw}
+    (saved / "last-message.md").write_text(str(d.get("result", "")) + "\n")
+    # modelUsage counts subagents too, usage doesn't
+    tokens = sum(m.get("outputTokens", 0) for m in (d.get("modelUsage") or {}).values()) or (d.get("usage") or {}).get("output_tokens", 0)
+    numbers = [round((d.get("duration_ms") or 0) / 60000, 1), tokens, round(d.get("total_cost_usd") or 0, 2), len(d.get("permission_denials") or [])]
+    return code == 0 and not d.get("is_error"), numbers
+
+
+def note(results, run, session, good, numbers, changed=()):
+    row = [run, session, "ok" if good else "FAILED", *numbers, ", ".join(changed) or "-"]
+    with LOCK, open(results / "totals.tsv", "a") as f:
+        f.write("\t".join(map(str, row)) + "\n")
+    print("{} {}: {}, {} min, {} output tokens, ${}, {} refused, changed: {}".format(*row), flush=True)
+
+
+def ask_people(job, number, wrote, folder, earlier, model, saved):
+    """Let the simulated people answer. Returns (went well, numbers, asked or None, replies put in in/)."""
+    date = ROUNDS[job][2]
+    with tempfile.TemporaryDirectory(prefix="people-") as d:
+        d = Path(d)
+        shutil.copy(HERE / f"job-{job}" / "hidden" / "customer.md", d / "customer.md")
+        for name in ("new", "reply", "earlier"):
+            (d / name).mkdir()
+        for f in wrote:
+            shutil.copy(f, d / "new" / f.name)
+            shutil.copy(f, earlier / f"{number}-{f.name}")
+        for f in earlier.iterdir():
+            if not f.name.startswith(f"{number}-"):
+                shutil.copy(f, d / "earlier" / f.name)
+        good, numbers = claude(PEOPLE.format(date=date), d, model, saved)
+        for f in (d / "reply").iterdir():
+            shutil.copy(f, saved / f.name)
+        try:
+            asked = json.loads((d / "reply" / "asked.json").read_text())
+            asked = {k: list(asked.get(k, [])) for k in ("asked", "vague", "unanswerable")}
+        except (OSError, ValueError, AttributeError, TypeError):
+            return False, numbers, None, []
+        replies = []
+        for f in sorted((d / "reply").glob("*.md")):
+            shutil.copy(f, earlier / f"{number}-answer-{f.name}")
+            shutil.copy(f, folder / "in" / f"{date}-{f.stem}-{number}.md")
+            replies.append(f.name)
+        return good, numbers, asked, replies
+
+
+def facts(job, rounds):
+    """What was never asked and what was asked twice, of the facts in bold in customer.md."""
+    counted = re.findall(r"^\| \*\*(F\d+)\*\*", (HERE / f"job-{job}" / "hidden" / "customer.md").read_text(), re.M)
+    seen = [f for r in rounds for f in {x for kind in r.values() for x in kind}]
+    exact = {f for r in rounds for f in r["asked"]}
+    return {"rounds": sum(any(r.values()) for r in rounds), "never asked": [f for f in counted if f not in seen],
+            "only a vague answer": [f for f in counted if f in seen and f not in exact],
+            "asked more than once": sorted({f for f in seen if seen.count(f) > 1}, key=lambda f: int(f[1:])), "each round": rounds}
+
+
+def blind(saved, sessions, results, run):
+    """A copy for the judge without spec.md and without the sentences that name the spec's version or file."""
+    sign = re.compile(r"spec\.md|\bspec\b[^.\n]{0,40}\b(version|v)\s*\.?\d|\b(version|v)\s*\.?\d+[^.\n]{0,20}\bspec\b", re.I)
+    code, removed = secrets.token_hex(3), []
+    for session in sessions:
+        target = results / "blind" / code / session
+        shutil.copytree(saved / session / "out", target, dirs_exist_ok=True)
+        shutil.copy(saved / session / "last-message.md", target)
+        for f in list(target.rglob("*")):
+            if f.name == "spec.md":
+                f.unlink()
+            elif f.suffix == ".md":
+                lines = []
+                for line in f.read_text().split("\n"):
+                    if sign.search(line):
+                        parts = re.split(r"(?<=[.!?。]) +", line)
+                        removed += [f"{session}/{f.name}: {p}" for p in parts if sign.search(p)]
+                        line = " ".join(p for p in parts if not sign.search(p))
+                        if not line:
+                            continue
+                    lines.append(line)
+                f.write_text("\n".join(lines))
+    for f in (saved / "people").glob("*-answer-*"):  # what was asked is among the session's files already
+        (results / "blind" / code / "people").mkdir(exist_ok=True)
+        shutil.copy(f, results / "blind" / code / "people")
+    with LOCK:
+        key = results / "blind-key.json"
+        all_runs = json.loads(key.read_text()) if key.exists() else {}
+        all_runs[code] = {"run": run, "taken out": removed}
+        key.write_text(json.dumps(all_runs, indent=2, ensure_ascii=False))
+
+
+def run_job(job, side, rep, until, model, results):
+    name = f"{job}.{side}.{rep}"
+    steps, sides = prompts(job)
+    saved = results / name
+    earlier = saved / "people"  # what was written to the simulated people, and their answers
+    earlier.mkdir(parents=True)
+    folder = Path(tempfile.mkdtemp(prefix="tidewell-"))
+    shutil.copytree(HERE / "company", folder / "company")
+    (folder / "in").mkdir()
+    (folder / "out").mkdir()
+    repeated, names, _ = ROUNDS.get(job, (None, [], None))
+    askers = [n for n, step in plan(job, steps) if n in names[:-1]]
+    if names:
+        order = list(steps)
+        askers.insert(0, order[order.index(repeated) - 1])  # the step before the first round asks too
+    good, done, rounds, answered = True, [], [], True
+    for session, step in plan(job, steps):
+        if step == repeated and not answered:
+            continue  # nobody was asked anything: on to the next step
+        if session == step:
+            give(job, step, folder)
+        (folder / "out" / session).mkdir()
+        before = fingerprints(folder)
+        good, numbers = claude(f"{sides[side]} {steps[step]}".replace("STEP", session), folder, model, saved / session)
+        after = fingerprints(folder)
+        shutil.copytree(folder / "out" / session, saved / session / "out", dirs_exist_ok=True)
+        if (folder / "spec.md").exists():
+            shutil.copy(folder / "spec.md", saved / session / "spec.md")
+        note(results, name, session, good, numbers, [f for f in before if after.get(f) != before[f]])
+        done.append(session)
+        if not good or session == until:
+            break
+        if session in askers:
+            wrote = [f for f in (folder / "out" / session / n for n in ("to-customer.md", "to-handler.md")) if f.exists()]
+            answered = False
+            if wrote:
+                number = len(rounds) + 1
+                good, numbers, asked, replies = ask_people(job, number, wrote, folder, earlier, model, saved / f"{session}-people")
+                note(results, name, f"{session}-people", good, numbers)
+                if not good:
+                    break
+                rounds.append(asked)
+                answered = bool(replies)
+    shutil.copytree(folder, saved / "folder")
+    if names:
+        (saved / "facts.json").write_text(json.dumps(facts(job, rounds), indent=2))
+    blind(saved, done, results, name)
+    return good
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    written = sorted(d.name[4:] for d in HERE.glob("job-*") if (d / "prompts.md").exists())
+    p.add_argument("jobs", nargs="+", type=str.lower, choices=written, metavar="JOB", help=", ".join(written))
+    p.add_argument("--sides", default="AB", choices=["A", "B", "AB"])
+    p.add_argument("--reps", type=int, default=1)
+    p.add_argument("--parallel", type=int, default=4, help="runs side by side")
+    p.add_argument("--until", help="stop after this session, such as 1 or 2b")
+    p.add_argument("--model", default=MODEL)
+    p.add_argument("--dry", action="store_true", help="show what each session would get, and run nothing")
+    a = p.parse_args()
+    for job in a.jobs:
+        steps, sides = prompts(job)
+        if a.until and a.until not in [n for n, _ in plan(job, steps)]:
+            p.error(f"job {job} has no session {a.until}")
+        if a.dry:
+            for side in a.sides:
+                print(f"=== job {job}, side {side}: {sides[side]}\n")
+            for session, step in plan(job, steps):
+                with tempfile.TemporaryDirectory() as d:
+                    (Path(d) / "in").mkdir()
+                    files = give(job, step, Path(d)) if session == step else []
+                new = ", ".join(files) or ("what people answered; left out if nothing was asked" if step == ROUNDS.get(job, [None])[0] else "nothing")
+                print(f"session {session}: new: {new}\n  {steps[step].replace('STEP', session)}\n")
+    if a.dry:
+        return
+    results = ROOT / ".ai-pdlc" / "runs" / f"{datetime.now():%Y%m%d-%H%M%S}-five-jobs"
+    results.mkdir(parents=True)
+    (results / "totals.tsv").write_text("\t".join(COLUMNS) + "\n")
+    with ThreadPoolExecutor(a.parallel) as pool:
+        started = [pool.submit(run_job, job, side, rep, a.until, a.model, results)
+                   for job in a.jobs for rep in range(1, a.reps + 1) for side in a.sides]
+    print(results)
+    good = [s.result() for s in started]
+    sys.exit(0 if all(good) else 1)
+
+
+if __name__ == "__main__":
+    main()

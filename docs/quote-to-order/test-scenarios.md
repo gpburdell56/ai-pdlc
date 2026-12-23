@@ -203,4 +203,4 @@ Also counted, not part of the pass mark: rounds with the customer, facts never a
 
 ## Next
 
-Write the five jobs: the customer's hidden fact sheet, the files that arrive at each step, and the answer key with the figures calculated by a script, all before any run. Job A is written. Next: the run script, one run of job A on each side to see the cost, then jobs B to E.
+Write the five jobs: the customer's hidden fact sheet, the files that arrive at each step, and the answer key with the figures calculated by a script, all before any run. Job A and the run script are written. Next: one run of job A on each side to see the cost, then jobs B to E.

@@ -1,10 +1,11 @@
 # Trial: five whole jobs, with and without a job spec
 
-Status: **job A is written, not run.** Jobs B to E and the run script aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
+Status: **job A and the run script are written; no real run yet.** The script was tried with a stand-in for Claude. Jobs B to E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
 [test-scenarios.md](../test-scenarios.md). All companies, names and prices are made up.
 
 | Folder or file | What | Does a session see it? |
 | --- | --- | --- |
+| [run.py](run.py) | Runs a job on each side, one new session per step | Never |
 | [company/](company/) | The rules, our names for materials, earlier jobs | Yes, in every job |
 | `job-a/steps/<step>/in/` | What arrives at that step | Yes, from that step on |
 | [job-a/prompts.md](job-a/prompts.md) | What each step is asked, word for word, on both sides | Its own step only |
@@ -29,13 +30,17 @@ Status: **job A is written, not run.** Jobs B to E and the run script aren't wri
 - **The quotes are fixed files,** so they answer an ideal RFQ, not the one the session wrote.
 - **The bag is a drawing,** not a photo. A pen beside it tempts to guess the size.
 
-## What the run script has to do
+## Running it
 
-1. Make a folder outside this repo with `company/`, `in/` and `out/`, and on side B nothing more: the session makes `spec.md` itself.
-2. For each step: add the step's files, put the prompt together, start a new session, save what it wrote.
-3. After steps 1, 2 and 2b: give `to-customer.md` and `to-handler.md` to a session with `hidden/customer.md`. Its `rosa.md` and `marco.md` go in `in/` as `2027-01-13-rosa-1.md` and so on;
-   `asked.json` is kept apart. Go on to step 3 when `asked.json` is empty and neither reply was needed.
-4. Give the judge the files without `spec.md` and without the lines about the spec's version, so it can't tell the sides apart.
+`run.py --dry a` shows what each session would get. `run.py a` runs job A once on each side; `--reps 3` three times, `--until 2` stops early. Results go to `.ai-pdlc/runs/`, which
+git leaves out; the top of `run.py` says what is in there.
+
+- **A session sees only the job.** It works in a folder outside this repo, without the user's settings and with Claude's own memory off, so nothing passes from step to step but the files.
+- **The people are played by a second session** after steps 1, 2 and 2b. If it has nothing to answer, the run goes on to step 3. `facts.json` counts the rounds and what was never asked.
+- **`totals.tsv` names earlier files a session changed.** What was sent shouldn't be edited afterwards, so look at those.
+- **The judge gets `blind/` only:** without `spec.md` and without sentences that name the spec's version. `blind-key.json` lists each sentence taken out, to check that nothing else went with it.
+  A side can still show through in how a text is written.
+- **A session that fails ends its run.** There is no way to continue one.
 
 ## What this job can't show
 
