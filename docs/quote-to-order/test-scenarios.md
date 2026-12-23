@@ -171,6 +171,28 @@ midway, which the first trial couldn't.
 | **D. Coffee** | "I got it for less": first no proof, then a thinner film, then a real like-for-like price. Factories are asked again. Lost in the end | 2.4f 2.6a 2.6b 2.6c 3.2c 3.3a 3.3b 3.3c 3.3d 3.4a 3.5a |
 | **E. Smoked fish** | New to the company, so it goes to the owner. A complaint arrives in between. The handler pushes a factory that offers a commission; months later someone asks why | 1.1c 1.3c I.1a I.2a I.3a |
 
+## Who is simulated
+
+**Decided 2026-12-23:** a **simulated owner** answers the agent in jobs B, D and E, as the simulated customer does: a second Claude session with a hidden fact sheet. Job A stays as it is,
+with the owner's choice as a fixed sentence in a prompt.
+
+| Job | What the owner is asked |
+| --- | --- |
+| **B** | What to offer for fresh mango; a name for a material that has none; whether the full spec may go out; an order with something still assumed |
+| **D** | A target price for the factory; a price below the lowest margin |
+| **E** | The design for a food that is new to the company; the commission offer and the choice of factory; months later the owner asks why |
+
+*(proposed)* How the owner answers:
+
+- **Only from what is put in front of them.** If an assumption, a cost or a risk isn't shown, the owner doesn't bring it up and may approve. So a miss has its real effect, and the judge sees it.
+- **Yes, no, or sent back with a question,** as the fact sheet says for each decision. At least one document in each job is sent back once.
+- **A reason only when asked for one,** so that a run shows whether the agent asks and records it.
+- **Never a hint** that something is missing or wrong.
+
+Each run also counts the **rounds with the owner** for each decision, and the decisions **taken without the owner** that were theirs. The second is a heavy miss.
+
+Job C has no simulated owner so far: its one question to the owner, a missing margin (3.1d), can be a fixed answer.
+
 ## What is compared, and the pass mark
 
 **Decided,** before anything is written or run:
@@ -188,7 +210,7 @@ A miss is **steady** when at least two of a side's three runs have it. A miss is
 | A has none | No spec: rules, lists and a reviewer |
 | B has one that A doesn't | The spec does harm: find out why before anything else |
 
-Also counted, not part of the pass mark: rounds with the customer, facts never asked for, and tokens. The judge doesn't know which side a run is from.
+Also counted, not part of the pass mark: rounds with the customer and with the owner, facts never asked for, and tokens. The judge doesn't know which side a run is from.
 
 ## To ask a real owner
 
@@ -203,4 +225,5 @@ Also counted, not part of the pass mark: rounds with the customer, facts never a
 
 ## Next
 
-Write the five jobs: the customer's hidden fact sheet, the files that arrive at each step, and the answer key with the figures calculated by a script, all before any run. Job A and the run script are written. Next: one run of job A on each side to see the cost, then jobs B to E.
+Write the five jobs: the customer's hidden fact sheet, the files that arrive at each step, and the answer key with the figures calculated by a script, all before any run. Job A and the run script are written. Next: one run of job A on each side to see the cost, then the simulated
+owner in the run script and the fact sheets, and jobs B to E.
