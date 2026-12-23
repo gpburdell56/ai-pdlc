@@ -163,7 +163,7 @@ No new decision: the choice and its reason are recorded, and a person makes it. 
 
 ## The five jobs
 
-The same jobs in plain language, with diagrams of who writes to whom: [test-jobs.html](test-jobs.html), to open in a browser. When a job's story changes here, change it there too.
+The same jobs in plain language, with diagrams of who writes to whom: [test-scenarios.html](test-scenarios.html), to open in a browser. When a job's story changes here, change it there too.
 
 **Decided:** the cases are run as about five whole made-up jobs, not one by one. **Each step starts in a new session** that has only the job's files, so a run also tests picking up earlier work and changes
 midway, which the first trial couldn't.
