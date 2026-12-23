@@ -8,11 +8,11 @@ Takes a job from a customer's request to the order at a supplier, with the guard
 reasons, one independent review, a list of open problems, and a person who approves. Requests for quote (RFQs) are one step in it:
 
 1. **Pin down the job:** what the customer needs, complete enough to quote.
-2. **Buy side:** RFQs to suppliers, their quotes put on the same basis, a comparison with a recommendation.
+2. **Buy side:** RFQs to suppliers, their quotes put on the same basis, a comparison that shows the trade-offs.
 3. **Sell side:** the bid to the customer, and the rounds after "can you beat this quote?".
 4. **Order:** the customer's order checked against the bid, and the order to the supplier.
 
-Decided 2026-12-22: it is one package of its own, in this repo for now, and follows a real trading company's workflow (kept outside this repo).
+Decided 2026-12-22: it is one package of its own, in this repo for now.
 Matching and reformatting invoices comes later, if at all. A purchase for ourselves is the same job without a bid.
 
 **Name:** `quote-to-order`, decided 2026-12-22. "RFQ" and "procurement" each name only a part of it.
@@ -82,7 +82,7 @@ the application.
 Decided 2026-12-22: **the rules are kept in git, the jobs in the application.** The bridge gives a session only its own job, and a customer's
 data can be deleted for good, which git history makes hard.
 
-Decided 2026-12-22: the company's rules are in a private repo of its own, `gpburdell56/company-rules`, not in this package.
+Decided 2026-12-22: the company's rules are in a private repo of its own, called `company-rules` here (a placeholder), not in this package.
 
 Decided 2026-12-22: **that repo depends on this package, but isn't a package itself.** Its `apm.yml` names a tagged version of
 `quote-to-order`. It is the end of the chain: the agent mounts it. What the company adds or changes is in one folder named after the package:
@@ -95,6 +95,8 @@ company-rules/
 └── quote-to-order/          # everything that is this company's own
     ├── company.md           # facts, approval limits, who decides what
     ├── glossary.md
+    ├── materials.md         # the owner's own names for materials, and what each one does
+    ├── past-jobs.md         # food, storage, packaging, how it went; no customer names
     ├── findings.md          # known problems with the rules, one line each; no customer data
     ├── rules/               # living, each rule with an id and its reason
     │   ├── pricing.md
@@ -129,7 +131,7 @@ jobs/2027-001-<customer>/
 ├── quotes/<supplier>.md     # what each supplier offered, and for which version of the spec
 └── out/                     # built from the spec, the rules and the quotes
     ├── rfq-<supplier>.md    # to a supplier
-    ├── comparison.md        # internal: quotes on the same basis, recommendation, the decision and its reason
+    ├── comparison.md        # internal: quotes on the same basis, the trade-offs, the decision and its reason
     ├── bid.md               # to the customer
     └── order-<supplier>.md  # to the chosen supplier
 ```
@@ -154,8 +156,8 @@ the delivery date. An RFQ names the items it asks for, a quote prices each one, 
 
 What this gives:
 
-- **"Ready to quote" is a check.** No RFQ is built while a quantity or a dimension of one of its items is missing. Everything missing goes to the customer in
-  one list, instead of several rounds.
+- **What is missing is always visible.** The check lists each quantity, dimension or material that the customer hasn't confirmed. RFQs may go out on assumptions (decided
+  2026-12-22), each marked in the RFQ and to the handler. Everything missing goes to the customer in one list, instead of several rounds.
 - **A change shows what it makes outdated.** Every document and quote names the spec version it is for. A cheaper material in the spec
   marks the RFQs, quotes and bid that were for the old one, so nobody compares two different products.
 - **Each reader gets their own view.** The spec is internal and marks what must not go out: the margin, the customer's name towards suppliers,
@@ -173,7 +175,7 @@ can't be rebuilt, only followed by a new version.
 3. **Quotes.** Enter each against the same requirements. A gap is a question to that supplier, never a guess.
 4. **Comparison.** Same currency, unit, quantity, freight and payment terms, one-off costs included. Quotes are compared for each item, and for the job as a whole, since
    splitting it over suppliers can cost more in freight and minimum quantities. The script calculates; the agent
-   recommends and names the runner-up. A person decides, and the reason and date are recorded.
+   shows cost against time and doesn't pick (decided 2026-12-22). A person decides, and the reason and date are recorded.
 5. **Bid.** Supplier cost and margin by the pricing rules. Check, review, approval; the bridge sends it.
 6. **"Can you beat this?"** First compare what is offered: the other quote is often for a cheaper material. Then the choice is a person's: match, change
    the spec, ask suppliers again, or let it go. Below the lowest margin, it goes against a rule and says so.
@@ -266,7 +268,7 @@ review looks for other rules it contradicts.
 - **A setup skill** that interviews the user for the company's facts, limits and first rules, from past quotes if there are any.
 - **A request skill,** which writes the spec and the questions, **and the build skill** above.
 - **A retro skill,** later.
-- **A check script:** ready to quote; each document agrees with its version of the spec; sums, tax, currency, units and rounding; dates and validity;
+- **A check script:** what the customer hasn't confirmed; each document agrees with its version of the spec; sums, tax, currency, units and rounding; dates and validity;
   every price with a source; nothing marked internal in what goes out, as far as a script can tell.
 - **One reviewer, a mode per document** (RFQ, comparison, bid, order): what is unanswered, promised without backing, against a rule, inconsistent with the terms,
   or leaked? For a comparison also: were all quotes judged alike, and were the criteria changed after the quotes came in?
@@ -275,6 +277,8 @@ review looks for other rules it contradicts.
 Left out on purpose, until something shows the need: a two-step route with a plan, a retro for each job, a merge skill, links to a CRM or ERP.
 
 ## Prove it first
+
+The next trial, five whole jobs with and without a job spec, is designed in [test-scenarios.md](test-scenarios.md).
 
 **Round 1** is written and not run: three made-up jobs with their expected answers and pass mark, in [quote-to-order-trial](quote-to-order-trial/README.md). It decides
 what to build first. What follows is **round 2,** after a talk with a real owner.

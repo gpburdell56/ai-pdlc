@@ -50,7 +50,7 @@ Types: **domain term**, **actor**, **component**. *Where* says who needs the wor
 | Build | domain term | Writing one document from the current spec, then check, review and approval | both |
 | Check | domain term | The script's result on a document: totals, missing fields, agreement with the spec, the approval needed | both |
 | Colleague | actor | Anyone at the company who uses the app | both |
-| Comparison | domain term | The quotes for one spec version on the same basis, with a recommendation, and later the choice and its reason. Internal | both |
+| Comparison | domain term | The quotes for one spec version on the same basis, with the trade-offs but no pick, and later the choice and its reason. Internal | both |
 | Conversation | domain term | Messages with one customer or supplier on one channel, from first message until it is closed. An email thread is one | app |
 | Customer | actor | Who asks us for something and pays for it | both |
 | Customer order | domain term | The customer's acceptance of a bid, in their own format. Their "PO" | both |

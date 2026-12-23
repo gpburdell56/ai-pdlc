@@ -8,7 +8,7 @@ Packages that help a team build products with AI coding agents. Each is installe
 | --- | --- | --- |
 | [bootstrap](bootstrap/README.md) | Spec-driven, test-first changes: a rule for making a change in one step, and `/spec`, `/build`, `/sync` and `/retro` for when you want a plan first | `apm install gpburdell56/ai-pdlc/bootstrap#bootstrap-v0.3.0` |
 
-Proposed, not built: [a package that reviews session logs](docs/proposals/session-review.md), and [one from customer request to supplier order](docs/proposals/quote-to-order.md), with [the app it runs behind](docs/proposals/messaging-agent.md) and [their glossary](docs/proposals/glossary.md).
+Proposed, not built: [a package that reviews session logs](docs/proposals/session-review.md), and [one from customer request to supplier order](docs/quote-to-order/quote-to-order.md), with [the app it runs behind](docs/quote-to-order/messaging-agent.md) and [their glossary](docs/quote-to-order/glossary.md).
 
 ## How the repo is organised
 
@@ -20,6 +20,7 @@ Proposed, not built: [a package that reviews session logs](docs/proposals/sessio
 ├── README.md         how to install and use it, and how to develop it
 └── LICENSE
 docs/proposals/       ideas written down before they are built
+docs/quote-to-order/  the design, trial and client notes for quote-to-order
 .claude/rules/        rules for working on this repo; not part of any package
 CLAUDE.md             what Claude reads at the start of every session here
 apm.yml               this repo as an APM project; not a package
