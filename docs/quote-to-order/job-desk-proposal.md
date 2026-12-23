@@ -255,6 +255,7 @@ a mail could redirect an order. When a job closes, the agent proposes its line f
 | **New job** | Paste or drop a request; pick or add the customer |
 | **Approve** | As above; must work on a phone |
 | **Rules** | Read the current rules, ask for a change |
+| **How it runs** | For the maintainer: the counts, and sessions that stopped |
 
 Plain words throughout: *draft*, *waiting for approval*, *sent*. No version hashes, branches or sessions.
 
@@ -384,6 +385,10 @@ CREATE TABLE agent_sessions (
   conversation_id uuid REFERENCES conversations(id),
   job_id          uuid REFERENCES jobs(id),
   status          text NOT NULL CHECK (status IN ('active', 'ended', 'deleted')),
+  result          text CHECK (result IN ('done', 'failed', 'over_budget')),   -- null while active
+  rules_commit    text,                   -- jobs only: which rules and package version it had
+  cost_usd        numeric,
+  refused_calls   int NOT NULL DEFAULT 0,
   started_at      timestamptz NOT NULL DEFAULT now(),
   ended_at        timestamptz,
   CHECK (num_nonnulls(conversation_id, job_id) = 1)
@@ -454,7 +459,7 @@ CREATE TABLE outbox (
 ```
 
 `drafts` holds chat replies; a job's documents and messages are `document_versions`. A reviewer's session runs while the job's session waits,
-so its ID is kept in `review_result`, not in `agent_sessions`, and it is deleted with the others. Still to add: `questions` (for whom, text, answer) and `rule_changes` (old, new, reason, who asked, who approved, commit).
+so its ID, cost and result are kept in `review_result`, not in `agent_sessions`, and it is deleted with the others. Still to add: `questions` (for whom, text, answer) and `rule_changes` (old, new, reason, who asked, who approved, commit).
 
 A job's items are in its documents, not in a table: each RFQ, comparison and bid names the ones it covers.
 
@@ -565,7 +570,7 @@ their S3 files (every version) and mentions in topic briefs. Backups, logs and t
 **A message linked to an open job isn't deleted,** even when its conversation is archived. It goes with the job.
 
 **A job's files** stay until the job is closed and its retention period is over. A job session, and the files uploaded for it, are deleted 7 days *(assumed)*
-after its results are stored.
+after its results are stored. One that stopped is kept longer, as *Whether the package works well* says.
 
 ## Adding email
 
@@ -596,6 +601,27 @@ one thing, why it was won or lost. The package's retro reads these records later
 That session is the one exception to "only this job's files": it sees many jobs, but only their records, with customers and suppliers as numbers. What it proposes goes
 to the owner as a rule change, and to nobody else.
 
+## Whether the package works well
+
+Decided 2026-12-23: **no agent reads every session.** The app server keeps counts for the maintainer instead, and a session is opened only when one stopped or a count jumps. The logs hold customers' mail and
+suppliers' prices, and the review already looks at each document before it goes out.
+
+| Count | What a rise can mean |
+| --- | --- |
+| Sessions that failed, or reached their budget | A step is too big, or a tool is broken |
+| Tool calls the app server refused | The instructions and the tools don't fit together; or outside text tried something |
+| Review rounds for each document, and blockers still open after the last | The working rules are unclear, or the reviewer is too strict |
+| Agent and reviewer named different approvals | The table in `company.md` can be read in two ways, or a sum was wrong |
+| Drafts a person edited, rejected or approved in spite of a blocker | The agent misses what colleagues want |
+| Cost and minutes, for each step and each job | |
+
+- **By month, and by version of the company's repo,** so that it shows whether a package update or a rule change made something better or worse. With few jobs a month, read them as a hint.
+- **Only numbers:** no names, texts or prices from a job. They count the work of the agent, not of colleagues, so nothing is shown for each person.
+- **A session that stopped is kept** until the maintainer has looked at it, 30 days at most *(assumed)*, instead of 7. A customer's request for deletion comes first. Who opened it, and when, is recorded.
+- **What the maintainer finds** goes to the package as a fault, described without customer data. What concerns a company rule goes to the owner as a rule change.
+
+The retro above asks what the jobs teach the company; these counts ask whether the package does its work.
+
 ## Security
 
 - **Login** through the company's own accounts (Google or Microsoft), with a second factor. No passwords of our own.
@@ -616,7 +642,8 @@ to the owner as a rule change, and to nobody else.
 *(proposed)* Jobs come first, by hand, because they need no channel and are where the time goes. Before the two designs were joined, WhatsApp came first. Each
 step is usable by itself.
 
-1. **Jobs by hand.** Login, new job, the job agent, review, approval; copy or download, and "sent". Up to the RFQ.
+1. **Jobs by hand.** Login, new job, the job agent, review, approval; copy or download, and "sent". Up to the RFQ. The counts are kept from the first
+   session; their screen can wait.
 2. **Quotes, comparison and bid.** Quotes are uploaded.
 3. **Email,** out first, then in, linked to its job by the rules above.
 4. **Orders,** rule changes from the app, closing a job with its record. The retro follows once about 20 jobs have closed.
