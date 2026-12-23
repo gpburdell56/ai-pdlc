@@ -227,8 +227,11 @@ document is always clear from the job.
 
 **Review is always done** (decided 2026-12-22): once for each document that goes out or that a decision rests on.
 
-**Retro looks at many closed jobs at once,** not at each one *(proposed)*. One lost bid says little; the same correction in five jobs says something. In
-`bootstrap`'s last measured runs, three full retros of single changes proposed no lesson, and a review of many logs found faults no retro had named.
+**Retro looks at many closed jobs at once,** not at each one *(proposed)*. One lost bid says little; the same correction in five
+jobs says something. This is reasoning, not a result: `bootstrap`'s runs don't settle it. There, retros of single changes named 18 of 23 known faults in the package and a
+review of saved logs 12.5, with some that no retro had; the last three full retros proposed no lesson for the project.
+
+The evidence can be better than `bootstrap`'s, whose records are mostly written by Claude about its own work: here it is what people corrected and how the job ended.
 
 1. **From the first job, a record is kept** when a job closes: rounds of questions, what the check and the review found, what approvers changed or rejected and why,
    bid and final margin, won or lost with the reason. This comes from what the application stores anyway; only the reason is asked.
