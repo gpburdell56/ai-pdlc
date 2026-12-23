@@ -51,7 +51,7 @@ share can become a core package later, once both work.
 Decided 2026-12-22: the users are sales and purchasing colleagues, and they work in **Job Desk** (a working name; "the app" below), drafted in
 [job-desk-proposal.md](job-desk-proposal.md). A Claude Managed Agent runs the package. Colleagues never see git, a folder or a command.
 
-**Assumed 2026-12-23: all communication between customers, suppliers and the company goes through the agent,** by way of the app. The agent reads what comes in and drafts what goes out; a
+**Assumed 2026-12-23: all communication between customers, suppliers and the company goes through the AI agent,** by way of the app. The agent reads what comes in and drafts what goes out; a
 person approves before anything is sent. What is said elsewhere, on the phone or in the shop, reaches the agent as a note that a colleague adds to the job. The owner
 does the same after discussing a complex design with a factory (assumed 2026-12-23). The agent treats a note as what that person reported, with its date.
 

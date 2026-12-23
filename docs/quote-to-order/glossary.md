@@ -52,7 +52,7 @@ flowchart LR
 | Term | Meaning |
 | --- | --- |
 | **Job Desk** | The app where colleagues work, "the app" for short. A working name. It starts the agent, passes files in and drafts out, runs the check, collects approvals and sends |
-| **Agent** | Claude, working on one step of a job with the package's instructions. It drafts and asks; it never sends or approves. It runs outside the app |
+| **AI agent** | "The agent" for short. Claude, working on one step of a job with the package's instructions. It drafts and asks; it never sends or approves. It runs outside the app |
 
 ## Choices behind these words
 
@@ -65,6 +65,7 @@ flowchart LR
 - **"Approver" isn't a role** (decided 2026-12-23). The sales rep and the owner aren't combined, so questions and RFQs don't wait for the owner.
 - **"Sales rep", not "handler"** (decided 2026-12-23): it is the company's own word.
 - **"Job Desk"** (working name, 2026-12-23), not "bridge" or "agentic app": the agent doesn't run inside it. If the company says something else for "job", the name follows. In the app's own design, the part that does the work is the "app server".
+- **"AI agent", not just "agent"** (decided 2026-12-23), wherever a reader meets it first: in this trade an agent is often a person, such as a sourcing agent.
 - **The agent is between everyone** (assumed 2026-12-23): all communication between customers, suppliers and the company goes through it, and a person approves what goes out.
 - **No outside reps** (assumed 2026-12-23): requests come from customers, directly or through one of our sales reps. To check with a real owner.
 
