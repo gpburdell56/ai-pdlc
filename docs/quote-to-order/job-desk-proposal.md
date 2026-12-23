@@ -3,6 +3,8 @@
 Status: draft of 2026-12-22, to refine. Not built. It gets a repo of its own, and this draft moves there. What is marked *(assumed)* or
 *(proposed)* is a starting value or a guess to check. Facts about Managed Agents are from Anthropic's docs on that date; none was tried.
 
+**Out of date since 2026-12-23:** the package has no job spec and no check script any more, and suppliers and past jobs are kept in the app's database ([quote-to-order-proposal.md](quote-to-order-proposal.md)). The parts below that rest on a spec, its version or the script still have to follow.
+
 ## What it does
 
 **Job Desk** *(working name, 2026-12-23)* is the app where colleagues answer customers and work on jobs, from a customer's request to the order at a supplier. An agent sorts, works
