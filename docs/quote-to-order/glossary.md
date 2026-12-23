@@ -58,7 +58,6 @@ Types: **domain term**, **actor**, **component**. *Where* says who needs the wor
 | Job | domain term | One request from a customer that is decided on as a whole, from the request until it is won, lost or cancelled and closed | both |
 | Maintainer | actor | Who looks after the app, the package's version and the company's repo | app |
 | Message | domain term | One text in or out on a channel, with its attachments | app |
-| Outside rep | actor | Someone outside the company who passes on a customer's request | both |
 | Owner | actor | The person who runs the company, and approves what a sales rep can't. Only this meaning | both |
 | Quote | domain term | A supplier's answer to an RFQ: price and terms. Not "offer" | both |
 | Request | domain term | What the customer first sent, unchanged | both |
@@ -68,7 +67,7 @@ Types: **domain term**, **actor**, **component**. *Where* says who needs the wor
 | Review | domain term | The reviewer agent's findings on a document, once per submitted document | both |
 | RFQ | domain term | Our request to one supplier for a quote. What the customer sends us is a request, not an RFQ | both |
 | Rule | domain term | A company rule on prices, terms or suppliers, with an id and its reason | both |
-| Sales rep | actor | The colleague responsible for a job, one for each job. Can be the owner. Not its "owner", and not an outside rep | both |
+| Sales rep | actor | The colleague responsible for a job, one for each job. Can be the owner. Not its "owner" | both |
 | Session | domain term | One run of an agent. For a job: one step. Ends, and can be deleted without losing anything | app |
 | Spec | domain term | The job's items, requirements and decisions: the source its documents are built from. Internal | both |
 | Supplier | actor | Who makes or sells us the goods. Not "factory" or "vendor" | both |
@@ -89,6 +88,7 @@ Types: **domain term**, **actor**, **component**. *Where* says who needs the wor
 - **A supplier can answer more than once.** Each new price is a new version of their quote, tied to the spec version it is for.
 - **"Approver" isn't a role** (decided 2026-12-23): it is the sales rep or the owner, depending on the document. The two aren't combined, so questions and RFQs don't wait for the owner.
 - **"Sales rep", not "handler"** (decided 2026-12-23): it is the company's own word.
+- **No outside reps** (assumed 2026-12-23): requests come from customers, directly or through one of our sales reps. To check with a real owner.
 
 ## To check with someone who does this work
 

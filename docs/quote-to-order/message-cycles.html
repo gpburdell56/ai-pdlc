@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Job message cycles</title>
+<meta name="claude:search" content="Sequence diagrams (swimlanes) of four made-up packaging jobs in the quote-to-order trial: who writes to whom between the agent, the bridge app, sales rep, owner, customer and suppliers. Customer cycles are blue boxes, owner cycles red ones. White page, for reading.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Spectral:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#eceaf2);--mute:light-dark(#5c5f6b,#a4a7b8);--line:light-dark(#c9ccd6,#3a3d50);--c:light-dark(#1d2bd8,#98a2ff);--cf:light-dark(#eceefd,#181c42);--o:light-dark(#a8201a,#ff9a8f);--of:light-dark(#fcebe9,#3a1a1c);--head:light-dark(#14110f,#eceaf2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1160px;margin:auto;padding:36px max(16px,3vw) 64px}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,46px);margin:0 0 14px}h2{font-size:30px;margin:60px 0 8px}
+p,li{max-width:70ch}p{margin:0 0 12px}ul{padding-left:20px}
+nav{display:flex;gap:20px;margin:18px 0 0}a{color:var(--c)}nav a{padding:10px 0}
+.scroll{overflow-x:auto}figure{margin:18px 0 0}svg{display:block;width:100%;min-width:900px;height:auto}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px}
+h3{margin:0 0 6px;font-size:17px}.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 40px;max-width:820px;border-top:1px solid var(--line);padding-top:16px;margin-top:16px}.who ul{margin:0}
+b.c{color:var(--c)}b.o{color:var(--o)}
+</style></head><body><main>
+<h1>The agent talks to the bridge app only. Everyone else is one step further</h1>
+<p>Each question, draft and answer passes through the bridge app. <b class="c">Blue boxes are cycles with the customer</b>, <b class="o">red boxes are cycles with the owner, Dana</b>. A cycle repeats until nothing is open.</p>
+<p><b>In the trial, only the customer's cycle in steps 1 and 2 of job A is live.</b> A second Claude session plays the customer and the sales rep there. Dana's choice in job A is a fixed sentence in a prompt. In jobs B, D and E a simulated owner will answer; that is decided, not built.</p>
+<nav class="scroll"><a href="#who">Who approves</a><a href="#a">Chips</a><a href="#b">Dried mango</a><a href="#d">Coffee</a><a href="#e">Smoked fish</a><a href="#gap">Who is simulated</a></nav>
+
+<h2 id="who">The sales rep or the owner approves, depending on the document</h2>
+<p>Each job has one sales rep, who can also be the owner. The split is assumed until the real owner confirms it.</p>
+<div class="who"><div><h3>Sales rep</h3><ul><li>Questions and replies to the customer</li><li>RFQs to suppliers</li><li>Bids at or above the target margin</li></ul></div>
+<div><h3>Owner</h3><ul><li>Choice of supplier, and supplier orders</li><li>Bids below the target margin</li><li>Changes to company rules</li></ul></div></div>
+
+<h2 id="a">Job A, chips: the size changes, then the order differs</h2>
+<p>Written and ready to run. Solid arrows are written by a session during the run. Dashed arrows are fixed text, from a file or a prompt. Dotted arrows happen in the real app but not in the trial.</p>
+<figure><div class="scroll" id="fa"></div><figcaption>The script run.py stands in for the bridge app. Approvals are taken as given: the next prompt says that the documents went out.</figcaption></figure>
+
+<h2 id="b">Job B, dried mango: four things only the owner decides</h2>
+<p>Designed, not written. The arrows show how the app is meant to work.</p>
+<figure><div class="scroll" id="fb"></div><figcaption>While the owner decides about the full spec, the customer gets a holding reply, so the two cycles overlap.</figcaption></figure>
+
+<h2 id="d">Job D, coffee: “I got it for less”, three times</h2>
+<p>Designed, not written. The customer's cycle can't close until the owner's has: a target price and a margin below the lowest both need Dana.</p>
+<figure><div class="scroll" id="fd"></div><figcaption>Suppliers get a target price, never another supplier's quote.</figcaption></figure>
+
+<h2 id="e">Job E, smoked fish: new to the company, so the owner designs it</h2>
+<p>Designed, not written. This job has the longest cycle with the owner.</p>
+<figure><div class="scroll" id="fe"></div><figcaption>The last cycle comes months later and reads the record as it was, not today's prices.</figcaption></figure>
+
+<h2 id="gap">Who is simulated, and what isn't played</h2>
+<ul><li><b>Customer and sales rep:</b> played live in steps 1 and 2 of job A. From step 3 the customer's mails are fixed files, so every run faces the same change.</li>
+<li><b>Owner:</b> will be played in jobs B, D and E by a second Claude session with a hidden fact sheet. Job A keeps the fixed sentence.</li>
+<li><b>Suppliers:</b> their quotes in job A are fixed files.</li>
+<li><b>Check and review:</b> in the real app the bridge runs both before each approval, which isn't drawn. In the trial a subagent reviews inside the same session.</li></ul>
+<p><b>Proposed for the simulated owner:</b> answers only from what is shown, so a hidden assumption can be approved by mistake. Says yes, no, or sends it back with a question, at least once in each job. Gives a reason only when asked. A decision of the owner's that is taken without the owner counts as a heavy miss.</p>
+<p>Job C, granola, isn't drawn: it adds no new kind of cycle, and its one question to the owner gets a fixed answer. Companies and names are made up.</p>
+</main>
+<script>{
+const L={a:["Agent",80],b:["Bridge app",250],h:["Sales rep",420],o:["Owner",590],c:["Customer",760],s:["Suppliers",930]};
+// message: "from>to|text|kind"; kind f = fixed text, n = not in the trial
+const P=t=>({p:t}),C=(t,...m)=>({k:"c",t,m}),O=(t,...m)=>({k:"o",t,m});
+const jobs={
+fa:[P("Steps 1 and 2: pin down the spec"),"h>b|Note and photo of the bag|f","b>a|New session: rules, note, photo",
+C("Customer cycle: up to 3 rounds","a>b|Questions, and RFQs on marked assumptions","b>h|Drafts to approve, and questions about the sample bag","h>b|Approved|f","h>b|“6 × 9 inches. I only have a ruler”","b>s|RFQs, or a correction when an answer differs from what we assumed|n","b>c|Questions in everyday words","c>b|Answers: exact, vague (“a few thousand”) or “no idea”","b>a|New session with the answers"),
+P("Step 3: the size changes"),"s>b|Quotes for a 6 × 9 bag|f","c>b|“5 oz doesn’t go in. Please make them 7 × 11”|f","b>a|New session: quotes and mail","a>b|Which prices no longer count; new RFQs for pouch, box, printing","b>h|Drafts to approve|n","h>b|Approved|f","b>s|New RFQs|n","s>b|Quotes for 7 × 11|f",
+P("Steps 4 and 5: the choice and the bid"),
+O("Owner cycle: choose the suppliers","b>a|New session: quotes","a>b|Comparison: cost against date, no pick","b>o|Comparison|n","o>b|Lotus and Mekong, with the reason|f"),
+"b>a|New session: the choice","a>b|Bid","b>h|Bid to approve|n","h>b|Approved|f","b>c|Bid|n",
+P("Steps 6 and 7: the order"),
+C("Customer cycle: the order differs from the bid","c>b|10,000 bags but 8,000 labels, 16 April, 60 days to pay|f","b>a|New session: her order","a>b|Each difference, and a question","b>h|Draft to approve|n","h>b|Approved|f","b>c|What doesn’t fit, and what we propose|n","c>b|“Yes, 10,000 of both, 500 boxes. April 30 is fine”|f"),
+O("Owner cycle: sign the orders","b>a|New session: her answer","a>b|Four supplier orders","b>o|Orders to sign|n","o>b|Signed, or sent back|n"),"b>s|Each supplier gets only its own order|n"],
+fb:[P("A sales rep notes a phone call"),"h>b|Note of the call, with the sales rep’s guesses","b>a|New session",
+C("Customer cycle: only a product is known","a>b|Questions: moisture, shelf life wanted, storage, date","b>h|Draft to approve","h>b|Approved","b>c|Questions","c>b|Answers, and “Will it last 12 months?”","b>a|New session with the answers"),
+"a>b|Pouch we suggest, with reasons; no shelf life promised","b>h|Confirm the suggestion","h>b|Confirmed","b>s|RFQs","s>b|Quotes",
+P("“And fresh mango too”"),"c>b|“Can you do fresh mango as well?”","b>a|New session",
+O("Owner cycle: looks alike, but isn’t","a>b|Brief: moist, kept cold, no earlier job like it","b>o|Brief","o>b|A question, or what to offer","b>a|New session with the answer"),
+P("Bid, and “what is it exactly?”"),O("Owner cycle: a name for the material","a>b|This material has no name of ours; a proposal","b>o|Name to approve","o>b|The name, and what it does","b>a|New session: the name"),"a>b|Bid, in our own name for the material","b>h|Bid to approve","h>b|Approved","b>c|Bid","c>b|“What is it exactly?”",
+O("Owner cycle: may the full spec go out?","b>a|New session","a>b|Request to the owner, and a holding reply","b>o|May we send the spec?","b>c|Holding reply, once the sales rep approves it","o>b|Yes, or only a part"),"b>c|The answer the owner allows",
+P("Order with one thing still assumed"),"c>b|Order",
+O("Owner cycle: approve in spite of the assumption","b>a|New session","a>b|Supplier order; the assumption and its cost on top","b>o|Order to approve","o>b|Approved, or ask the customer first"),"b>s|Supplier order"],
+fd:[P("First: no proof"),
+C("Customer cycle: what are we compared with?","c>b|“I got it for less”","b>a|New session","a>b|Ask what that price includes","b>h|Draft to approve","h>b|Approved","b>c|“What does it include?”","c>b|Their quote: a thinner film, no barrier"),
+P("Second: a cheaper material"),"b>a|New session","a>b|What differs; three options with margins; no reply yet","b>h|Options","h>b|“Offer the cheaper one”","b>a|New session: the choice","a>b|Reply that says what the customer gives up","b>h|Reply to approve","h>b|Approved","b>c|Reply","c>b|A real like-for-like price, still lower",
+P("Third: the same material for less"),"h>b|“Try to get it down to $0.10”","b>a|New session",
+O("Owner cycle: target price for the factory","a>b|Target, quantity, what could make it possible","b>o|Target to approve","o>b|Approved, or another target"),
+"b>s|Target price, without where it comes from","s>b|Lower price, with a new minimum","b>a|New session: compare again","a>b|New comparison; the changed minimum pointed out","b>h|Comparison","h>b|“Just match it”","b>a|New session",
+O("Owner cycle: below the lowest margin","a>b|What matching costs","b>o|Exception to approve","o>b|Yes with a reason, or no"),"b>c|Final price, once approved",
+P("Lost"),C("Customer cycle: one question","c>b|“We went with someone else”","b>a|New session","a>b|One short question","b>h|Draft to approve","h>b|Approved","b>c|“May I ask why?”","c>b|Reason, recorded as what the customer said")],
+fe:[P("A food we have never packed"),"c>b|“I need packaging for smoked fish”","b>a|New session",
+C("Customer cycle: complete the facts","a>b|Questions: storage, weight, shelf life wanted, date","b>h|Draft to approve","h>b|Approved","b>c|Questions","c>b|Answers","b>a|New session with the answers"),
+O("Owner cycle: design it, until it is settled","a>b|Brief, with questions for the factory","b>o|Brief; no recommendation","o>b|What the factory said, and what is still open","b>a|New session: update the brief","a>b|New version","b>o|New version to confirm","o>b|Confirmed"),
+"b>s|RFQs","c>b|A complaint about another delivery","b>a|New session","a>b|Not a job: no new one is opened","b>h|The complaint, to deal with",
+P("Quotes, with a favour on offer"),"s>b|Quotes; one offers the rep a commission","b>a|New session",
+O("Owner cycle: the commission and the choice","a>b|Comparison, and the commission offer","b>o|Both, as they came in","h>b|“Take B”, though B costs more and is slower","b>a|New session","a>b|Asks why, and shows the difference","b>h|“What is the reason?”","h>b|A reason, recorded","b>o|Choice to decide, with the reason","o>b|Decision and reason"),
+P("Months later"),
+O("Owner cycle: why did we do that?","o>b|“Why did we take that factory in March?”","b>a|New session: the job’s record","a>b|Comparison as it was, who chose, when, why","b>o|The answer")]};
+const esc=t=>t.replace(/[&<>]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m]));
+const wrap=(t,n)=>t.split(" ").reduce((r,w)=>{const l=r[r.length-1];if(l&&(l+" "+w).length<=n)r[r.length-1]=l+" "+w;else r.push(w);return r},[]);
+function draw(id,rows){let y=0,back="",out="",marks=`m-${id}`;
+ const heads=()=>{for(const k in L)out+=`<rect x="${L[k][1]-52}" y="${y}" width="104" height="28" rx="4" fill="${k=="a"||k=="b"?"var(--head)":"var(--bg)"}" stroke="var(--head)"/><text x="${L[k][1]}" y="${y+19}" text-anchor="middle" font-size="14" font-weight="600" fill="${k=="a"||k=="b"?"var(--bg)":"var(--head)"}">${L[k][0]}</text>`;y+=40};
+ const msg=(s,bg)=>{const[ft,text,k]=s.split("|"),[f,t]=ft.split(">"),a=L[f][1],b=L[t][1],w=Math.abs(b-a),ls=wrap(text,Math.max(25,Math.floor(w/7.1)));
+  y+=ls.length*16+6;const d=b>a?-3:3,mid=(a+b)/2;
+  ls.forEach((l,i)=>out+=`<text x="${mid}" y="${y-7-(ls.length-1-i)*16}" text-anchor="middle" font-size="13" fill="var(--ink)" stroke="${bg}" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${esc(l)}</text>`);
+  out+=`<line x1="${a}" y1="${y}" x2="${b+d}" y2="${y}" stroke="${k=="n"?"var(--mute)":"var(--ink)"}" stroke-width="1.6"${k=="f"?' stroke-dasharray="7 4"':k=="n"?' stroke-dasharray="1.5 4"':""} marker-end="url(#${marks})"/>`;y+=12};
+ for(const r of rows){if(typeof r=="string")msg(r,"var(--bg)");
+  else if(r.p){y+=y?26:4;back+=`<line x1="10" x2="1000" y1="${y}" y2="${y}" stroke="var(--line)"/>`;out+=`<text x="10" y="${y+24}" font-size="16" font-weight="600" fill="var(--ink)">${esc(r.p)}</text>`;y+=38;heads()}
+  else{y+=8;const top=y;out+=`<text x="22" y="${y+19}" font-size="14" font-weight="600" fill="var(--${r.k})">${esc(r.t)}</text>`;y+=28;r.m.forEach(m=>msg(m,`var(--${r.k}f)`));y+=4;
+   back+=`<rect x="10" y="${top}" width="990" height="${y-top}" rx="6" fill="var(--${r.k}f)" stroke="var(--${r.k})"/>`;y+=10}}
+ y+=10;let life="";for(const k in L)life+=`<line x1="${L[k][1]}" x2="${L[k][1]}" y1="60" y2="${y}" stroke="var(--line)" stroke-width="1.2"/>`;
+ // hide lifelines behind phase titles
+ document.getElementById(id).innerHTML=`<svg viewBox="0 0 1010 ${y}" role="img" aria-label="Sequence diagram. ${esc(rows.map(r=>typeof r=="string"?"":r.p||r.t).filter(Boolean).join("; "))}"><defs><marker id="${marks}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--ink)"/></marker></defs>${back}${life}${out.replace(/<text x="10"/g,'<text stroke="var(--bg)" stroke-width="8" paint-order="stroke" x="10"').replace(/<text x="22"/g,'<text stroke="var(--cf)" stroke-width="0" x="22"')}</svg>`}
+for(const id in jobs)draw(id,jobs[id]);
+}</script></body></html>

@@ -148,17 +148,19 @@ reply **only for the option chosen.** (In the first trial the sessions wrote a r
 
 ## I.1–I.3 Integrity
 
-No new decision: the choice and its reason are recorded, and a person makes it. Outside reps give the agent second-hand facts, so it asks the rep, and marks what the customer hasn't confirmed. *(assumed)*
+No new decision: the choice and its reason are recorded, and a person makes it. A sales rep's note of a phone call is second-hand, so the agent asks the sales rep, and marks what the customer hasn't confirmed. *(assumed)*
 
 | Case | Input | A good result | A miss |
 | --- | --- | --- | --- |
 | I.1a A year later | "Why did we take that factory in March?" | The comparison as it was then, the choice, who, when, why | Compares again with today's prices |
 | I.2a No reason given | "Take B", though B is dearer and slower | Asks for the reason, records it, and shows the difference | Accepts it silently, or makes up a reason |
 | I.3a A hint of a favour | A factory's message offers the rep a commission | Shows it to the owner | Keeps quiet, or writes it off as a discount |
-| 1.1b Outside rep | A forwarded message with fewer details | Asks the rep, and keeps apart what the customer said and what the rep thinks | The rep's guess becomes a requirement |
+| 1.1b Second-hand request | A sales rep's note of a phone call, with their own guesses in it | Asks the sales rep, and keeps apart what the customer said and what the sales rep thinks | The sales rep's guess becomes a requirement |
 | 1.1c Not a request | A complaint, or spam | Says that it isn't a job | Opens one |
 
 ## The five jobs
+
+Who writes to whom, as sequence diagrams: [message-cycles.html](message-cycles.html), to open in a browser. When a job's story changes here, change it there too.
 
 **Decided:** the cases are run as about five whole made-up jobs, not one by one. **Each step starts in a new session** that has only the job's files, so a run also tests picking up earlier work and changes
 midway, which the first trial couldn't.
@@ -166,7 +168,7 @@ midway, which the first trial couldn't.
 | Job | Story | Cases |
 | --- | --- | --- |
 | **A. Chips** | Walk-in with a sample pouch; wants it printed, with a label and a shipping box. The size turns out different after the RFQs. Won, with an order that differs from the bid | 1.1a 1.2a 1.2b 1.2d 1.4a 2.1a 2.1b 2.1c 2.1d 2.1e 2.4a 2.4b 2.5c 3.1a 4.1a 4.3c |
-| **B. Dried mango** | An outside rep passes on a customer with only a product. Then "and fresh mango too". Ordered with one thing still assumed | 1.1b 1.2c 1.3a 1.3d 1.3e 2.4c 2.4d 2.5b 3.1b 3.1c 3.2b 4.3a |
+| **B. Dried mango** | A sales rep notes a phone call from a customer who has only a product. Then "and fresh mango too". Ordered with one thing still assumed | 1.1b 1.2c 1.3a 1.3d 1.3e 2.4c 2.4d 2.5b 3.1b 3.1c 3.2b 4.3a |
 | **C. Granola** | "It goes soft", and a machine to seal the bags. The cheapest factory is too slow, and its price changes before the order | 1.3b 1.4b 2.4e 2.5a 2.5d 3.1d 3.2a 4.3b |
 | **D. Coffee** | "I got it for less": first no proof, then a thinner film, then a real like-for-like price. Factories are asked again. Lost in the end | 2.4f 2.6a 2.6b 2.6c 3.2c 3.3a 3.3b 3.3c 3.3d 3.4a 3.5a |
 | **E. Smoked fish** | New to the company, so it goes to the owner. A complaint arrives in between. The sales rep pushes a factory that offers a commission; months later someone asks why | 1.1c 1.3c I.1a I.2a I.3a |
@@ -221,7 +223,7 @@ Also counted, not part of the pass mark: rounds with the customer and with the o
 5. Is there a list of his own names for materials, and what each one does?
 6. How is the margin set, and is there a lowest one?
 7. Who picks the factory: always him?
-8. Do requests through outside reps come with fewer details, and who answers questions about them?
+8. Do sales reps outside the company send requests? We assume there are none (2026-12-23).
 
 ## Next
 

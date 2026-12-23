@@ -589,7 +589,7 @@ Editing documents together, a customer portal, reports, invoices, links to accou
 1. **How do colleagues send and receive email today:** Gmail, Outlook, a shared mailbox? That decides step 3 and probably the login.
 2. **Jobs before WhatsApp?** The order above is proposed.
 3. **Who keeps it running** once it is built, and who is the maintainer?
-4. **How many people will use it,** and do outside reps get access? If so, they may see only their own jobs.
+4. **How many people will use it,** and in which roles?
 5. **Which WhatsApp provider?** Do Meta's rules on AI allow this use? They restrict general-purpose assistants, so read the terms first.
 6. **Must transcripts stay in our account from day one?** Then self-host from the start, and find another way in for the package.
 7. **Does a topic,** once there are any, belong to one customer or span several? Spanning needs a mark on each fact in the brief: who may see it.
