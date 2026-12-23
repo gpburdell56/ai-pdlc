@@ -1,6 +1,6 @@
 # Trial: five whole jobs, with and without a job spec
 
-Status: **job A and the run script are written; no real run yet.** The script was tried with a stand-in for Claude. Jobs B to E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
+Status: **job A and the run script are written; only step 1 of job A has been run**, once per side on 23 December 2026, to check the setup: it works, and neither side had a heavy miss. Jobs B to E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
 [test-scenarios.md](../test-scenarios.md). All companies, names and prices are made up.
 
 | Folder or file | What | Does a session see it? |
