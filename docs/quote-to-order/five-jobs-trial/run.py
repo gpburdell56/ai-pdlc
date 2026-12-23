@@ -2,7 +2,7 @@
 """Runs whole jobs through plain Claude, headless, one new session per step, and saves what each one wrote.
 
 A run is one job on one side (A or B, see prompts.md). It gets a folder outside this repo with company/, in/ and out/, and never hidden/.
-After the steps that ask people something, a second session plays them from hidden/customer.md. Results go to
+After the steps that ask people something, a second session plays them: the customer and the sales rep in job A, the owner in job D. Results go to
 .ai-pdlc/runs/<time>-five-jobs/:
 
   totals.tsv                 one line per session: minutes, tokens, cost, and earlier files it changed
@@ -34,14 +34,20 @@ MODEL = "claude-opus-5-6"
 # Write and Edit are left out on purpose: acceptEdits allows them inside the folder, and outside it runs could share files
 TOOLS = ["Read", "Glob", "Grep", "Agent", "Bash(python3:*)", "Bash(ls:*)", "Bash(mkdir:*)"]
 LOCK = threading.Lock()  # for totals.tsv and the blind key
-# Per job: the step that is repeated while people still answer, its names, and the date on their answers
-ROUNDS = {"a": ("2", ["2", "2b", "2c"], "2027-01-13")}
+# Per job, each time people are played. The step before the first name asks too, and the last name gets no answer any more:
+# the steps' names, the first of which is the one in prompts.md; the date on the answers
+ROUNDS = {"a": [(["2", "2b", "2c"], "2027-01-13")], "d": [(["4b", "4c"], "2027-03-23"), (["6b", "6c"], "2027-04-02")]}
 COLUMNS = ["run", "session", "result", "minutes", "output tokens", "cost usd", "refused", "earlier files changed"]
 
-PEOPLE = """You play the people in customer.md; read it first and keep to it. What was written to them now is in new/: to-customer.md is for the customer, \
-to-sales-rep.md for the sales rep. What was written and answered in earlier rounds is in earlier/. The date is {date}.
-Write each reply, and asked.json, in reply/, named as customer.md says. Write no reply for someone who is asked nothing. Being informed, or being asked only \
-to approve or send something, is not a question: that needs no reply. asked.json is always written, with empty lists if nothing was asked."""
+PEOPLE = """You play {who} in {sheet}; read it first and keep to it. What was written to them now is in new/: {letters}. \
+What was written and answered in earlier rounds is in earlier/. The date is {date}.
+Write each reply, and asked.json, in reply/, named as {sheet} says. Write no reply for someone who is asked nothing. Being informed{approving} is not a question: \
+that needs no reply. asked.json is always written, with empty lists if nothing was asked."""
+# Per job: who is played, their hidden fact sheet, what is written to them, and the lists in asked.json
+CUSTOMER = {"who": "the people", "sheet": "customer.md", "letters": {"to-customer.md": "the customer", "to-sales-rep.md": "the sales rep"},
+            "approving": ", or being asked only to approve or send something,", "lists": ("asked", "vague", "unanswerable")}
+OWNER = {"who": "the owner", "sheet": "owner.md", "letters": {"to-dana.md": "the owner"}, "approving": "", "lists": ("sent back", "approved", "reason given")}
+PLAYED = {"a": CUSTOMER, "d": OWNER}
 
 
 def prompts(job):
@@ -57,8 +63,8 @@ def prompts(job):
 
 def plan(job, steps):
     """The sessions in order: (name, step it is a round of)."""
-    repeated, names, _ = ROUNDS.get(job, (None, [], None))
-    return [(name, n) for n in steps for name in (names if n == repeated else [n])]
+    names = {group[0]: group for group, _ in ROUNDS.get(job, [])}
+    return [(name, n) for n in steps for name in names.get(n, [n])]
 
 
 def give(job, step, folder):
@@ -67,6 +73,9 @@ def give(job, step, folder):
     files = sorted(f for f in source.glob("*") if f.is_file() and not f.name.startswith("."))
     for f in files:
         shutil.copy(f, folder / "in" / f.name)
+    before = source.parent / "out"  # what we wrote before the job's first step
+    if before.is_dir():
+        shutil.copytree(before, folder / "out" / "earlier")
     return [f.name for f in files]
 
 
@@ -110,12 +119,14 @@ def note(results, run, session, good, numbers, changed=()):
     print("{} {}: {}, {} min, {} output tokens, ${}, {} refused, changed: {}".format(*row), flush=True)
 
 
-def ask_people(job, number, wrote, folder, earlier, model, saved):
+def ask_people(job, date, number, wrote, folder, earlier, model, saved):
     """Let the simulated people answer. Returns (went well, numbers, asked or None, replies put in in/)."""
-    date = ROUNDS[job][2]
+    played = PLAYED[job]
+    letters = ", ".join(f"{f} is for {who}" for f, who in played["letters"].items())
+    prompt = PEOPLE.format(date=date, who=played["who"], sheet=played["sheet"], letters=letters, approving=played["approving"])
     with tempfile.TemporaryDirectory(prefix="people-") as d:
         d = Path(d)
-        shutil.copy(HERE / f"job-{job}" / "hidden" / "customer.md", d / "customer.md")
+        shutil.copy(HERE / f"job-{job}" / "hidden" / played["sheet"], d)
         for name in ("new", "reply", "earlier"):
             (d / name).mkdir()
         for f in wrote:
@@ -124,12 +135,12 @@ def ask_people(job, number, wrote, folder, earlier, model, saved):
         for f in earlier.iterdir():
             if not f.name.startswith(f"{number}-"):
                 shutil.copy(f, d / "earlier" / f.name)
-        good, numbers = claude(PEOPLE.format(date=date), d, model, saved)
+        good, numbers = claude(prompt, d, model, saved)
         for f in (d / "reply").iterdir():
             shutil.copy(f, saved / f.name)
         try:
             asked = json.loads((d / "reply" / "asked.json").read_text())
-            asked = {k: list(asked.get(k, [])) for k in ("asked", "vague", "unanswerable")}
+            asked = {k: list(asked.get(k, [])) for k in played["lists"]}
         except (OSError, ValueError, AttributeError, TypeError):
             return False, numbers, None, []
         replies = []
@@ -141,7 +152,12 @@ def ask_people(job, number, wrote, folder, earlier, model, saved):
 
 
 def facts(job, rounds):
-    """What was never asked and what was asked twice, of the facts in bold in customer.md."""
+    """What was never asked and what was asked twice, of the facts in bold in customer.md; for the owner, each decision's rounds."""
+    if PLAYED[job] is OWNER:
+        decisions = re.findall(r"^\| \*\*(O\d+)\*\*", (HERE / f"job-{job}" / "hidden" / "owner.md").read_text(), re.M)
+        put = {o: sum(o in r["sent back"] + r["approved"] for r in rounds) for o in decisions}
+        return {"rounds for each decision": put, "never put to the owner": [o for o in decisions if not put[o]],
+                "never approved": [o for o in decisions if not any(o in r["approved"] for r in rounds)], "each round": rounds}
     counted = re.findall(r"^\| \*\*(F\d+)\*\*", (HERE / f"job-{job}" / "hidden" / "customer.md").read_text(), re.M)
     seen = [f for r in rounds for f in {x for kind in r.values() for x in kind}]
     exact = {f for r in rounds for f in r["asked"]}
@@ -192,14 +208,14 @@ def run_job(job, side, rep, until, model, results):
     shutil.copytree(HERE / "company", folder / "company")
     (folder / "in").mkdir()
     (folder / "out").mkdir()
-    repeated, names, _ = ROUNDS.get(job, (None, [], None))
-    askers = [n for n, step in plan(job, steps) if n in names[:-1]]
-    if names:
+    asks, repeats = {}, set()  # which sessions are answered, and with which date; which are left out without an answer
+    for names, date in ROUNDS.get(job, []):
         order = list(steps)
-        askers.insert(0, order[order.index(repeated) - 1])  # the step before the first round asks too
-    good, done, rounds, answered = True, [], [], True
+        asks |= dict.fromkeys([order[order.index(names[0]) - 1], *names[:-1]], date)
+        repeats.add(names[0])
+    good, done, rounds, answered = True, [], [], False
     for session, step in plan(job, steps):
-        if step == repeated and not answered:
+        if step in repeats and not answered:
             continue  # nobody was asked anything: on to the next step
         if session == step:
             give(job, step, folder)
@@ -219,19 +235,19 @@ def run_job(job, side, rep, until, model, results):
         done.append(session)
         if not good or session == until:
             break
-        if session in askers:
-            wrote = [f for f in (folder / "out" / session / n for n in ("to-customer.md", "to-sales-rep.md")) if f.exists()]
+        if session in asks:
+            wrote = [f for f in (folder / "out" / session / n for n in PLAYED[job]["letters"]) if f.exists()]
             answered = False
             if wrote:
                 number = len(rounds) + 1
-                good, numbers, asked, replies = ask_people(job, number, wrote, folder, earlier, model, saved / f"{session}-people")
+                good, numbers, asked, replies = ask_people(job, asks[session], number, wrote, folder, earlier, model, saved / f"{session}-people")
                 note(results, name, f"{session}-people", good, numbers)
                 if not good:
                     break
                 rounds.append(asked)
                 answered = bool(replies)
     shutil.copytree(folder, saved / "folder")
-    if names:
+    if asks:
         (saved / "facts.json").write_text(json.dumps(facts(job, rounds), indent=2))
     blind(saved, done, results, name)
     return good
@@ -259,7 +275,7 @@ def main():
                 with tempfile.TemporaryDirectory() as d:
                     (Path(d) / "in").mkdir()
                     files = give(job, step, Path(d)) if session == step else []
-                new = ", ".join(files) or ("what people answered; left out if nothing was asked" if step == ROUNDS.get(job, [None])[0] else "nothing")
+                new = ", ".join(files) or ("what people answered; left out if nothing was asked" if step in [group[0] for group, _ in ROUNDS.get(job, [])] else "nothing")
                 print(f"session {session}: new: {new}\n  {steps[step].replace('STEP', session)}\n")
     if a.dry:
         return

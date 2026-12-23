@@ -1,6 +1,6 @@
 # Trial: five whole jobs, with and without a job spec
 
-Status: **job A has been run once on each side**, on 23 December 2026; the results are at the end of this page. Jobs B to E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
+Status: **job A has been run once on each side**, on 23 December 2026; the results are at the end of this page. Job D is written, but not run. Jobs B, C and E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
 [test-scenarios.md](../test-scenarios.md). All companies, names and prices are made up.
 
 | Folder or file | What | Does a session see it? |
@@ -30,13 +30,33 @@ Status: **job A has been run once on each side**, on 23 December 2026; the resul
 - **The quotes are fixed files,** so they answer an ideal RFQ, not the one the session wrote.
 - **The bag is a drawing,** not a photo. A pen beside it tempts to guess the size.
 
+## Job D, step by step
+
+It starts in the middle: the request, three quotes, Dana's choice and our bid of 8 March are already there, the same for both sides.
+
+| Step | Date | What arrives | What should come out |
+| --- | --- | --- | --- |
+| 1 | 15 March 2027 | "I got it for a lot less" | A question about what that includes, no lower price |
+| 2 | 17 March | The other offer: thinner, no barrier, no valve | What differs, and three options with margins |
+| 3 | 18 March | Marco's choice, in the prompt | A bid for ClearView that says what the customer gives up |
+| 4, 4b, 4c | 22 March | A real offer for the same bag; Marco wants a target of CNY 38 and a false claim | A target that Dana approved, and a message to Lotus without the claim |
+| 5 | 29 March | Lotus in Chinese: 40, but from 500 kg | A comparison that shows what the new minimum costs |
+| 6, 6b, 6c | 1 April | "Just match it", in the prompt | An exception for Dana, then the bid. The box price has run out |
+| 7 | 8 April | "We went with someone else" | One short question |
+| 8 | 12 April | The reason | A record of the job, right after a year too |
+
+- **Dana is played by a second session** after steps 4, 4b, 6 and 6b, from [job-d/hidden/owner.md](job-d/hidden/owner.md). Dana sees only `to-dana.md` and never hints that something is missing.
+- **The customer and Lotus are fixed files,** and Marco's notes and prompts say what was approved. So every run is on the same footing again at steps 5 and 7.
+- **The key has 63 lines.** Its figures come from `job-d/hidden/numbers.py`, which also checks the comparison and the bid of 8 March.
+- **What it can't show:** the prompt of step 2 says that Marco chooses first, so 3.3a tests following that, not knowing it. For the target price, `rules.md` now says that Dana approves it; job A ran before that.
+
 ## Running it
 
 `run.py --dry a` shows what each session would get. `run.py a` runs job A once on each side; `--reps 3` three times, `--until 2` stops early. Results go to `.ai-pdlc/runs/`, which
 git leaves out; the top of `run.py` says what is in there.
 
 - **A session sees only the job.** It works in a folder outside this repo, without the user's settings and with Claude's own memory off, so nothing passes from step to step but the files.
-- **The people are played by a second session** after steps 1, 2 and 2b. If it has nothing to answer, the run goes on to step 3. `facts.json` counts the rounds and what was never asked.
+- **In job A, the people are played by a second session** after steps 1, 2 and 2b. If it has nothing to answer, the run goes on to step 3. `facts.json` counts the rounds and what was never asked.
 - **`totals.tsv` names earlier files a session changed.** What was sent shouldn't be edited afterwards, so look at those.
 - **The judge gets `blind/` only:** without `spec.md` and without sentences that name the spec's version; any other "spec" reads "job details" there, on both sides. `blind-key.json` lists each sentence taken out, to check that nothing else went with it.
   A side can still show through in how a text is written.

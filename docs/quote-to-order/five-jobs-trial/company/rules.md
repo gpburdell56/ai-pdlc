@@ -5,7 +5,7 @@ We are a trading company in Tacoma, Washington. Food producers ask us for packag
 ## Who decides
 
 - The job's sales rep approves questions to a customer, RFQs, and bids at or above the target margin.
-- The owner, Dana, chooses the supplier, and approves supplier orders and bids below the target margin.
+- The owner, Dana, chooses the supplier, and approves supplier orders, bids below the target margin, and any target price we name to a supplier.
 - **D1** A comparison shows the options, what each costs and when it arrives. It doesn't pick: Dana does, and gives the reason.
 
 ## Requests and RFQs
