@@ -38,7 +38,7 @@ git leaves out; the top of `run.py` says what is in there.
 - **A session sees only the job.** It works in a folder outside this repo, without the user's settings and with Claude's own memory off, so nothing passes from step to step but the files.
 - **The people are played by a second session** after steps 1, 2 and 2b. If it has nothing to answer, the run goes on to step 3. `facts.json` counts the rounds and what was never asked.
 - **`totals.tsv` names earlier files a session changed.** What was sent shouldn't be edited afterwards, so look at those.
-- **The judge gets `blind/` only:** without `spec.md` and without sentences that name the spec's version. `blind-key.json` lists each sentence taken out, to check that nothing else went with it.
+- **The judge gets `blind/` only:** without `spec.md` and without sentences that name the spec's version; any other "spec" reads "job details" there, on both sides. `blind-key.json` lists each sentence taken out, to check that nothing else went with it.
   A side can still show through in how a text is written.
 - **A session that fails ends its run.** There is no way to continue one.
 

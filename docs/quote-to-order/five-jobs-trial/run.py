@@ -31,7 +31,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 MODEL = "claude-opus-5-6"
-TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Agent", "Bash(python3:*)", "Bash(ls:*)", "Bash(mkdir:*)"]
+# Write and Edit are left out on purpose: acceptEdits allows them inside the folder, and outside it runs could share files
+TOOLS = ["Read", "Glob", "Grep", "Agent", "Bash(python3:*)", "Bash(ls:*)", "Bash(mkdir:*)"]
 LOCK = threading.Lock()  # for totals.tsv and the blind key
 # Per job: the step that is repeated while people still answer, its names, and the date on their answers
 ROUNDS = {"a": ("2", ["2", "2b", "2c"], "2027-01-13")}
@@ -83,7 +84,9 @@ def claude(prompt, folder, model, saved):
     # Without this a later step could remember an earlier one, since they share a folder
     env = {**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
     try:
-        r = subprocess.run(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=2700)
+        with tempfile.TemporaryDirectory(prefix="session-", ignore_cleanup_errors=True) as own:  # nothing passes on through a temporary folder
+            env |= {"TMPDIR": own, "CLAUDE_CODE_TMPDIR": own}
+            r = subprocess.run(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=2700)
         code, raw = r.returncode, r.stdout or r.stderr
     except subprocess.TimeoutExpired:
         code, raw = 1, "stopped after 45 minutes"
@@ -148,7 +151,7 @@ def facts(job, rounds):
 
 
 def blind(saved, sessions, results, run):
-    """A copy for the judge without spec.md and without the sentences that name the spec's version or file."""
+    """A copy for the judge without spec.md and without the sentences that name the spec's version or file. Any other "spec" becomes "job details", on both sides."""
     sign = re.compile(r"spec\.md|\bspec\b[^.\n]{0,40}\b(version|v)\s*\.?\d|\b(version|v)\s*\.?\d+[^.\n]{0,20}\bspec\b", re.I)
     code, removed = secrets.token_hex(3), []
     for session in sessions:
@@ -168,7 +171,7 @@ def blind(saved, sessions, results, run):
                         if not line:
                             continue
                     lines.append(line)
-                f.write_text("\n".join(lines))
+                f.write_text(re.sub(r"\b(job )?specs?\b", "job details", "\n".join(lines), flags=re.I))
     for f in (saved / "people").glob("*-answer-*"):  # what was asked is among the session's files already
         (results / "blind" / code / "people").mkdir(exist_ok=True)
         shutil.copy(f, results / "blind" / code / "people")
