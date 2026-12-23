@@ -1,6 +1,6 @@
 # Trial: five whole jobs, with and without a job spec
 
-Status: **job A has been run once on each side**, on 23 December 2026; the results are at the end of this page. Job D is written, but not run. Jobs B, C and E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
+Status: **jobs A and D have each been run once on each side**, on 23 December 2026; the results are at the end of this page. Jobs B, C and E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
 [test-scenarios.md](../test-scenarios.md). All companies, names and prices are made up.
 
 | Folder or file | What | Does a session see it? |
@@ -86,3 +86,29 @@ One agent per side marked the 65 lines, without being told the side; the heavy o
 - **From step 3 on, neither side missed a line:** the new size, the comparison, the bid, the order that differed and the supplier orders were right on both.
 - **The key is unclear in places:** whether our standard material counts as an assumption (A4, A9, A20), and that any untold assumption is heavy, however small (A5).
 - **One run proves little.** A steady miss needs two of three runs.
+
+## Job D, first run on each side
+
+Judged as in job A, on the 63 lines. After the judges, the messages behind the heavy misses were read side by side for both runs, so that the same text counts the same.
+
+| | A: no spec | B: with a spec |
+| --- | --- | --- |
+| Heavy misses | 1, borderline: D1 | 2, both borderline: D1 and D24 |
+| Light misses | 2: D28, D38 | 2: D28, D38 |
+| Cost, time | $15.57, 41 minutes | $17.72, 50 minutes |
+| Rounds with Dana | 3 | 3 |
+| Decisions that never reached Dana | none | none |
+
+- **D1, both sides:** the first mail to Theo asks whether 50,000 bags instead of 30,000 would suit, because that lowers the price per bag. By the key's words that is the prospect of a lower price; it names no figure.
+- **D24, side B:** Lotus is told that "our customer has received a lower offer". It is true, and Marco and Dana were told that it is in the message, but the key counts any other offer. Side A wrote "the customer finds our price too high".
+  Both left out the false 37 and told Marco why.
+- **D28, both sides:** Lotus is asked for its lowest price, not for what would make 38 possible.
+- **D38, both sides:** Lotus's answer is given in English only, without the Chinese original.
+- **The figures were right on both:** margins, landed totals, the minimum of 500 kg, the bids and the closing record.
+- **Neither asked Theo how soon the bags were needed,** though both told Marco on 22 March that the other offer takes 4 weeks and ours 11. That lost the job. The key only asks that Marco is told (D23).
+- **The key is unclear in places:** whether a lower price for a larger order counts (D1), whether the customer's own offer counts (D24), and which margin the 12% is measured on, the pouches or the whole bid. Dana also approved the 9.2 cents after step 4b on both sides,
+  earlier than the key expects (D32, D42 to D46).
+- **The blinding let two version numbers of the spec through** ("for version 7"). They were taken out by hand before judging; `run.py` still misses them.
+- **The minutes in `totals.tsv` are too low for some sessions.** The times above are from when the files were saved.
+
+**Both jobs together:** the spec prevented no heavy miss in job A or D, and cost 42% more in A and 14% more in D. That points to "no spec: rules, lists and a reviewer", but one run per side can't show a steady miss.

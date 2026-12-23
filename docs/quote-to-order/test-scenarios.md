@@ -230,5 +230,5 @@ Also counted, not part of the pass mark: rounds with the customer and with the o
 
 ## Next
 
-Write the five jobs: the customer's hidden fact sheet, the files that arrive at each step, and the answer key with the figures calculated by a script, all before any run. Jobs A and D, the run script and the simulated owner are written, and job A has been run once on each side:
-no advantage for the spec. Next: one run of job D on each side. Whether jobs B, C and E are needed depends on it.
+Write the five jobs: the customer's hidden fact sheet, the files that arrive at each step, and the answer key with the figures calculated by a script, all before any run. Jobs A and D, the run script and the simulated owner are written, and both jobs have been run once on each side:
+no advantage for the spec in either ([results](five-jobs-trial/README.md)). Next, to decide: leave the spec out of the package now, or run more first.
