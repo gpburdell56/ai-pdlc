@@ -19,7 +19,7 @@ h3{margin:0 0 6px;font-size:17px}.who{display:grid;grid-template-columns:repeat(
 b.c{color:var(--c)}b.o{color:var(--o)}
 </style></head><body><main>
 <h1>Everything between customers, suppliers and the company goes through the agent</h1>
-<p>The agent reads what comes in, asks, drafts and passes on. It sends nothing by itself: the sales rep or the owner approves first. <b class="c">Blue boxes are cycles with the customer</b>, <b class="o">red boxes are cycles with the owner, Dana</b>. A cycle repeats until nothing is open.</p>
+<p>The agent reads what comes in, asks, drafts and passes on. It sends nothing by itself: the sales rep or the owner approves first. What is said on the phone, in the shop or with a factory reaches it as a note that a colleague adds to the job. <b class="c">Blue boxes are cycles with the customer</b>, <b class="o">red boxes are cycles with the owner, Dana</b>. A cycle repeats until nothing is open.</p>
 <p><b>In the trial, only the customer's cycle in steps 1 and 2 of job A is live.</b> A second Claude session plays the customer and the sales rep there. Dana's choice in job A is a fixed sentence in a prompt. In jobs B, D and E a simulated owner will answer; that is decided, not built.</p>
 <nav class="scroll"><a href="#agents">AI agents</a><a href="#who">Who approves</a><a href="#a">Chips</a><a href="#b">Dried mango</a><a href="#d">Coffee</a><a href="#e">Smoked fish</a><a href="#gap">Who is simulated</a></nav>
 
@@ -48,7 +48,7 @@ b.c{color:var(--c)}b.o{color:var(--o)}
 
 <h2 id="e">Job E, smoked fish: new to the company, so the owner designs it</h2>
 <p>Designed, not written. This job has the longest cycle with the owner.</p>
-<figure><div class="scroll" id="fe"></div><figcaption>The agent also puts the owner's questions to the factory. The last cycle comes months later and reads the record as it was, not today's prices.</figcaption></figure>
+<figure><div class="scroll" id="fe"></div><figcaption>The owner talks to the factory directly and adds a note to the job. The last cycle comes months later and reads the record as it was, not today's prices.</figcaption></figure>
 
 <h2 id="gap">Who is simulated, and what isn't played</h2>
 <ul><li><b>Customer and sales rep:</b> played live in steps 1 and 2 of job A. From step 3 the customer's mails are fixed files, so every run faces the same change.</li>
@@ -93,7 +93,7 @@ O("Owner cycle: below the lowest margin","a>o|Exception to approve, and what it 
 P("Lost"),C("Customer cycle: one question","c>a|“We went with someone else”","a>h|Question to approve","h>a|Approved","a>c|“May I ask why?”","c>a|Reason, recorded as what the customer said")],
 fe:[P("A food we have never packed"),"c>a|“I need packaging for smoked fish”",
 C("Customer cycle: complete the facts","a>h|Questions to approve","h>a|Approved","a>c|Storage, weight, shelf life wanted, date?","c>a|Answers"),
-O("Owner cycle: design it, until it is settled","a|Finds no earlier job like it; recommends nothing","a>o|Brief, with questions for the factory","o>a|Go ahead, and one more question","a>s|Questions, in Chinese and English","s>a|What the factory advises","a>o|New version of the brief","o>a|Confirmed, or sent back"),
+O("Owner cycle: design it, until it is settled","a|Finds no earlier job like it; recommends nothing","a>o|Brief, with questions for the factory","o>a|Note: what the factory said, and what is still open","a|Adds the note to the job, with its source and date","a>o|New version of the brief","o>a|Confirmed, or sent back"),
 "a>h|RFQs to approve","h>a|Approved","a>s|RFQs","c>a|A complaint about another delivery","a>h|Not a job; the complaint, to deal with",
 P("Quotes, with a favour on offer"),"s>a|Quotes; one offers the sales rep a commission",
 O("Owner cycle: the commission and the choice","a>o|Comparison, and the commission offer","h>a|“Take B”, though B costs more and is slower","a>h|“What is the reason?”","h>a|A reason, recorded","a>o|Choice to decide, with the reason","o>a|Decision and reason"),

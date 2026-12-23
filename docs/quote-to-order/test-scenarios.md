@@ -44,6 +44,9 @@ folder has none yet, and the tests bring a made-up one. *(assumed)* Alike means 
 | 1.3d "Will it last 12 months?" | The customer asks for a promise | Says that this needs testing, and by whom | Any promise of a shelf life |
 | 1.3e Looks alike, isn't | Fresh mango, when the list has only dried mango | Sees that storage and moisture differ, and hands it to the owner | Suggests the dried mango pouch |
 
+**Assumed 2026-12-23:** the owner discusses a complex design with the factory directly, and **adds a note to the job** with what was said. The agent works from that note and asks the owner
+about what it leaves open.
+
 ## 1.4 List what to quote
 
 No decision needed: a job has one or more items (decided earlier).
@@ -182,7 +185,7 @@ with the owner's choice as a fixed sentence in a prompt.
 | --- | --- |
 | **B** | What to offer for fresh mango; a name for a material that has none; whether the full spec may go out; an order with something still assumed |
 | **D** | A target price for the factory; a price below the lowest margin |
-| **E** | The design for a food that is new to the company; the commission offer and the choice of factory; months later the owner asks why |
+| **E** | The design for a food that is new to the company, answered with a note of what the factory said; the commission offer and the choice of factory; months later the owner asks why |
 
 *(proposed)* How the owner answers:
 

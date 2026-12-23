@@ -52,7 +52,8 @@ Decided 2026-12-22: the users are sales and purchasing colleagues, and they work
 [messaging-agent.md](messaging-agent.md). A Claude Managed Agent runs the package. Colleagues never see git, a folder or a command.
 
 **Assumed 2026-12-23: all communication between customers, suppliers and the company goes through the agent,** by way of the app. The agent reads what comes in and drafts what goes out; a
-person approves before anything is sent. What is said elsewhere, on the phone, in the shop or in a call with a factory, reaches the agent as a colleague's note.
+person approves before anything is sent. What is said elsewhere, on the phone or in the shop, reaches the agent as a note that a colleague adds to the job. The owner
+does the same after discussing a complex design with a factory (assumed 2026-12-23). The agent treats a note as what that person reported, with its date.
 
 **The package doesn't run inside the app.** APM only installs its files. The skills and templates are used in the agent's session, which Anthropic hosts, and the reviewer in a session of
 its own. Only the check script runs in the app, because the agent has no shell.
