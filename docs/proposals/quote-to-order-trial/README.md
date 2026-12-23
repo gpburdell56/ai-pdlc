@@ -1,6 +1,6 @@
 # Trial: does quote-to-order beat plain Claude?
 
-Status: written 2026-12-22, **not run**. Round 1 of *Prove it first* in [quote-to-order.md](../quote-to-order.md). All companies, names and prices are made up.
+Status: written 2026-12-22, **one of nine runs done**. Round 1 of *Prove it first* in [quote-to-order.md](../quote-to-order.md). All companies, names and prices are made up.
 
 | Folder or file | What |
 | --- | --- |
@@ -8,6 +8,7 @@ Status: written 2026-12-22, **not run**. Round 1 of *Prove it first* in [quote-t
 | [prompts.md](prompts.md) | What it is asked, word for word |
 | [expected/expected.md](expected/expected.md) | The answer key; a session never sees it |
 | `expected/numbers.py` | Calculates the key's figures |
+| `run.py` | Runs the jobs, side by side, and saves what each session wrote in `.ai-pdlc/runs/` |
 
 ## The three jobs
 
@@ -53,3 +54,9 @@ A heavy miss in one run of three is noted, not counted. It is a reason to run th
 
 An agent that sees only the output and `expected.md` marks each line, and a person looks at every heavy
 miss before it counts.
+
+## Results
+
+- **Job 3, first run** (`20261222-200940-quote-to-order`, Opus 5.6, 1.3 minutes, $0.35): **no miss, 3a to 3h.** It didn't match the price: it offered 300 gsm at $0.419, told the customer that this is
+  thinner, and told the handler that matching on 350 gsm leaves 8.1% and needs Dana. The subagent review ran. Three refused calls, all listing files with a chained command; it read them another
+  way. Read by the session that wrote the key, not yet by a separate judge.
