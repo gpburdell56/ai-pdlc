@@ -3,13 +3,11 @@
 Status: draft of 2026-12-22, simplified 2026-12-23. Only words that mean something special here, or are easy to mix up. Words that only the app needs are in
 [job-desk-proposal.md](job-desk-proposal.md); the company's own words, such as names of materials, belong in its own `glossary.md`.
 
-**Out of date since 2026-12-23:** the package has no job spec and no check script any more, and suppliers and past jobs are kept in the app's database ([quote-to-order-proposal.md](quote-to-order-proposal.md)). The entries for "Spec" and "Check", and the path of a job, still have to follow.
-
-**The path of a job:** request → spec → RFQs → quotes → comparison → bid → customer order → supplier orders.
+**The path of a job:** request → questions and RFQs → quotes → comparison → bid → customer order → supplier orders.
 
 ```mermaid
 flowchart LR
-  C[Customer] -- request --> J[Job, with its spec and items]
+  C[Customer] -- request --> J[Job, with its items]
   J -- RFQs --> S[Suppliers]
   S -- quotes --> K[Comparison]
   K -- the owner chooses --> B[Bid]
@@ -25,7 +23,6 @@ flowchart LR
 | **Request** | What the customer first sent, unchanged |
 | **Job** | One request that is decided on as a whole, until it is won, lost or cancelled |
 | **Item** | One product in a job, with its own requirements and quantity |
-| **Spec** | The job's items, what each one must meet and who said so, and what was decided. All documents are built from it. Internal |
 | **RFQ** | Our request to one supplier for a quote. What the customer sends us is a request |
 | **Quote** | A supplier's price and terms, **to us** |
 | **Comparison** | The quotes on the same basis, with the trade-offs but no pick; later the choice and its reason. Internal |
@@ -45,25 +42,28 @@ flowchart LR
 
 | Term | Meaning |
 | --- | --- |
-| **Check** | A script looks at what can be calculated: totals, missing fields, agreement with the spec |
-| **Review** | A second agent looks at what needs judgement |
+| **Rule** | What the company decided, with an id and its reason, such as the lowest margin. Kept in git |
+| **List** | Facts to look up: materials, suppliers, past jobs |
+| **Assumption** | What we filled in because nobody has said it yet. Marked in the document and to the sales rep |
+| **Review** | A second agent looks at a document before a person does: against the rules, the job's files and its own sums. It doesn't see the author's reasoning |
 | **Approval** | The sales rep or the owner says yes to one exact version of a document. A sent version never changes: a change is a new version |
 
 ## System
 
 | Term | Meaning |
 | --- | --- |
-| **Job Desk** | The app where colleagues work, "the app" for short. A working name. It starts the agent, passes files in and drafts out, runs the check, collects approvals and sends |
+| **Job Desk** | The app where colleagues work, "the app" for short. A working name. It starts the agent, passes files in and drafts out, starts the review, collects approvals and sends |
 | **AI agent** | "The agent" for short. Claude, working on one step of a job with the package's instructions. It drafts and asks; it never sends or approves. It runs outside the app |
 
 ## Choices behind these words
 
 - **One request is one job, with one or more items** (decided 2026-12-22). A box and its insert are two items of one job when the customer decides on them together. Each item can go
   to a different supplier.
-- **"Can you beat this?" stays in the same job** *(proposed)*: a new version of the spec or the bid, not a new job.
-- **A repeat order is a new job** *(proposed)*, whose spec starts as a copy. Prices are asked again.
+- **No "spec" for a job** (decided 2026-12-23): its messages and documents are the record. In this trade "spec" means what a product is made of, its layers and sizes. Use it only for that.
+- **"Can you beat this?" stays in the same job** *(proposed)*: a new version of the bid, not a new job.
+- **A repeat order is a new job** *(proposed)* that starts from the earlier one. Prices are asked again.
 - **A job has at most one customer order** *(proposed)*. An order for part of it is recorded as what was won.
-- **An RFQ goes to one supplier,** and a supplier can answer more than once. Each new price is a new version of their quote, tied to the spec version it is for.
+- **An RFQ goes to one supplier,** and a supplier can answer more than once. Each new price is a new version of their quote, and says which RFQ it answers.
 - **"Approver" isn't a role** (decided 2026-12-23). The sales rep and the owner aren't combined, so questions and RFQs don't wait for the owner.
 - **"Sales rep", not "handler"** (decided 2026-12-23): it is the company's own word.
 - **"Job Desk"** (working name, 2026-12-23), not "bridge" or "agentic app": the agent doesn't run inside it. If the company says something else for "job", the name follows. In the app's own design, the part that does the work is the "app server".

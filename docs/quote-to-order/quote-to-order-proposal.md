@@ -17,7 +17,7 @@ Matching and reformatting invoices comes later, if at all. A purchase for oursel
 
 **Name:** `quote-to-order`, decided 2026-12-22. "RFQ" and "procurement" each name only a part of it.
 
-Words are used as [glossary.md](glossary.md) defines them, except "spec": see the next section.
+Words are used as [glossary.md](glossary.md) defines them.
 
 ## The shape: rules, lists and a reviewer
 
@@ -267,8 +267,8 @@ the owner can answer them right there. RFQs for that design wait meanwhile, and 
 - **A mounted repo is trusted.** Whoever can commit to it can instruct the agent, so its changes need review.
 - **No shell in the session** *(proposed in job-desk-proposal.md)*, because it reads outside text. The trial's sessions could run Python for their sums; whether the figures stay right without it is **not tested**.
 
-**Just before sending,** something a document rests on may have changed: a quote has expired, a rule or the exchange rate is newer, a message came in. The app compares the dates *(proposed)*, and the document goes back
-to the agent if one is newer. A bid already sent stands.
+**Just before sending,** something a document rests on may have changed: a quote has expired, a rule or the exchange rate is newer, a message came in. The app compares the dates *(proposed)*, and the agent looks again
+if one is newer. A bid already sent stands.
 
 ## Learning from closed jobs, later
 

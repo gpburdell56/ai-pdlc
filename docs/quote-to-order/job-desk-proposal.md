@@ -3,7 +3,7 @@
 Status: draft of 2026-12-22, to refine. Not built. It gets a repo of its own, and this draft moves there. What is marked *(assumed)* or
 *(proposed)* is a starting value or a guess to check. Facts about Managed Agents are from Anthropic's docs on that date; none was tried.
 
-**Out of date since 2026-12-23:** the package has no job spec and no check script any more, and suppliers and past jobs are kept in the app's database ([quote-to-order-proposal.md](quote-to-order-proposal.md)). The parts below that rest on a spec, its version or the script still have to follow.
+Updated 2026-12-23 to the package's new shape: no job spec, no check script, suppliers and past jobs in this app's database.
 
 ## What it does
 
@@ -11,15 +11,15 @@ Status: draft of 2026-12-22, to refine. Not built. It gets a repo of its own, an
 and drafts; a person approves, edits or rejects; only then is anything sent. It handles two kinds of work:
 
 - **Loose messages** on WhatsApp and email: a copy comes in, the reply agent drafts an answer.
-- **Jobs:** the job agent works on a job's spec and the documents built from it, with the [quote-to-order](quote-to-order-proposal.md) package.
+- **Jobs:** the job agent writes a job's questions and documents, with the [quote-to-order](quote-to-order-proposal.md) package.
 
 The knowledge of the work is not in the app:
 
 | | Has | Repo |
 | --- | --- | --- |
-| quote-to-order | The steps, the templates, the check script, the reviewer's instructions | `ai-pdlc` |
-| The company's repo | Prices, terms, supplier rules, the agent's settings | `company-rules` |
-| **Job Desk, this app** | Messages, jobs, people, approvals, sending | its own, such as `job-desk` *(proposed)* |
+| quote-to-order | The working rules, the templates, the reviewer's instructions | `ai-pdlc` |
+| The company's repo | Rules on prices, terms and suppliers, materials, the agent's settings | `company-rules` |
+| **Job Desk, this app** | Messages, jobs, suppliers, past jobs, people, approvals, sending | its own, such as `job-desk` *(proposed)* |
 
 Words are used as [glossary.md](glossary.md) defines them. **The app** is Job Desk: all of what follows except the agents, which Anthropic hosts; **the app server** is the one part of it that
 does the work. Words that only this app needs:
@@ -43,7 +43,7 @@ does the work. Words that only this app needs:
 | Job agent | A Managed Agent with the quote-to-order package. Does one step of one job |
 | Reviewer | A Managed Agent of its own. Judges one document of a job |
 | Triage agent, later | A separate Managed Agent. Suggests the topic, never drafts replies |
-| Postgres | Active conversations, drafts, links to jobs; jobs, document versions, approvals |
+| Postgres | Active conversations, drafts, links to jobs; jobs, document versions, approvals; suppliers and past jobs |
 | S3 | Finished conversations; the jobs' files |
 | Web app | Where a person sees what waits for them, with its recipients and sources, and decides |
 
@@ -67,7 +67,7 @@ flowchart LR
 ## Rules that hold everywhere
 
 1. **The agent proposes; the app server does.** An agent holds no channel credential and can't send, approve or change a rule. Its web access is off.
-2. **The app server checks for itself.** It runs the check script and starts the reviewer. It doesn't take the agent's word that either was done.
+2. **The app server checks for itself.** It starts the reviewer, and works out itself whether something newer came in. It doesn't take the agent's word for either.
 3. **An approval is of one exact version,** by a person who is logged in and has the role it needs. Any change after it needs a new one.
 4. **The app server sets the recipients,** from the conversation or the job's own customer and suppliers, never from text the agent wrote.
 5. **Limits are enforced in the app server,** not by asking the agent: what a session can look up, and what may be shared with whom.
@@ -127,11 +127,10 @@ sequenceDiagram
   B->>B: Save it to the job
   B->>A: New session: job's files, company repo, what happened
   A->>B: save_document
-  B->>B: Store a version, run the check
-  B-->>A: Problems found
+  B->>B: Store a version
   A->>B: submit
-  B->>R: New session: the version, the spec, the rules
-  R-->>B: Findings
+  B->>R: New session: the version, the job's files, the rules
+  R-->>B: Findings, margin, approval needed
   B-->>A: Findings, to fix or to explain
   A->>B: submit again, or done
   B->>U: Waiting for you
@@ -146,7 +145,7 @@ sequenceDiagram
 - **Open questions to the owner get a reminder,** as the [package design](quote-to-order-proposal.md) says. The app server keeps the time, since no session is running, and sends it without an approval because it
   stays inside the company. "Not yet, ask me on Thursday" sets the next one.
 - **One session at a time per job.** Events that arrive meanwhile are saved and handled in the next one.
-- **One review per submitted document,** as in the package. After a fix the check runs again; the reviewer doesn't.
+- **Every submitted document is reviewed.** After a blocker is fixed, a new reviewer looks again, at most twice *(assumed)*. What is still open then is shown to whoever approves.
 - **If a session fails** or reaches its budget, the job shows "stopped, needs a look", with a button to run the step again. Nothing is lost, because each
   document was stored when it was saved.
 
@@ -169,12 +168,14 @@ app server runs:
 
 | Tool | Input | What the app server does |
 | --- | --- | --- |
-| `save_document` | Path in the job, content, the version it is based on | Refuses paths outside the allowed list and outdated versions; stores a version; runs the check; returns the problems |
-| `submit` | A document's version, a short summary, the assumptions made | Starts the review, then puts it before whoever must approve |
+| `save_document` | The document's name, content, the version it is based on | Refuses names outside the allowed list and a version based on an older one; stores a version in this step's folder |
+| `submit` | A document's version, a short summary, the assumptions made; for a bid its margin; the approval it needs and why | Starts the review, then puts it before whoever must approve |
 | `ask` | The question, and for whom: customer, supplier or colleague | To a colleague: shows it. To others: collects them into one draft message, approved like any other |
-| `propose_rule_change` | File, old and new text, reason | Shows the owner the difference |
+| `propose_rule_change` | File, old and new text, reason | Shows the owner the difference. Also for an entry in a list |
 
-- **No `bash`, no web, no `write`.** The check script needs a shell, so the app server runs it. The sandbox reaches no host on the network.
+- **No `bash`, no web, no `write`.** The sandbox reaches no host on the network.
+- **So the agent does its sums without a script.** In the package's trial it could run Python, so whether totals and margins stay right is **not tested**. If they don't, a fifth tool that only calculates is the smallest fix
+  *(proposed)*.
 - **The app server validates every call** as if a stranger had written it, since a supplier's PDF may have.
 - **Each session has a budget** *(assumed: a few dollars; set it after the first ten jobs)*. It can't be added later.
 
@@ -182,36 +183,51 @@ app server runs:
 
 - **The company's repo,** mounted at a fixed commit, with a GitHub token that can only read that repo. Its `.claude/skills` load by themselves. The commit is recorded
   with every document, so it is known which rules a bid was made under.
-- **The job's files,** uploaded and mounted, read-only. Only this job's: no session can see another customer.
-- **A message that says what happened,** written by the app server: "supplier 2's quote arrived, see `quotes/supplier-2.md`". Outside text is always in a file, never in
+- **The two lists from the database,** `suppliers.md` and `past-jobs.md`, written out by the app server when the session starts and placed beside the company's other files. Without addresses and without customers' names.
+- **The job's files,** uploaded and mounted, read-only: `in/` with what came in, by date, and `out/<step>/` with what we wrote. Only this job's: no session can see another customer.
+- **A message that says what happened,** written by the app server: "supplier 2's quote arrived, see `in/2027-03-26-supplier-2.md`". Outside text is always in a file, never in
   this message, because the platform treats the message as our instruction.
 - **Attachments under names the app server chose,** such as `originals/003.pdf`. A file named `CLAUDE.md` or `AGENTS.md` could otherwise be loaded as instructions.
 
-The reviewer gets the same repo, and only the request, the spec, the document and what it is based on. As a session of its own it can't see the
+The reviewer gets the same company files, the job's `in/` and `out/`, and the document. Not the author's summary or reasoning. As a session of its own it can't see the
 author's notes, which a subagent in the same sandbox could.
 
 ## Approving a job's documents
 
-The check script says which approval a version needs and why, from the table in `company.md` and the numbers in the documents. The app server turns the
-role into people.
+The agent says which approval a version needs and why, from the table in `company.md`. The reviewer works out the same by itself, without seeing the agent's answer. **If they agree, the app server follows it; if they
+differ, or one is missing, it goes to the owner** *(proposed)*. The app server turns the role into people.
 
 What the sales rep or the owner sees, on one page:
 
 - the document as the recipient will get it, and who that is
 - for a bid: cost, margin and the target, marked as internal
-- what is assumed, which rules it departs from, and what the check and the review found
+- what is assumed, which rules it departs from, and what the review found
 - the difference from the last version sent, if there was one
+- whether something newer came in since it was written
 
 What they can do:
 
 | Choice | Result |
 | --- | --- |
 | Approve | The app server sends exactly this version |
-| Edit the wording | A new version; the check runs again; the editor's own approval counts if they have the role |
-| Change a number, or reject with a note | Goes back to the agent, so the spec, the bid and the comparison stay in step |
-| Approve in spite of a problem the check found | Only the owner, with a reason, which is recorded |
+| Edit the wording | A new version, reviewed again *(proposed)*; the editor's own approval counts if they have the role. If a number differs, the app server treats it as the next row |
+| Change a number, or reject with a note | Goes back to the agent, so the bid and the comparison stay in step |
+| Approve in spite of a blocker the review left open | Only the owner, with a reason, which is recorded |
 
 Two approvals of the same version, or one that comes after a newer version exists, do nothing the second time.
+
+## When something newer came in
+
+Without a job spec there is no version number that shows what a document rests on. So each version keeps **the moment its session's files were put together,** and the commit of the rules. Before a document
+is shown for approval, and again before it is sent, the app server looks for anything later than that *(proposed)*:
+
+| Newer | What happens |
+| --- | --- |
+| A message or quote linked to this job, or a decision | The document is marked "something new came in", and a session looks whether it still holds. It writes a new version, or says why nothing changes |
+| The company's rules, or a supplier's entry | The same, for documents that haven't been sent. A bid already sent stands |
+| Nothing, but a quote it uses has expired | The app server can't see this by itself. The agent names the earliest date in `submit`, and the reviewer checks it |
+
+It errs on the side of asking: a thank-you from the customer also counts as new.
 
 ## Sending
 
@@ -226,13 +242,16 @@ A colleague asks in plain words, or the agent notices a gap. The agent calls `pr
 app server commits it to `company-rules`, with the names of who asked and who approved, using a write token only the app server has. It may
 change only `quote-to-order/`, never `.claude/` or the agent's settings: those are the maintainer's, in git.
 
+**Suppliers and past jobs are in the database,** so an approved change there is saved in a table, not committed. A supplier's address is only ever entered by a colleague, never taken from a proposal by the agent: otherwise
+a mail could redirect an order. When a job closes, the agent proposes its line for the past jobs, and the sales rep approves it.
+
 ## The screens
 
 | Screen | For |
 | --- | --- |
 | **Waiting for me** | The start page: approvals, questions from the agent, jobs that stopped |
 | **Jobs** | All open jobs with their state and what they wait for |
-| **One job** | The spec, what is missing, documents and their versions, quotes, messages, and a box to tell the agent something |
+| **One job** | Open questions and assumptions, documents and their versions, quotes, messages, and a box to tell the agent something |
 | **New job** | Paste or drop a request; pick or add the customer |
 | **Approve** | As above; must work on a phone |
 | **Rules** | Read the current rules, ask for a change |
@@ -274,7 +293,11 @@ CREATE TABLE suppliers (
   id        uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name      text NOT NULL,
   language  text NOT NULL DEFAULT 'en',
-  active    boolean NOT NULL DEFAULT true
+  makes     text NOT NULL,                       -- pouches, blank labels on rolls
+  place     text,
+  contact   text,                                -- the name; addresses are in supplier_contacts
+  active    boolean NOT NULL DEFAULT true,
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE supplier_contacts (
@@ -329,6 +352,18 @@ CREATE TABLE jobs (
   closed_at    timestamptz
 );
 
+-- One line per closed job, and jobs from before the app. Never a customer's name
+CREATE TABLE past_jobs (
+  id        uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  job_id    uuid REFERENCES jobs(id) ON DELETE SET NULL,
+  year      int  NOT NULL,
+  food      text NOT NULL,
+  stored    text,
+  kept_for  text,
+  packaging text NOT NULL,
+  outcome   text                                  -- how it went
+);
+
 CREATE TABLE job_suppliers (
   job_id      uuid NOT NULL REFERENCES jobs(id),
   supplier_id uuid NOT NULL REFERENCES suppliers(id),
@@ -376,17 +411,19 @@ CREATE TABLE drafts (
 CREATE TABLE document_versions (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   job_id        uuid NOT NULL REFERENCES jobs(id),
-  path          text NOT NULL,                   -- spec.md, out/bid.md, quotes/<supplier>.md
-  version       int  NOT NULL,
+  name          text NOT NULL,                   -- bid.md, comparison.md, rfq-<supplier>.md
+  step          int  NOT NULL,                   -- a session sees it as out/<step>/<name>
+  version       int  NOT NULL,                   -- counts on through the whole job
   content       text NOT NULL,
   content_hash  text NOT NULL,
-  spec_version  int,                             -- the spec it was built from
+  files_as_of   timestamptz NOT NULL,            -- when its session's files were put together
+  valid_until   date,                            -- the earliest date it rests on, such as a quote's
   rules_commit  text NOT NULL,                   -- commit of company-rules
-  check_result  jsonb,
-  review_result jsonb,
+  stated        jsonb,                           -- by the author: margin, approval needed, assumptions
+  review_result jsonb,                           -- findings, and the reviewer's own margin and approval
   author_id     uuid REFERENCES users(id),       -- null: the agent
   created_at    timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (job_id, path, version)
+  UNIQUE (job_id, name, version)
 );
 
 CREATE TABLE approvals (
@@ -419,10 +456,10 @@ CREATE TABLE outbox (
 `drafts` holds chat replies; a job's documents and messages are `document_versions`. A reviewer's session runs while the job's session waits,
 so its ID is kept in `review_result`, not in `agent_sessions`, and it is deleted with the others. Still to add: `questions` (for whom, text, answer) and `rule_changes` (old, new, reason, who asked, who approved, commit).
 
-A job's items are in its spec, not in a table: the check script reads them there.
+A job's items are in its documents, not in a table: each RFQ, comparison and bid names the ones it covers.
 
-A job's state isn't stored: it follows from its documents, approvals and open questions, so the two can't disagree. A document is **outdated** when its `spec_version` is
-lower than the current spec's.
+A job's state isn't stored: it follows from its documents, approvals and open questions, so the two can't disagree. A document **may be outdated** when
+something in the job is later than its `files_as_of`, as *When something newer came in* says.
 
 ## Later: topics
 
@@ -569,9 +606,9 @@ to the owner as a rule change, and to nobody else.
 
 ## What it needs from the package
 
-1. **The check script runs outside a session:** `check <job folder> <company folder>`, with a result a program can read: problems, the approval needed and why.
-2. **Approval limits a script can read,** in `company.md` or beside it.
-3. **Skills that work without a shell:** they name documents and what to do, and leave saving and checking to whatever tools the session has.
+1. **A review in a fixed form,** which a program can read: the findings, the margin as the reviewer calculates it, the approval needed and why.
+2. **Approval limits in one table** in `company.md`, with the roles named as the app names them.
+3. **Skills that work without a shell:** they name documents and what to do, and leave saving and reviewing to whatever tools the session has.
 4. **The reviewer's instructions as a text** that works both as a subagent in Claude Code and as an agent of its own.
 
 ## Build it in steps
@@ -579,7 +616,7 @@ to the owner as a rule change, and to nobody else.
 *(proposed)* Jobs come first, by hand, because they need no channel and are where the time goes. Before the two designs were joined, WhatsApp came first. Each
 step is usable by itself.
 
-1. **Jobs by hand.** Login, new job, the job agent, check, review, approval; copy or download, and "sent". Up to the RFQ.
+1. **Jobs by hand.** Login, new job, the job agent, review, approval; copy or download, and "sent". Up to the RFQ.
 2. **Quotes, comparison and bid.** Quotes are uploaded.
 3. **Email,** out first, then in, linked to its job by the rules above.
 4. **Orders,** rule changes from the app, closing a job with its record. The retro follows once about 20 jobs have closed.
@@ -589,8 +626,8 @@ step is usable by itself.
 8. **Automatic sending** of low-risk replies, such as opening hours, and automatic links by exact order number, once about 100 recorded
    decisions *(assumed)* show they are right. Money, complaints and commitments always need a person.
 
-**Before step 1:** the package has passed its trial (*Prove it first* in quote-to-order-proposal.md). And one small test of what this design leans on: a session with only `read` and
-the custom tools loads the skills from the mounted repo, saves a document and gets the check's answer.
+**Before step 1:** the package's reviewer has been built and tried (*What to build, in order* in [quote-to-order-proposal.md](quote-to-order-proposal.md)). And one small test of what this design leans on: a session with only `read` and
+the custom tools loads the skills from the mounted repo, finds the two lists beside the rules, gets the sums of a job D step right without Python, saves a document and gets the review's answer.
 
 The new repo can be set up with `bootstrap`: this doc is what its first interview starts from.
 
