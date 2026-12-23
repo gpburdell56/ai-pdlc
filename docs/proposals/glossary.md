@@ -47,6 +47,7 @@ Types: **domain term**, **actor**, **component**. *Where* says who needs the wor
 | Bid | domain term | What we offer the customer: price and terms for the items in the spec. Not "quote" or "offer" | both |
 | Bridge | component | The app's service: routes messages, runs agents, checks, sends. Colleagues never see the word | app |
 | Brief | domain term | Later: a topic's current state, decisions and next steps, in a few lines | app |
+| Build | domain term | Writing one document from the current spec, then check, review and approval | both |
 | Check | domain term | The script's result on a document: totals, missing fields, agreement with the spec, the approval needed | both |
 | Colleague | actor | Anyone at the company who uses the app | both |
 | Comparison | domain term | The quotes for one spec version on the same basis, with a recommendation, and later the choice and its reason. Internal | both |
@@ -63,6 +64,8 @@ Types: **domain term**, **actor**, **component**. *Where* says who needs the wor
 | Quote | domain term | A supplier's answer to an RFQ: price and terms. Not "offer" | both |
 | Request | domain term | What the customer first sent, unchanged | both |
 | Requirement | domain term | One thing an item must meet (R1, R2…), with where the customer said it | both |
+| Record | domain term | What is kept of a closed job to learn from: rounds, findings, corrections, margins, outcome and reason | both |
+| Retro | domain term | A look at the records of many closed jobs, which proposes changes to rules | both |
 | Review | domain term | The reviewer agent's findings on a document, once per submitted document | both |
 | RFQ | domain term | Our request to one supplier for a quote. What the customer sends us is a request, not an RFQ | both |
 | Rule | domain term | A company rule on prices, terms or suppliers, with an id and its reason | both |

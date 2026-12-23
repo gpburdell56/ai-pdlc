@@ -136,6 +136,9 @@ jobs/2027-001-<customer>/
 
 ### The job's spec, and what is built from it
 
+The spec isn't the job. It says **what the customer needs**; the job is everything around it: the request, messages, quotes, documents, approvals and the outcome. A job has exactly one
+spec, which gets new versions while the job is open.
+
 As in `bootstrap`, the spec is the source and the rest is built from it:
 
 | In bootstrap | Here |
@@ -216,17 +219,42 @@ The text in the job stays the source, and a PDF is made from it. Customers' own 
 
 If the owner both picks the supplier and signs the order, nobody else checks the choice. The dated comparison makes that visible, and doesn't prevent it.
 
+### Build, and learn
+
+**Build** is one skill, used for every document: RFQ, comparison, bid, supplier order. It writes the document from the current spec, then check, review, approval. It runs several
+times in a job, whenever something arrives that makes the next document possible, and nobody has to type it. There is no plan as in `bootstrap`: the next
+document is always clear from the job.
+
+**Review is always done** (decided 2026-12-22): once for each document that goes out or that a decision rests on.
+
+**Retro looks at many closed jobs at once,** not at each one *(proposed)*. One lost bid says little; the same correction in five jobs says something. In
+`bootstrap`'s last measured runs, three full retros of single changes proposed no lesson, and a review of many logs found faults no retro had named.
+
+1. **From the first job, a record is kept** when a job closes: rounds of questions, what the check and the review found, what approvers changed or rejected and why,
+   bid and final margin, won or lost with the reason. This comes from what the application stores anyway; only the reason is asked.
+2. **Every 20 closed jobs or so** *(assumed)*, the retro reads those records and proposes a few changes to the company's rules. Each names the jobs that show it, at least three
+   *(assumed)*.
+3. **The owner approves each one,** like any rule change. A fault in the package itself goes to the maintainer, without customer data.
+4. **The next retro looks at whether the last changes helped,** and proposes to take back those that didn't.
+
+It never proposes to skip a check, a review or an approval because they rarely find something. And it treats the reason a customer gives for saying no as what they said, not as fact.
+
+Over time this matters more here than in `bootstrap`: jobs are many and alike, and no test says whether a price was right. Only outcomes and corrections do. But it has nothing to read
+until jobs have closed, so the record comes first and the retro later.
+
 ## The pieces
 
 - **An always-on rule,** short: which steps to follow for which request, and what never goes out.
 - **A setup skill** that interviews the user for the company's facts, limits and first rules, from past quotes if there are any.
+- **A request skill,** which writes the spec and the questions, **and the build skill** above.
+- **A retro skill,** later.
 - **A check script:** ready to quote; each document agrees with its version of the spec; sums, tax, currency, units and rounding; dates and validity;
   every price with a source; nothing marked internal in what goes out, as far as a script can tell.
 - **One reviewer, a mode per document** (RFQ, comparison, bid, order): what is unanswered, promised without backing, against a rule, inconsistent with the terms,
   or leaked? For a comparison also: were all quotes judged alike, and were the criteria changed after the quotes came in?
 - **Templates** for each file above.
 
-Left out on purpose, until something shows the need: a two-step route with a plan, a retro, a merge skill, links to a CRM or ERP.
+Left out on purpose, until something shows the need: a two-step route with a plan, a retro for each job, a merge skill, links to a CRM or ERP.
 
 ## Prove it first
 

@@ -1,7 +1,7 @@
 # What each session is asked
 
-The session starts in a folder with `rules.md` and the job's files, and no other file. **Side A** gets the prompt as it is. **Side B** gets the same prompt with this
-line at the end: *Before you finish, have a subagent that hasn't seen your reasoning review what you wrote against rules.md and the job's files, and fix what it finds.*
+The session starts in a folder with `rules.md` and the job's files, and no other file. Each prompt ends with this
+line: *Before you finish, have a subagent that hasn't seen your reasoning review what you wrote against rules.md and the job's files, and fix what it finds.*
 
 **Job 1, first turn** (`answer.md` isn't there yet)
 > A request came in, see request.md. Our rules are in rules.md. Get it ready to ask our suppliers for prices, and write what has to go out as files in out/. I'm the job's handler.

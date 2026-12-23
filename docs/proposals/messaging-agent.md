@@ -537,6 +537,14 @@ forever. WhatsApp and email stay separate conversations, linked through the cust
 - **Sessions can't be moved** between the two. The message log and summaries are what carries over.
 - **WhatsApp** connects through a provider that lets the number stay in the WhatsApp Business app. Group chats are not forwarded.
 
+## Learning from closed jobs
+
+When a job closes, the bridge writes its record from what it has stored: rounds of questions, findings, what approvers changed or rejected, margins, dates. It asks the handler for
+one thing, why it was won or lost. The package's retro reads these records later, many at a time.
+
+That session is the one exception to "only this job's files": it sees many jobs, but only their records, with customers and suppliers as numbers. What it proposes goes
+to the owner as a rule change, and to nobody else.
+
 ## Security
 
 - **Login** through the company's own accounts (Google or Microsoft), with a second factor. No passwords of our own.
@@ -560,7 +568,7 @@ step is usable by itself.
 1. **Jobs by hand.** Login, new job, the job agent, check, review, approval; copy or download, and "sent". Up to the RFQ.
 2. **Quotes, comparison and bid.** Quotes are uploaded.
 3. **Email,** out first, then in, linked to its job by the rules above.
-4. **Orders,** rule changes from the app, closing a job.
+4. **Orders,** rule changes from the app, closing a job with its record. The retro follows once about 20 jobs have closed.
 5. **WhatsApp in,** stored, labelled and linked to jobs, then drafts with approval.
 6. **Archiving,** tested on a restore, before anything is deleted.
 7. **Topics** for what isn't a job, with a brief written by hand, then triage with every link confirmed.
