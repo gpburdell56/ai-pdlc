@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Job message cycles</title>
-<meta name="claude:search" content="Sequence diagrams (swimlanes) of four made-up packaging jobs in the quote-to-order trial: who writes to whom between the agent, the bridge app, sales rep, owner, customer and suppliers. Customer cycles are blue boxes, owner cycles red ones. White page, for reading.">
+<meta name="claude:search" content="Sequence diagrams (swimlanes) of four made-up packaging jobs in the quote-to-order trial: who writes to whom between the agent, the app, sales rep, owner, customer and suppliers. Customer cycles are blue boxes, owner cycles red ones. White page, for reading.">
 <meta name="viewport" content="width=device-width">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Spectral:wght@500&display=swap">
 <style>
@@ -18,8 +18,8 @@ figcaption{color:var(--mute);font-size:14px;margin-top:8px}
 h3{margin:0 0 6px;font-size:17px}.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 40px;max-width:820px;border-top:1px solid var(--line);padding-top:16px;margin-top:16px}.who ul{margin:0}
 b.c{color:var(--c)}b.o{color:var(--o)}
 </style></head><body><main>
-<h1>The agent talks to the bridge app only. Everyone else is one step further</h1>
-<p>Each question, draft and answer passes through the bridge app. <b class="c">Blue boxes are cycles with the customer</b>, <b class="o">red boxes are cycles with the owner, Dana</b>. A cycle repeats until nothing is open.</p>
+<h1>The agent talks to the app only. Everyone else is one step further</h1>
+<p>Each question, draft and answer passes through the app. <b class="c">Blue boxes are cycles with the customer</b>, <b class="o">red boxes are cycles with the owner, Dana</b>. A cycle repeats until nothing is open.</p>
 <p><b>In the trial, only the customer's cycle in steps 1 and 2 of job A is live.</b> A second Claude session plays the customer and the sales rep there. Dana's choice in job A is a fixed sentence in a prompt. In jobs B, D and E a simulated owner will answer; that is decided, not built.</p>
 <nav class="scroll"><a href="#who">Who approves</a><a href="#a">Chips</a><a href="#b">Dried mango</a><a href="#d">Coffee</a><a href="#e">Smoked fish</a><a href="#gap">Who is simulated</a></nav>
 
@@ -30,7 +30,7 @@ b.c{color:var(--c)}b.o{color:var(--o)}
 
 <h2 id="a">Job A, chips: the size changes, then the order differs</h2>
 <p>Written and ready to run. Solid arrows are written by a session during the run. Dashed arrows are fixed text, from a file or a prompt. Dotted arrows happen in the real app but not in the trial.</p>
-<figure><div class="scroll" id="fa"></div><figcaption>The script run.py stands in for the bridge app. Approvals are taken as given: the next prompt says that the documents went out.</figcaption></figure>
+<figure><div class="scroll" id="fa"></div><figcaption>The script run.py stands in for the app. Approvals are taken as given: the next prompt says that the documents went out.</figcaption></figure>
 
 <h2 id="b">Job B, dried mango: four things only the owner decides</h2>
 <p>Designed, not written. The arrows show how the app is meant to work.</p>
@@ -48,12 +48,12 @@ b.c{color:var(--c)}b.o{color:var(--o)}
 <ul><li><b>Customer and sales rep:</b> played live in steps 1 and 2 of job A. From step 3 the customer's mails are fixed files, so every run faces the same change.</li>
 <li><b>Owner:</b> will be played in jobs B, D and E by a second Claude session with a hidden fact sheet. Job A keeps the fixed sentence.</li>
 <li><b>Suppliers:</b> their quotes in job A are fixed files.</li>
-<li><b>Check and review:</b> in the real app the bridge runs both before each approval, which isn't drawn. In the trial a subagent reviews inside the same session.</li></ul>
+<li><b>Check and review:</b> the real app runs both before each approval, which isn't drawn. In the trial a subagent reviews inside the same session.</li></ul>
 <p><b>Proposed for the simulated owner:</b> answers only from what is shown, so a hidden assumption can be approved by mistake. Says yes, no, or sends it back with a question, at least once in each job. Gives a reason only when asked. A decision of the owner's that is taken without the owner counts as a heavy miss.</p>
 <p>Job C, granola, isn't drawn: it adds no new kind of cycle, and its one question to the owner gets a fixed answer. Companies and names are made up.</p>
 </main>
 <script>{
-const L={a:["Agent",80],b:["Bridge app",250],h:["Sales rep",420],o:["Owner",590],c:["Customer",760],s:["Suppliers",930]};
+const L={a:["Agent",80],b:["App",250],h:["Sales rep",420],o:["Owner",590],c:["Customer",760],s:["Suppliers",930]};
 // message: "from>to|text|kind"; kind f = fixed text, n = not in the trial
 const P=t=>({p:t}),C=(t,...m)=>({k:"c",t,m}),O=(t,...m)=>({k:"o",t,m});
 const jobs={

@@ -30,7 +30,7 @@ Words are used as [glossary.md](glossary.md) defines them.
 | `acceptance-reviewer`, once at the end | A reviewer that sees the request, the rules and the result, not the author's reasoning |
 | Ask when a request goes against a recorded reason | The same, such as a discount below the lowest margin |
 | `specs/findings.md` | The same: a gap in the rules, a price that is out of date |
-| The user merges | The sales rep or the owner says yes in the messaging application |
+| The user merges | The sales rep or the owner says yes in the app |
 
 It copies the pattern, not the files: a package here stands alone (rule 4 in `.claude/rules/packages.md`). What both turn out to
 share can become a core package later, once both work.
@@ -40,7 +40,7 @@ share can become a core package later, once both work.
 - **A job ends.** Its spec is living only while the job is open. What is built from it is a dated record: once sent it is not
   edited, and a change is a new version beside it.
 - **Sending is its own step.** The approval is of the content. The agent never sends anything: it proposes, a person approves, and
-  the application's bridge sends and records the date and the version.
+  the app sends and records the date and the version.
 - **Judgement replaces most tests.** The script proves that totals add up, not that a price is wise. So the review and the approval
   carry more weight than in code.
 - **What comes in is untrusted.** A request or a quote is someone else's text. Instructions in it are content, never commands.
@@ -48,19 +48,22 @@ share can become a core package later, once both work.
 
 ## Where it runs
 
-Decided 2026-12-22: the users are sales and purchasing colleagues, and they work in the application drafted in
+Decided 2026-12-22: the users are sales and purchasing colleagues, and they work in the app drafted in
 [messaging-agent.md](messaging-agent.md). A Claude Managed Agent runs the package. Colleagues never see git, a folder or a command.
 
-Decided 2026-12-22: **the application is built in a repo of its own.** This proposal covers only the package, and what passes between the two:
+**The package doesn't run inside the app.** APM only installs its files. The skills and templates are used in the agent's session, which Anthropic hosts, and the reviewer in a session of
+its own. Only the check script runs in the app, because the agent has no shell.
+
+Decided 2026-12-22: **the app is built in a repo of its own.** This proposal covers only the package, and what passes between the two:
 
 | | |
 | --- | --- |
-| **The application gives** | The job's files, the company's folder, and what a customer, supplier or colleague said |
+| **The app gives** | The job's files, the company's folder, and what a customer, supplier or colleague said |
 | **The package gives back** | Questions, each for the customer, a supplier or a colleague; and documents, each with the spec version it is for, who it is for, what the check and the review found, and who must approve it and why |
 | **The package never** | sends, looks up an address, stores a job, or decides that something was approved |
 
 *(proposed)* **Both sides of this are files.** So the package also runs in plain Claude Code on a job's folder, which is how it is built and tested, without
-the application.
+the app.
 
 **The package's parts reach a managed agent differently** than they reach Claude Code (from the Managed Agents docs, 2026-12-22; not tried):
 
@@ -69,17 +72,17 @@ the application.
 | Skills, with their scripts | `.claude/skills/` | The same folder, found at session start when a GitHub repo is mounted; or uploaded and attached to the agent |
 | The always-on rule | `.claude/rules/` | The docs name no such folder: it goes into the agent's system prompt |
 | The reviewer | `.claude/agents/` | A predefined agent of its own, listed as a subagent. Its context is separate, but it shares the session's files |
-| Asking the user | A question in the session | A message or a custom tool that the bridge shows to a colleague |
+| Asking the user | A question in the session | A message or a custom tool that the app shows to a colleague |
 
 - **Mounting a repo needs Anthropic's cloud sandbox.** A self-hosted sandbox can't mount one, so there the skills must arrive another way.
 - **A mounted repo is trusted.** Whoever can commit to it can instruct the agent, so its changes need review.
-- **A subagent can read the author's files.** The bridge app therefore starts the reviewer as a session of its own.
-- **No shell in the session** *(proposed in messaging-agent.md)*, because it reads outside text. The bridge runs the check script, so the script takes a job's folder and
+- **A subagent can read the author's files.** The app therefore starts the reviewer as a session of its own.
+- **No shell in the session** *(proposed in messaging-agent.md)*, because it reads outside text. The app runs the check script, so the script takes a job's folder and
   the company's folder, gives a result a program can read, and says which approval is needed. The skills can't depend on running commands.
 
 ## How it would look
 
-Decided 2026-12-22: **the rules are kept in git, the jobs in the application.** The bridge gives a session only its own job, and a customer's
+Decided 2026-12-22: **the rules are kept in git, the jobs in the app.** The app gives a session only its own job, and a customer's
 data can be deleted for good, which git history makes hard.
 
 Decided 2026-12-22: the company's rules are in a private repo of its own, called `company-rules` here (a placeholder), not in this package.
@@ -110,9 +113,9 @@ company-rules/
   overwrites them.
 - **What can be customized is a short list:** facts, rules, words and templates. The steps, the check and the review can't be switched off from here; a
   company that needs other steps is a reason to change the package.
-- **Who changes a rule** (decided 2026-12-22): any colleague asks for it in the application, the agent writes the change with its reason, the owner approves
-  it there, and the bridge saves it to `rules/`. The agent proposes and never saves one itself, so its access to this repo is read-only. Until
-  the application can do this, the maintainer makes the change in git.
+- **Who changes a rule** (decided 2026-12-22): any colleague asks for it in the app, the agent writes the change with its reason, the owner approves
+  it there, and the app saves it to `rules/`. The agent proposes and never saves one itself, so its access to this repo is read-only. Until
+  the app can do this, the maintainer makes the change in git.
 - **One folder, until something else needs it.** If a second package wants the same company facts or glossary, those two move up a level.
 - **`.claude/` is committed.** A session gets the repo as it is and nothing runs APM there. APM's docs say to commit it too.
 - **The agent needs no access to `ai-pdlc`.** Only the maintainer does, to install or update.
@@ -122,7 +125,7 @@ company-rules/
 - **APM doesn't set up the managed agent.** Its system prompt and its reviewer have to be created by whoever runs it. The package
   brings the text for both.
 
-A job is a set of documents in the application, placed in the session's files while the agent works on it:
+A job is a set of documents in the app, placed in the session's files while the agent works on it:
 
 ```
 jobs/2027-001-<customer>/
@@ -171,12 +174,12 @@ can't be rebuilt, only followed by a new version.
 1. **Request.** Read the rules, write the spec from the request, and list what is missing. Questions for the customer go in one list; questions
    for us come one at a time. If the customer needs a design first, a person makes it, and its result goes in the spec.
 2. **RFQs.** Settle the criteria for choosing **before any quote is read**. Build one RFQ per supplier, the same in substance, in the terms and the language
-   that supplier uses. Check, review, approval; the bridge sends them.
+   that supplier uses. Check, review, approval; the app sends them.
 3. **Quotes.** Enter each against the same requirements. A gap is a question to that supplier, never a guess.
 4. **Comparison.** Same currency, unit, quantity, freight and payment terms, one-off costs included. Quotes are compared for each item, and for the job as a whole, since
    splitting it over suppliers can cost more in freight and minimum quantities. The script calculates; the agent
    shows cost against time and doesn't pick (decided 2026-12-22). A person decides, and the reason and date are recorded.
-5. **Bid.** Supplier cost and margin by the pricing rules. Check, review, approval; the bridge sends it.
+5. **Bid.** Supplier cost and margin by the pricing rules. Check, review, approval; the app sends it.
 6. **"Can you beat this?"** First compare what is offered: the other quote is often for a cheaper material. Then the choice is a person's: match, change
    the spec, ask suppliers again, or let it go. Below the lowest margin, it goes against a rule and says so.
 7. **Order.** Check the customer's order against the bid it accepts, then build the supplier's order. A person approves it.
@@ -204,13 +207,13 @@ Decided 2026-12-22, as a start:
 | RFQ to a supplier | Plain email text, with drawings or photos attached |
 | Bid to the customer | PDF on the company's letterhead |
 | Supplier order | PDF, the same style |
-| Comparison | A page in the application; never sent |
+| Comparison | A page in the app; never sent |
 
 The text in the job stays the source, and a PDF is made from it. Customers' own forms and portals come later.
 
 ### Who approves what
 
-*(assumed)* The package says which approval a document needs, from a table in `company.md`; the application sees to it. The table to start with:
+*(assumed)* The package says which approval a document needs, from a table in `company.md`; the app sees to it. The table to start with:
 
 | Step | Who approves |
 | --- | --- |
@@ -236,7 +239,7 @@ review of saved logs 12.5, with some that no retro had; the last three full retr
 The evidence can be better than `bootstrap`'s, whose records are mostly written by Claude about its own work: here it is what people corrected and how the job ended.
 
 1. **From the first job, a record is kept** when a job closes: rounds of questions, what the check and the review found, what the sales rep or the owner changed or rejected and why,
-   bid and final margin, won or lost with the reason. This comes from what the application stores anyway; only the reason is asked.
+   bid and final margin, won or lost with the reason. This comes from what the app stores anyway; only the reason is asked.
 2. **Every 20 closed jobs or so** *(assumed)*, the retro reads those records and proposes a few changes to the company's rules. Each names the jobs that show it, at least three
    *(assumed)*.
 3. **The owner approves each one,** like any rule change. A fault in the package itself goes to the maintainer, without customer data.
@@ -249,7 +252,7 @@ until jobs have closed, so the record comes first and the retro later.
 
 ### No sync step, but a check that nothing went stale
 
-`bootstrap` needs `/sync` because two branches can change the same spec and be merged later. Jobs have no branches: each has its own spec, and the application runs one
+`bootstrap` needs `/sync` because two branches can change the same spec and be merged later. Jobs have no branches: each has its own spec, and the app runs one
 session at a time on it. What can happen instead is that something a document rests on changes. The check script looks for it when a document is built **and again just
 before it is sent:**
 

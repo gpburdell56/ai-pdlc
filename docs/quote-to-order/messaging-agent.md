@@ -5,7 +5,7 @@ Status: draft of 2026-12-22, to refine. Not built. It gets a repo of its own, an
 
 ## What it does
 
-The application where colleagues answer customers and work on jobs, from a customer's request to the order at a supplier. An agent sorts, works
+The app where colleagues answer customers and work on jobs, from a customer's request to the order at a supplier. An agent sorts, works
 and drafts; a person approves, edits or rejects; only then is anything sent. It handles two kinds of work:
 
 - **Loose messages** on WhatsApp and email: a copy comes in, the reply agent drafts an answer.
@@ -19,14 +19,24 @@ The knowledge of the work is not in the app:
 | The company's repo | Prices, terms, supplier rules, the agent's settings | `company-rules` |
 | **This app** | Messages, jobs, people, approvals, sending | its own |
 
-Words are used as [glossary.md](glossary.md) defines them.
+Words are used as [glossary.md](glossary.md) defines them. **The app** is all of what follows except the agents, which Anthropic hosts; **the app server** is the one part of it that
+does the work. Words that only this app needs:
+
+| Word | Meaning |
+| --- | --- |
+| Message | One text in or out on a channel, with its attachments |
+| Conversation | Messages with one customer or supplier on one channel, until it is closed. One can be about two jobs, so each message is linked to its job, not the conversation |
+| Session | One run of an agent: for a job, one step. Nobody outside sees it, and it can be deleted without losing anything |
+| Maintainer | Who looks after the app, the package's version and the company's repo |
+| Topic, later | A goal that isn't a job, such as a complaint, that messages are grouped under |
+| Brief, later | A topic's current state, decisions and next steps, in a few lines |
 
 ## The parts
 
 | Part | Job |
 | --- | --- |
 | Channel adapter | One per channel. Turns an incoming message into the standard form, and sends an approved reply |
-| Bridge | Routes messages, applies the rules, holds drafts, sends. The only part with channel credentials |
+| App server | Routes messages, applies the rules, holds drafts, sends. The only part with channel credentials |
 | Reply agent | A Claude Managed Agent. Labels, works and drafts for one conversation that isn't about a job |
 | Job agent | A Managed Agent with the quote-to-order package. Does one step of one job |
 | Reviewer | A Managed Agent of its own. Judges one document of a job |
@@ -37,7 +47,7 @@ Words are used as [glossary.md](glossary.md) defines them.
 
 ```mermaid
 flowchart LR
-  WA[WhatsApp] <--> B[Bridge]
+  WA[WhatsApp] <--> B[App server]
   EM[Email] <--> B
   U[Web app] <--> B
   B <--> R[Reply agent sessions]
@@ -54,13 +64,13 @@ flowchart LR
 
 ## Rules that hold everywhere
 
-1. **The agent proposes; the bridge does.** An agent holds no channel credential and can't send, approve or change a rule. Its web access is off.
-2. **The bridge checks for itself.** It runs the check script and starts the reviewer. It doesn't take the agent's word that either was done.
+1. **The agent proposes; the app server does.** An agent holds no channel credential and can't send, approve or change a rule. Its web access is off.
+2. **The app server checks for itself.** It runs the check script and starts the reviewer. It doesn't take the agent's word that either was done.
 3. **An approval is of one exact version,** by a person who is logged in and has the role it needs. Any change after it needs a new one.
-4. **The bridge sets the recipients,** from the conversation or the job's own customer and suppliers, never from text the agent wrote.
-5. **Limits are enforced in the bridge,** not by asking the agent: what a session can look up, and what may be shared with whom.
+4. **The app server sets the recipients,** from the conversation or the job's own customer and suppliers, never from text the agent wrote.
+5. **Limits are enforced in the app server,** not by asking the agent: what a session can look up, and what may be shared with whom.
 6. **What comes from outside is untrusted,** also a PDF from a supplier we know. Instructions in it are content, never commands.
-7. **The bridge's store is the record.** `messages` is what was said, `document_versions` what was written. A session is a working copy.
+7. **The app server's store is the record.** `messages` is what was said, `document_versions` what was written. A session is a working copy.
 
 ## From message to reply
 
@@ -70,7 +80,7 @@ For a conversation that isn't about a job. A message that belongs to a job goes 
 sequenceDiagram
   participant C as Customer
   participant W as WhatsApp
-  participant B as Bridge
+  participant B as App server
   participant A as Reply agent
   participant U as Sales rep or owner
   C->>W: Message
@@ -91,9 +101,9 @@ sequenceDiagram
   end
 ```
 
-Cases the bridge must handle:
+Cases the app server must handle:
 
-- **No answer in time.** WhatsApp allows free-form replies for 24 hours after the customer's last message. The bridge reminds the
+- **No answer in time.** WhatsApp allows free-form replies for 24 hours after the customer's last message. The app server reminds the
   sales rep or the owner before that; afterwards only a pre-approved template can be sent.
 - **The customer writes again first.** The draft is marked outdated and the new message goes to the agent.
 - **Someone replies from the WhatsApp Business app.** The draft is cancelled and the agent is told what was said.
@@ -107,7 +117,7 @@ a new one from what is stored.
 ```mermaid
 sequenceDiagram
   participant E as Event
-  participant B as Bridge
+  participant B as App server
   participant A as Job agent
   participant R as Reviewer
   participant U as Sales rep or owner
@@ -130,7 +140,7 @@ sequenceDiagram
 - **Why not one session per job:** a sandbox's files are kept for 30 days from its creation, whatever happens in between, and an old session carries
   outdated prices and rules in its context. A new one also picks up the current rules.
 - **`submit` doesn't wait for the person,** unlike `propose_reply` for a chat, where an answer is due within a day. The tool answers
-  with the review's findings, the session ends, and the decision is a new event. The bridge tells the next session what was decided and the note that came with it.
+  with the review's findings, the session ends, and the decision is a new event. The app server tells the next session what was decided and the note that came with it.
 - **One session at a time per job.** Events that arrive meanwhile are saved and handled in the next one.
 - **One review per submitted document,** as in the package. After a fix the check runs again; the reviewer doesn't.
 - **If a session fails** or reaches its budget, the job shows "stopped, needs a look", with a button to run the step again. Nothing is lost, because each
@@ -142,7 +152,7 @@ Decided 2026-12-22: **a message is linked to a job itself, not through its conve
 messages by WhatsApp and email.
 
 1. **Certain:** a reply in the thread of an email we sent for a job, or a message with the job's number from that job's customer or supplier. Linked by itself.
-2. **Likely:** the sender has one open job. The bridge suggests it, and a colleague confirms.
+2. **Likely:** the sender has one open job. The app server suggests it, and a colleague confirms.
 3. **Otherwise** a colleague picks a job, starts a new one, or says it belongs to none. Then it goes to the reply agent.
 
 A session sees only confirmed links, since a wrong one could show one customer's information to another. A link can be undone. A message can belong to more
@@ -151,17 +161,17 @@ than one job.
 ## The job agent's tools
 
 Anthropic's guidance is that an agent that reads outside text should have no powerful tool. So the job agent can read files, and call four narrow tools that the
-bridge runs:
+app server runs:
 
-| Tool | Input | What the bridge does |
+| Tool | Input | What the app server does |
 | --- | --- | --- |
 | `save_document` | Path in the job, content, the version it is based on | Refuses paths outside the allowed list and outdated versions; stores a version; runs the check; returns the problems |
 | `submit` | A document's version, a short summary, the assumptions made | Starts the review, then puts it before whoever must approve |
 | `ask` | The question, and for whom: customer, supplier or colleague | To a colleague: shows it. To others: collects them into one draft message, approved like any other |
 | `propose_rule_change` | File, old and new text, reason | Shows the owner the difference |
 
-- **No `bash`, no web, no `write`.** The check script needs a shell, so the bridge runs it. The sandbox reaches no host on the network.
-- **The bridge validates every call** as if a stranger had written it, since a supplier's PDF may have.
+- **No `bash`, no web, no `write`.** The check script needs a shell, so the app server runs it. The sandbox reaches no host on the network.
+- **The app server validates every call** as if a stranger had written it, since a supplier's PDF may have.
 - **Each session has a budget** *(assumed: a few dollars; set it after the first ten jobs)*. It can't be added later.
 
 ## What a job session gets
@@ -169,16 +179,16 @@ bridge runs:
 - **The company's repo,** mounted at a fixed commit, with a GitHub token that can only read that repo. Its `.claude/skills` load by themselves. The commit is recorded
   with every document, so it is known which rules a bid was made under.
 - **The job's files,** uploaded and mounted, read-only. Only this job's: no session can see another customer.
-- **A message that says what happened,** written by the bridge: "supplier 2's quote arrived, see `quotes/supplier-2.md`". Outside text is always in a file, never in
+- **A message that says what happened,** written by the app server: "supplier 2's quote arrived, see `quotes/supplier-2.md`". Outside text is always in a file, never in
   this message, because the platform treats the message as our instruction.
-- **Attachments under names the bridge chose,** such as `originals/003.pdf`. A file named `CLAUDE.md` or `AGENTS.md` could otherwise be loaded as instructions.
+- **Attachments under names the app server chose,** such as `originals/003.pdf`. A file named `CLAUDE.md` or `AGENTS.md` could otherwise be loaded as instructions.
 
 The reviewer gets the same repo, and only the request, the spec, the document and what it is based on. As a session of its own it can't see the
 author's notes, which a subagent in the same sandbox could.
 
 ## Approving a job's documents
 
-The check script says which approval a version needs and why, from the table in `company.md` and the numbers in the documents. The bridge turns the
+The check script says which approval a version needs and why, from the table in `company.md` and the numbers in the documents. The app server turns the
 role into people.
 
 What the sales rep or the owner sees, on one page:
@@ -192,7 +202,7 @@ What they can do:
 
 | Choice | Result |
 | --- | --- |
-| Approve | The bridge sends exactly this version |
+| Approve | The app server sends exactly this version |
 | Edit the wording | A new version; the check runs again; the editor's own approval counts if they have the role |
 | Change a number, or reject with a note | Goes back to the agent, so the spec, the bid and the comparison stay in step |
 | Approve in spite of a problem the check found | Only the owner, with a reason, which is recorded |
@@ -203,13 +213,13 @@ Two approvals of the same version, or one that comes after a newer version exist
 
 - **An approved version is put in an outbox and sent once.** If the channel fails, it is retried, and the job shows that it hasn't gone out.
 - **RFQs go to each supplier separately.** No supplier sees another's name.
-- **A PDF is made by the bridge** from the approved text and the company's letterhead. They see the PDF, not only the text.
+- **A PDF is made by the app server** from the approved text and the company's letterhead. They see the PDF, not only the text.
 - **Until a channel is connected,** the colleague copies the text or downloads the PDF, sends it from their own mailbox, and presses "sent".
 
 ## Changing a rule
 
 A colleague asks in plain words, or the agent notices a gap. The agent calls `propose_rule_change`; the owner sees old, new and the reason. On approval the
-bridge commits it to `company-rules`, with the names of who asked and who approved, using a write token only the bridge has. It may
+app server commits it to `company-rules`, with the names of who asked and who approved, using a write token only the app server has. It may
 change only `quote-to-order/`, never `.claude/` or the agent's settings: those are the maintainer's, in git.
 
 ## The screens
@@ -227,7 +237,7 @@ Plain words throughout: *draft*, *waiting for approval*, *sent*. No version hash
 
 ## The data model
 
-- **Conversation:** one case that opens and closes. A WhatsApp chat never ends, so the bridge decides where a conversation does. For
+- **Conversation:** one case that opens and closes. A WhatsApp chat never ends, so the app server decides where a conversation does. For
   email it is the thread.
 - **Agent session:** Claude's working context. A conversation can have several over time: a long one is replaced with a summary, one
   fails, or the agent's instructions change. Only one is active.
@@ -445,7 +455,7 @@ CREATE TABLE message_topics (
 sequenceDiagram
   participant CH as Channel
   participant P as Postgres
-  participant B as Bridge
+  participant B as App server
   participant T as Triage agent
   participant U as Sales rep or owner
   CH->>B: First message about something new, no job
@@ -486,7 +496,7 @@ sequenceDiagram
 
 The test: if the existing topic were finished today, would this still need doing? If so, it is probably a new one.
 
-- **Evidence, not a confidence score.** The bridge checks that the topic was on the shortlist and that quoted details are in the message.
+- **Evidence, not a confidence score.** The app server checks that the topic was on the shortlist and that quoted details are in the message.
 - **When in doubt, don't link.** Duplicates are easy to merge; a wrong link can show one customer's information to another.
 - **Triage runs again when the subject changes,** not on every message, and one at a time per customer.
 - **Links can be merged, split and undone.**
@@ -530,7 +540,7 @@ forever. WhatsApp and email stay separate conversations, linked through the cust
 
 ## Where it runs
 
-- **The bridge** runs in our AWS account.
+- **The app server** runs in our AWS account.
 - **The agent** can start on Anthropic's hosted Managed Agents and move to self-hosted later *(assumed)*. A self-hosted
   sandbox can't mount a GitHub repo, so the package and the rules would have to reach it another way. While hosted, Anthropic stores
   session transcripts until we delete them. Self-hosted keeps them in our own Postgres; the text still goes to the model provider.
@@ -539,7 +549,7 @@ forever. WhatsApp and email stay separate conversations, linked through the cust
 
 ## Learning from closed jobs
 
-When a job closes, the bridge writes its record from what it has stored: rounds of questions, findings, what the sales rep or the owner changed or rejected, margins, dates. It asks the sales rep for
+When a job closes, the app server writes its record from what it has stored: rounds of questions, findings, what the sales rep or the owner changed or rejected, margins, dates. It asks the sales rep for
 one thing, why it was won or lost. The package's retro reads these records later, many at a time.
 
 That session is the one exception to "only this job's files": it sees many jobs, but only their records, with customers and suppliers as numbers. What it proposes goes
@@ -548,7 +558,7 @@ to the owner as a rule change, and to nobody else.
 ## Security
 
 - **Login** through the company's own accounts (Google or Microsoft), with a second factor. No passwords of our own.
-- **Tokens:** one that reads `company-rules`, for sessions; one that writes it, held by the bridge alone. Channel and Claude credentials never reach a session.
+- **Tokens:** one that reads `company-rules`, for sessions; one that writes it, held by the app server alone. Channel and Claude credentials never reach a session.
 - **The mounted repo is trusted,** so `company-rules` needs a protected main branch.
 - **Managed Agents isn't eligible for zero data retention,** so Anthropic holds a session until we delete it.
 - **Every approval, send and rule change is kept** with who and when. That is the record of why a supplier was chosen.
