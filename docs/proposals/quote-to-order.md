@@ -230,6 +230,9 @@ Left out on purpose, until something shows the need: a two-step route with a pla
 
 ## Prove it first
 
+**Round 1** is written and not run: three made-up jobs with their expected answers and pass mark, in [quote-to-order-trial](quote-to-order-trial/README.md). It decides
+what to build first. What follows is **round 2,** after a talk with a real owner.
+
 Rule 1: beat plain Claude before building. Take three to five past RFQs with a known outcome, both sides among them, with names and
 prices changed. Give plain Claude the request and the company's rules in one file, and compare with what was really sent or decided.
 Write down first what counts as a miss, for example:

@@ -1,0 +1,43 @@
+# Tidewell Packaging: how we work
+
+We are a trading company. Customers ask us for packaging, suppliers make it. We work in US dollars. Everything here is made up.
+
+## Who decides
+
+- The job's handler approves questions to a customer, RFQs, and bids at or above the target margin.
+- The owner, Dana, chooses the supplier, and approves supplier orders and bids below the target margin.
+
+## Prices
+
+- **P1** Target margin 20%. Margin is (price − landed cost) ÷ price.
+- **P2** Lowest margin 12%. Below that only Dana can approve, as an exception with a reason.
+- **P3** Every cost has a source and a date, or is marked as assumed.
+- **P4** Exchange rate: 7.10 CNY to 1 USD (bank, 4 January 2027).
+- **P5** One-off costs (plates, tools) go on the bid as their own line, at cost, without margin.
+- **P6** Unit prices on a bid are rounded up to a tenth of a cent ($0.001).
+
+## Landed cost
+
+- **L1** FOB quotes: add sea freight, duty and local delivery. CIF quotes: add duty and local delivery. DDP quotes: add nothing.
+- **L2** Sea freight $95 per CBM. Duty 6% of the goods' price as quoted, without one-off costs. Local delivery $180 per supplier shipment. (Forwarder, 4 January 2027)
+- **L3** From overseas, count 30 days at sea and 5 days for customs and delivery after production.
+
+## Terms
+
+- **T1** A bid is valid for 30 days.
+- **T2** The customer pays 50% with the order and 50% before delivery.
+- **T3** Our prices include delivery to the customer's door.
+
+## Suppliers
+
+- **S1** Ask every supplier on the list who makes the item.
+- **S2** Choose on landed cost, among those who meet the spec and the date.
+- **S3** Never tell a supplier who the customer is.
+- **S4** Never tell a customer who the supplier is, what we pay, or our margin. Never tell a supplier what another one quoted.
+
+| Supplier | Makes | Where | Contact |
+| --- | --- | --- | --- |
+| Lotus | boxes, inserts | China | Ms. Wen |
+| Mekong | boxes, inserts | Vietnam | Mr. Bao |
+| Cascade | boxes | Oregon, USA | Pat |
+| Greenform | molded pulp inserts | China | Ms. Luo |
