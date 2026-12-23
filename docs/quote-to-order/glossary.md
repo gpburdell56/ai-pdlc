@@ -1,7 +1,7 @@
 # Glossary for quote-to-order and Job Desk
 
 Status: draft of 2026-12-22, simplified 2026-12-23. Only words that mean something special here, or are easy to mix up. Words that only the app needs are in
-[job-desk.md](job-desk.md); the company's own words, such as names of materials, belong in its own `glossary.md`.
+[job-desk-proposal.md](job-desk-proposal.md); the company's own words, such as names of materials, belong in its own `glossary.md`.
 
 **The path of a job:** request → spec → RFQs → quotes → comparison → bid → customer order → supplier orders.
 

@@ -1,6 +1,6 @@
 # Trial: does quote-to-order beat plain Claude?
 
-Status: written 2026-12-22, **all nine runs done and marked**. Round 1 of *Prove it first* in [quote-to-order.md](../quote-to-order.md). All companies, names and prices are made up.
+Status: written 2026-12-22, **all nine runs done and marked**. Round 1 of *Prove it first* in [quote-to-order-proposal.md](../quote-to-order-proposal.md). All companies, names and prices are made up.
 
 | Folder or file | What |
 | --- | --- |

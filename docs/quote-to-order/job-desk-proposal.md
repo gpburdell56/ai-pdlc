@@ -9,7 +9,7 @@ Status: draft of 2026-12-22, to refine. Not built. It gets a repo of its own, an
 and drafts; a person approves, edits or rejects; only then is anything sent. It handles two kinds of work:
 
 - **Loose messages** on WhatsApp and email: a copy comes in, the reply agent drafts an answer.
-- **Jobs:** the job agent works on a job's spec and the documents built from it, with the [quote-to-order](quote-to-order.md) package.
+- **Jobs:** the job agent works on a job's spec and the documents built from it, with the [quote-to-order](quote-to-order-proposal.md) package.
 
 The knowledge of the work is not in the app:
 
@@ -141,7 +141,7 @@ sequenceDiagram
   outdated prices and rules in its context. A new one also picks up the current rules.
 - **`submit` doesn't wait for the person,** unlike `propose_reply` for a chat, where an answer is due within a day. The tool answers
   with the review's findings, the session ends, and the decision is a new event. The app server tells the next session what was decided and the note that came with it.
-- **Open questions to the owner get a reminder,** as the [package design](quote-to-order.md) says. The app server keeps the time, since no session is running, and sends it without an approval because it
+- **Open questions to the owner get a reminder,** as the [package design](quote-to-order-proposal.md) says. The app server keeps the time, since no session is running, and sends it without an approval because it
   stays inside the company. "Not yet, ask me on Thursday" sets the next one.
 - **One session at a time per job.** Events that arrive meanwhile are saved and handled in the next one.
 - **One review per submitted document,** as in the package. After a fix the check runs again; the reviewer doesn't.
@@ -587,7 +587,7 @@ step is usable by itself.
 8. **Automatic sending** of low-risk replies, such as opening hours, and automatic links by exact order number, once about 100 recorded
    decisions *(assumed)* show they are right. Money, complaints and commitments always need a person.
 
-**Before step 1:** the package has passed its trial (*Prove it first* in quote-to-order.md). And one small test of what this design leans on: a session with only `read` and
+**Before step 1:** the package has passed its trial (*Prove it first* in quote-to-order-proposal.md). And one small test of what this design leans on: a session with only `read` and
 the custom tools loads the skills from the mounted repo, saves a document and gets the check's answer.
 
 The new repo can be set up with `bootstrap`: this doc is what its first interview starts from.
