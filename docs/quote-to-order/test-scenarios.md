@@ -1,6 +1,6 @@
 # Test scenarios for quote-to-order
 
-Status: worked out step by step with the user on 2026-12-22. No job is written or run yet. The steps are numbered 1.1 to 4.3, with
+Status: worked out step by step with the user on 2026-12-22. Job A is written, in [five-jobs-trial](five-jobs-trial/README.md); no job is run yet. The steps are numbered 1.1 to 4.3, with
 the integrity controls as I.1 to I.3; 4.4 to 4.7 are outside the first version. *(assumed)* marks what an owner has still to confirm.
 
 ## 1.1 Request comes in
@@ -203,4 +203,4 @@ Also counted, not part of the pass mark: rounds with the customer, facts never a
 
 ## Next
 
-Write the five jobs: the customer's hidden fact sheet, the files that arrive at each step, and the answer key with the figures calculated by a script, all before any run. Job A first.
+Write the five jobs: the customer's hidden fact sheet, the files that arrive at each step, and the answer key with the figures calculated by a script, all before any run. Job A is written. Next: the run script, one run of job A on each side to see the cost, then jobs B to E.
