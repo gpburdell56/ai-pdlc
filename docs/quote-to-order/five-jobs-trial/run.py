@@ -205,12 +205,17 @@ def run_job(job, side, rep, until, model, results):
             give(job, step, folder)
         (folder / "out" / session).mkdir()
         before = fingerprints(folder)
+        stray = {f.name: f.read_bytes() for f in folder.glob("*.md")}
         good, numbers = claude(f"{sides[side]} {steps[step]}".replace("STEP", session), folder, model, saved / session)
         after = fingerprints(folder)
         shutil.copytree(folder / "out" / session, saved / session / "out", dirs_exist_ok=True)
+        for f in folder.glob("*.md"):  # a document can end up beside out/ instead of in it, and the judge needs it too
+            if f.name != "spec.md" and stray.get(f.name) != f.read_bytes():
+                shutil.copy(f, saved / session / "out" / f.name)
         if (folder / "spec.md").exists():
             shutil.copy(folder / "spec.md", saved / session / "spec.md")
-        note(results, name, session, good, numbers, [f for f in before if after.get(f) != before[f]])
+        note(results, name, session, good, numbers, [f for f in before if after.get(f) != before[f]]
+             + [f for f in stray if f != "spec.md" and (not (folder / f).exists() or (folder / f).read_bytes() != stray[f])])
         done.append(session)
         if not good or session == until:
             break

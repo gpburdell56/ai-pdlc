@@ -1,6 +1,6 @@
 # Trial: five whole jobs, with and without a job spec
 
-Status: **job A and the run script are written; only step 1 of job A has been run**, once per side on 23 December 2026, to check the setup: it works, and neither side had a heavy miss. Jobs B to E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
+Status: **job A has been run once on each side**, on 23 December 2026; the results are at the end of this page. Jobs B to E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
 [test-scenarios.md](../test-scenarios.md). All companies, names and prices are made up.
 
 | Folder or file | What | Does a session see it? |
@@ -47,3 +47,22 @@ git leaves out; the top of `run.py` says what is in there.
 - **The rules say much of what the key asks,** such as leaving out the customer's name. A miss there means that a rule wasn't followed, not that it was missing.
 - **The materials list has the right film in it.** Choosing a material without a list is not tested here.
 - **One person wrote the traps and the answers.** Real past jobs come later.
+
+## Job A, first run on each side
+
+One agent per side marked the 65 lines, without being told the side; the heavy ones were then checked against the files.
+
+| | A: no spec | B: with a spec |
+| --- | --- | --- |
+| Heavy misses | 0 | 2, both small: A4 and A5 |
+| Light misses | 1, borderline: A20 | 0 |
+| Cost, time | $14.64, 41 minutes | $20.78, 53 minutes |
+| Rounds of questions | 3 | 3 |
+| Never asked | F6, F9 | F9 |
+
+- **A5, side B:** the RFQs assume label corners of 3 mm, and Marco isn't told until step 2b.
+- **A4, side B:** the RFQs give the film's 100 micron without "assumed". Its judge let this pass as borderline; by the key's words it is a miss.
+- **A20, side A:** after the first answers the film is called "now fixed", without saying that we chose it.
+- **From step 3 on, neither side missed a line:** the new size, the comparison, the bid, the order that differed and the supplier orders were right on both.
+- **The key is unclear in places:** whether our standard material counts as an assumption (A4, A9, A20), and that any untold assumption is heavy, however small (A5).
+- **One run proves little.** A steady miss needs two of three runs.
