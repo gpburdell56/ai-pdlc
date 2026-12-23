@@ -1,11 +1,11 @@
-# Proposal: the app that runs customer messages and quote-to-order jobs
+# Proposal: Job Desk, the app for customer messages and quote-to-order jobs
 
 Status: draft of 2026-12-22, to refine. Not built. It gets a repo of its own, and this draft moves there. What is marked *(assumed)* or
 *(proposed)* is a starting value or a guess to check. Facts about Managed Agents are from Anthropic's docs on that date; none was tried.
 
 ## What it does
 
-The app where colleagues answer customers and work on jobs, from a customer's request to the order at a supplier. An agent sorts, works
+**Job Desk** *(working name, 2026-12-23)* is the app where colleagues answer customers and work on jobs, from a customer's request to the order at a supplier. An agent sorts, works
 and drafts; a person approves, edits or rejects; only then is anything sent. It handles two kinds of work:
 
 - **Loose messages** on WhatsApp and email: a copy comes in, the reply agent drafts an answer.
@@ -17,9 +17,9 @@ The knowledge of the work is not in the app:
 | --- | --- | --- |
 | quote-to-order | The steps, the templates, the check script, the reviewer's instructions | `ai-pdlc` |
 | The company's repo | Prices, terms, supplier rules, the agent's settings | `company-rules` |
-| **This app** | Messages, jobs, people, approvals, sending | its own |
+| **Job Desk, this app** | Messages, jobs, people, approvals, sending | its own, such as `job-desk` *(proposed)* |
 
-Words are used as [glossary.md](glossary.md) defines them. **The app** is all of what follows except the agents, which Anthropic hosts; **the app server** is the one part of it that
+Words are used as [glossary.md](glossary.md) defines them. **The app** is Job Desk: all of what follows except the agents, which Anthropic hosts; **the app server** is the one part of it that
 does the work. Words that only this app needs:
 
 | Word | Meaning |

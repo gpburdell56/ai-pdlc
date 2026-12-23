@@ -48,8 +48,8 @@ share can become a core package later, once both work.
 
 ## Where it runs
 
-Decided 2026-12-22: the users are sales and purchasing colleagues, and they work in the app drafted in
-[messaging-agent.md](messaging-agent.md). A Claude Managed Agent runs the package. Colleagues never see git, a folder or a command.
+Decided 2026-12-22: the users are sales and purchasing colleagues, and they work in **Job Desk** (a working name; "the app" below), drafted in
+[job-desk.md](job-desk.md). A Claude Managed Agent runs the package. Colleagues never see git, a folder or a command.
 
 **Assumed 2026-12-23: all communication between customers, suppliers and the company goes through the agent,** by way of the app. The agent reads what comes in and drafts what goes out; a
 person approves before anything is sent. What is said elsewhere, on the phone or in the shop, reaches the agent as a note that a colleague adds to the job. The owner
@@ -85,7 +85,7 @@ the app.
 - **Mounting a repo needs Anthropic's cloud sandbox.** A self-hosted sandbox can't mount one, so there the skills must arrive another way.
 - **A mounted repo is trusted.** Whoever can commit to it can instruct the agent, so its changes need review.
 - **A subagent can read the author's files.** The app therefore starts the reviewer as a session of its own.
-- **No shell in the session** *(proposed in messaging-agent.md)*, because it reads outside text. The app runs the check script, so the script takes a job's folder and
+- **No shell in the session** *(proposed in job-desk.md)*, because it reads outside text. The app runs the check script, so the script takes a job's folder and
   the company's folder, gives a result a program can read, and says which approval is needed. The skills can't depend on running commands.
 
 ## How it would look

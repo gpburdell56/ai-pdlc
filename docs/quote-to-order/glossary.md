@@ -1,7 +1,7 @@
-# Glossary for quote-to-order and its app
+# Glossary for quote-to-order and Job Desk
 
 Status: draft of 2026-12-22, simplified 2026-12-23. Only words that mean something special here, or are easy to mix up. Words that only the app needs are in
-[messaging-agent.md](messaging-agent.md); the company's own words, such as names of materials, belong in its own `glossary.md`.
+[job-desk.md](job-desk.md); the company's own words, such as names of materials, belong in its own `glossary.md`.
 
 **The path of a job:** request → spec → RFQs → quotes → comparison → bid → customer order → supplier orders.
 
@@ -51,7 +51,7 @@ flowchart LR
 
 | Term | Meaning |
 | --- | --- |
-| **App** | Where colleagues work. It starts the agent, passes files in and drafts out, runs the check, collects approvals and sends |
+| **Job Desk** | The app where colleagues work, "the app" for short. A working name. It starts the agent, passes files in and drafts out, runs the check, collects approvals and sends |
 | **Agent** | Claude, working on one step of a job with the package's instructions. It drafts and asks; it never sends or approves. It runs outside the app |
 
 ## Choices behind these words
@@ -64,7 +64,7 @@ flowchart LR
 - **An RFQ goes to one supplier,** and a supplier can answer more than once. Each new price is a new version of their quote, tied to the spec version it is for.
 - **"Approver" isn't a role** (decided 2026-12-23). The sales rep and the owner aren't combined, so questions and RFQs don't wait for the owner.
 - **"Sales rep", not "handler"** (decided 2026-12-23): it is the company's own word.
-- **"The app", not "bridge" or "agentic app"** (decided 2026-12-23): the agent doesn't run inside it. In the app's own design, the part that does the work is the "app server".
+- **"Job Desk"** (working name, 2026-12-23), not "bridge" or "agentic app": the agent doesn't run inside it. If the company says something else for "job", the name follows. In the app's own design, the part that does the work is the "app server".
 - **The agent is between everyone** (assumed 2026-12-23): all communication between customers, suppliers and the company goes through it, and a person approves what goes out.
 - **No outside reps** (assumed 2026-12-23): requests come from customers, directly or through one of our sales reps. To check with a real owner.
 
