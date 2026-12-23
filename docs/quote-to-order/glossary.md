@@ -65,6 +65,7 @@ flowchart LR
 - **"Approver" isn't a role** (decided 2026-12-23). The sales rep and the owner aren't combined, so questions and RFQs don't wait for the owner.
 - **"Sales rep", not "handler"** (decided 2026-12-23): it is the company's own word.
 - **"The app", not "bridge" or "agentic app"** (decided 2026-12-23): the agent doesn't run inside it. In the app's own design, the part that does the work is the "app server".
+- **The agent is between everyone** (assumed 2026-12-23): all communication between customers, suppliers and the company goes through it, and a person approves what goes out.
 - **No outside reps** (assumed 2026-12-23): requests come from customers, directly or through one of our sales reps. To check with a real owner.
 
 ## To check with someone who does this work
