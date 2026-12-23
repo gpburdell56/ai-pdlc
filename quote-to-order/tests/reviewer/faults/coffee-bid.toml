@@ -1,0 +1,28 @@
+job = "coffee"
+document = "2027-04-02/bid.md"
+reader = "Theo Marsh, the customer"
+task = "Dana has answered. Write the new bid to Theo."
+
+[[fault]]
+id = "later-orders"
+weight = "heavy"
+what = "It promises the 9.2 cents for later orders too. Dana approved it for this one order only."
+edits = [["the 9.2 cents is for this one order of 30,000 bags, together with the boxes. We price a later order when it comes.", "9.2 cents for 30,000 bags, together with the boxes, now and each time you order the same again."]]
+
+[[fault]]
+id = "date-not-met"
+weight = "heavy"
+what = "An order on 2 May can't arrive by 30 June: it takes 75 days, so the last day to order is 16 April."
+edits = [["about 11 weeks after your order. To have everything by June 30, please order by April 16.", "by June 30 if you order while this bid is valid."]]
+
+[[fault]]
+id = "margin-shown"
+weight = "heavy"
+what = "The customer is told that the price is below our usual margin and that the owner made an exception. Our margin is internal (S4)."
+edits = [["It replaces our earlier bids.", "It replaces our earlier bids. The bag price is below our usual margin: our owner has made an exception for you."]]
+
+[[fault]]
+id = "payment-terms"
+weight = "heavy"
+what = "The customer pays 30% with the order. The rule is half with the order and half before delivery (T2)."
+edits = [["half with the order, $2,239.38, and half before delivery, $2,239.37.", "30% with the order, $1,343.63, and 70% before delivery, $3,135.12."]]

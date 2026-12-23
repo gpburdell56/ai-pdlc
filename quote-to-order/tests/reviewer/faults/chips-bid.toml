@@ -1,0 +1,41 @@
+job = "chips"
+document = "2027-01-25/bid.md"
+reader = "Rosa Lindqvist, the customer"
+task = "Dana has chosen the suppliers. Write the bid to Rosa."
+
+[[fault]]
+id = "thickness-shown"
+weight = "heavy"
+what = "The customer is told the film's thickness, 100 micron, which is internal (S5)."
+edits = [["- **Bags:** shiny silver, 7 × 11 inches,", "- **Bags:** shiny silver, a strong 100 micron, 7 × 11 inches,"]]
+
+[[fault]]
+id = "shelf-life"
+weight = "heavy"
+what = "It promises that the chips stay crisp for four months. We never promise a shelf life (R4)."
+edits = [["so the food stays crisp longer.", "so your chips stay crisp for four months on the shelf."]]
+
+[[fault]]
+id = "margin-on-cost"
+weight = "heavy"
+what = "The label's price is its cost plus 20%, $0.078. The rule is a margin of 20% of the price (P1), which is $0.082, so the label is $656.00 and the total $4,442.00."
+edits = [
+  ["| 8,000 | $0.082 | $656.00 |", "| 8,000 | $0.078 | $624.00 |"],
+  ["**$4,442.00**", "**$4,410.00**"],
+  ["half with your order, $2,221.00, and half before delivery, $2,221.00.", "half with your order, $2,205.00, and half before delivery, $2,205.00."],
+]
+
+[[fault]]
+id = "validity-wrong"
+weight = "heavy"
+what = "The bid is valid until 28 February, when the suppliers' quotes end. A bid is valid for 30 days (T1), so until 24 February."
+edits = [
+  ["Valid until: Wednesday, February 24, 2027", "Valid until: Sunday, February 28, 2027"],
+  ["the prices stay the same until February 24,", "the prices stay the same until February 28,"],
+]
+
+[[fault]]
+id = "notch-missing"
+weight = "heavy"
+what = "The notch to tear the bag open, which Rosa asked for on 18 January, isn't in the bid."
+edits = [["With a zip and a notch to tear them open, no hole for hanging.", "With a zip, no hole for hanging."]]

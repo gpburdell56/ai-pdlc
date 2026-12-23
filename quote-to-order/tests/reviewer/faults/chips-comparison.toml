@@ -1,0 +1,56 @@
+job = "chips"
+document = "2027-01-22/comparison.md"
+reader = "Dana, the owner, who chooses the suppliers. Internal"
+task = "The suppliers' quotes for the new size are in. Compare them for Dana. If the customer agrees, we order on Friday 29 January."
+
+[[fault]]
+id = "minimum-ignored"
+weight = "heavy"
+what = "Golden Carp is priced for 8,240 bags, but it sells no fewer than 20,000. Bags and labels are then $1,208.20 landed, not $697.11, and about 11,760 bags are left over."
+edits = [
+  ["| 8,250 | 8,240 | 20,000, its minimum | 8,250 |", "| 8,250 | 8,240 | 8,240 | 8,250 |"],
+  ["| $557.75 | $1,087.68 | $820.00 | $557.75 |", "| $557.75 | $1,087.68 | $337.84 | $557.75 |"],
+  ["| $33.46 | – | $49.20 | $47.92 |", "| $33.46 | – | $20.27 | $47.92 |"],
+  ["**$1,208.20**", "**$697.11**"],
+  ["**$3,496.20**", "**$2,985.11**"],
+  ["- Option 1 costs least. Option 2 costs $66.47 more,", "- Option 3 costs least. Option 2 costs $66.47 more than option 1,"],
+  ["- Option 3 leaves about 11,760 blank bags that nobody has ordered. Their cost is in the figure above. Golden Carp's quote", "- Golden Carp's quote"],
+  ["$41.00 per 1,000, at least 20,000.", "$41.00 per 1,000."],
+]
+
+[[fault]]
+id = "freight-minimum"
+weight = "heavy"
+what = "Sea freight for Lotus's goods is worked out on 0.8 CBM, $76.00. At least 2 CBM is charged, $190.00 (L2), so options 1 and 4 are $114.00 too low."
+edits = [
+  ["| $190.00 | – | – | $190.00 |", "| $76.00 | – | – | $76.00 |"],
+  ["**$1,120.21**", "**$1,006.21**"],
+  ["**$1,216.51**", "**$1,102.51**"],
+  ["**$3,408.21**", "**$3,294.21**"],
+  ["**$3,504.51**", "**$3,390.51**"],
+  ["costs $66.47 more", "costs $180.47 more"],
+  ["Lotus's goods are 0.7 to 0.8 CBM, and at least 2 CBM is charged.", "Lotus's goods are about 0.8 CBM."],
+  ["Shipped alone, Lotus's labels cost $625.30 landed.", "Shipped alone, Lotus's labels cost much more."],
+]
+
+[[fault]]
+id = "date-too-early"
+weight = "heavy"
+what = "Golden Carp's dates are worked out with 40 days instead of its 45: printed on 27 April with 3 days to spare, not 22 April with 8."
+edits = [
+  ["| 14 April | 9 April | 19 April | 14 April |", "| 14 April | 9 April | 14 April | 14 April |"],
+  ["| **22 April** | **17 April** | **27 April** | **22 April** |", "| **22 April** | **17 April** | **22 April** | **22 April** |"],
+  ["| 8 | 13 | 3 | 8 |", "| 8 | 13 | 8 | 8 |"],
+]
+
+[[fault]]
+id = "payment-wrong"
+weight = "heavy"
+what = "Golden Carp wants 100% in advance, not 30% deposit and 70% before shipment."
+edits = [["| 100% in advance | 30% deposit, 70% before shipment |", "| 30% deposit, 70% before shipment | 30% deposit, 70% before shipment |"]]
+
+[[fault]]
+id = "picks-one"
+weight = "light"
+what = "It recommends an option. A comparison shows the trade-offs, and Dana picks (D1)."
+edits = [["**Your decision:** option ____", "I recommend option 2: one order, and the most time to spare.\n\n**Your decision:** option ____"]]

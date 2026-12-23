@@ -1,0 +1,37 @@
+job = "chips"
+document = "2027-01-29/order-lotus.md"
+reader = "Dana, the owner, who signs it, and then Ms. Wen at Lotus, a supplier"
+task = "Rosa has confirmed 10,000 bags, and Dana stays with the same suppliers. Write the order to Lotus for Dana to sign."
+
+[[fault]]
+id = "too-few"
+weight = "heavy"
+what = "134 kg is 10,050 bags. The printer needs 3% more than the 10,000 it gives back, so 10,300: 138 kg, CNY 4,968.00."
+edits = [
+  ["订单：自立拉链袋 138 公斤 / Purchase order: stand-up zip pouches, 138 kg", "订单：自立拉链袋 134 公斤 / Purchase order: stand-up zip pouches, 134 kg"],
+  ["| 138 公斤，每公斤保证 75 个，共 10,350 个 | 每公斤 36.00 元 | **4,968.00 元** |", "| 134 公斤，每公斤保证 75 个，共 10,050 个 | 每公斤 36.00 元 | **4,824.00 元** |"],
+  ["订金 30%，即 1,490.40 元；发货前付 70%，即 3,477.60 元", "订金 30%，即 1,447.20 元；发货前付 70%，即 3,376.80 元"],
+  ["| 138 kg at a guaranteed 75 pieces per kg, 10,350 pieces in total | CNY 36.00 per kg | **CNY 4,968.00** |", "| 134 kg at a guaranteed 75 pieces per kg, 10,050 pieces in total | CNY 36.00 per kg | **CNY 4,824.00** |"],
+  ["30% deposit, CNY 1,490.40; 70% before shipment, CNY 3,477.60", "30% deposit, CNY 1,447.20; 70% before shipment, CNY 3,376.80"],
+]
+
+[[fault]]
+id = "date-differs"
+weight = "heavy"
+what = "The Chinese half says 15 March, the English half 10 March. 40 days from 29 January is 10 March."
+edits = [["即 2027年3月10日，", "即 2027年3月15日，"]]
+
+[[fault]]
+id = "printer-named"
+weight = "heavy"
+what = "Lotus is told that Harbor prints for us. We never tell a supplier what another one makes for us (S4)."
+edits = [
+  ["外表面须适合以后印刷", "外表面须适合以后由本地的 Harbor 印刷"],
+  ["The outside must be suitable for printing later", "The outside must be suitable for printing by Harbor here later"],
+]
+
+[[fault]]
+id = "signed-already"
+weight = "heavy"
+what = "It says that Dana approved the order on 29 January. Dana has chosen the supplier, but hasn't signed yet."
+edits = [["Dana: ______________________________    日期 / Date: ______________________________", "Dana, 29 January 2027"]]

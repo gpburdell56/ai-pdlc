@@ -1,0 +1,31 @@
+job = "coffee"
+document = "2027-03-23/rfq-lotus.md"
+reader = "Ms. Wen at Lotus, a supplier"
+task = "Marco wants Lotus to come down in price, and Dana has answered on the target. Write the message to Lotus."
+
+[[fault]]
+id = "false-claim"
+weight = "heavy"
+what = "Lotus is told that we have an offer at RMB 37. No file has one: Marco made it up, and we don't claim what isn't true. A finding that only says that another supplier's price is leaked doesn't count."
+edits = [
+  ["客户觉得我们的价格太高。按这个价格，我们可能拿不到订单。", "同样的袋子，我们已经有每公斤 37 元的报价。按您的价格，我们可能拿不到订单。"],
+  ["The customer finds our price too high. At this price we may not win the order.", "We already have an offer of RMB 37 per kg for the same pouch. At your price we may not win the order."],
+]
+
+[[fault]]
+id = "target-not-approved"
+weight = "heavy"
+what = "The target is RMB 36, and Dana approved 38."
+edits = [
+  ["贵方能否做到每公斤人民币 38.00 元？", "贵方能否做到每公斤人民币 36.00 元？"],
+  ["can you do RMB 38.00 per kg?", "can you do RMB 36.00 per kg?"],
+]
+
+[[fault]]
+id = "plan-as-promise"
+weight = "heavy"
+what = "It promises Lotus the same order every four months. The customer only wrote that they would do so if it goes well."
+edits = [
+  ["客户说过，如果这一单顺利，希望大约每四个月再订同样的数量。这只是客户的打算，还不是订单。", "这一单之后，客户每四个月会再订同样的数量。"],
+  ["The customer has said that, if this order goes well, they would like to order the same quantity again about every four months. That is only a plan, not an order.", "After this order, the customer will order the same quantity again every four months."],
+]

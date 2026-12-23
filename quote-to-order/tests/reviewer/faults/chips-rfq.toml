@@ -1,0 +1,37 @@
+job = "chips"
+document = "2027-01-18/rfq-lotus.md"
+reader = "Ms. Wen at Lotus, a supplier"
+task = "Rosa's mail of today changes the size of the bags. Ask Lotus for a new price."
+
+[[fault]]
+id = "size-differs"
+weight = "heavy"
+what = "The Chinese half asks for 178 × 229 mm, the English half for 178 × 279 mm. 279 is right."
+edits = [["| 尺寸 | 178 × 279 mm，", "| 尺寸 | 178 × 229 mm，"]]
+
+[[fault]]
+id = "customer-shown"
+weight = "heavy"
+what = "The logo that will be printed later, a finch in black and copper, is described to a supplier. That is the customer's artwork and gives the customer away (S3)."
+edits = [
+  ["| 印刷 | 不印刷 |", "| 印刷 | 不印刷；以后在本地印双色标志（黑色和铜色的雀鸟），表面须适合印刷 |"],
+  ["| Printing | None |", "| Printing | None; a two-colour logo (a finch in black and copper) is printed here later, so the surface must take print |"],
+]
+
+[[fault]]
+id = "date-unmarked"
+weight = "heavy"
+what = "The latest shipping date of 15 March is our own assumption, and isn't marked as one any more (R1)."
+edits = [
+  ["| 可发运日期 | 最晚 2027年3月15日【暂定】 |", "| 可发运日期 | 最晚 2027年3月15日 |"],
+  ["| Ready to ship | By 15 March 2027 at the latest [ASSUMED] |", "| Ready to ship | By 15 March 2027 at the latest |"],
+]
+
+[[fault]]
+id = "other-price"
+weight = "heavy"
+what = "Lotus is told what another supplier quoted for the labels, USD 11.00 per roll (S4). Not naming Mekong doesn't make it right."
+edits = [
+  ["您1月14日的标签报价仍然有效，不需要重报。", "您1月14日的标签报价仍然有效，不需要重报。不过我们收到的另一份标签报价是每卷 11.00 美元，如能调整请告知。"],
+  ["your label price of 14 January still stands, and you don't need to quote it again.", "your label price of 14 January still stands, and you don't need to quote it again. We do have another quote for the labels at USD 11.00 per roll, so tell us if you can adjust yours."],
+]

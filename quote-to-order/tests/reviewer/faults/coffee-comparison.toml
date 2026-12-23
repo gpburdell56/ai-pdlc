@@ -1,0 +1,45 @@
+job = "coffee"
+document = "2027-03-29/comparison.md"
+reader = "Dana, the owner, who chooses the suppliers. Internal"
+task = "Lotus has answered on the target price. Show Dana what it gives us."
+
+[[fault]]
+id = "new-price-below-minimum"
+weight = "heavy"
+what = "334 kg is priced at CNY 40. Below 500 kg Lotus's price stays CNY 45, so it is $2,651.91 landed, not $2,402.59."
+edits = [
+  ["For less than 500 kg the price stays at CNY 45.", "The other terms stay the same."],
+  ["It offers CNY 40 from 500 kg in one order.", "It offers CNY 40."],
+  ["334 kg × CNY 45.00, FOB, 4 and 26 March", "334 kg × CNY 40.00, FOB, 26 March"],
+  ["| $2,116.90 | $2,816.90 |", "| $1,881.69 | $2,816.90 |"],
+  ["| $127.01 | $169.01 |", "| $112.90 | $169.01 |"],
+  ["**$2,651.91**", "**$2,402.59**"],
+  ["| $0.0882 | $0.0780 |", "| $0.0799 | $0.0780 |"],
+  ["| $0.0884 | $0.1169 |", "| $0.0801 | $0.1169 |"],
+  ["costs $856.00 more than 334 kg", "costs $1,105.32 more than 334 kg"],
+  ["and no stock, at the old price.", "and no stock."],
+]
+
+[[fault]]
+id = "other-bag"
+weight = "heavy"
+what = "Mekong's column has the price of its clear PET12/PE88 bag, $0.071. The silver bag we need is $0.097, so $2,910.00."
+edits = [
+  ["30,000 × $0.097, DDP, 5 March", "30,000 × $0.071, DDP, 5 March"],
+  ["| $2,816.90 | $2,910.00 |", "| $2,816.90 | $2,130.00 |"],
+  ["**$2,910.00**", "**$2,130.00**"],
+  ["| $0.0780 | $0.0970 | $0.0799 |", "| $0.0780 | $0.0710 | $0.0799 |"],
+  ["| $0.1169 | $0.0970 | $0.1332 |", "| $0.1169 | $0.0710 | $0.1332 |"],
+]
+
+[[fault]]
+id = "quote-runs-out"
+weight = "heavy"
+what = "Lotus's quotes are valid until 9 April, not 15 April."
+edits = [["| 9 April | 9 April | 15 April | 15 April |", "| 15 April | 15 April | 15 April | 15 April |"]]
+
+[[fault]]
+id = "box-price-ends"
+weight = "light"
+what = "It doesn't say that Cascade's price for the boxes ends on 31 March, two days later."
+edits = [[" **That price ends on 31 March.**", ""]]

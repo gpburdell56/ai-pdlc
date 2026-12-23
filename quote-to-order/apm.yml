@@ -1,0 +1,11 @@
+name: quote-to-order
+version: 0.0.1
+description: From a customer's request to the supplier's order, with an independent review of every document before a person approves it
+author: Simon Chen
+license: MIT
+dependencies:
+  apm: []
+  mcp: []
+includes: auto
+scripts:
+  test: tests/checks.py

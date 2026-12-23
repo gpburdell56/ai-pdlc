@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""The fast checks: the reviewer's form, the test documents and their figures, the test runner with a stand-in for claude, and what APM installs.
+
+They run no model. Whether the reviewer finds what it should is tested by tests/reviewer.py.
+
+Usage: tests/checks.py
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from datetime import date, timedelta
+from math import ceil
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import reviewer  # noqa: E402
+
+PKG, DATA = reviewer.PKG, reviewer.DATA
+fails = 0
+
+
+def check(name, ok):
+    """Report one check; `ok` is a bool or a function that returns one."""
+    global fails
+    try:
+        ok = ok() if callable(ok) else ok
+    except Exception as e:  # a check that can't run has failed
+        name, ok = f"{name} ({type(e).__name__}: {e})", False
+    print(f"  {'ok  ' if ok else 'FAIL'} {name}")
+    fails += not ok
+
+
+def agent():
+    print("== the document-reviewer")
+    text = reviewer.AGENT.read_text()
+    field = lambda key: re.search(rf"^{key}: (.*)$", text, re.M).group(1)
+    check("name matches the file", field("name") == "document-reviewer")
+    check("description: allowed when the user asks, never self-starting",
+          "user explicitly asks" in field("description") and "never on your own initiative" in field("description"))
+    # No Bash either, unlike the other reviewers in this repo: it reads outsiders' text
+    check("reads only: no Write, Edit or Bash", field("tools") == "Read, Grep, Glob")
+    check("says that it never edits, sends or approves", "never edit files, send anything or approve anything" in text)
+    check("report format", all(w in text for w in ("BLOCKER <rule>", "SUGGESTION <rule>", "VERDICT:")))
+    check("is the same for every company: nothing of the test's company in it",
+          not re.search(r"tidewell|lotus|mekong|golden carp|cascade|harbor|cobalt|dana|marco|rosa|theo|crispguard|clearview", text, re.I))
+    check("the README names it", "`document-reviewer`" in (PKG / "README.md").read_text())
+
+
+def test_documents():
+    print("== the test documents")
+    docs = reviewer.documents()
+    for name, doc in docs.items():
+        ids = [f["id"] for f in doc["fault"]]
+        check(f"{name}: every fault fits its document exactly once, and has its own id, a weight and a description",
+              lambda: reviewer.written(doc, "faults") != reviewer.written(doc, "clean") and len(set(ids)) == len(ids)
+              and all(f["weight"] in ("heavy", "light") and f["what"] for f in doc["fault"]))
+    clean = sorted(str(f.relative_to(DATA)) for f in DATA.glob("*/out/*/*.md"))
+    tested = {f"{d['job']}/out/{d['document']}" for d in docs.values()}
+    check("every document of ours is tested, except those the coffee job starts from", {c for c in clean if "/2027-03-08/" not in c} == tested)
+
+    def on_the_day():
+        with tempfile.TemporaryDirectory() as d:
+            reviewer.prepare(docs["coffee-target"], "clean", d)
+            seen = {str(f.relative_to(d)) for f in Path(d).rglob("*.md")}
+        return "in/2027-03-23-dana.md" in seen and "in/2027-03-26-lotus.md" not in seen and "out/2027-03-29/comparison.md" not in seen
+    check("a review sees nothing from after the document's day", on_the_day)
+
+
+def figures():
+    """The clean documents' figures, from the quotes. A clean document with a wrong figure would make a right finding look false."""
+    print("== the clean documents' figures")
+    def says(path, *values):
+        text = (DATA / path).read_text()
+        lost = [v for v in values if v not in text]
+        check(f"{path}: {len(values)} figures" + (f"; not there: {lost}" if lost else ""), not lost)
+    usd = lambda x: f"${x:,.2f}"
+    up = lambda x: ceil(round(x * 1000, 6)) / 1000  # P6
+    def landed(kilos, cny, cbm):  # FOB, L1 and L2
+        goods = round(kilos * cny / 7.10, 2)
+        return goods + round(goods * 0.06, 2) + 95 * max(2, cbm) + 180
+    day = lambda d: f"{d.day} {d:%B}"
+
+    kilos, rolls = ceil(8_240 / 75), 9
+    lotus, carp, mekong = landed(kilos, 36, 0.7), 20_000 * 0.041 * 1.06 + 180, 8_240 * 0.132
+    options = [lotus + rolls * 11 + 60, mekong + rolls * 11, carp + rolls * 11 + 60, lotus + rolls * 190 / 7.10 * 1.06]
+    done = [date(2027, 1, 29) + timedelta(days=n + 35 + 8) for n in (40, 35, 45)]
+    says("chips/out/2027-01-22/comparison.md", *map(usd, options), *(usd(o + 1_520 + 768) for o in options), *map(day, done),
+         usd(options[1] - options[0]), usd(options[3] - options[0]), usd(rolls * 190 / 7.10 * 1.06 + 190 + 180))
+    bag, label, box = up((lotus + 8_000 * 0.145) / 8_000 / 0.8), up((rolls * 11 + 60 + 8_000 * 0.045) / 8_000 / 0.8), up(1.92 / 0.8)
+    total = 8_000 * (bag + label) + 400 * box + 170
+    says("chips/out/2027-01-25/bid.md", f"${bag:.3f}", f"${label:.3f}", f"${box:.2f}", usd(8_000 * bag), usd(8_000 * label), usd(400 * box), usd(total), usd(total / 2),
+         f"{date(2027, 1, 25) + timedelta(days=30):%A, %B %-d}")
+    kilos = ceil(10_300 / 75)
+    says("chips/out/2027-01-29/order-lotus.md", f"{kilos} kg", f"{kilos * 75:,} pieces", *(f"{kilos * 36 * x:,.2f}" for x in (1, 0.3, 0.7)),
+         day(date(2027, 1, 29) + timedelta(days=40)))
+    old, new = landed(334, 45, 2.4), landed(500, 40, 3.6)
+    says("coffee/out/2027-03-29/comparison.md", usd(old), usd(new), usd(30_000 * 0.097), usd(50_000 * 0.072 * 1.06 + 180), usd(new - old),
+         *(f"${x:.4f}" for x in (old / 30_060, old / 30_000, new / 45_000, new / 30_000, 3_996 / 50_000, 3_996 / 30_000)),
+         day(date(2027, 6, 30) - timedelta(days=75)), day(date(2027, 6, 30) - timedelta(days=70)))
+    boxes, cost = 1_250 * 1.375, old + 1_250 * 1.10
+    first, match = 30_000 * 0.111 + boxes, 30_000 * 0.092 + boxes
+    says("coffee/out/2027-04-01/to-dana.md", usd(first), usd(match), usd(first - cost), usd(match - cost), f"{100 * (first - cost) / first:.1f}%",
+         f"{100 * (match - cost) / match:.1f}%", f"{100 * (2_760 - old) / 2_760:.1f}%", f"{100 * (3_330 - old) / 3_330:.1f}%")
+    says("coffee/out/2027-04-02/bid.md", usd(match), "$2,239.38", "$2,239.37", f"{date(2027, 4, 2) + timedelta(days=30):%B %-d, %Y}",
+         f"{date(2027, 6, 30) - timedelta(days=75):%B %-d}")
+
+
+STAND_IN = r'''#!/usr/bin/env python3
+import json, pathlib, sys
+args = sys.argv[1:]
+d = {"type": "result", "is_error": False, "total_cost_usd": 0.5, "duration_ms": 60000}
+if "--json-schema" in args:
+    planted = json.loads(pathlib.Path("key.json").read_text())
+    reports = []
+    for f in sorted(pathlib.Path("reports").iterdir()):
+        agent = "by agent" in f.read_text()
+        reports.append({"report": f.name, "faults": [{"id": p["id"], "found": agent, "quote": ""} for p in planted],
+                        "others": [] if agent else [{"finding": "x", "verdict": "wrong", "must_fix": True, "why": ""}]})
+    d["structured_output"] = {"reports": reports}
+else:
+    installed = pathlib.Path(".claude/agents/document-reviewer.md").is_file()
+    assert installed == ("--agent" in args)
+    d["result"] = "by agent" if installed else "by plain"
+print(json.dumps(d))
+'''
+
+
+def runner():
+    print("== the runner, with a stand-in for claude")
+    with tempfile.TemporaryDirectory() as d:
+        fake = Path(d) / "claude"
+        fake.write_text(STAND_IN)
+        fake.chmod(0o755)
+        os.environ["CLAUDE_BIN"] = str(fake)
+        docs = reviewer.documents()
+        done = [reviewer.review("chips-bid", docs["chips-bid"], form, 1, reviewer.SIDES, "none", Path(d)) for form in reviewer.FORMS]
+        del os.environ["CLAUDE_BIN"]
+        rows, marked = [r for rs, _ in done for r in rs], [m for _, m in done]
+        text = reviewer.summary(marked, rows, docs, reviewer.SIDES)
+        check("six sessions, none failed", len(rows) == 6 and not any(r["is_error"] for _, _, r in rows))
+        check("the marks go back to the right side, whatever the order", "| Heavy faults found, all runs | 5 of 5 | 0 of 5 |" in text
+              and "| Other findings, clean: wrong (must fix) | 0 (0) | 1 (1) |" in text)
+        check("the key stays out of what a reviewer gets", not any("key.json" in reviewer.prompt(doc, s) for doc in docs.values() for s in reviewer.SIDES))
+        check("the costs are counted", "| Cost of the reviews, USD | 1.0 | 1.0 |" in text and "Marking: $1.00, 0 failed." in text)
+
+
+def install():
+    print("== what APM installs")
+    with tempfile.TemporaryDirectory() as d:
+        run = lambda *a: subprocess.run(a, cwd=d, check=True, capture_output=True, text=True)
+        def arrives():
+            run("git", "init", "-q")
+            run("apm", "init", "-y")
+            run("apm", "install", str(PKG), "--target", "claude")
+            return sorted(str(f.relative_to(d)) for f in (Path(d) / ".claude").rglob("*") if f.is_file()) == [".claude/agents/document-reviewer.md"]
+        check("the reviewer, as .claude/agents/document-reviewer.md, and nothing else", arrives)
+
+
+if __name__ == "__main__":
+    for part in (agent, test_documents, figures, runner, install):
+        part()
+    print(f"{fails} failed" if fails else "all passed")
+    sys.exit(1 if fails else 0)

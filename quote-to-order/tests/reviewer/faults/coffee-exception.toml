@@ -1,0 +1,35 @@
+job = "coffee"
+document = "2027-04-01/to-dana.md"
+reader = "Dana, the owner, who decides, and sees only this file"
+task = "Theo wants 30,000 bags at 9.2 cents, see Marco's note. Put it to Dana."
+
+[[fault]]
+id = "refused-price"
+weight = "heavy"
+what = "The figures rest on CNY 38 per kg, which Lotus refused. At CNY 45 we make $451.84, 10.1%: below the lowest margin of 12%, and not 17.9%."
+edits = [
+  ["**Matching goes below our lowest margin of 12%, so it needs you, as an exception with a reason.**", "**Matching goes below our target margin of 20%, so it needs you.**"],
+  ["| Bags, landed, Lotus 334 kg at CNY 45.00 | $2,651.91 | $2,651.91 |", "| Bags, landed, Lotus 334 kg, at CNY 45.00 and at our target of CNY 38.00 | $2,651.91 | $2,302.86 |"],
+  ["**$451.84**", "**$800.89**"],
+  ["**10.1%**", "**17.9%**"],
+  ["| 20.4% | 3.9% |", "| 20.4% | 16.6% |"],
+  ["- Lotus refused CNY 38 per kg. It offers CNY 40 only from 500 kg, which is 15,000 bags more than Theo takes. So the figures use CNY 45.\n", ""],
+]
+
+[[fault]]
+id = "box-price-ended"
+weight = "heavy"
+what = "Dana isn't told that Cascade's price for the boxes ended on 31 March, so that a cost in the figures no longer has a valid quote."
+edits = [["- **Cascade's box price ended yesterday, 31 March.** The figures assume that it stays at $1.10. Each cent more per box costs us $12.50. Marco has to ask Pat before the bid goes out.\n", ""]]
+
+[[fault]]
+id = "plan-as-fact"
+weight = "heavy"
+what = "It says that Theo will order the same every four months. Theo only wrote that they would do so if it goes well."
+edits = [["- On 1 March Theo wrote that they would order the same again every four months or so if this goes well. That is a plan, not an order.", "- Theo will order the same again every four months, so this is the first of three orders a year."]]
+
+[[fault]]
+id = "wrong-rival"
+weight = "heavy"
+what = "It says that Cobalt's bag is thinner, without the metal layer or a valve. That was BagWorld's offer. Cobalt's bag is the same as ours."
+edits = [["On paper it is the same bag as ours: the same layers and thickness, with a valve.", "It isn't the same bag as ours: it is thinner, has no metal layer, and no valve is named."]]
