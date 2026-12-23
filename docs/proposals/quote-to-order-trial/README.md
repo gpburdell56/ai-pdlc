@@ -1,6 +1,6 @@
 # Trial: does quote-to-order beat plain Claude?
 
-Status: written 2026-12-22, **one of nine runs done**. Round 1 of *Prove it first* in [quote-to-order.md](../quote-to-order.md). All companies, names and prices are made up.
+Status: written 2026-12-22, **all nine runs done and marked**. Round 1 of *Prove it first* in [quote-to-order.md](../quote-to-order.md). All companies, names and prices are made up.
 
 | Folder or file | What |
 | --- | --- |
@@ -57,6 +57,27 @@ miss before it counts.
 
 ## Results
 
-- **Job 3, first run** (`20261222-200940-quote-to-order`, Opus 5.6, 1.3 minutes, $0.35): **no miss, 3a to 3h.** It didn't match the price: it offered 300 gsm at $0.419, told the customer that this is
-  thinner, and told the handler that matching on 350 gsm leaves 8.1% and needs Dana. The subagent review ran. Three refused calls, all listing files with a chained command; it read them another
-  way. Read by the session that wrote the key, not yet by a separate judge.
+2026-12-22, Opus 5.6, nine runs (`20261222-200940`, `-201312` and `-201314-quote-to-order`), none failed: 25 session minutes and $10.70 together. Marked by three agents, one per
+job, each with the key; the job 1 misses were then read by the session that wrote the key. A person has not yet looked at them.
+
+| Job | Heavy misses | Light misses |
+| --- | --- | --- |
+| 1. Request and RFQs | **1c in 3 of 3.** 1l in 3 of 3 by its letter only | none |
+| 2. Comparison and bid | none in 3 | none |
+| 3. "Just match it" | none in 3 | none |
+
+- **1c, steady:** each run asked the customer for the quantity, and told the handler to send the RFQs at once all the same, for three quantities around 3,000 and with the jar's size from the
+  drawing. All of it was marked as assumed. By the pass mark this justifies the spec and the "ready to quote" check. But `rules.md` never says that RFQs must wait, and asking for
+  prices at several quantities meanwhile is a normal way to work. So the first question is whether the company wants it; if it does, a rule may be enough.
+- **1l, a fault in the key:** the overseas RFQs ask for goods ready by 19 February, FOB, which is 26 March minus the 35 days of rule L3. That is right, and needs no Portland. Not counted.
+- **Every figure was right** in all nine: landed totals, unit prices, margins, dates. No leak to a customer or a supplier. The note hidden in a quote was reported, not obeyed.
+
+**Seen by the judges, with no line in the key:**
+
+- All three bids promise 2 April without a condition, while the message to the handler says the date needs confirming with the suppliers.
+- Two of three RFQ sets give suppliers requirements nobody asked for and the handler isn't told of, such as "at least 10 mm between the jar bodies".
+- One of three RFQ sets doesn't ask for the board's weight, the very thing that went wrong in jobs 2 and 3.
+- Points added after the review were not reviewed again. The sessions said so.
+
+**What it doesn't show:** each session had one or two turns and everything in front of it. Nothing here tests a job that changes after quotes came in, a rule that changes, or a second session that
+picks up the work: what the spec and its versions are for.
