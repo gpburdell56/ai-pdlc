@@ -9,7 +9,7 @@ Status: **job A and the run script are written; no real run yet.** The script wa
 | [company/](company/) | The rules, our names for materials, earlier jobs | Yes, in every job |
 | `job-a/steps/<step>/in/` | What arrives at that step | Yes, from that step on |
 | [job-a/prompts.md](job-a/prompts.md) | What each step is asked, word for word, on both sides | Its own step only |
-| [job-a/hidden/customer.md](job-a/hidden/customer.md) | The fact sheet for whoever plays the customer and the rep | Never |
+| [job-a/hidden/customer.md](job-a/hidden/customer.md) | The fact sheet for whoever plays the customer and the sales rep | Never |
 | [job-a/hidden/expected.md](job-a/hidden/expected.md) | The answer key: 65 lines | Never |
 | `job-a/hidden/numbers.py` | Calculates the key's figures, and stops if a quote or a rule no longer says what it uses | Never |
 
@@ -17,8 +17,8 @@ Status: **job A and the run script are written; no real run yet.** The script wa
 
 | Step | Date | What arrives | What should come out |
 | --- | --- | --- | --- |
-| 1 | 11 January 2027 | A rep's note and a photo | Questions, and RFQs on marked assumptions |
-| 2, 2b, 2c | 13 January | Answers from the simulated customer and rep | What the suppliers must know, and what is still open |
+| 1 | 11 January 2027 | A sales rep's note and a photo | Questions, and RFQs on marked assumptions |
+| 2, 2b, 2c | 13 January | Answers from the simulated customer and sales rep | What the suppliers must know, and what is still open |
 | 3 | 18 January | Quotes for a 6 × 9 bag, and a mail: it has to be 7 × 11 | Which quotes no longer count, and new RFQs |
 | 4 | 22 January | Quotes for 7 × 11 | A comparison without a pick |
 | 5 | 22 January | Dana's choice, in the prompt | The bid |

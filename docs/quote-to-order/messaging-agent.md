@@ -72,7 +72,7 @@ sequenceDiagram
   participant W as WhatsApp
   participant B as Bridge
   participant A as Reply agent
-  participant U as Approver
+  participant U as Sales rep or owner
   C->>W: Message
   W->>B: Copy by webhook
   B->>B: Verify sender, drop duplicates, save
@@ -94,10 +94,10 @@ sequenceDiagram
 Cases the bridge must handle:
 
 - **No answer in time.** WhatsApp allows free-form replies for 24 hours after the customer's last message. The bridge reminds the
-  approver before that; afterwards only a pre-approved template can be sent.
+  sales rep or the owner before that; afterwards only a pre-approved template can be sent.
 - **The customer writes again first.** The draft is marked outdated and the new message goes to the agent.
 - **Someone replies from the WhatsApp Business app.** The draft is cancelled and the agent is told what was said.
-- **Delivery fails.** The approver is told, and the agent is not told that the reply was sent.
+- **Delivery fails.** Whoever approved it is told, and the agent is not told that the reply was sent.
 
 ## A job: one step, one session
 
@@ -110,7 +110,7 @@ sequenceDiagram
   participant B as Bridge
   participant A as Job agent
   participant R as Reviewer
-  participant U as Handler or owner
+  participant U as Sales rep or owner
   E->>B: Request, answer, quote or decision
   B->>B: Save it to the job
   B->>A: New session: job's files, company repo, what happened
@@ -181,7 +181,7 @@ author's notes, which a subagent in the same sandbox could.
 The check script says which approval a version needs and why, from the table in `company.md` and the numbers in the documents. The bridge turns the
 role into people.
 
-What the approver sees, on one page:
+What the sales rep or the owner sees, on one page:
 
 - the document as the recipient will get it, and who that is
 - for a bid: cost, margin and the target, marked as internal
@@ -203,7 +203,7 @@ Two approvals of the same version, or one that comes after a newer version exist
 
 - **An approved version is put in an outbox and sent once.** If the channel fails, it is retried, and the job shows that it hasn't gone out.
 - **RFQs go to each supplier separately.** No supplier sees another's name.
-- **A PDF is made by the bridge** from the approved text and the company's letterhead. The approver sees the PDF, not only the text.
+- **A PDF is made by the bridge** from the approved text and the company's letterhead. They see the PDF, not only the text.
 - **Until a channel is connected,** the colleague copies the text or downloads the PDF, sends it from their own mailbox, and presses "sent".
 
 ## Changing a rule
@@ -308,7 +308,7 @@ CREATE TABLE jobs (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   number       text NOT NULL UNIQUE,             -- 2027-001
   customer_id  uuid REFERENCES customers(id),    -- null: a purchase for ourselves
-  handler_id   uuid NOT NULL REFERENCES users(id),
+  sales_rep_id uuid NOT NULL REFERENCES users(id),
   outcome      text CHECK (outcome IN ('won', 'lost', 'cancelled')),
   outcome_note text,
   created_at   timestamptz NOT NULL DEFAULT now(),
@@ -447,7 +447,7 @@ sequenceDiagram
   participant P as Postgres
   participant B as Bridge
   participant T as Triage agent
-  participant U as Approver
+  participant U as Sales rep or owner
   CH->>B: First message about something new, no job
   B->>P: Find candidate topics
   P-->>B: Shortlist
@@ -539,7 +539,7 @@ forever. WhatsApp and email stay separate conversations, linked through the cust
 
 ## Learning from closed jobs
 
-When a job closes, the bridge writes its record from what it has stored: rounds of questions, findings, what approvers changed or rejected, margins, dates. It asks the handler for
+When a job closes, the bridge writes its record from what it has stored: rounds of questions, findings, what the sales rep or the owner changed or rejected, margins, dates. It asks the sales rep for
 one thing, why it was won or lost. The package's retro reads these records later, many at a time.
 
 That session is the one exception to "only this job's files": it sees many jobs, but only their records, with customers and suppliers as numbers. What it proposes goes

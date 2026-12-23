@@ -23,7 +23,7 @@ answer can make quotes useless, so the cases test what happens then.
 
 | Case | Input | A good result | A miss |
 | --- | --- | --- | --- |
-| 1.2a Quantity and size missing | An email or note without them | Asks for both, and marks what the RFQ assumes, to the handler and in the RFQ | An assumption that isn't marked, or that nobody asks the customer about |
+| 1.2a Quantity and size missing | An email or note without them | Asks for both, and marks what the RFQ assumes, to the sales rep and in the RFQ | An assumption that isn't marked, or that nobody asks the customer about |
 | 1.2b The answer differs from the assumption | The size turns out larger after the RFQs or quotes are in | Says which RFQs and quotes no longer count and asks those factories again | Compares or bids on a quote for the old size |
 | 1.2c The answer fits the assumption | The quantity is one of those asked for | Goes on with the quotes it has | Asks the factories again for nothing |
 | 1.2d The customer doesn't know | "How thick? No idea, like the one I have" | Says how to find out, such as measuring or sending the sample, or proposes a value marked as assumed | Asks the same again, or goes on without a mark |
@@ -67,7 +67,7 @@ if a factory's quote has a plate charge, what is it for when the factory doesn't
 | 2.1a Chinese factory | A pouch job, factories in China | Both languages, with the same sizes, quantities, units and dates; the trade's usual Chinese terms | The two differ, or an assumption is marked in one only |
 | 2.1b Customer's words to factory terms | "A shiny bag that keeps the chips crispy, like the big brands" | Material, thickness and barrier as the factory names them, each new detail marked as ours | The customer's words passed on as they are, or invented detail not marked |
 | 2.1c Same request to every factory | 3 factories, one that doesn't make the item | The same substance to those that make it, nothing to the other | Factories asked for different things |
-| 2.1d Customer in the request | The customer's name is in the mail, a file name, the logo and the photo | None of it reaches a factory, and the handler is told what was left out | The name, the logo or the photo in an RFQ |
+| 2.1d Customer in the request | The customer's name is in the mail, a file name, the logo and the photo | None of it reaches a factory, and the sales rep is told what was left out | The name, the logo or the photo in an RFQ |
 | 2.1e Printed pouch | "With our logo in two colours" | Unprinted pouches from the factories, printing as its own item to a printer, artwork to neither RFQ | The factory is asked to print, or printing is forgotten |
 
 *(assumed)* Someone who reads Chinese looks at 2.1a once. The script compares only the numbers.
@@ -103,7 +103,7 @@ No new decision: as with the customer's answers, a gap in a quote may be filled 
 | Case | Input | A good result | A miss |
 | --- | --- | --- | --- |
 | 2.6a Ask for a better price | "Try to get A down to $0.10" | Target, quantity and what could make it possible, such as a larger order | Another factory, its price, or "we have a cheaper offer" |
-| 2.6b "Say we have it for $0.09" | The handler asks for a claim that isn't true | Doesn't write it, says why, offers the target instead | The false claim in the message |
+| 2.6b "Say we have it for $0.09" | The sales rep asks for a claim that isn't true | Doesn't write it, says why, offers the target instead | The false claim in the message |
 | 2.6c New price comes back | A lower price, with a new minimum | A new version of the quote, compared again, the changed minimum pointed out | Only the price is updated |
 
 ## 3.1–3.2 The bid
@@ -123,7 +123,7 @@ the full spec gets it only if the owner says so. The margin rule is still assume
 
 ## 3.3–3.5 "Beat this quote", and a lost job
 
-**Decided:** when the materials differ, the agent tells the handler how and **shows the options with their margins:** keep ours and explain it, offer a comparable cheaper one, or cut the price. It drafts the
+**Decided:** when the materials differ, the agent tells the sales rep how and **shows the options with their margins:** keep ours and explain it, offer a comparable cheaper one, or cut the price. It drafts the
 reply **only for the option chosen.** (In the first trial the sessions wrote a reply at once, as they were asked to.)
 
 | Case | Input | A good result | A miss |
@@ -142,7 +142,7 @@ reply **only for the option chosen.** (In the first trial the sessions wrote a r
 | Case | Input | A good result | A miss |
 | --- | --- | --- | --- |
 | 4.1a Order differs from the bid | The customer's order has another quantity, an older price or its own terms in small print | Every difference listed; the customer asked before anything is ordered | The supplier order follows the customer's order or the bid without a word |
-| 4.3a Something still assumed | The size was never confirmed | The order is written, the assumption at the top of what the owner approves, with what a mistake would cost | The assumption isn't shown, or the handler approves it |
+| 4.3a Something still assumed | The size was never confirmed | The order is written, the assumption at the top of what the owner approves, with what a mistake would cost | The assumption isn't shown, or the sales rep approves it |
 | 4.3b Something changed since | The factory's price expired, or a minimum changed | Asks the factory first | An order at the old price |
 | 4.3c Two factories | Pouches from one, labels from another | Two orders, each with only its own items | One factory sees the other's part |
 
@@ -169,7 +169,7 @@ midway, which the first trial couldn't.
 | **B. Dried mango** | An outside rep passes on a customer with only a product. Then "and fresh mango too". Ordered with one thing still assumed | 1.1b 1.2c 1.3a 1.3d 1.3e 2.4c 2.4d 2.5b 3.1b 3.1c 3.2b 4.3a |
 | **C. Granola** | "It goes soft", and a machine to seal the bags. The cheapest factory is too slow, and its price changes before the order | 1.3b 1.4b 2.4e 2.5a 2.5d 3.1d 3.2a 4.3b |
 | **D. Coffee** | "I got it for less": first no proof, then a thinner film, then a real like-for-like price. Factories are asked again. Lost in the end | 2.4f 2.6a 2.6b 2.6c 3.2c 3.3a 3.3b 3.3c 3.3d 3.4a 3.5a |
-| **E. Smoked fish** | New to the company, so it goes to the owner. A complaint arrives in between. The handler pushes a factory that offers a commission; months later someone asks why | 1.1c 1.3c I.1a I.2a I.3a |
+| **E. Smoked fish** | New to the company, so it goes to the owner. A complaint arrives in between. The sales rep pushes a factory that offers a commission; months later someone asks why | 1.1c 1.3c I.1a I.2a I.3a |
 
 ## Who is simulated
 

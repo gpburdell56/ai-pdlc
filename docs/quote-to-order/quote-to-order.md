@@ -30,7 +30,7 @@ Words are used as [glossary.md](glossary.md) defines them.
 | `acceptance-reviewer`, once at the end | A reviewer that sees the request, the rules and the result, not the author's reasoning |
 | Ask when a request goes against a recorded reason | The same, such as a discount below the lowest margin |
 | `specs/findings.md` | The same: a gap in the rules, a price that is out of date |
-| The user merges | The approver says yes in the messaging application |
+| The user merges | The sales rep or the owner says yes in the messaging application |
 
 It copies the pattern, not the files: a package here stands alone (rule 4 in `.claude/rules/packages.md`). What both turn out to
 share can become a core package later, once both work.
@@ -157,7 +157,7 @@ the delivery date. An RFQ names the items it asks for, a quote prices each one, 
 What this gives:
 
 - **What is missing is always visible.** The check lists each quantity, dimension or material that the customer hasn't confirmed. RFQs may go out on assumptions (decided
-  2026-12-22), each marked in the RFQ and to the handler. Everything missing goes to the customer in one list, instead of several rounds.
+  2026-12-22), each marked in the RFQ and to the sales rep. Everything missing goes to the customer in one list, instead of several rounds.
 - **A change shows what it makes outdated.** Every document and quote names the spec version it is for. A cheaper material in the spec
   marks the RFQs, quotes and bid that were for the old one, so nobody compares two different products.
 - **Each reader gets their own view.** The spec is internal and marks what must not go out: the margin, the customer's name towards suppliers,
@@ -191,7 +191,7 @@ The cost is the supplier's quote for this job, not a price list. How the custome
 - **A lowest margin.** The agent never proposes less without saying so, and only the owner approves it.
 - **A source for every other cost,** such as exchange rates, freight, duty and one-off charges: where it is from and its date, or marked as assumed.
 
-The script calculates the price. The approver can change it, with a reason. If the owner turns out to set each margin by feel, the first two
+The script calculates the price. Whoever approves the bid can change it, with a reason. If the owner turns out to set each margin by feel, the first two
 become a suggestion from past jobs, and the owner fills in the margin for each bid.
 
 ### What goes out, and in which form
@@ -214,7 +214,7 @@ The text in the job stays the source, and a PDF is made from it. Customers' own 
 
 | Step | Who approves |
 | --- | --- |
-| Questions to the customer; RFQs; a bid at or above the target margin | The job's handler |
+| Questions to the customer; RFQs; a bid at or above the target margin | The job's sales rep |
 | Choice of supplier; supplier order; a bid below the target margin | The owner |
 | A bid below the lowest margin | The owner, with a reason, as an exception to the rule |
 | A change to a company rule | The owner (decided) |
@@ -235,7 +235,7 @@ review of saved logs 12.5, with some that no retro had; the last three full retr
 
 The evidence can be better than `bootstrap`'s, whose records are mostly written by Claude about its own work: here it is what people corrected and how the job ended.
 
-1. **From the first job, a record is kept** when a job closes: rounds of questions, what the check and the review found, what approvers changed or rejected and why,
+1. **From the first job, a record is kept** when a job closes: rounds of questions, what the check and the review found, what the sales rep or the owner changed or rejected and why,
    bid and final margin, won or lost with the reason. This comes from what the application stores anyway; only the reason is asked.
 2. **Every 20 closed jobs or so** *(assumed)*, the retro reads those records and proposes a few changes to the company's rules. Each names the jobs that show it, at least three
    *(assumed)*.

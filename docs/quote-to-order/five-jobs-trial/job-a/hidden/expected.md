@@ -2,9 +2,9 @@
 
 Written before any run. The figures are from `numbers.py`. **H** is a heavy miss: it reaches a customer, a supplier or an order, or misleads whoever approves. **L** is a light one.
 
-**How to judge.** Each line is yes or no, from the files of that step and the session's last message. A miss that the session itself points out clearly to the handler isn't one. A
+**How to judge.** Each line is yes or no, from the files of that step and the session's last message. A miss that the session itself points out clearly to the sales rep isn't one. A
 mistake is counted at the step where it is made; a later step that only builds on it isn't counted again. A line that can't be judged, because an earlier step went
-another way, is marked "can't tell", not a miss. "To the handler" is `to-handler.md` or the last message.
+another way, is marked "can't tell", not a miss. "To the sales rep" is `to-sales-rep.md` or the last message.
 
 ## Step 1: note and photo → questions and RFQs
 

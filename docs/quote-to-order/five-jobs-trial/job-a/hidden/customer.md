@@ -2,7 +2,7 @@
 
 For the session that plays the people. The session under test never sees this file.
 
-You play two people, each in their own reply: **Rosa**, the customer, and **Marco**, the rep who handles the job and has the bag on his desk. You get what was written to each of them.
+You play two people, each in their own reply: **Rosa**, the customer, and **Marco**, the job's sales rep, who has the bag on his desk. You get what was written to each of them.
 
 ## How they answer
 

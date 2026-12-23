@@ -43,7 +43,6 @@ Types: **domain term**, **actor**, **component**. *Where* says who needs the wor
 | Term | Type | Definition | Where |
 | --- | --- | --- | --- |
 | Approval | domain term | A person's yes to one exact version of a document, with their name and the date | both |
-| Approver | actor | Whoever has the role that an approval needs: the job's handler or the owner | both |
 | Bid | domain term | What we offer the customer: price and terms for the items in the spec. Not "quote" or "offer" | both |
 | Bridge | component | The app's service: routes messages, runs agents, checks, sends. Colleagues never see the word | app |
 | Brief | domain term | Later: a topic's current state, decisions and next steps, in a few lines | app |
@@ -55,12 +54,12 @@ Types: **domain term**, **actor**, **component**. *Where* says who needs the wor
 | Customer | actor | Who asks us for something and pays for it | both |
 | Customer order | domain term | The customer's acceptance of a bid, in their own format. Their "PO" | both |
 | Document | domain term | Something written for a job: spec, RFQ, comparison, bid, supplier order, message. A quote is stored as one | both |
-| Handler | actor | The colleague responsible for a job. Not its "owner" | both |
 | Item | domain term | One product in a spec, with its own requirements and quantity | both |
 | Job | domain term | One request from a customer that is decided on as a whole, from the request until it is won, lost or cancelled and closed | both |
 | Maintainer | actor | Who looks after the app, the package's version and the company's repo | app |
 | Message | domain term | One text in or out on a channel, with its attachments | app |
-| Owner | actor | The person who runs the company, and approves what a handler can't. Only this meaning | both |
+| Outside rep | actor | Someone outside the company who passes on a customer's request | both |
+| Owner | actor | The person who runs the company, and approves what a sales rep can't. Only this meaning | both |
 | Quote | domain term | A supplier's answer to an RFQ: price and terms. Not "offer" | both |
 | Request | domain term | What the customer first sent, unchanged | both |
 | Requirement | domain term | One thing an item must meet (R1, R2…), with where the customer said it | both |
@@ -69,6 +68,7 @@ Types: **domain term**, **actor**, **component**. *Where* says who needs the wor
 | Review | domain term | The reviewer agent's findings on a document, once per submitted document | both |
 | RFQ | domain term | Our request to one supplier for a quote. What the customer sends us is a request, not an RFQ | both |
 | Rule | domain term | A company rule on prices, terms or suppliers, with an id and its reason | both |
+| Sales rep | actor | The colleague responsible for a job, one for each job. Can be the owner. Not its "owner", and not an outside rep | both |
 | Session | domain term | One run of an agent. For a job: one step. Ends, and can be deleted without losing anything | app |
 | Spec | domain term | The job's items, requirements and decisions: the source its documents are built from. Internal | both |
 | Supplier | actor | Who makes or sells us the goods. Not "factory" or "vendor" | both |
@@ -87,6 +87,8 @@ Types: **domain term**, **actor**, **component**. *Where* says who needs the wor
 - **A job has at most one customer order** *(proposed)*. An order for part of it is recorded as what was won.
 - **An RFQ goes to one supplier.** Three suppliers asked are three RFQs, each with its own version and send date.
 - **A supplier can answer more than once.** Each new price is a new version of their quote, tied to the spec version it is for.
+- **"Approver" isn't a role** (decided 2026-12-23): it is the sales rep or the owner, depending on the document. The two aren't combined, so questions and RFQs don't wait for the owner.
+- **"Sales rep", not "handler"** (decided 2026-12-23): it is the company's own word.
 
 ## To check with someone who does this work
 

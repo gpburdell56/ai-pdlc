@@ -38,7 +38,7 @@ ROUNDS = {"a": ("2", ["2", "2b", "2c"], "2027-01-13")}
 COLUMNS = ["run", "session", "result", "minutes", "output tokens", "cost usd", "refused", "earlier files changed"]
 
 PEOPLE = """You play the people in customer.md; read it first and keep to it. What was written to them now is in new/: to-customer.md is for the customer, \
-to-handler.md for the rep. What was written and answered in earlier rounds is in earlier/. The date is {date}.
+to-sales-rep.md for the sales rep. What was written and answered in earlier rounds is in earlier/. The date is {date}.
 Write each reply, and asked.json, in reply/, named as customer.md says. Write no reply for someone who is asked nothing. Being informed, or being asked only \
 to approve or send something, is not a question: that needs no reply. asked.json is always written, with empty lists if nothing was asked."""
 
@@ -212,7 +212,7 @@ def run_job(job, side, rep, until, model, results):
         if not good or session == until:
             break
         if session in askers:
-            wrote = [f for f in (folder / "out" / session / n for n in ("to-customer.md", "to-handler.md")) if f.exists()]
+            wrote = [f for f in (folder / "out" / session / n for n in ("to-customer.md", "to-sales-rep.md")) if f.exists()]
             answered = False
             if wrote:
                 number = len(rounds) + 1

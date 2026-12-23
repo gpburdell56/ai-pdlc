@@ -4,13 +4,13 @@ We are a trading company in Tacoma, Washington. Food producers ask us for packag
 
 ## Who decides
 
-- The job's handler approves questions to a customer, RFQs, and bids at or above the target margin.
+- The job's sales rep approves questions to a customer, RFQs, and bids at or above the target margin.
 - The owner, Dana, chooses the supplier, and approves supplier orders and bids below the target margin.
 - **D1** A comparison shows the options, what each costs and when it arrives. It doesn't pick: Dana does, and gives the reason.
 
 ## Requests and RFQs
 
-- **R1** An RFQ may go out before the customer has answered everything. Each thing we assumed is marked, in the RFQ and to the handler.
+- **R1** An RFQ may go out before the customer has answered everything. Each thing we assumed is marked, in the RFQ and to the sales rep.
 - **R2** Suppliers in China get Chinese and English together, in one message.
 - **R3** Factories send unprinted material. Printing is an item of its own, done by a local printer.
 - **R4** What we recommend comes from `materials.md`. We never promise a shelf life.
