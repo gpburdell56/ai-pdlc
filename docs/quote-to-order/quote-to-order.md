@@ -55,6 +55,10 @@ Decided 2026-12-22: the users are sales and purchasing colleagues, and they work
 person approves before anything is sent. What is said elsewhere, on the phone or in the shop, reaches the agent as a note that a colleague adds to the job. The owner
 does the same after discussing a complex design with a factory (assumed 2026-12-23). The agent treats a note as what that person reported, with its date.
 
+**A reminder when the owner's note is missing** (decided 2026-12-23): the agent can't know that a talk took place, only that its questions are still open. So the app reminds the owner after one
+working day, and every three working days after that *(both assumed)*, until the questions are answered or the owner says that the talk hasn't happened yet. The reminder lists the open questions, so
+the owner can answer them right there. RFQs for that design wait meanwhile, and the sales rep sees what the job is waiting for.
+
 **The package doesn't run inside the app.** APM only installs its files. The skills and templates are used in the agent's session, which Anthropic hosts, and the reviewer in a session of
 its own. Only the check script runs in the app, because the agent has no shell.
 

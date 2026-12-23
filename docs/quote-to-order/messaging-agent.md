@@ -141,6 +141,8 @@ sequenceDiagram
   outdated prices and rules in its context. A new one also picks up the current rules.
 - **`submit` doesn't wait for the person,** unlike `propose_reply` for a chat, where an answer is due within a day. The tool answers
   with the review's findings, the session ends, and the decision is a new event. The app server tells the next session what was decided and the note that came with it.
+- **Open questions to the owner get a reminder,** as the [package design](quote-to-order.md) says. The app server keeps the time, since no session is running, and sends it without an approval because it
+  stays inside the company. "Not yet, ask me on Thursday" sets the next one.
 - **One session at a time per job.** Events that arrive meanwhile are saved and handled in the next one.
 - **One review per submitted document,** as in the package. After a fix the check runs again; the reviewer doesn't.
 - **If a session fails** or reaches its budget, the job shows "stopped, needs a look", with a button to run the step again. Nothing is lost, because each
