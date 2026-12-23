@@ -245,6 +245,21 @@ It never proposes to skip a check, a review or an approval because they rarely f
 Over time this matters more here than in `bootstrap`: jobs are many and alike, and no test says whether a price was right. Only outcomes and corrections do. But it has nothing to read
 until jobs have closed, so the record comes first and the retro later.
 
+### No sync step, but a check that nothing went stale
+
+`bootstrap` needs `/sync` because two branches can change the same spec and be merged later. Jobs have no branches: each has its own spec, and the application runs one
+session at a time on it. What can happen instead is that something a document rests on changes. The check script looks for it when a document is built **and again just
+before it is sent:**
+
+| What changed | What happens |
+| --- | --- |
+| The spec has a newer version | The document is outdated and is built again |
+| A company rule it rests on changed | An unsent document is checked against the new rule. A bid already sent stands |
+| A supplier's quote has expired, or an exchange rate or freight cost is older than the rules allow | It isn't sent. The supplier is asked again, or the owner accepts it with a reason |
+
+Two proposed changes to the same rule: the second is refused if the text it was based on has changed, and is written again from the current rule. Before the owner approves a rule change, the
+review looks for other rules it contradicts.
+
 ## The pieces
 
 - **An always-on rule,** short: which steps to follow for which request, and what never goes out.
