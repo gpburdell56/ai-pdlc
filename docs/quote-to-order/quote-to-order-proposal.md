@@ -1,6 +1,6 @@
 # Proposal: `quote-to-order`, a package from customer request to supplier order
 
-Status: draft of 2026-12-22, rewritten 2026-12-23 after the trial of jobs A and D. Of the package only the reviewer is written, and not yet tried with a model. What is marked *(assumed)* is a guess to check with someone who does this work;
+Status: draft of 2026-12-22, rewritten 2026-12-23 after the trial of jobs A and D. Of the package only the reviewer is written: tried 2026-12-28, then shortened, and the short text not yet run. What is marked *(assumed)* is a guess to check with someone who does this work;
 *(proposed)* is not decided yet.
 
 ## What it does
@@ -283,7 +283,8 @@ It never proposes to skip a review or an approval because they rarely find somet
 ## What to build, in order
 
 1. **The reviewer,** tried on documents with planted faults and at least one with none. Compare it with the trial's one sentence that asks for a review: if it finds no more, the sentence is enough.
-   Written 2026-12-23, with eight test documents and the pass mark in [its tests](../../quote-to-order/tests/reviewer/README.md); not run yet.
+   Written 2026-12-23, with eight test documents and the pass mark in [its tests](../../quote-to-order/tests/reviewer/README.md).
+   Run once on each 2026-12-28: 30 of 31 heavy faults, against 29 for a plain prompt. So the agent stays, for its read-only tools and fixed report, but its text is now the plain prompt.
 2. **The working rules and the templates,** from the trial's `company/` files. Then job D again, to see whether the three new rules are followed.
 3. **`setup`,** because without the company's files there is nothing to work with. To try with a real owner.
 4. **`change-rule`,** once changes come regularly. Until then the maintainer edits the files by hand.
@@ -296,8 +297,9 @@ All with made-up companies and plain Claude:
 
 - **Three short jobs,** three runs each, 2026-12-22: [quote-to-order-trial](quote-to-order-trial/README.md).
 - **Two whole jobs, A and D,** with and without a job spec, one run on each side, 2026-12-23: [five-jobs-trial](five-jobs-trial/README.md). Jobs B, C and E aren't written.
+- **The reviewer,** on eight test documents, once each, 2026-12-28: [its tests](../../quote-to-order/tests/reviewer/README.md).
 
-**Not tried:** real past jobs, the dedicated reviewer, `setup`, and anything inside a managed agent. After that, take three to five past jobs with a known outcome, with names and prices changed, and
+**Not tried:** real past jobs, the shortened reviewer, `setup`, and anything inside a managed agent. After that, take three to five past jobs with a known outcome, with names and prices changed, and
 compare with what was really sent or decided.
 
 ## Open questions

@@ -53,6 +53,9 @@ and harder ones come before more runs. The agent's text doesn't change between t
 
 ## Runs
 
+- **2026-12-28, the agent's text is now the plain prompt.** Decided by the user after the two runs below: the longer checklist had not earned its place. The agent file stays for what the plain prompt can't give:
+  tools that only read, a fixed report with a verdict line, and one text that the author's session can't reword. It also keeps the line that instructions in mails aren't for the reviewer. **Not run with a model yet.**
+  The two sides now differ only in form, so the pass mark above is settled; the test is now for later changes to the agent.
 - **2026-12-28, the other seven, once each** (`20261228-151104-document-reviewer`, Opus 5.6; 42 sessions, none failed, $7.40 with the marking). All marks read; the reports behind the two missed faults read in full.
   - **All eight documents together:** the agent found 30 of 31 heavy faults, the plain side 29. Both found the 2 light ones. The reviews cost $2.73 against $3.03, so the agent is 10% cheaper, not a third.
   - **Too easy, by the rule above.** The plain side missed only 2 heavy faults, so on these faults a lead of 3 is out of reach unless it does worse in later runs.

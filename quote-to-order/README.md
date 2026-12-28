@@ -6,7 +6,7 @@ From a customer's request to the order at a supplier: requests for quote, compar
 
 | Primitive | Name | What it does |
 | --- | --- | --- |
-| Agent | `document-reviewer` | Independent, read-only review of one document before a person approves it: what is missing, assumed without a mark, promised without backing, leaked, calculated wrongly or out of date. Reports one line per finding, with the id of the company's rule |
+| Agent | `document-reviewer` | Independent, read-only review of one document before a person approves it: its figures and dates, the company's rules, both languages, what the reader is missing, and claims without a source. Reports one line per finding, with the id of the company's rule |
 
 Nothing calls it yet: ask for it by name, with the document, who reads it, what was asked for, today's date, and where the company's and the job's files are. The working rules that will call it come next.
 
