@@ -53,8 +53,12 @@ and harder ones come before more runs. The agent's text doesn't change between t
 
 ## Runs
 
+- **2026-12-28, the shortened agent on three documents with their faults, once each** (`20261228-151959-document-reviewer`, Opus 5.6; six sessions, none failed, $1.09 with the marking). `chips-rfq`, `chips-order` and `coffee-exception`; reports and marks read.
+  - **10 of 12 heavy faults,** the same 10 that the plain side found in the run below. The longer text found 11: it also caught `date-unmarked`. One run each, so that one fault may be chance. `signed-already` has now been missed in all three.
+  - **No wrong findings,** and 7 right ones that weren't planted. Every report kept the fixed form and its verdict line.
+  - **Not run:** the clean documents and the other five.
 - **2026-12-28, the agent's text is now the plain prompt.** Decided by the user after the two runs below: the longer checklist had not earned its place. The agent file stays for what the plain prompt can't give:
-  tools that only read, a fixed report with a verdict line, and one text that the author's session can't reword. It also keeps the line that instructions in mails aren't for the reviewer. **Not run with a model yet.**
+  tools that only read, a fixed report with a verdict line, and one text that the author's session can't reword. It also keeps the line that instructions in mails aren't for the reviewer. Its first run is above.
   The two sides now differ only in form, so the pass mark above is settled; the test is now for later changes to the agent.
 - **2026-12-28, the other seven, once each** (`20261228-151104-document-reviewer`, Opus 5.6; 42 sessions, none failed, $7.40 with the marking). All marks read; the reports behind the two missed faults read in full.
   - **All eight documents together:** the agent found 30 of 31 heavy faults, the plain side 29. Both found the 2 light ones. The reviews cost $2.73 against $3.03, so the agent is 10% cheaper, not a third.
