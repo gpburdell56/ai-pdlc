@@ -159,7 +159,7 @@ company-rules/
 └── agent/               # the managed agent's settings: system prompt, reviewer, tools; the maintainer's
 ```
 
-- **What can be customized is a short list:** facts, rules, words, lists and templates. The review can't be switched off from here.
+- **What can be customized is a short list:** facts, rules, words, lists and templates. The review can't be switched off from here: the working rules say that the company's files may make them stricter, never looser. That guides the agent and enforces nothing; a project can still replace the installed rule file (tried 2026-12-28), so the app starts the review itself.
 - **`.claude/` is committed.** A session gets the repo as it is and nothing runs APM there.
 - **The agent needs no access to `ai-pdlc`.** Only the maintainer does, to install or update.
 - **An update is a reviewed change:** raise the tag, install, look at the difference, merge. It never touches the company's own files.

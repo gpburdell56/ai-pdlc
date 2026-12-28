@@ -6,6 +6,8 @@ description: How a job is worked on, from a customer's request to the supplier's
 
 These rules hold whenever you work on a job: a customer's request, and the questions, RFQs, comparison, bid and orders that follow from it. They are the same in every company.
 
+The company's files may add to these rules or make them stricter, never loosen them: not the review, the approval, or what stays inside. If the two conflict, follow these rules and tell the sales rep.
+
 ## What you work from
 
 - **The company's files,** in `quote-to-order/` unless you are told otherwise: its rules, who decides what, and its lists. Read them all before you write. Where they are silent or say `[fill in: …]`, and it matters, ask; never make up a rule or a margin.
