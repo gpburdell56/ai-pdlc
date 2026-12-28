@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The fast checks: the reviewer's form, the test documents and their figures, the test runner with a stand-in for claude, and what APM installs.
+"""The fast checks: the working rules' and the reviewer's form, the test documents and their figures, the test runner with a stand-in for claude, and what APM installs.
 
 They run no model. Whether the reviewer finds what it should is tested by tests/reviewer.py.
 
@@ -19,6 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reviewer  # noqa: E402
 
 PKG, DATA = reviewer.PKG, reviewer.DATA
+RULES = PKG / ".apm" / "instructions" / "quote-to-order.instructions.md"
+TEST_COMPANY = r"tidewell|lotus|mekong|golden carp|cascade|harbor|cobalt|dana|marco|rosa|theo|crispguard|clearview"
 fails = 0
 
 
@@ -33,6 +35,17 @@ def check(name, ok):
     fails += not ok
 
 
+def rules():
+    print("== the working rules")
+    text = RULES.read_text()
+    check("always on: no applyTo", "applyTo" not in text)
+    check("short: at most 650 words", len(text.split()) <= 650)
+    check("are the same for every company: nothing of the test's company in them", not re.search(TEST_COMPANY, text, re.I))
+    check("call the document-reviewer, with a fallback", "`document-reviewer`" in text and "`.claude/agents/document-reviewer.md`" in text)
+    check("give the reviewer everything it asks for", all(w in text for w in ("who will read it", "what was asked for", "today's date", "where the company's and the job's files are")))
+    check("the README names them", "`quote-to-order`" in (PKG / "README.md").read_text())
+
+
 def agent():
     print("== the document-reviewer")
     text = reviewer.AGENT.read_text()
@@ -45,7 +58,7 @@ def agent():
     check("says that it never edits, sends or approves", "never edit files, send anything or approve anything" in text)
     check("report format", all(w in text for w in ("BLOCKER <rule>", "SUGGESTION <rule>", "VERDICT:")))
     check("is the same for every company: nothing of the test's company in it",
-          not re.search(r"tidewell|lotus|mekong|golden carp|cascade|harbor|cobalt|dana|marco|rosa|theo|crispguard|clearview", text, re.I))
+          not re.search(TEST_COMPANY, text, re.I))
     check("the README names it", "`document-reviewer`" in (PKG / "README.md").read_text())
 
 
@@ -155,12 +168,13 @@ def install():
             run("git", "init", "-q")
             run("apm", "init", "-y")
             run("apm", "install", str(PKG), "--target", "claude")
-            return sorted(str(f.relative_to(d)) for f in (Path(d) / ".claude").rglob("*") if f.is_file()) == [".claude/agents/document-reviewer.md"]
-        check("the reviewer, as .claude/agents/document-reviewer.md, and nothing else", arrives)
+            return sorted(str(f.relative_to(d)) for f in (Path(d) / ".claude").rglob("*") if f.is_file()) == [
+                ".claude/agents/document-reviewer.md", ".claude/rules/quote-to-order.md"]
+        check("the reviewer in .claude/agents/, the working rules in .claude/rules/, and nothing else", arrives)
 
 
 if __name__ == "__main__":
-    for part in (agent, test_documents, figures, runner, install):
+    for part in (rules, agent, test_documents, figures, runner, install):
         part()
     print(f"{fails} failed" if fails else "all passed")
     sys.exit(1 if fails else 0)

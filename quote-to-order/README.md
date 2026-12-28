@@ -6,9 +6,12 @@ From a customer's request to the order at a supplier: requests for quote, compar
 
 | Primitive | Name | What it does |
 | --- | --- | --- |
+| Instructions, always on | `quote-to-order` | The working rules: what a job is worked from, what is marked, what never goes out, who decides, and the review of each document. The same in every company; not yet tried on a job |
 | Agent | `document-reviewer` | Independent, read-only review of one document before a person approves it: its figures and dates, the company's rules, both languages, what the reader is missing, and claims without a source. Reports one line per finding, with the id of the company's rule |
 
-Nothing calls it yet: ask for it by name, with the document, who reads it, what was asked for, today's date, and where the company's and the job's files are. The working rules that will call it come next.
+The working rules call the reviewer for each document that goes out or that a decision rests on, and again after a blocker is fixed, at most twice. You can also ask for it by name, with the document, who reads it, what was asked for, today's date, and where the company's and the job's files are.
+
+The rules expect the company's files in `quote-to-order/` in the project. The templates for them come next; until then, write them by hand as [the proposal](../docs/quote-to-order/quote-to-order-proposal.md#the-companys-own-files) lays them out.
 
 It has Read, Grep and Glob only. The other reviewers in this repo can run commands; this one reads text from outsiders, so it can't.
 

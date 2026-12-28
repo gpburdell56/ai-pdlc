@@ -1,6 +1,6 @@
 # Proposal: `quote-to-order`, a package from customer request to supplier order
 
-Status: draft of 2026-12-22, rewritten 2026-12-23 after the trial of jobs A and D. Of the package only the reviewer is written: tried 2026-12-28, then shortened. What is marked *(assumed)* is a guess to check with someone who does this work;
+Status: draft of 2026-12-22, rewritten 2026-12-23 after the trial of jobs A and D. Of the package the reviewer is written (tried 2026-12-28, then shortened), and the working rules (2026-12-28, not tried). What is marked *(assumed)* is a guess to check with someone who does this work;
 *(proposed)* is not decided yet.
 
 ## What it does
@@ -59,7 +59,7 @@ quote-to-order/.apm/
 
 ### The working rules
 
-Short, because they are always on. To start with:
+Written 2026-12-28, in [the package](../../quote-to-order/.apm/instructions/quote-to-order.instructions.md), which leads where this page differs. Short, because they are always on. What they started from:
 
 - What we assumed is marked, in the document and to the sales rep.
 - Nothing internal goes out: the company's rules say what is internal, and towards whom.
@@ -67,7 +67,7 @@ Short, because they are always on. To start with:
 - A decision that belongs to someone else is put to that person, with the figures it needs.
 - Every document says which version of the company's rules it was made under. That is told to the sales rep, not to outsiders.
 
-Job D suggests three more *(proposed)*. Neither side did them in its one run:
+Job D suggested three more. Neither side did them in its one run; they are in the rules, to be tried with job D *(proposed)*:
 
 - When a rival is faster, ask the customer how soon they need it. Both sides told only the sales rep, and the time lost the job.
 - When a supplier may refuse a target price, ask what would make it possible, such as a larger order.
@@ -96,7 +96,7 @@ SUGGESTION R1 rfq-lotus.md:22 the order date is assumed but not marked → mark 
 VERDICT: 1 blocker, 1 suggestion
 ```
 
-The author fixes the blockers and a new reviewer looks again, for a fixed number of rounds. What is left goes to the sales rep, and then a person approves.
+The author fixes the blockers and a new reviewer looks again, at most twice *(assumed)*. What is left goes to the sales rep, and then a person approves.
 
 ### Two utilities for the company's files
 
@@ -285,7 +285,7 @@ It never proposes to skip a review or an approval because they rarely find somet
 1. **The reviewer,** tried on documents with planted faults and at least one with none. Compare it with the trial's one sentence that asks for a review: if it finds no more, the sentence is enough.
    Written 2026-12-23, with eight test documents and the pass mark in [its tests](../../quote-to-order/tests/reviewer/README.md).
    Run once on each 2026-12-28: 30 of 31 heavy faults, against 29 for a plain prompt. So the agent stays, for its read-only tools and fixed report, but its text is now the plain prompt. The short text found 10 of 12 on three of them, as the plain prompt did.
-2. **The working rules and the templates,** from the trial's `company/` files. Then job D again, to see whether the three new rules are followed.
+2. **The working rules and the templates,** from the trial's `company/` files. The rules are written 2026-12-28; the templates aren't. Then job D again, to see whether the three new rules are followed.
 3. **`setup`,** because without the company's files there is nothing to work with. To try with a real owner.
 4. **`change-rule`,** once changes come regularly. Until then the maintainer edits the files by hand.
 
