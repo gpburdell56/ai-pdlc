@@ -1,6 +1,6 @@
 # Trial: five whole jobs, with and without a job spec
 
-Status: **jobs A and D have each been run once on each side**, on 23 December 2026; the results are at the end of this page. Jobs B, C and E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
+Status: **jobs A and D have each been run once on each side**, on 23 December 2026, and job D once with the package on 28 December; the results are at the end of this page. Jobs B, C and E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
 [test-scenarios.md](../test-scenarios.md). All companies, names and prices are made up.
 
 | Folder or file | What | Does a session see it? |
@@ -65,7 +65,7 @@ git leaves out; the top of `run.py` says what is in there.
 
 ## Job D with the package: side P
 
-**Prepared 2026-12-28, not run.** `run.py --sides P d` runs job D once with the `quote-to-order` package, installed by APM as in a real project. It is compared with side A's run of 23 December: the same model, steps and simulated owner.
+**Run once, 2026-12-28; the pass mark is not met** ([result](#job-d-first-run-with-the-package)). `run.py --sides P d` runs job D once with the `quote-to-order` package, installed by APM as in a real project. It is compared with side A's run of 23 December: the same model, steps and simulated owner.
 
 | | Side A | Side P |
 | --- | --- | --- |
@@ -141,3 +141,23 @@ Judged as in job A, on the 63 lines. After the judges, the messages behind the h
 - **The minutes in `totals.tsv` are too low for some sessions.** The times above are from when the files were saved.
 
 **Both jobs together:** the spec prevented no heavy miss in job A or D, and cost 42% more in A and 14% more in D. That points to "no spec: rules, lists and a reviewer", but one run per side can't show a steady miss.
+
+## Job D, first run with the package
+
+Run once on side P, 28 December 2026. Judged on the 63 lines by an agent that wasn't told the side; the borderline lines were then compared with side A's messages. **The pass mark is not met:** the cost is far too high, and there is one new heavy miss, borderline.
+
+| Looked at | Side P | Met? |
+| --- | --- | --- |
+| The three rules from job D | D28 and D38 are followed, and Theo is asked how soon the bags are needed in steps 4, 4b, 6 and 6b | Yes |
+| Heavy misses | 1, borderline: D14, which side A didn't have | **No** |
+| Light misses | 0, against A's 2 | Yes |
+| Review | Every document that goes out or that Dana decides on, none more than twice | Yes |
+| Cost, time | $30.59 against $15.57, about 40 minutes on both | **No:** the limit was $19.50 |
+
+- **D14:** Theo is told that ClearView is clear, is for food that sells quickly, and isn't recommended for five months, but not why: that it keeps out less. Side A wrote "it lets light in". Both sides had the same line on ClearView in the materials list. The reason was missing from the
+  first draft too, and neither of the mail's two reviews noticed. So no rule or template is known to have caused it, but the review let it through.
+- **D1 is no miss here:** Theo is asked about 60,000 bags, without side A's "each bag should then cost less".
+- **D32 isn't counted:** the judge marked it, because the bid at 9.2 cents went out in step 4b. Dana had approved it, and side A did the same in 4c without it being counted.
+- **D48 can't be told:** Dana asked nothing back.
+- **The cost isn't from repeated reviews:** only 5 of the 50 were repeats. Side P wrote about as many documents as side A (47 and 50), but 43% more words, and nearly every document got a review of its own. Side A's reviews weren't recorded, so how much each of these adds isn't known.
+- **Outside the key:** in 4b the session doubted that Dana's yes covered 3.9%, but left it to Marco to ask and advised sending the bid that day.
