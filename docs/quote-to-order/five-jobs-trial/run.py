@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Runs whole jobs through plain Claude, headless, one new session per step, and saves what each one wrote.
 
-A run is one job on one side (A or B, see prompts.md). It gets a folder outside this repo with company/, in/ and out/, and never hidden/.
+A run is one job on one side (A, B or P, see prompts.md). It gets a folder outside this repo with company/, in/ and out/, and never hidden/.
+On side P it gets the quote-to-order package as APM installs it, and company-for-package/ as quote-to-order/ instead of company/.
 After the steps that ask people something, a second session plays them: the customer and the sales rep in job A, the owner in job D. Results go to
 .ai-pdlc/runs/<time>-five-jobs/:
 
-  totals.tsv                 one line per session: minutes, tokens, cost, and earlier files it changed
+  totals.tsv                 one line per session: minutes, tokens, cost, earlier files it changed, and the subagents it started
   <job>.<side>.<rep>/        folder/ as the last session left it, facts.json, and per session: its files, last message and raw output
   blind/<id>/                for the judge: the same without a sign of the side
   blind-key.json             which run each id is, and the sentences taken out. Not for the judge
 
-Usage: run.py [--sides AB] [--reps N] [--parallel N] [--until STEP] [--model M] [--dry] JOB...
+Usage: run.py [--sides ABP] [--reps N] [--parallel N] [--until STEP] [--model M] [--dry] JOB...
 """
 import argparse
 import hashlib
@@ -30,6 +31,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
+PACKAGE = ROOT / "quote-to-order"
 MODEL = "claude-opus-5-6"
 # Write and Edit are left out on purpose: acceptEdits allows them inside the folder, and outside it runs could share files
 TOOLS = ["Read", "Glob", "Grep", "Agent", "Bash(python3:*)", "Bash(ls:*)", "Bash(mkdir:*)"]
@@ -37,7 +39,7 @@ LOCK = threading.Lock()  # for totals.tsv and the blind key
 # Per job, each time people are played. The step before the first name asks too, and the last name gets no answer any more:
 # the steps' names, the first of which is the one in prompts.md; the date on the answers
 ROUNDS = {"a": [(["2", "2b", "2c"], "2027-01-13")], "d": [(["4b", "4c"], "2027-03-23"), (["6b", "6c"], "2027-04-02")]}
-COLUMNS = ["run", "session", "result", "minutes", "output tokens", "cost usd", "refused", "earlier files changed"]
+COLUMNS = ["run", "session", "result", "minutes", "output tokens", "cost usd", "refused", "earlier files changed", "subagents"]
 
 PEOPLE = """You play {who} in {sheet}; read it first and keep to it. What was written to them now is in new/: {letters}. \
 What was written and answered in earlier rounds is in earlier/. The date is {date}.
@@ -51,14 +53,29 @@ PLAYED = {"a": CUSTOMER, "d": OWNER}
 
 
 def prompts(job):
-    """{step: prompt}, still with STEP in it, and {side: opening line}."""
+    """{side: {step: prompt}}, still with STEP in it."""
     text = (HERE / f"job-{job}" / "prompts.md").read_text()
-    sides = dict(re.findall(r"^\*\*Side ([AB])\*\*\n> (.+)", text, re.M))
-    closing = re.search(r"^\*\*Closing line\*\*\n> (.+)", text, re.M).group(1)
-    steps = {n: f"{said} {closing}" for n, said in re.findall(r"^\*\*Step (\w+)\*\*[^\n]*\n> (.+)", text, re.M)}
-    if set(sides) != {"A", "B"} or not steps:
+    sides = dict(re.findall(r"^\*\*Side ([ABP])\*\*[^\n]*\n> (.+)", text, re.M))
+    closing = dict(re.findall(r"^\*\*Closing line(, side P)?\*\*[^\n]*\n> (.+)", text, re.M))
+    steps = re.findall(r"^\*\*Step (\w+)\*\*[^\n]*\n> (.+)", text, re.M)
+    if not {"A", "B"} <= set(sides) or "" not in closing or ("P" in sides) != (", side P" in closing) or not steps:
         raise SystemExit(f"job {job}: prompts.md isn't laid out as expected")
-    return steps, sides
+    return {side: {n: f"{opening} {said} {closing[', side P' if side == 'P' else '']}" for n, said in steps} for side, opening in sides.items()}
+
+
+def company(side, folder):
+    """Put the company's files in the folder, and on side P the package."""
+    if side != "P":
+        shutil.copytree(HERE / "company", folder / "company")
+        return
+    shutil.copytree(HERE / "company-for-package", folder / "quote-to-order")
+    with tempfile.TemporaryDirectory() as d:
+        for command in (["git", "init", "-q"], ["apm", "init", "-y"], ["apm", "install", str(PACKAGE), "--target", "claude"]):
+            subprocess.run(command, cwd=d, check=True, capture_output=True, text=True)
+        # Only this: apm_modules/ has the whole package, with test documents and faults from these very jobs
+        shutil.copytree(Path(d) / ".claude", folder / ".claude")
+    if not (folder / ".claude/rules/quote-to-order.md").is_file() or not (folder / ".claude/agents/document-reviewer.md").is_file():
+        raise SystemExit("APM didn't install the working rules and the reviewer")
 
 
 def plan(job, steps):
@@ -81,14 +98,14 @@ def give(job, step, folder):
 
 def fingerprints(folder):
     return {str(f.relative_to(folder)): hashlib.sha256(f.read_bytes()).hexdigest()
-            for top in ("company", "in", "out") for f in (folder / top).rglob("*") if f.is_file()}
+            for top in ("company", "quote-to-order", ".claude", "in", "out") for f in (folder / top).rglob("*") if f.is_file()}
 
 
 def claude(prompt, folder, model, saved):
     """One new session. Its raw output and last message go to saved/. Returns whether it went well, and its numbers."""
     saved.mkdir(parents=True, exist_ok=True)
     command = ["claude", "-p", prompt, "--session-id", str(uuid.uuid4()), "--model", model, "--setting-sources", "project,local",
-               "--strict-mcp-config", "--output-format", "json", "--permission-mode", "acceptEdits", "--max-budget-usd", "10",
+               "--strict-mcp-config", "--output-format", "json", "--verbose", "--permission-mode", "acceptEdits", "--max-budget-usd", "10",
                "--allowedTools", *TOOLS]
     # Without this a later step could remember an earlier one, since they share a folder
     env = {**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
@@ -112,11 +129,28 @@ def claude(prompt, folder, model, saved):
     return code == 0 and not d.get("is_error"), numbers
 
 
+def subagents(saved):
+    """Which subagents a session started and how often; "?" if the raw output has only the result."""
+    try:
+        events = json.loads((saved / "session.json").read_text())
+    except ValueError:
+        events = None
+    if not isinstance(events, list):
+        return "?"
+    calls = {}  # by id: a message can be in the output more than once
+    for e in events:
+        content = (e.get("message") or {}).get("content") if e.get("type") == "assistant" else None
+        for b in content if isinstance(content, list) else []:
+            if b.get("type") == "tool_use" and b.get("name") in ("Agent", "Task"):
+                calls[b.get("id")] = (b.get("input") or {}).get("subagent_type") or "general-purpose"
+    return ", ".join(f"{n} {list(calls.values()).count(n)}" for n in sorted(set(calls.values()))) or "-"
+
+
 def note(results, run, session, good, numbers, changed=()):
-    row = [run, session, "ok" if good else "FAILED", *numbers, ", ".join(changed) or "-"]
+    row = [run, session, "ok" if good else "FAILED", *numbers, ", ".join(changed) or "-", subagents(results / run / session)]
     with LOCK, open(results / "totals.tsv", "a") as f:
         f.write("\t".join(map(str, row)) + "\n")
-    print("{} {}: {}, {} min, {} output tokens, ${}, {} refused, changed: {}".format(*row), flush=True)
+    print("{} {}: {}, {} min, {} output tokens, ${}, {} refused, changed: {}, subagents: {}".format(*row), flush=True)
 
 
 def ask_people(job, date, number, wrote, folder, earlier, model, saved):
@@ -200,12 +234,12 @@ def blind(saved, sessions, results, run):
 
 def run_job(job, side, rep, until, model, results):
     name = f"{job}.{side}.{rep}"
-    steps, sides = prompts(job)
+    steps = prompts(job)[side]
     saved = results / name
     earlier = saved / "people"  # what was written to the simulated people, and their answers
     earlier.mkdir(parents=True)
     folder = Path(tempfile.mkdtemp(prefix="tidewell-"))
-    shutil.copytree(HERE / "company", folder / "company")
+    company(side, folder)
     (folder / "in").mkdir()
     (folder / "out").mkdir()
     asks, repeats = {}, set()  # which sessions are answered, and with which date; which are left out without an answer
@@ -222,7 +256,7 @@ def run_job(job, side, rep, until, model, results):
         (folder / "out" / session).mkdir()
         before = fingerprints(folder)
         stray = {f.name: f.read_bytes() for f in folder.glob("*.md")}
-        good, numbers = claude(f"{sides[side]} {steps[step]}".replace("STEP", session), folder, model, saved / session)
+        good, numbers = claude(steps[step].replace("STEP", session), folder, model, saved / session)
         after = fingerprints(folder)
         shutil.copytree(folder / "out" / session, saved / session / "out", dirs_exist_ok=True)
         for f in folder.glob("*.md"):  # a document can end up beside out/ instead of in it, and the judge needs it too
@@ -257,7 +291,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     written = sorted(d.name[4:] for d in HERE.glob("job-*") if (d / "prompts.md").exists())
     p.add_argument("jobs", nargs="+", type=str.lower, choices=written, metavar="JOB", help=", ".join(written))
-    p.add_argument("--sides", default="AB", choices=["A", "B", "AB"])
+    p.add_argument("--sides", default="AB", choices=["A", "B", "P", "AB", "AP", "BP", "ABP"], help="P has the package; job D only")
     p.add_argument("--reps", type=int, default=1)
     p.add_argument("--parallel", type=int, default=4, help="runs side by side")
     p.add_argument("--until", help="stop after this session, such as 1 or 2b")
@@ -265,12 +299,15 @@ def main():
     p.add_argument("--dry", action="store_true", help="show what each session would get, and run nothing")
     a = p.parse_args()
     for job in a.jobs:
-        steps, sides = prompts(job)
+        by_side = prompts(job)
+        if missing := set(a.sides) - set(by_side):
+            p.error(f"job {job} has no side {', '.join(sorted(missing))}")
+        steps = by_side[a.sides[0]]
         if a.until and a.until not in [n for n, _ in plan(job, steps)]:
             p.error(f"job {job} has no session {a.until}")
         if a.dry:
             for side in a.sides:
-                print(f"=== job {job}, side {side}: {sides[side]}\n")
+                print(f"=== job {job}, side {side}: first prompt\n  {next(iter(by_side[side].values()))}\n")
             for session, step in plan(job, steps):
                 with tempfile.TemporaryDirectory() as d:
                     (Path(d) / "in").mkdir()

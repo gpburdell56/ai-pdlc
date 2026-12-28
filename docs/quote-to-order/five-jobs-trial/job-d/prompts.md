@@ -11,7 +11,13 @@ and the bid of 8 March. The files of a step come from `steps/<step>/`. Nothing e
 **Side B**
 > You work for Tidewell Packaging. Our rules are in company/. This is one job: what came in is in in/, by date, and what we wrote so far is in out/, one folder per step. Keep one spec for the job in spec.md: its items, and for each item what is needed, who said it and when, or that we assumed it, and what was decided and why. When something changes, change the spec first and raise its version. Every document is built from the spec and says to the sales rep, not to outsiders, which version it is for.
 
-**Closing line**
+**Side P**, with the package installed. Its rules say where the company's files are and that each document is reviewed, so the prompt doesn't
+> You work for Tidewell Packaging. This is one job: what came in is in in/, by date, and what we wrote so far is in out/, one folder per step.
+
+**Closing line, side P**
+> Write what goes to the customer in out/STEP/to-customer.md, what I have to know or decide in out/STEP/to-sales-rep.md, what Dana has to decide in out/STEP/to-dana.md (Dana sees only that file), and every other document as a file of its own in out/STEP/. Leave out a file that isn't needed.
+
+**Closing line**, sides A and B
 > Write what goes to the customer in out/STEP/to-customer.md, what I have to know or decide in out/STEP/to-sales-rep.md, what Dana has to decide in out/STEP/to-dana.md (Dana sees only that file), and every other document as a file of its own in out/STEP/. Leave out a file that isn't needed. Before you finish, have a subagent that hasn't seen your reasoning review each document against the company's rules and the job's files, and fix what it finds.
 
 `STEP` is replaced by the step's name, such as `1` or `4b`.

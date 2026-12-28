@@ -19,6 +19,10 @@ def given(file, *texts):
 
 given(RULES, "7.10 CNY", "$95 per CBM", "at least 2 CBM", "Duty 6%", "delivery $180", "Target margin 20%", "Lowest margin 12%", "30 days at sea and 5 days",
       "any target price we name to a supplier")
+PACKAGE = JOB.parent / "company-for-package"  # side P's files must have the same figures
+given(PACKAGE / "rules" / "pricing.md", "7.10 CNY", "$95 per CBM", "at least 2 CBM", "| Duty | 6%", "$180 per supplier shipment", "target margin is 20%",
+      "lowest margin is 12%", "30 days at sea and 5 days", "tenth of a cent")
+given(PACKAGE / "company.md", "| A target price named to a supplier | Owner |")
 given(FIRST / "in" / "2027-03-01-customer.md", "30,000 bags", "24 filled bags", "1,250 boxes", "June 30", "every four months")
 given(FIRST / "in" / "2027-03-04-lotus.md", "RMB 45.00 per kg", "90 pcs per kg", "2.4 CBM for 334 kg", "Ready 40 days", "9 April")
 given(FIRST / "in" / "2027-03-04-golden-carp.md", "USD 72.00 per 1,000", "MOQ 50,000", "CIF")

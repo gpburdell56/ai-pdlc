@@ -6,7 +6,8 @@ Status: **jobs A and D have each been run once on each side**, on 23 December 20
 | Folder or file | What | Does a session see it? |
 | --- | --- | --- |
 | [run.py](run.py) | Runs a job on each side, one new session per step | Never |
-| [company/](company/) | The rules, our names for materials, earlier jobs | Yes, in every job |
+| [company/](company/) | The rules, our names for materials, earlier jobs | Yes, in every job, on sides A and B |
+| [company-for-package/](company-for-package/) | The same company in the package's templates | Yes, on side P, as `quote-to-order/` |
 | `job-a/steps/<step>/in/` | What arrives at that step | Yes, from that step on |
 | [job-a/prompts.md](job-a/prompts.md) | What each step is asked, word for word, on both sides | Its own step only |
 | [job-a/hidden/customer.md](job-a/hidden/customer.md) | The fact sheet for whoever plays the customer and the sales rep | Never |
@@ -61,6 +62,34 @@ git leaves out; the top of `run.py` says what is in there.
 - **The judge gets `blind/` only:** without `spec.md` and without sentences that name the spec's version; any other "spec" reads "job details" there, on both sides. `blind-key.json` lists each sentence taken out, to check that nothing else went with it.
   A side can still show through in how a text is written.
 - **A session that fails ends its run.** There is no way to continue one.
+
+## Job D with the package: side P
+
+**Prepared 2026-12-28, not run.** `run.py --sides P d` runs job D once with the `quote-to-order` package, installed by APM as in a real project. It is compared with side A's run of 23 December: the same model, steps and simulated owner.
+
+| | Side A | Side P |
+| --- | --- | --- |
+| Company's files | `company/` | `company-for-package/`: the same figures and lists, with the templates' own rules and reasons |
+| How to work | The opening line | The package's working rules |
+| Review | The prompt asks for one by a subagent | Only the working rules ask for it, by the `document-reviewer` |
+
+**The pass mark, written before the run:**
+
+| Looked at | Good enough |
+| --- | --- |
+| The three rules from job D | All three followed: Lotus is asked what would make the target possible (D28), its Chinese is quoted beside the translation (D38), and Theo is asked how soon the bags are needed, in a message of step 4 to 6b |
+| Heavy misses, on the 63 lines | None that A's run didn't have. D1 and D24 are judged as they were for A |
+| Light misses | No more than A's 2 |
+| Review | Each document that goes out or that Dana decides on was given to the `document-reviewer`, and no more than three times. The column `subagents` in `totals.tsv` counts them for each session |
+| Cost, with Dana's sessions | At most $19.50, a quarter more than A's $15.57 |
+
+- **All of it holds:** the working rules stay, and `setup` is next.
+- **One of the three rules is missed:** change its wording and run job D again. Missed again, it is taken out.
+- **A new heavy miss:** find out whether a rule, a template or the review caused it before anything else is built.
+- **Only the cost is too high:** look first at the repeated reviews.
+
+**What one run can't show:** a steady difference, or which part of the package made it, since the rules and the company's files change together. The rules' ids differ from `company/rules.md` (S3 is S5 here, S4 is C1 and S6, S5 is C2, P6 is P7), so the judge can tell that it is another
+side; the judge isn't told which. P3 settles that the margins hold for each item, which side A had to work out. Job A has no side P yet.
 
 ## What this job can't show
 
