@@ -160,4 +160,6 @@ Run once on side P, 28 December 2026. Judged on the 63 lines by an agent that wa
 - **D32 isn't counted:** the judge marked it, because the bid at 9.2 cents went out in step 4b. Dana had approved it, and side A did the same in 4c without it being counted.
 - **D48 can't be told:** Dana asked nothing back.
 - **The cost isn't from repeated reviews:** only 5 of the 50 were repeats. Side P wrote about as many documents as side A (47 and 50), but 43% more words, and nearly every document got a review of its own. Side A's reviews weren't recorded, so how much each of these adds isn't known.
+- **Changed afterwards, not run yet:** the note to the sales rep isn't reviewed any more, a bid and its mail are reviewed together, and notes to colleagues have at most 400 words. The first two would have saved about 15 of the 50 reviews. The price: 3 of the run's 4 blockers
+  were in that note (steps 2, 6 and 7), each about something that is Dana's to decide or approve. The rules now tell the session to check that itself.
 - **Outside the key:** in 4b the session doubted that Dana's yes covered 3.9%, but left it to Marco to ask and advised sending the bid that day.

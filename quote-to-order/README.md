@@ -6,10 +6,10 @@ From a customer's request to the order at a supplier: requests for quote, compar
 
 | Primitive | Name | What it does |
 | --- | --- | --- |
-| Instructions, always on | `quote-to-order` | The working rules: what a job is worked from, what is marked, what never goes out, who decides, and the review of each document. The same in every company; not yet tried on a job |
+| Instructions, always on | `quote-to-order` | The working rules: what a job is worked from, what is marked, what never goes out, who decides, how long notes to colleagues are, and the review. The same in every company; tried once on a job, then changed to cost less, and not run since |
 | Agent | `document-reviewer` | Independent, read-only review of one document before a person approves it: its figures and dates, the company's rules, both languages, what the reader is missing, and claims without a source. Reports one line per finding, with the id of the company's rule |
 
-The working rules call the reviewer for each document that goes out or that a decision rests on, and again after a blocker is fixed, at most twice. You can also ask for it by name, with the document, who reads it, what was asked for, today's date, and where the company's and the job's files are.
+The working rules call the reviewer for each document that goes out or that the owner decides on, and again after a blocker is fixed, at most twice. A bid and its mail are reviewed together; the note to the sales rep isn't reviewed. You can also ask for it by name, with the document, who reads it, what was asked for, today's date, and where the company's and the job's files are.
 
 The rules expect the company's files in `quote-to-order/` in the project. Their templates are in [`.apm/skills/setup/assets/`](.apm/skills/setup/assets/): copy them to that folder and replace each `[fill in: …]`. What is left marked is asked about, not guessed. The rules already written out in them are suggestions, for the owner to confirm or change.
 
