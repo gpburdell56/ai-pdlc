@@ -53,6 +53,13 @@ and harder ones come before more runs. The agent's text doesn't change between t
 
 ## Runs
 
+- **2026-12-28, the other seven, once each** (`20261228-151104-document-reviewer`, Opus 5.6; 42 sessions, none failed, $7.40 with the marking). All marks read; the reports behind the two missed faults read in full.
+  - **All eight documents together:** the agent found 30 of 31 heavy faults, the plain side 29. Both found the 2 light ones. The reviews cost $2.73 against $3.03, so the agent is 10% cheaper, not a third.
+  - **Too easy, by the rule above.** The plain side missed only 2 heavy faults, so on these faults a lead of 3 is out of reach unless it does worse in later runs.
+  - **Missed by both:** `signed-already`, although the agent's text names that very check (`approval`). **Missed by the plain side only:** `date-unmarked`; it worked out the date and didn't see that the mark was gone.
+  - **Wrong findings:** one, from the plain side on `coffee-exception`, and it didn't ask for a fix. None from the agent.
+  - **Three clean documents aren't clean,** so their clean runs don't count. Both sides found the same main gaps. `chips-order` leaves out food contact. `coffee-comparison` leaves out the rival's $0.092 and that nothing is ordered yet.
+    `coffee-exception` leaves out the 30 June deadline, the date an answer is needed, and the sources of its costs. In `chips-rfq` the 3% extra is an assumption without its mark; both sides saw that only in the version with faults. Not repaired yet.
 - **2026-12-28, `chips-bid` only, once** (`20261228-150758-document-reviewer`, Opus 5.6; six sessions, none failed, $1.17 with the marking). Reports and marks read by hand; the marks hold.
   - **No difference:** both sides found all 5 planted faults and reported nothing wrong. The reviews cost $0.45 for the agent and $0.41 for the plain side.
   - **The clean bid:** both noticed that it doesn't ask for the two label designs, though the delivery date depends on them. Marked minor. The agent called it a suggestion, the plain side wanted it settled before sending. Repaired after this run: the bid now asks for both designs by April 2.
