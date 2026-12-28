@@ -11,7 +11,9 @@ From a customer's request to the order at a supplier: requests for quote, compar
 
 The working rules call the reviewer for each document that goes out or that a decision rests on, and again after a blocker is fixed, at most twice. You can also ask for it by name, with the document, who reads it, what was asked for, today's date, and where the company's and the job's files are.
 
-The rules expect the company's files in `quote-to-order/` in the project. The templates for them come next; until then, write them by hand as [the proposal](../docs/quote-to-order/quote-to-order-proposal.md#the-companys-own-files) lays them out.
+The rules expect the company's files in `quote-to-order/` in the project. Their templates are in [`.apm/skills/setup/assets/`](.apm/skills/setup/assets/): copy them to that folder and replace each `[fill in: …]`. What is left marked is asked about, not guessed. The rules already written out in them are suggestions, for the owner to confirm or change.
+
+APM doesn't install the templates yet: it installs a skill's folder only with a `SKILL.md`, and the `setup` skill, which will fill them in with the owner, isn't written.
 
 It has Read, Grep and Glob only. The other reviewers in this repo can run commands; this one reads text from outsiders, so it can't.
 

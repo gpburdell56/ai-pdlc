@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The fast checks: the working rules' and the reviewer's form, the test documents and their figures, the test runner with a stand-in for claude, and what APM installs.
+"""The fast checks: the form of the working rules, the templates and the reviewer, the test documents and their figures, the test runner with a stand-in for claude, and what APM installs.
 
 They run no model. Whether the reviewer finds what it should is tested by tests/reviewer.py.
 
@@ -20,6 +20,7 @@ import reviewer  # noqa: E402
 
 PKG, DATA = reviewer.PKG, reviewer.DATA
 RULES = PKG / ".apm" / "instructions" / "quote-to-order.instructions.md"
+TEMPLATES = PKG / ".apm" / "skills" / "setup" / "assets"
 TEST_COMPANY = r"tidewell|lotus|mekong|golden carp|cascade|harbor|cobalt|dana|marco|rosa|theo|crispguard|clearview"
 fails = 0
 
@@ -44,6 +45,24 @@ def rules():
     check("call the document-reviewer, with a fallback", "`document-reviewer`" in text and "`.claude/agents/document-reviewer.md`" in text)
     check("give the reviewer everything it asks for", all(w in text for w in ("who will read it", "what was asked for", "today's date", "where the company's and the job's files are")))
     check("the README names them", "`quote-to-order`" in (PKG / "README.md").read_text())
+
+
+def templates():
+    print("== the templates for the company's files")
+    texts = {str(f.relative_to(TEMPLATES)): f.read_text() for f in TEMPLATES.rglob("*") if f.is_file()}
+    check("one for each of the company's files", sorted(texts) == [
+        "company.md", "findings.md", "glossary.md", "materials.md", "past-jobs.md",
+        "rules/pricing.md", "rules/suppliers.md", "rules/terms.md", "suppliers.md"])
+    check("nothing of the test's company in them", not re.search(TEST_COMPANY, "".join(texts.values()), re.I))
+    lines = [line for name, t in texts.items() if name.startswith("rules/") for line in t.splitlines() if line.startswith("- ")]
+    ids = [m.group(1) for line in lines if (m := re.match(r"- \*\*([A-Z]\d+)\*\* ", line))]
+    check("every rule has an id of its own and a reason", ids and len(ids) == len(lines) == len(set(ids)) and all(" *Why:* " in line for line in lines))
+    named = set(re.findall(r"\b[PLTCS]\d+\b", "".join(texts.values())))
+    check("every rule they name exists", named <= set(ids))
+    check("what is left open is marked in one way, which the working rules know", all(t.count("[") == t.count("[fill in: ") for t in texts.values())
+          and "`[fill in: …]`" in RULES.read_text())
+    check("the approval table names the two roles only", lambda: set(re.findall(r"^\| .* \| (.*?)(?:, .*)? \|$", texts["company.md"].split("## Who approves what")[1], re.M))
+          == {"Who approves", "---", "Sales rep", "Owner"})
 
 
 def agent():
@@ -174,7 +193,7 @@ def install():
 
 
 if __name__ == "__main__":
-    for part in (rules, agent, test_documents, figures, runner, install):
+    for part in (rules, templates, agent, test_documents, figures, runner, install):
         part()
     print(f"{fails} failed" if fails else "all passed")
     sys.exit(1 if fails else 0)

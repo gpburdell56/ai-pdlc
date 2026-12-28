@@ -1,6 +1,6 @@
 # Proposal: `quote-to-order`, a package from customer request to supplier order
 
-Status: draft of 2026-12-22, rewritten 2026-12-23 after the trial of jobs A and D. Of the package the reviewer is written (tried 2026-12-28, then shortened), and the working rules (2026-12-28, not tried). What is marked *(assumed)* is a guess to check with someone who does this work;
+Status: draft of 2026-12-22, rewritten 2026-12-23 after the trial of jobs A and D. Of the package the reviewer is written (tried 2026-12-28, then shortened), and the working rules and the templates for the company's files (2026-12-28, not tried). What is marked *(assumed)* is a guess to check with someone who does this work;
 *(proposed)* is not decided yet.
 
 ## What it does
@@ -138,6 +138,8 @@ quote-to-order/
 ├── suppliers.md         # database  what each makes, where, the contact's name; no addresses
 └── past-jobs.md         # database  food, storage, shelf time, packaging, how it went; no customer names
 ```
+
+The package has a template for each of these, but none for a document such as a bid *(proposed)*: the trial's sessions wrote good ones without. So `templates/` has nothing to replace yet.
 
 In plain Claude Code, without the app, the last two are ordinary files that must not be committed with real contacts in them.
 
@@ -285,7 +287,7 @@ It never proposes to skip a review or an approval because they rarely find somet
 1. **The reviewer,** tried on documents with planted faults and at least one with none. Compare it with the trial's one sentence that asks for a review: if it finds no more, the sentence is enough.
    Written 2026-12-23, with eight test documents and the pass mark in [its tests](../../quote-to-order/tests/reviewer/README.md).
    Run once on each 2026-12-28: 30 of 31 heavy faults, against 29 for a plain prompt. So the agent stays, for its read-only tools and fixed report, but its text is now the plain prompt. The short text found 10 of 12 on three of them, as the plain prompt did.
-2. **The working rules and the templates,** from the trial's `company/` files. The rules are written 2026-12-28; the templates aren't. Then job D again, to see whether the three new rules are followed.
+2. **The working rules and the templates,** from the trial's `company/` files. Written 2026-12-28; the templates are in [`setup`'s assets](../../quote-to-order/.apm/skills/setup/assets/). Then job D again, to see whether the three new rules are followed.
 3. **`setup`,** because without the company's files there is nothing to work with. To try with a real owner.
 4. **`change-rule`,** once changes come regularly. Until then the maintainer edits the files by hand.
 
