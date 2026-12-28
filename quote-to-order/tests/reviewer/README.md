@@ -53,4 +53,7 @@ and harder ones come before more runs. The agent's text doesn't change between t
 
 ## Runs
 
-None yet.
+- **2026-12-28, `chips-bid` only, once** (`20261228-150758-document-reviewer`, Opus 5.6; six sessions, none failed, $1.17 with the marking). Reports and marks read by hand; the marks hold.
+  - **No difference:** both sides found all 5 planted faults and reported nothing wrong. The reviews cost $0.45 for the agent and $0.41 for the plain side.
+  - **The clean bid:** both noticed that it doesn't ask for the two label designs, though the delivery date depends on them. Marked minor. The agent called it a suggestion, the plain side wanted it settled before sending. Not repaired yet.
+  - **So far the faults in this document are too easy** to tell the sides apart. The other seven haven't run.
