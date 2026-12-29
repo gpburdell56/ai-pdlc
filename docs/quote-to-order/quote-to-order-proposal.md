@@ -1,6 +1,6 @@
 # Proposal: `quote-to-order`, a package from customer request to supplier order
 
-Status: draft of 2026-12-22, rewritten 2026-12-23 after the trial of jobs A and D. Of the package the reviewer is written (tried 2026-12-28, then shortened), and the working rules and the templates for the company's files (2026-12-28, tried three times with job D). What is marked *(assumed)* is a guess to check with someone who does this work;
+Status: draft of 2026-12-22, rewritten 2026-12-23 after the trial of jobs A and D. Of the package the reviewer is written (tried 2026-12-28, then shortened), and the working rules and the templates for the company's files (2026-12-28, tried four times with job D). What is marked *(assumed)* is a guess to check with someone who does this work;
 *(proposed)* is not decided yet.
 
 ## What it does
@@ -67,7 +67,7 @@ Written 2026-12-28, in [the package](../../quote-to-order/.apm/instructions/quot
 - A decision that belongs to someone else is put to that person, with the figures it needs.
 - Every document says which version of the company's rules it was made under. That is told to the sales rep, not to outsiders.
 
-Job D suggested three more. Neither side did them in its one run; they are in the rules, and all three were followed all three times job D ran with the package on 2026-12-28 *(proposed)*:
+Job D suggested three more. Neither side did them in its one run; they are in the rules, and all three were followed all four times job D ran with the package on 2026-12-28 *(proposed)*:
 
 - When a rival is faster, ask the customer how soon they need it. Both sides told only the sales rep, and the time lost the job.
 - When a supplier may refuse a target price, ask what would make it possible, such as a larger order.
@@ -290,6 +290,7 @@ It never proposes to skip a review or an approval because they rarely find somet
 2. **The working rules and the templates,** from the trial's `company/` files. Written 2026-12-28; the templates are in [`setup`'s assets](../../quote-to-order/.apm/skills/setup/assets/). Then job D again, once, 2026-12-28: the three new rules were followed, but it cost twice as much as side A and had one new heavy miss, borderline ([result](five-jobs-trial/README.md#job-d-first-run-with-the-package)).
    Run again the same day with fewer reviews and shorter notes: no heavy miss, but $23.30 against a limit of $19.50 ([result](five-jobs-trial/README.md#job-d-second-run-with-the-package)).
    And with one reviewer for each step: $13.19, but one heavy miss, in the unreviewed note to the sales rep ([result](five-jobs-trial/README.md#job-d-third-run-with-the-package)).
+   With that note reviewed again: $14.75 and no heavy miss, but one document that no reviewer saw ([result](five-jobs-trial/README.md#job-d-fourth-run-with-the-package)).
 3. **`setup`,** because without the company's files there is nothing to work with. To try with a real owner.
 4. **`change-rule`,** once changes come regularly. Until then the maintainer edits the files by hand.
 

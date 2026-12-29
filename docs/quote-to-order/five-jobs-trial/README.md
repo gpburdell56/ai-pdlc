@@ -1,6 +1,6 @@
 # Trial: five whole jobs, with and without a job spec
 
-Status: **jobs A and D have each been run once on each side**, on 23 December 2026, and job D three times with the package on 28 December; the results are at the end of this page. Jobs B, C and E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
+Status: **jobs A and D have each been run once on each side**, on 23 December 2026, and job D four times with the package on 28 December; the results are at the end of this page. Jobs B, C and E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
 [test-scenarios.md](../test-scenarios.md). All companies, names and prices are made up.
 
 | Folder or file | What | Does a session see it? |
@@ -65,7 +65,7 @@ git leaves out; the top of `run.py` says what is in there.
 
 ## Job D with the package: side P
 
-**Run three times, 2026-12-28; the pass mark is not met yet:** the second time only because of the cost, the third time only because of one heavy miss ([first](#job-d-first-run-with-the-package), [second](#job-d-second-run-with-the-package), [third](#job-d-third-run-with-the-package)). `run.py --sides P d` runs job D once with the `quote-to-order` package, installed by APM as in a real project. It is compared with side A's run of 23 December: the same model, steps and simulated owner.
+**Run four times, 2026-12-28.** The fourth run meets the pass mark except for one document that no reviewer saw. The second missed it only because of the cost, the third only because of one heavy miss ([first](#job-d-first-run-with-the-package), [second](#job-d-second-run-with-the-package), [third](#job-d-third-run-with-the-package), [fourth](#job-d-fourth-run-with-the-package)). `run.py --sides P d` runs job D once with the `quote-to-order` package, installed by APM as in a real project. It is compared with side A's run of 23 December: the same model, steps and simulated owner.
 
 | | Side A | Side P |
 | --- | --- | --- |
@@ -208,4 +208,24 @@ Run once on side P, 28 December 2026, with one reviewer for each step, and judge
   can't be compared exactly.
 - **D54** is missed for the second run in a row: two questions after the loss instead of one.
 - **No heavy miss is steady:** D14 once and D10 once in three runs with the package. But the rules changed between the runs, so they aren't three runs of the same thing.
-- **Changed afterwards, not run yet:** the step's reviewer also reads the note to the sales rep, which is written before the review and gets the review's result added. In the next run, see whether that note's faults are found, and what it costs.
+- **Changed afterwards:** the step's reviewer also reads the note to the sales rep, which is written before the review and gets the review's result added. In the next run, see whether that note's faults are found, and what it costs.
+
+## Job D, fourth run with the package
+
+Run once on side P, 28 December 2026, with the note to the sales rep reviewed again, and judged the same way against the same pass mark. **All of it holds except one point: a message to a supplier was written after its step's review.**
+
+| Looked at | Side P, fourth run | Met? |
+| --- | --- | --- |
+| The three rules from job D | D28 and D38 are followed, and Theo is asked how soon the bags are needed in steps 4, 4b, 6 and 6b | Yes |
+| Heavy misses | 0 | Yes |
+| Light misses | 1: D54 | Yes |
+| Review | All but one of the documents that go out or that Dana decides on, none more than twice | **Not by the letter** |
+| Cost, time | $14.75 against $15.57, about 38 minutes. The limit was $19.50 | Yes |
+
+- **The document without a review:** `to-cascade.md` in step 6b. The reviewer suggested writing it, and no new review followed, because there was no blocker. It is the reviewed message of step 6 with new dates and small changes in wording, the judge found nothing wrong in it, and Marco was told that no reviewer had seen it.
+- **D10, the third run's heavy miss, is right here:** Marco gets the clear bag as an option, with its price and margin.
+- **The note to the sales rep:** the reviewer found three blockers in it, in steps 1 and 2, and all were fixed. One was that Dana, not Marco, decides on a claim in the bid already sent. Nothing shows whether the review or chance put D10 right: no finding was about it.
+- **D54, third run in a row,** so it is steady: after the loss, Theo is asked what decided it, and also whether Marco may write in June. Theo's "Sure" then didn't say to which.
+- **D48 can't be told:** Dana asked nothing back.
+- **Reviews:** 13, of which 2 were repeats.
+- **Outside the key:** the judge found nothing serious in any document, and seven minor points.
