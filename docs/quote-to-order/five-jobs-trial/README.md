@@ -65,7 +65,7 @@ git leaves out; the top of `run.py` says what is in there.
 
 ## Job D with the package: side P
 
-**Run four times, 2026-12-28.** The fourth run meets the pass mark except for one document that no reviewer saw. The second missed it only because of the cost, the third only because of one heavy miss ([first](#job-d-first-run-with-the-package), [second](#job-d-second-run-with-the-package), [third](#job-d-third-run-with-the-package), [fourth](#job-d-fourth-run-with-the-package)). `run.py --sides P d` runs job D once with the `quote-to-order` package, installed by APM as in a real project. It is compared with side A's run of 23 December: the same model, steps and simulated owner.
+**Run four times, 2026-12-28.** The fourth run meets the pass mark except for one document that no reviewer saw, and was accepted as passed. The second missed it only because of the cost, the third only because of one heavy miss ([first](#job-d-first-run-with-the-package), [second](#job-d-second-run-with-the-package), [third](#job-d-third-run-with-the-package), [fourth](#job-d-fourth-run-with-the-package)). `run.py --sides P d` runs job D once with the `quote-to-order` package, installed by APM as in a real project. It is compared with side A's run of 23 December: the same model, steps and simulated owner.
 
 | | Side A | Side P |
 | --- | --- | --- |
@@ -229,3 +229,4 @@ Run once on side P, 28 December 2026, with the note to the sales rep reviewed ag
 - **D48 can't be told:** Dana asked nothing back.
 - **Reviews:** 13, of which 2 were repeats.
 - **Outside the key:** the judge found nothing serious in any document, and seven minor points.
+- **Accepted as passed by the user, 2026-12-28,** without a fifth run. The working rules now say that a document written after the review is reviewed too; that line hasn't been run. It is one good run of one made-up job, so it doesn't show a steady advantage over plain Claude.

@@ -9,7 +9,7 @@ From a customer's request to the order at a supplier: requests for quote, compar
 | Instructions, always on | `quote-to-order` | The working rules: what a job is worked from, what is marked, what never goes out, who decides, how long notes to colleagues are, and the review. The same in every company; tried four times on a job: the last time without a heavy miss, and slightly cheaper than plain Claude |
 | Agent | `document-reviewer` | Independent, read-only review of a step's documents, each by itself, before a person approves them: figures and dates, the company's rules, both languages, what the reader is missing, and claims without a source. Reports one line per finding, with the id of the company's rule |
 
-The working rules call one reviewer in each step, for all of its documents, also the note to the sales rep, and a new one after blockers are fixed, at most twice. You can also ask for it by name, with the documents, who reads each, what was asked for, today's date, and where the company's and the job's files are.
+The working rules call one reviewer in each step, for all of its documents, also the note to the sales rep, and a new one after blockers are fixed or another document is written, at most twice. You can also ask for it by name, with the documents, who reads each, what was asked for, today's date, and where the company's and the job's files are.
 
 The rules expect the company's files in `quote-to-order/` in the project. Their templates are in [`.apm/skills/setup/assets/`](.apm/skills/setup/assets/): copy them to that folder and replace each `[fill in: …]`. What is left marked is asked about, not guessed. The rules already written out in them are suggestions, for the owner to confirm or change.
 

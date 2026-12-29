@@ -290,7 +290,7 @@ It never proposes to skip a review or an approval because they rarely find somet
 2. **The working rules and the templates,** from the trial's `company/` files. Written 2026-12-28; the templates are in [`setup`'s assets](../../quote-to-order/.apm/skills/setup/assets/). Then job D again, once, 2026-12-28: the three new rules were followed, but it cost twice as much as side A and had one new heavy miss, borderline ([result](five-jobs-trial/README.md#job-d-first-run-with-the-package)).
    Run again the same day with fewer reviews and shorter notes: no heavy miss, but $23.30 against a limit of $19.50 ([result](five-jobs-trial/README.md#job-d-second-run-with-the-package)).
    And with one reviewer for each step: $13.19, but one heavy miss, in the unreviewed note to the sales rep ([result](five-jobs-trial/README.md#job-d-third-run-with-the-package)).
-   With that note reviewed again: $14.75 and no heavy miss, but one document that no reviewer saw ([result](five-jobs-trial/README.md#job-d-fourth-run-with-the-package)).
+   With that note reviewed again: $14.75 and no heavy miss, but one document that no reviewer saw; accepted as passed ([result](five-jobs-trial/README.md#job-d-fourth-run-with-the-package)).
 3. **`setup`,** because without the company's files there is nothing to work with. To try with a real owner.
 4. **`change-rule`,** once changes come regularly. Until then the maintainer edits the files by hand.
 

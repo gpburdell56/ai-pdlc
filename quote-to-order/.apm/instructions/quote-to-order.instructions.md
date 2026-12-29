@@ -34,7 +34,7 @@ Every document of a step, also the note to the sales rep, is reviewed before a p
 
 1. Once the step's documents are written, ask the `document-reviewer` agent, one reviewer for all of them together. Give it only the documents, who will read each, what was asked for, today's date, and where the company's and the job's files are. Never your reasoning.
 2. Check each finding against the files. Fix the blockers that hold, and the suggestions you agree with.
-3. After fixing blockers, ask a new reviewer for the changed documents, at most twice in each step.
+3. After fixing blockers or writing another document, ask a new reviewer for the documents that are changed or new, at most twice in each step.
 4. Then add to the note to the sales rep what is still open, which findings you rejected and why, and any fix no reviewer has seen.
 
 If the agent can't be started, review the documents yourself from `.claude/agents/document-reviewer.md` and say that it wasn't independent. If the app you work in starts the review itself, leave it to the app.
