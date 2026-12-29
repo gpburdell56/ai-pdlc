@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The fast checks: the form of the working rules, the templates and the reviewer, setup's script, the test documents and their figures, the test runner with a stand-in for claude, and what APM installs.
+"""The fast checks: the form of the working rules, the templates and the reviewer, setup's script, the test documents and their figures, both test runners with a stand-in for claude, and what APM installs.
 
-They run no model. Whether the reviewer finds what it should is tested by tests/reviewer.py.
+They run no model. Whether the reviewer finds what it should is tested by tests/reviewer.py, and setup by tests/setup_trial.py.
 
 Usage: tests/checks.py
 """
@@ -17,12 +17,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reviewer  # noqa: E402
+import setup_trial  # noqa: E402
 
 PKG, DATA = reviewer.PKG, reviewer.DATA
 RULES = PKG / ".apm" / "instructions" / "quote-to-order.instructions.md"
 SETUP = PKG / ".apm" / "skills" / "setup"
 TEMPLATES = SETUP / "assets"
-TEST_COMPANY = r"tidewell|lotus|mekong|golden carp|cascade|harbor|cobalt|dana|marco|rosa|theo|crispguard|clearview"
+TEST_COMPANY = r"tidewell|lotus|mekong|golden carp|cascade|harbor|cobalt|dana|marco|rosa|theo|crispguard|clearview|larkspur|nora|shengda|prairie|hearth tin|keepsake"
 fails = 0
 
 
@@ -225,6 +226,48 @@ def runner():
         check("the costs are counted", "| Cost of the reviews, USD | 1.0 | 1.0 |" in text and "Marking: $1.00, 0 failed." in text)
 
 
+SETUP_STAND_IN = r'''#!/usr/bin/env python3
+import json, pathlib, subprocess, sys
+args = sys.argv[1:]
+d = {"type": "result", "is_error": False, "total_cost_usd": 0.5, "duration_ms": 60000, "result": "x"}
+again = "--resume" in args
+if "--json-schema" in args:
+    assert again or "Nora Lindqvist" in args[1]
+    d["structured_output"] = {"reply": "around 25", "asked": ["N3"], "finished": again}
+else:
+    assert not pathlib.Path("hidden").exists() and "Nora Lindqvist" not in args[1]
+    if args[1].startswith("/setup"):
+        subprocess.run([sys.executable, ".claude/skills/setup/scripts/company_files.py"], check=True, capture_output=True)
+    if again:
+        assert args[1] == "around 25"
+        f = pathlib.Path("quote-to-order/rules/pricing.md")
+        f.write_text(f.read_text().replace("- **P2** ", "- **P2** 5% for Wicklow. "))
+print(json.dumps(d))
+'''
+
+
+def trial_of_setup():
+    print("== the trial of setup, with a stand-in for claude")
+    sheet, key = ((setup_trial.DATA / "hidden" / f).read_text() for f in ("owner.md", "expected.md"))
+    facts = set(re.findall(r"^\| (N\d+) \|", sheet, re.M))
+    check("the key names only facts that the owner's sheet has", set(re.findall(r"\bN\d+\b", key)) <= facts)
+    with tempfile.TemporaryDirectory() as d:
+        fake, results = Path(d) / "claude", Path(d) / "results"
+        fake.write_text(SETUP_STAND_IN)
+        fake.chmod(0o755)
+        os.environ["CLAUDE_BIN"] = str(fake)
+        code = setup_trial.main(["--results", str(results)])
+        del os.environ["CLAUDE_BIN"]
+        check("both sides end when the owner says so, and the costs are counted", lambda: code == 0 and (results / "totals.tsv").read_text().split("\n")[1:3] == [
+            f"{side}.1\tok\t1\t2.0\t1.0\t1.0\t0" for side in setup_trial.SIDES])
+        rows = [line.split("\t") for line in (results / "checks.tsv").read_text().splitlines()]
+        check("the script's marks are the key's lines marked (script)", rows[0][1:] == re.findall(r"^\| (K\d+) \|.*\*\(script\)\*", key, re.M))
+        found = dict(zip(rows[0][1:], rows[1][1:]))
+        check("they catch a 5% margin and a customer's name, and pass what is right", all(found[k] == "NO" for k in ("K1", "K2", "K3", "K12"))
+              and all(found[k] == "yes" for k in ("K6", "K13", "K14", "K15", "K19")))
+        check("the judge's copy doesn't show the side", not any("/setup" in f.read_text() or f.name == ".gitignore" for f in (results / "blind").rglob("*") if f.is_file()))
+
+
 def install():
     print("== what APM installs")
     with tempfile.TemporaryDirectory() as d:
@@ -240,7 +283,7 @@ def install():
 
 
 if __name__ == "__main__":
-    for part in (rules, templates, setup, agent, test_documents, figures, runner, install):
+    for part in (rules, templates, setup, agent, test_documents, figures, runner, trial_of_setup, install):
         part()
     print(f"{fails} failed" if fails else "all passed")
     sys.exit(1 if fails else 0)

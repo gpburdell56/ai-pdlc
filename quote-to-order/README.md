@@ -23,5 +23,6 @@ The reviewer has Read, Grep and Glob only. The other reviewers in this repo can 
 - **After every change:** `tests/checks.py`. It runs no model.
 - **After changing the reviewer:** `tests/reviewer.py` reviews eight test documents, clean and with planted faults, and compares the reviewer with plain Claude's own review. `--dry DIR` only writes the folders and prompts. What the documents test, and the pass mark, are in
   [tests/reviewer/README.md](tests/reviewer/README.md). It costs money: ask before running it.
+- **After changing `setup`:** `tests/setup_trial.py` lets it interview a made-up owner, next to plain Claude with the same templates. The pass mark is in [tests/setup/README.md](tests/setup/README.md). Not run yet; it costs money too.
 
 Results go to `.ai-pdlc/runs/` at the root of the repo, which git leaves out.
