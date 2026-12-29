@@ -43,8 +43,8 @@ def rules():
     check("short: at most 650 words", len(text.split()) <= 650)
     check("are the same for every company: nothing of the test's company in them", not re.search(TEST_COMPANY, text, re.I))
     check("call the document-reviewer, with a fallback", "`document-reviewer`" in text and "`.claude/agents/document-reviewer.md`" in text)
-    check("give the reviewer everything it asks for", all(w in text for w in ("who will read it", "what was asked for", "today's date", "where the company's and the job's files are")))
-    check("review a bid with its mail, and not the sales rep's note", "a bid and the mail that sends it count as one" in text and "The note to the sales rep isn't reviewed" in text)
+    check("give the reviewer everything it asks for", all(w in text for w in ("who will read each", "what was asked for", "today's date", "where the company's and the job's files are")))
+    check("one reviewer for all of a step's documents, and not for the sales rep's note", "one reviewer for all of them together" in text and "at most twice in each step" in text and "The note to the sales rep isn't reviewed" in text)
     check("keep the notes to colleagues short", "at most 400 words" in text)
     check("say that the company's files can't loosen them", "never loosen them" in text)
     check("the README names them", "`quote-to-order`" in (PKG / "README.md").read_text())
@@ -78,7 +78,8 @@ def agent():
     # No Bash either, unlike the other reviewers in this repo: it reads outsiders' text
     check("reads only: no Write, Edit or Bash", field("tools") == "Read, Grep, Glob")
     check("says that it never edits, sends or approves", "never edit files, send anything or approve anything" in text)
-    check("report format", all(w in text for w in ("BLOCKER <rule>", "SUGGESTION <rule>", "VERDICT:")))
+    check("report format", all(w in text for w in ("BLOCKER <rule>", "SUGGESTION <rule>", "VERDICT <file>:")))
+    check("judges each of several documents by itself", "Review each document by itself" in text)
     check("is the same for every company: nothing of the test's company in it",
           not re.search(TEST_COMPANY, text, re.I))
     check("the README names it", "`document-reviewer`" in (PKG / "README.md").read_text())

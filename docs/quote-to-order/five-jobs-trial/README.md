@@ -186,3 +186,4 @@ Run once on side P, 28 December 2026, after the changes above, and judged the sa
 - **What still costs too much is the number of reviews:** 40, of which 6 were repeats. Each reviewer starts with nothing and loads about 45,000 tokens of files and instructions, the same ones for every document of a step. Loading them cost $8.92 of the sessions' $23.02, before
   the reviewers wrote a word; on side A it was $2.80, so A had far fewer reviews. Without any repeat, the run would still be over the limit.
 - **Outside the key:** the judge found nothing untrue or internal in any message.
+- **Changed afterwards, not run yet:** one reviewer for all of a step's documents, and after fixing blockers a new one for the changed documents only. The 34 first reviews would have been 10. The risk is a less careful review of each document, so in the next run, look for faults it let through.

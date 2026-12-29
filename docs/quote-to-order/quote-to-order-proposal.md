@@ -76,7 +76,7 @@ Job D suggested three more. Neither side did them in its one run; they are in th
 ### The reviewer
 
 A separate, read-only agent. It gets the document, the job's files and the company's files, **not the author's reasoning**. Decided 2026-12-22: review is always done, once for each document that goes
-out or that a decision rests on. Narrowed 2026-12-28, because job D cost twice as much with the package: a bid and its mail are reviewed together, and the note to the sales rep isn't reviewed.
+out or that a decision rests on. Narrowed 2026-12-28, because job D cost twice as much with the package: the note to the sales rep isn't reviewed, and one reviewer looks at all documents of a step together, each by itself.
 
 It looks for what is:
 
@@ -93,7 +93,7 @@ It reports one line per finding, with the id of the rule. An invented example:
 ```
 BLOCKER S4 rfq-lotus.md:14 names another supplier's price → take it out
 SUGGESTION R1 rfq-lotus.md:22 the order date is assumed but not marked → mark it
-VERDICT: 1 blocker, 1 suggestion
+VERDICT rfq-lotus.md: 1 blocker, 1 suggestion
 ```
 
 The author fixes the blockers and a new reviewer looks again, at most twice *(assumed)*. What is left goes to the sales rep, and then a person approves.
