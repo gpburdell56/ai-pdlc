@@ -207,6 +207,9 @@ def contracts():
     check("the one-step review answers for each listed fault, in its section and in the report format",
           "`LISTED`" in reviewer_text.split("**A one-step change.**")[1].split("## Check")[0]
           and re.search(r"^LISTED ", reviewer_text.split("## Report")[1], re.M) is not None)
+    # The review package's trial (docs/session-review/trial/README.md, fault 4): only /build said it, so a one-step change didn't.
+    check("tests carry the criterion's id on both routes: the coding rule asks for what the reviewer looks for",
+          "criterion id" in text(I / "coding.instructions.md") and "tagged with the criterion id" in reviewer_text)
     # Faults the replays of saved logs found (tests/e2e-runs.md, 2026-12-22).
     spec, build, sync = (text(S / n / "SKILL.md") for n in ("spec", "build", "sync"))
     specs_rule, grill = text(I / "specs.instructions.md"), text(I / "grill.instructions.md")

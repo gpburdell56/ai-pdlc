@@ -7,6 +7,12 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, tests carry the criterion's id on both routes** (no model run yet; fault 4 of `docs/session-review/trial/README.md`).
+  Only `/build` said to name tests so. A one-step change copied the ids from the tests around it; in `one-step`'s second request
+  (`cc59c5b`) `word_count`'s tests had none, so neither did the new ones, and the reviewer objected. The coding rule, which both routes
+  read, now asks for it. Watch in the next `one-step`: do the second request's new tests carry the new spec's ids from the start, and
+  does the session leave the names of the older tests alone?
+
 - **2026-12-29, `full-change` on `6e78831`** (the request reaches the spec review and the records; local, 3 minutes, 12/12, no blocked call, no
   script written; folder `20261229-174613-e2e-6e78831`; Opus 5.6). Both `.out` files, the records, the diff, both reviews and the order of
   the build's calls read. Nothing to fix.
