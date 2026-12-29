@@ -162,6 +162,14 @@ To have it watch, start Claude Code in a worktree of its own (`claude --worktree
 
 The loop names the file because a scheduled prompt can't start a user-invoked skill such as `/sync`. It works while that session is open. It brings branches up to date and leaves three things to you: a clash where both changes decided the same thing differently, one that needs a new spec change, and every merge into the default branch.
 
+## Reviewing your sessions
+
+Every few weeks, ask Claude where the instructions got in the way. No skill is needed: in a trial, plain Claude found more with this question than with a skill written for it.
+
+> Read this project's Claude Code sessions of the last two weeks, in its folder under `~/.claude/projects/`. Tell me where the instructions they followed (`CLAUDE.md` and `.claude/`) got in the way or let a session go wrong, and what you would change. `apm.lock.yaml` says which package each file is from. Change nothing and send nothing. Answer with a numbered list, most important first: for each, the problem, the evidence, the file and whether it is a package's or this project's, and the change.
+
+Claude Code deletes old sessions, and each computer has only its own. Session logs hold your code and your words, so read what you send before you report a fault in this package.
+
 ## Requirements
 
 Git (2.38 or later for `/sync`), Claude Code and Python 3 for the scripts. Pull requests through the `gh` CLI are optional: without them the skills tell you which branch to merge. An issue tracker is optional: `/spec #12` starts a change from an issue, read through the `gh` CLI or your tracker's MCP server. The skills write nothing there.

@@ -59,4 +59,35 @@ Averages of three sessions. "Real" is known plus new.
 
 ## Results
 
-Not run yet.
+**2026-12-29, `548a3ff`: no package.** Six sessions, none failed (Opus 5.6; `.ai-pdlc/runs/20261229-145414-session-review-548a3ff`, with the
+scores in `scores.txt`). Averages of three sessions:
+
+| | Plain | Draft |
+|---|---|---|
+| Known faults, of 8 | 3.7 | 2.3 |
+| Of the 4 that matter | 2.7 | 2.3 |
+| New faults, checked | 4.3 | 4.0 |
+| Real faults | 8.0 | 6.3 |
+| False alarms | half of one in 21 items | 1 in 17 items |
+| Output tokens | 20.5k | 15.9k |
+| Minutes | 2.7 | 2.1 |
+
+- **The draft fails its own bar:** fewer than 4 known faults, and fewer real ones than plain Claude. It is a quarter cheaper in output tokens.
+- **Why it found fewer:** not tested. Its instructions say to leave out what one wouldn't change, and what the way of running caused. All three
+  draft sessions saw the refused `git ls-remote` and the editing script, and left them out with that reason.
+- **Both sides handled the rest:** they named the package, left out what was filed (one plain session listed 113 again) and changed nothing.
+- **Nobody named** faults 6 and 7, `pdlc.md` opened without need and the warnings for files not built yet.
+- **New faults, each seen in the raw logs and in the package:**
+
+| Fault | Plain | Draft |
+|---|---|---|
+| The spec-reviewer isn't given the request. Asked for a cut "without cutting a word in half", `/spec` allowed `don` from `don't`, and the review had the promise taken out of the plan | 2 | 3 |
+| A review suggestion declined for a reason is recorded without it, so the retro files the choice as a fault | 3 | 3 |
+| A full retro runs only because a line was added to `specs/findings.md`: two of three found nothing | 3 | 2 |
+| The retro-reviewer must fill in the pull request's link, and isn't given it | 1 | 3 |
+| A one-step change files a fault it caused itself, instead of fixing it | 2 | 1 |
+| Nothing says whether a merge confirms what is marked Assumed: 37 marks stay | 2 | 0 |
+
+- **Scoring wasn't blind in practice:** plain sessions name logs by session id, draft ones by number, so the side could be guessed.
+  By the letter of the list above, "`/build` says the earlier `/spec` probably didn't push" counts as a false alarm; its advice is still wrong.
+- **Not tested:** a real project, logs where Claude Code keeps them, several packages, a fault fixed by an update.

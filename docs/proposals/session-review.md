@@ -1,6 +1,6 @@
 # Proposal: a package that reviews session logs
 
-Status: proposed 2026-12-22, not built; step 1 of its trial written 2026-12-29, not run yet: [trial](../session-review/trial/README.md). The package part has left `/retro` (step (d) of the cut), so nothing in a user's project reports faults in the package now.
+Status: **dropped 2026-12-29.** Plain Claude, asked one question about the same logs, found more than a draft of this package: [trial](../session-review/trial/README.md). The question is in [bootstrap's README](../../bootstrap/README.md#reviewing-your-sessions). What follows is the proposal as it was; step 2 of its trial wasn't run. The package part has left `/retro` (step (d) of the cut), so nothing in a user's project reports faults in the package now.
 
 ## What it does
 
