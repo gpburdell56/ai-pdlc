@@ -7,6 +7,13 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, /sync's text is a third shorter** (the user's decision, after the quiet-clash run showed that finding a clash isn't
+  what it is for). Its steps, script and record are the same but for two things: it no longer reads `pdlc.md` first (the
+  always-on change rule has the command form it needs), and the record has no `Merged in` line, which git's log shows.
+  **Not run with a model.** Watch in `one-step-merge` and `parallel-capabilities`, and in `quiet.py`: does it still settle meaning
+  before it merges, ask rather than pick a side, leave the branch when a new decision is needed, and have the review?
+  Compare the minutes and tokens with 215c961 (`one-step-merge`) and 1ce6096 (`quiet.py`, 1.1 minutes and 8.2k output tokens).
+
 - **2026-12-29, two scenarios for what a session settles when nobody can answer** (after `02a9be9`). `unconfirmed-choice` tests
   the entry below; `glossary-meaning` tests that a headless /spec leaves the meaning of a glossary entry alone. New checks
   `choice-marked` and `glossary-kept`. A scenario can now give a command the note that plain requests get (`nobody answers`):

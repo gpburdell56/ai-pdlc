@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 PKG = Path(__file__).resolve().parent.parent
@@ -111,9 +112,13 @@ def package_lint():
         check(f"rule {r} applies everywhere (no applyTo)", f.is_file() and frontmatter(f, "applyTo") is None)
     for r in ("specs", "grill"):
         check(f"rule {r} is scoped to specs/**", frontmatter(I / f"{r}.instructions.md", "applyTo") == '"specs/**"')
-    check("rule pdlc is loaded only for the work on a plan; every skill reads it first",
+    check("rule pdlc is loaded only for the work on a plan; every skill but /sync reads it first",
           frontmatter(I / "pdlc.instructions.md", "applyTo") == '"specs/plans/**"'
-          and all("Read `.claude/rules/pdlc.md` first" in text(f) for f in S.glob("*/SKILL.md")))
+          and all("Read `.claude/rules/pdlc.md` first" in text(f) for f in S.glob("*/SKILL.md") if f.parent.name != "sync"))
+    check("/sync does without the pdlc rule: it names the always-on change rule's Commands instead",
+          "pdlc.md" not in text(S / "sync" / "SKILL.md")
+          and "**Commands** in `.claude/rules/change.md`" in text(S / "sync" / "SKILL.md")
+          and "\n## Commands\n" in text(I / "change.instructions.md"))
     # The maintainer rules load for any package's files, and CLAUDE.md names them for a package not started yet.
     for name, glob in (("packages", "*/.apm/**"), ("package-agents", "*/.apm/agents/**"), ("bootstrap", "bootstrap/**")):
         check(f"maintainer rule {name} exists, is scoped to the files it is about, and CLAUDE.md names it",
@@ -362,8 +367,14 @@ def decisions():
 def harness():
     print("== scripts and the test harness")
     tests = PKG / "tests"
-    check("unit tests pass (link checker, permissions, the test tools)",
-          run(sys.executable, "-m", "unittest", "discover", "-s", str(tests), "-p", "test_*.py").returncode == 0)
+    # Each file in its own process, a few at once: one after the other they take most of this script's time.
+    files = sorted(f.name for f in tests.glob("test_*.py"))
+    with ThreadPoolExecutor(6) as pool:
+        results = list(pool.map(lambda f: run(sys.executable, "-m", "unittest", "discover", "-s", str(tests), "-p", f), files))
+    for f, r in zip(files, results):
+        check(f"unit tests pass: {f}", r.returncode == 0)
+        if r.returncode:
+            print(r.stderr)
     for script in ("e2e.py", "checks.py", "logs.py", "scenarios.py", "runs.py", "reviewer.py",
                    "session_stats.py", "baseline.py", "baseline_probe.py", "later.py", "later/probe.py", "quiet.py", "replay.py"):
         check(f"{script} compiles", run(sys.executable, "-m", "py_compile", str(tests / script)).returncode == 0)
