@@ -7,6 +7,20 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, `full-change` on `6e78831`** (the request reaches the spec review and the records; local, 3 minutes, 12/12, no blocked call, no
+  script written; folder `20261229-174613-e2e-6e78831`; Opus 5.6). Both `.out` files, the records, the diff, both reviews and the order of
+  the build's calls read. Nothing to fix.
+  - **The request arrives whole.** `/spec` gave the spec-reviewer the request word for word and said that nobody could answer. The spec keeps
+    "without cutting a word in half" as a goal, AC5 and AC6, and D4 keeps `don't` from becoming `don`. The commit has the `Asked:` line, word for word.
+  - **One review round each, no BLOCKERs.** The spec-reviewer's one suggestion (list D1 and D2 in the plan) was applied, and named in the
+    record and to the user as not re-reviewed.
+  - **The build added to the earlier tests:** 9 new, none changed. AC5's and AC6's tests were seen failing before the code. Each test that passed
+    at once was seen failing with one small edit, undone at once.
+  - **Cost:** /spec 1.8 min and 14.3k output tokens, as on `73f5c58` and `cc59c5b` (1.9 min; 15.2k and 14.7k). /build 1.9 min and 15.6k, against
+    1.4 and 1.5 min, 11.4k and 10.5k; one run, so no conclusion.
+  - **Not shown by this run:** the retro was short, so the retro-reviewer didn't run and "no retro asks the user to confirm what they asked for" is
+    still open; no suggestion was left open, so neither is its reason seen; `/sync` wasn't used.
+
 - **2026-12-29, what the user asked for reaches the review and the records** (reviewer cases only, Opus 5.6; folders
   `20261229-request-before` and `20261229-request-after`; the three faults come from the review package's trial,
   `docs/session-review/trial/README.md`).
