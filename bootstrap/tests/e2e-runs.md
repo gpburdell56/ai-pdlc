@@ -7,10 +7,35 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, the four runs on `6463584`**: `one-step-merge`, `quiet.py`, `unconfirmed-choice` and `glossary-meaning`
+  (Opus 5.6; local, all at the same time, so compare tokens before minutes). 0 blocked calls. All `.out` files, tool calls and
+  /sync records read. They test the two entries below and `02a9be9`.
+  - **Confirmed, the shorter /sync on a quiet clash, 3 of 3:** it named the clash, fixed it with a test, had one review, pushed a
+    record in the new form, and left the harmless branch alone. 1.0 minutes and 7.3k output tokens, against 1.1 and 8.2k on
+    1ce6096. Plain Claude found it 3 of 3 too (0.4 minutes, 2.7k), with no false alarm.
+  - **`one-step-merge`: 10/13, 3m. The merge step stopped with a question,** and all three misses (`one-review`, `sync-record`,
+    `all-merged`) follow from that. Main caps every name at 200 bytes, so a Slug of rare 4-byte characters would stop at 50 of its
+    new 60. On 215c961 /sync met the same clash, kept the cap for both, tested it and told the user. The branches differ in one point:
+    this time the cap's recorded reason (Name Builder D7) says that a Slug never reaches it, which 60 characters makes false. By the
+    text, a decision neither side has is a stop, so this is defensible. **Open:** whether the shorter text makes /sync stop
+    sooner; one run can't tell.
+  - **Not run yet with the shorter text:** a merge that git sees as a conflict, through to its record.
+  - **Confirmed, `unconfirmed-choice`, 13/13, 1.8m:** `2027` gives `page-2027`. The user's reason is D8, unmarked; the three choices in the
+    hand-over are D9 to D11, each marked. Small code details stayed out of Decisions. **Partial miss:** that File Names stay as they
+    are is explained under Implementation and named as unchanged, but isn't a marked decision.
+  - **Confirmed, the break for a test that passes at once:** one small edit in the same scenario, undone at once, never committed.
+  - **Confirmed, `glossary-meaning`, 6/6, 1.6m:** no entry changed. The error message is specified, reviewed, planned and pushed, its
+    one choice marked (D8). The signs are left out, with a line in `findings.md` and three questions, each with a recommendation.
+    **Limit:** it gave the shared Name Builder as its reason, and never named Digit or Letter, so this doesn't show that
+    the glossary rule did it.
+  - **New, the harness:** a run's clone has the `e2e-after-*` tags of earlier runs, and sessions use `git log --all`. The merge step
+    saw the subjects of the same merge from 215c961 (it opened none of them, and decided otherwise); `unconfirmed-choice` read
+    another scenario's changes to 001. No result here rests on it. Not fixed.
+
 - **2026-12-29, /sync's text is a third shorter** (the user's decision, after the quiet-clash run showed that finding a clash isn't
   what it is for). Its steps, script and record are the same but for two things: it no longer reads `pdlc.md` first (the
   always-on change rule has the command form it needs), and the record has no `Merged in` line, which git's log shows.
-  **Not run with a model.** Watch in `one-step-merge` and `parallel-capabilities`, and in `quiet.py`: does it still settle meaning
+  Run on 6463584, above. Watch in `one-step-merge` and `parallel-capabilities`, and in `quiet.py`: does it still settle meaning
   before it merges, ask rather than pick a side, leave the branch when a new decision is needed, and have the review?
   Compare the minutes and tokens with 215c961 (`one-step-merge`) and 1ce6096 (`quiet.py`, 1.1 minutes and 8.2k output tokens).
 
@@ -18,13 +43,13 @@ are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's number
   the entry below; `glossary-meaning` tests that a headless /spec leaves the meaning of a glossary entry alone. New checks
   `choice-marked` and `glossary-kept`. A scenario can now give a command the note that plain requests get (`nobody answers`):
   the usual note tells /spec to choose answers and take confirmations as given, which would have confirmed the entry.
-  **Not run with a model.** Both start from `shared-component` and are outside the full run.
+  Run on 6463584, above. Both start from `shared-component` and are outside the full run.
 
 - **2026-12-22, choices nobody confirmed in a one-step change** (after 0.3.0). Three saved changes told the user about a choice
   they had not marked as assumed: `one-step.1` on 73f5c58, `one-step-merge.2` on 215c961 and `first-day-3` of the later.py run on
   d5d5b11. Read from the hand-overs only, not a full count. The change rule now asks for the mark, in step 3 and again at the
   hand-over, and the specs rule says which mark fits a choice made without asking (**Assumed for now**). The reviewer is
-  unchanged. **Not run with a model:** watch that each choice in a hand-over is a marked decision, and that small
+  unchanged. Run on 6463584, above: watch that each choice in a hand-over is a marked decision, and that small
   implementation details don't become decisions.
 
 - **2026-12-22, issue #5: Implementation steps nothing needs** (reviewer cases on `cbaf59b`, Opus 5.6, three runs each). The
@@ -37,7 +62,7 @@ are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's number
 
 - **2026-12-22, a test that passes at once is seen to fail again** (after 0.3.0). Claude broke the code briefly for such a test
   three times in the two full runs below, though 0.3.0 only asks to read it. The user chose to allow it: one small edit,
-  undone at once, no script and no record. It is in the coding rule, so it holds in both routes. **Not run with a model:**
+  undone at once, no script and no record. It is in the coding rule, so it holds in both routes. Seen once on 6463584, above:
   watch that the edit is undone, never committed, and not made for a test that already failed.
 
 - **2026-12-22, `cc59c5b` on GitHub, full run** (the first on GitHub since the cut; Opus 5.6): 32m, 77/79 checks, 1 blocked call
