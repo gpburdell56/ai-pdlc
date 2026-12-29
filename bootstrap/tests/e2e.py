@@ -179,6 +179,7 @@ class Run:
             sys.exit(f"no tag {base} in {self.repo}; run the scenario {start} first")
         git("-c", "advice.detachedHead=false", "checkout", "-q", base, check=True)
         git("checkout", "-q", "-B", "main", check=True)
+        self.hide_tags()
         git("config", "user.email", "e2e@example.com")
         git("config", "user.name", "e2e")
         # Claude's memory for this clone persists between runs (the path is the same),
@@ -255,6 +256,17 @@ class Run:
         from another lane, that lane's own remote (E2E_SOURCE), which has this run's tags."""
         return Path(os.environ["E2E_SOURCE"]) if os.environ.get("E2E_SOURCE") else self.store
 
+    def hide_tags(self):
+        """Once main is on the start state, drop every tag, so a session's `git log --all` can't
+        show how an earlier run did the same work. The store keeps them; the GitHub test repo does
+        too, where only a fetch that asks for tags brings them back. This run adds its own later."""
+        places = [self.clone, self.origin] if self.remote == "local" else [self.clone]
+        for place in places:
+            tags = git("tag", cwd=place).split()
+            if tags:
+                git("tag", "-d", *tags, cwd=place, check=True)
+        git("config", "remote.origin.tagOpt", "--no-tags", cwd=self.clone, check=True)
+
     def keep_tag(self, name, passed):
         """Tag the scenario's end state: in the lane's own remote always, so the next run of the
         lane and the lanes that fork from it start there; in the store only when every check of
@@ -276,7 +288,7 @@ class Run:
         then one more per session, as another person's checkout of the same remote."""
         while len(self.clones) <= i:
             c = self.clone.parent / f"{self.clone.name}-{len(self.clones) + 1}"
-            git("clone", "-q", git("remote", "get-url", "origin"), str(c), check=True)
+            git("clone", "-q", "--no-tags", git("remote", "get-url", "origin"), str(c), check=True)
             git("config", "user.email", "e2e@example.com", cwd=c)
             git("config", "user.name", "e2e", cwd=c)
             self.clones.append(c)

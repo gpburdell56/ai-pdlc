@@ -322,6 +322,42 @@ class Tags(unittest.TestCase):
         self.assertNotEqual(git(self.tmp, "--git-dir", str(self.tmp / "origin.git"), "rev-parse", "e2e-after-small"),
                             good)
 
+    def earlier_run(self):
+        """A clone and its origin as prepare() has them: on the start state, with an earlier run's
+        end state, which main doesn't have, still tagged in both."""
+        git(Path.cwd(), "checkout", "-q", "-b", "earlier")
+        git(Path.cwd(), "commit", "-q", "--allow-empty", "-m", "an earlier run's merge")
+        git(Path.cwd(), "tag", "e2e-after-merge")
+        git(Path.cwd(), "push", "-q", "origin", "e2e-after-merge")
+        git(Path.cwd(), "checkout", "-q", "main")
+        git(Path.cwd(), "branch", "-q", "-D", "earlier")
+        self.r.clone, self.r.origin = Path.cwd(), self.tmp / "origin.git"
+
+    def test_a_session_cannot_see_an_earlier_runs_end_states(self):
+        self.earlier_run()
+        self.assertIn("an earlier run's merge", git(Path.cwd(), "log", "--all", "--format=%s"))
+        self.r.hide_tags()
+        git(Path.cwd(), "fetch", "-q", "--tags", "origin")  # as a session might
+        self.assertEqual(git(Path.cwd(), "log", "--all", "--format=%s"), "baseline")
+        self.assertEqual(self.tags(self.r.origin), [])
+        self.r.keep_tag("small", passed=True)  # this run's own states are still kept
+        self.assertEqual(self.tags(self.r.origin), ["e2e-after-small"])
+
+    def test_on_github_the_tags_stay_on_the_remote_and_a_fetch_leaves_them_there(self):
+        self.earlier_run()
+        self.r.remote = "github"
+        self.r.hide_tags()
+        git(Path.cwd(), "fetch", "-q", "origin")
+        self.assertEqual(git(Path.cwd(), "log", "--all", "--format=%s"), "baseline")
+        self.assertEqual(self.tags(self.r.origin), ["e2e-after-merge"])
+
+    def test_a_second_clone_does_not_get_the_tags_either(self):
+        self.earlier_run()
+        self.r.clone, self.r.tmp = self.tmp / "clone", self.tmp / "scratch"
+        self.r.clones = [self.r.clone]
+        clone, _ = self.r.clone_for(1)
+        self.assertEqual(git(clone, "tag"), "")
+
     def test_a_forked_lane_copies_its_parents_remote(self):
         os.environ["E2E_SOURCE"] = str(self.tmp / "origin.git")
         try:

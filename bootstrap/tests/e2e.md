@@ -37,6 +37,9 @@ that. With `--jobs`, it runs from exactly that state. Run one alone with
 `SCENARIOS=<name>`, from the tag an earlier run pushed (locally, the tags are in
 `.ai-pdlc/e2e-remote.git`, which gets a scenario's tag only when all its checks passed,
 so it keeps the last good state; a lane that forks copies its parent lane's remote).
+Once a run is on its start state, it drops the tags from its clone and its own copy of the
+remote, so no session sees an earlier run's work with `git log --all`. On GitHub they
+stay on the test repo, where `git fetch --tags` would still bring them back.
 
 | Scenario | What it represents |
 |---|---|

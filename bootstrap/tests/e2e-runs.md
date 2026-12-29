@@ -53,7 +53,8 @@ are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's number
     the glossary rule did it.
   - **New, the harness:** a run's clone has the `e2e-after-*` tags of earlier runs, and sessions use `git log --all`. The merge step
     saw the subjects of the same merge from 215c961 (it opened none of them, and decided otherwise); `unconfirmed-choice` read
-    another scenario's changes to 001. No result here rests on it. Not fixed.
+    another scenario's changes to 001. No result here rests on it. Fixed after these runs: `e2e.py` drops the tags once a run
+    is on its start state.
 
 - **2026-12-29, /sync's text is a third shorter** (the user's decision, after the quiet-clash run showed that finding a clash isn't
   what it is for). Its steps, script and record are the same but for two things: it no longer reads `pdlc.md` first (the
