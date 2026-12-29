@@ -41,7 +41,7 @@ When every task is ticked and the plan's Definition of done holds:
    ```
    Build NNN: <the plan's title>
 
-   Review: <rounds> rounds, <verdict> (BLOCKERs: <for each, its rule: what it was, in a few words, and the round it was fixed in, "fixed after the last round, not re-reviewed", or "accepted">, or none; suggestions applied after the last round, not re-reviewed: <each, in a few words, or none>; suggestions left open: <or none>)
+   Review: <rounds> rounds, <verdict> (BLOCKERs: <for each, its rule: what it was, in a few words, and the round it was fixed in, "fixed after the last round, not re-reviewed", or "accepted">, or none; suggestions applied after the last round, not re-reviewed: <each, in a few words, or none>; suggestions left open: <each, in a few words, and why, or none>)
    Process: <tasks> tasks (<n> added: <each added task, or none>)
    Tests: <tests added or changed>
    Files: <files changed>

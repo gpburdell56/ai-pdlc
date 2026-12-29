@@ -7,6 +7,21 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, what the user asked for reaches the review and the records** (reviewer cases only, Opus 5.6; folders
+  `20261229-request-before` and `20261229-request-after`; the three faults come from the review package's trial,
+  `docs/session-review/trial/README.md`).
+  - **The spec-reviewer gets the request and the answers, word for word, and holds the spec against them** (rule `request`). New case
+    `request-lost`, the saved `don` from `don't` in small: before, 0 of 3 blocked it and all three said "ready"; after, 3 of 3. Its twin
+    `request-kept`, which keeps the request and has two assumed choices, was never blocked under `request`: 3 of 3.
+  - **`/spec`'s record has an `Asked:` line.** The cause is in the log of `new-capability`: D5 was the one decision without an Assumed mark, and
+    nothing said the user had asked for it, so two retros asked for it to be confirmed.
+  - **A suggestion left open is recorded with its reason,** in `/spec`, `/build` and `/sync`, and the retro-reviewer leaves it at that.
+    Not shown to help: two small versions of the fault passed 7 of 7 with the old retro-reviewer, so no case was kept.
+  - **All spec-reviewer and retro-reviewer cases:** 15 of 15, one run each.
+  - **Not run with a model:** `/spec`, `/build`, `/sync` and `/retro` themselves. Watch in the next e2e, `full-change` above all: does `/spec`
+    pass the request word for word, does the spec keep "without cutting a word in half", is the `Asked:` line there, and does no retro
+    ask the user to confirm what they asked for.
+
 - **2026-12-29, onestep's three histories a third time, on `3655bdd`** (the one-step review answers for every line of `specs/findings.md`
   with a `LISTED` line; part 1 only, folder `20261229-141935-workflow-trial-3655bdd`; Opus 5.6; none failed). All `.out` files, the
   finding lines of all 15 reviews and the final findings read.

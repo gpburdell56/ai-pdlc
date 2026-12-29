@@ -7,7 +7,7 @@ with its plan (`changes/specs/plans/<name>.md`, on branch spec/<name>), and `exp
 reviewer must report a BLOCKER under (+plan) or must not (-plan); `+a|b` accepts
 either rule. `?rule` asks for a SUGGESTION under it. An optional
 `issue` file is the issue /spec was run on (`#N <title>`), given to the spec-reviewer
-as /spec gives it. An optional
+as /spec gives it, and `asked` the user's request and answers, word for word. An optional
 `branch` file names the branch, when a case needs it to differ from the plan's name.
 
 A case with a `built/` folder is for the acceptance-reviewer instead: the spec
@@ -216,9 +216,11 @@ def prompt(case):
         return (f"Review the finished work. The plan: specs/plans/{plan(case).name}. "
                 f"Changed files: {', '.join(built_files(case))}.")
     issue = (case / "issue").read_text().strip() if (case / "issue").is_file() else ""
+    asked = (case / "asked").read_text().strip() if (case / "asked").is_file() else ""
     return (f"Review this spec change and its plan. The capability folder that changed: specs/{folder(case)}/. "
             f"The plan: specs/plans/{plan(case).name}."
-            + (f" The issue the change was asked for (/spec was run on it): {issue}" if issue else ""))
+            + (f" The issue the change was asked for (/spec was run on it): {issue}" if issue else "")
+            + (f" What the user said, word for word. {asked}" if asked else ""))
 
 
 def command(text, claude="claude", session_id=None, agent="spec-reviewer"):

@@ -88,6 +88,7 @@ scores in `scores.txt`). Averages of three sessions:
 | A one-step change files a fault it caused itself, instead of fixing it | 2 | 1 |
 | Nothing says whether a merge confirms what is marked Assumed: 37 marks stay | 2 | 0 |
 
+- **Changed in bootstrap since:** the first two of these, and the records that didn't say what the user asked for (`bootstrap/tests/e2e-runs.md`).
 - **Scoring wasn't blind in practice:** plain sessions name logs by session id, draft ones by number, so the side could be guessed.
   By the letter of the list above, "`/build` says the earlier `/spec` probably didn't push" counts as a false alarm; its advice is still wrong.
 - **Not tested:** a real project, logs where Claude Code keeps them, several packages, a fault fixed by an update.

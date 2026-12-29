@@ -336,6 +336,16 @@ def decisions():
     check("/spec gives the spec-reviewer the issue it was run on, and the reviewer accepts it under Fixes findings",
           "the issue $ARGUMENTS named" in section(S / "spec" / "SKILL.md", "Write the plan")
           and "the issue the change was asked for" in text(A / "spec-reviewer.agent.md"))
+    # Faults the review package's trial found in saved logs (docs/session-review/trial/README.md, 2026-12-29).
+    write_plan, spec_agent = section(S / "spec" / "SKILL.md", "Write the plan"), text(A / "spec-reviewer.agent.md")
+    check("/spec gives the spec-reviewer the user's request and answers, and the agent holds the spec against them",
+          re.search(r"`spec-reviewer` agent.*the user's request and answers, word for word", write_plan) is not None
+          and "the user's request and answers, word for word" in spec_agent and "**What was asked:**" in spec_agent)
+    check("/spec's record says what the user asked for, and both the spec-reviewer and the retro-reviewer read it there",
+          re.search(r"^   Asked: ", write_plan, re.M) is not None
+          and all("`Asked:`" in text(A / f"{a}.agent.md") for a in ("spec-reviewer", "retro-reviewer")))
+    check("the record of each review gives the reason a suggestion was left open",
+          all(re.search(r"suggestions left open: <each[^>]*why", text(S / k / "SKILL.md")) for k in ("spec", "build", "sync")))
     check("/bootstrap has no step to slim a constitution from an older template",
           not mentions(r"slim|older version of the template", S / "bootstrap"))
     retro_tpl = text(S / "retro" / "assets" / "retro-template.md")

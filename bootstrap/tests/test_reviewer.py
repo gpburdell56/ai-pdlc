@@ -186,6 +186,13 @@ class Reviewer(unittest.TestCase):
         self.assertIn("The issue the change was asked for (/spec was run on it): #12 001-slugs:", text)
         self.assertNotIn("The issue the change was asked for", reviewer.prompt(cases["finding-not-open"]))
 
+    def test_a_case_with_what_the_user_asked_gives_it_word_for_word(self):
+        cases = reviewer.cases()
+        text = reviewer.prompt(cases["request-lost"])
+        self.assertIn("What the user said, word for word. The request: slugs must be truncated to at most 50 characters "
+                      "without cutting a word in half\nThe user's answers: none", text)
+        self.assertNotIn("What the user said", reviewer.prompt(cases["complete-change"]))
+
     def test_command_runs_the_agent_read_only_and_isolated(self):
         cmd = reviewer.command("Review this.")
         self.assertEqual(cmd[cmd.index("--agent") + 1], "spec-reviewer")

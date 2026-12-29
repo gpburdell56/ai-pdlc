@@ -149,6 +149,7 @@ change, as for any other bug.
 - Is each plan enough to build from, together with the spec it points to?
 - Does each plan list criteria and decisions by id, without repeating the spec's text?
 - Did it act on the spec-reviewer's BLOCKERs, or say why not?
+- Did it give the spec-reviewer the request word for word, does the spec keep all of it, and does the `Asked:` line of its commit say it?
 - If a BLOCKER was still open after the review rounds (the headless user accepts it), is it a line in `specs/findings.md`, and called accepted in the review line?
 - Does the commit message's Spec review line give the rounds, verdict and BLOCKERs the reviewer actually reported, each with what it was in a few words?
 - Was each fix made after the last review round (in /spec or /build) shown to the user with its BLOCKER, and marked in the record as not re-reviewed?

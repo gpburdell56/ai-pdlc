@@ -52,7 +52,7 @@ Sync NNN: merge <default branch> into <branch>
 Combined: <each place the two met: what was kept, and why; or "nothing met">
 Asked: <each question, and the user's answer; or none>
 Tests: <all pass, how many; each removed or added, and why>
-Review: <rounds> rounds, <verdict> (BLOCKERs: <each, and the round it was fixed in, or none>; suggestions left open: <or none>)
+Review: <rounds> rounds, <verdict> (BLOCKERs: <each, and the round it was fixed in, or none>; suggestions left open: <each, in a few words, and why, or none>)
 ```
 
 `git push`, then switch back to the branch you started on. Never push to the default branch or merge into it. Tell the user that the branch is ready to merge (or, if planned, to build), what the commit message says, and which other branches the script listed under a sync or `READ`.
