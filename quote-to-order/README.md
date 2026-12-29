@@ -6,7 +6,7 @@ From a customer's request to the order at a supplier: requests for quote, compar
 
 | Primitive | Name | What it does |
 | --- | --- | --- |
-| Instructions, always on | `quote-to-order` | The working rules: what a job is worked from, what is marked, what never goes out, who decides, how long notes to colleagues are, and the review. The same in every company; tried once on a job, then changed to cost less, and not run since |
+| Instructions, always on | `quote-to-order` | The working rules: what a job is worked from, what is marked, what never goes out, who decides, how long notes to colleagues are, and the review. The same in every company; tried twice on a job: good results, but still too expensive |
 | Agent | `document-reviewer` | Independent, read-only review of one document before a person approves it: its figures and dates, the company's rules, both languages, what the reader is missing, and claims without a source. Reports one line per finding, with the id of the company's rule |
 
 The working rules call the reviewer for each document that goes out or that the owner decides on, and again after a blocker is fixed, at most twice. A bid and its mail are reviewed together; the note to the sales rep isn't reviewed. You can also ask for it by name, with the document, who reads it, what was asked for, today's date, and where the company's and the job's files are.

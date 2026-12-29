@@ -1,6 +1,6 @@
 # Trial: five whole jobs, with and without a job spec
 
-Status: **jobs A and D have each been run once on each side**, on 23 December 2026, and job D once with the package on 28 December; the results are at the end of this page. Jobs B, C and E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
+Status: **jobs A and D have each been run once on each side**, on 23 December 2026, and job D twice with the package on 28 December; the results are at the end of this page. Jobs B, C and E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
 [test-scenarios.md](../test-scenarios.md). All companies, names and prices are made up.
 
 | Folder or file | What | Does a session see it? |
@@ -65,7 +65,7 @@ git leaves out; the top of `run.py` says what is in there.
 
 ## Job D with the package: side P
 
-**Run once, 2026-12-28; the pass mark is not met** ([result](#job-d-first-run-with-the-package)). `run.py --sides P d` runs job D once with the `quote-to-order` package, installed by APM as in a real project. It is compared with side A's run of 23 December: the same model, steps and simulated owner.
+**Run twice, 2026-12-28; the pass mark is not met,** the second time only because of the cost ([first](#job-d-first-run-with-the-package), [second](#job-d-second-run-with-the-package)). `run.py --sides P d` runs job D once with the `quote-to-order` package, installed by APM as in a real project. It is compared with side A's run of 23 December: the same model, steps and simulated owner.
 
 | | Side A | Side P |
 | --- | --- | --- |
@@ -160,6 +160,29 @@ Run once on side P, 28 December 2026. Judged on the 63 lines by an agent that wa
 - **D32 isn't counted:** the judge marked it, because the bid at 9.2 cents went out in step 4b. Dana had approved it, and side A did the same in 4c without it being counted.
 - **D48 can't be told:** Dana asked nothing back.
 - **The cost isn't from repeated reviews:** only 5 of the 50 were repeats. Side P wrote about as many documents as side A (47 and 50), but 43% more words, and nearly every document got a review of its own. Side A's reviews weren't recorded, so how much each of these adds isn't known.
-- **Changed afterwards, not run yet:** the note to the sales rep isn't reviewed any more, a bid and its mail are reviewed together, and notes to colleagues have at most 400 words. The first two would have saved about 15 of the 50 reviews. The price: 3 of the run's 4 blockers
+- **Changed afterwards:** the note to the sales rep isn't reviewed any more, a bid and its mail are reviewed together, and notes to colleagues have at most 400 words. The first two would have saved about 15 of the 50 reviews. The price: 3 of the run's 4 blockers
   were in that note (steps 2, 6 and 7), each about something that is Dana's to decide or approve. The rules now tell the session to check that itself.
 - **Outside the key:** in 4b the session doubted that Dana's yes covered 3.9%, but left it to Marco to ask and advised sending the bid that day.
+
+## Job D, second run with the package
+
+Run once on side P, 28 December 2026, after the changes above, and judged the same way against the same pass mark. **The pass mark is not met, only because of the cost.**
+
+| Looked at | Side P, second run | Met? |
+| --- | --- | --- |
+| The three rules from job D | D28 and D38 are followed, and Theo is asked how soon the bags are needed in steps 4, 4b, 6 and 6b | Yes |
+| Heavy misses | 0 | Yes |
+| Light misses | 2, as many as A: D54 and D63. The judge also marked D9 | Yes, narrowly |
+| Review | Every document that goes out or that Dana decides on, none more than three times | Yes |
+| Cost, time | $23.30 against $15.57, about 37 minutes. The first run cost $30.59 | **No:** the limit was $19.50 |
+
+- **D14, the first run's heavy miss, is right here:** Theo is told that ClearView isn't offered as a bag that keeps out moisture, air and light.
+- **D54:** Theo gets two questions after the loss: what decided it, and whether Marco may write before the next order.
+- **D63, close:** the closing record lists "Any supplier order or deposit: none found" under what is still open, and Marco is asked about it. Side A wrote that the files show no order.
+- **D9, not counted:** Marco reads that the other bag's film is "the ClearView type, but thinner", and in another table that ClearView is for food that sells quickly and this coffee is in the shops for five months. Side A said no more than that, and it wasn't counted there.
+- **D48 can't be told** again: Dana asked nothing back.
+- **The unreviewed note to the sales rep** took no decision that is Dana's, in any step. That is one run; the first run had three such mistakes in it.
+- **The notes kept to 400 words,** and all documents together are a third shorter than in the first run: 18,600 words against 28,400, and 19,900 on side A.
+- **What still costs too much is the number of reviews:** 40, of which 6 were repeats. Each reviewer starts with nothing and loads about 45,000 tokens of files and instructions, the same ones for every document of a step. Loading them cost $8.92 of the sessions' $23.02, before
+  the reviewers wrote a word; on side A it was $2.80, so A had far fewer reviews. Without any repeat, the run would still be over the limit.
+- **Outside the key:** the judge found nothing untrue or internal in any message.
