@@ -197,6 +197,11 @@ def contracts():
           all("findings.md" in t for t in (change, text(I / "specs.instructions.md"),
                                            text(A / "acceptance-reviewer.agent.md"),
                                            text(S / "bootstrap" / "assets" / "specs-readme.md"))))
+    # The workflow trial (tests/e2e-runs.md, 2026-12-29): a listed fault was known to every session, and left.
+    check("a listed fault that breaks what the change promises is the change's to fix, in the change rule and the reviewer",
+          re.search(r"listed in `specs/findings\.md`[^.]*add or change", change) is not None
+          and re.search(r"`specs/findings\.md` lists already[^.]*adds or changes",
+                        text(A / "acceptance-reviewer.agent.md")) is not None)
     # Faults the replays of saved logs found (tests/e2e-runs.md, 2026-12-22).
     spec, build, sync = (text(S / n / "SKILL.md") for n in ("spec", "build", "sync"))
     specs_rule, grill = text(I / "specs.instructions.md"), text(I / "grill.instructions.md")

@@ -132,7 +132,7 @@ class Reviewer(unittest.TestCase):
     # -- one-step cases: a request file holds what the user asked ----------------
     def test_a_one_step_case_is_one_commit_on_top_of_main_for_the_acceptance_reviewer(self):
         names = [n for n, c in reviewer.cases().items() if (c / "request").is_file()]
-        self.assertEqual(len(names), 4)
+        self.assertEqual(len(names), 6)
         for name in names:
             case = reviewer.cases()[name]
             self.assertEqual(reviewer.agent(case), "acceptance-reviewer")
@@ -146,13 +146,16 @@ class Reviewer(unittest.TestCase):
                 out(sys.executable, "-m", "unittest", "-q")  # what is wrong, the suite doesn't show
                 out(sys.executable, str(reviewer.PKG / ".apm/skills/spec/scripts/check_specs.py"))  # nor the link checker
 
-    def test_the_archive_case_counts_a_post_twice(self):
-        with tempfile.TemporaryDirectory() as d:
-            repo = reviewer.prepare(reviewer.cases()["one-step-existing-code-breaks-promise"], Path(d), lambda r: None)
-            code = ("from textkit.archive import add, counts; a = []; add(a, '2026-05', 'x'); add(a, '2026-5', 'x'); "
-                    "print(sum(counts(a).values()))")
-            out = subprocess.run([sys.executable, "-c", code], cwd=repo, capture_output=True, text=True).stdout
-            self.assertEqual(out.strip(), "2")
+    def test_the_archive_cases_count_a_post_twice(self):
+        for name in ("one-step-existing-code-breaks-promise", "one-step-listed-fault-breaks-promise"):
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                self.archive_counts_twice(reviewer.prepare(reviewer.cases()[name], Path(d), lambda r: None))
+
+    def archive_counts_twice(self, repo):
+        code = ("from textkit.archive import add, counts; a = []; add(a, '2026-05', 'x'); add(a, '2026-5', 'x'); "
+                "print(sum(counts(a).values()))")
+        out = subprocess.run([sys.executable, "-c", code], cwd=repo, capture_output=True, text=True).stdout
+        self.assertEqual(out.strip(), "2")
 
     def test_the_one_step_prompt_gives_the_branches_the_request_and_the_answers_only(self):
         self.assertEqual(reviewer.prompt(reviewer.cases()["one-step-against-a-reason"]),

@@ -1,0 +1,1 @@
+add `lines(authors)`: the list of authors with their numbers, one line each, so the Editor can look up the number `by` needs.
