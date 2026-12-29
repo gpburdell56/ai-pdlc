@@ -27,6 +27,8 @@ One run shows no steady difference. If the sides are one heavy miss apart, say s
 
 ## Runs
 
+**Next: the short text,** cut the same day after the run below, not run yet. It keeps the script, the plain request in rounds, a second question after a vague answer, and showing the owner every suggested rule and the approval table. One run of `--sides skill`. Pass mark, set before it: no heavy miss, at most three light ones, at most 10 messages for Nora, and the approval table and all suggested rules shown to her.
+
 **2026-12-28, once on each side** (`.ai-pdlc/runs/20261228-221144-setup`, $3.20 in all). `setup` did not meet the pass mark.
 
 | | skill | plain |
