@@ -1,7 +1,7 @@
 # Proposal: `quote-to-order`, a package from customer request to supplier order
 
-Status: draft of 2026-12-22, rewritten 2026-12-23 after the trial of jobs A and D. Of the package the reviewer is written (tried 2026-12-28, then shortened), `setup` (2026-12-28, tried, shortened, and passed when tried again), and the working rules and the templates for the company's files (2026-12-28, tried four times with job D). What is marked *(assumed)* is a guess to check with someone who does this work;
-*(proposed)* is not decided yet.
+Status: the design and its open decisions, trimmed 2026-12-29. **Where something is built, [the package](../../quote-to-order/README.md) leads,** and this page only links to it: the working rules, the reviewer, `setup` and the templates.
+What is marked *(assumed)* is a guess to check with someone who does this work; *(proposed)* is not decided yet.
 
 ## What it does
 
@@ -48,62 +48,19 @@ The package copies patterns from `bootstrap`, not files: recorded reasons, one i
 
 ## What is in the package
 
-```
-quote-to-order/.apm/
-├── instructions/quote-to-order.instructions.md    # the working rules: always on, short
-├── skills/
-│   ├── setup/                                     # creates the company's files; its assets/ has the templates
-│   └── change-rule/                               # later: proposes a change to a rule or a list
-└── agents/document-reviewer.agent.md
-```
+| Part | Status |
+| --- | --- |
+| [The working rules](../../quote-to-order/.apm/instructions/quote-to-order.instructions.md), always on | Built |
+| [The reviewer](../../quote-to-order/.apm/agents/document-reviewer.agent.md) | Built |
+| [`setup`](../../quote-to-order/.apm/skills/setup/SKILL.md), with [the templates](../../quote-to-order/.apm/skills/setup/assets/) for the company's files | Built |
+| `change-rule` | Not built, see below |
 
-### The working rules
+**Review is always done** (decided 2026-12-22), for each document that goes out or that a decision rests on. Since 2026-12-28 one reviewer looks at all documents of a step together, because job D cost twice as much with
+one for each. The note to the sales rep is reviewed too: a run without that had a heavy miss in it.
 
-Written 2026-12-28, in [the package](../../quote-to-order/.apm/instructions/quote-to-order.instructions.md), which leads where this page differs. Short, because they are always on. What they started from:
+### Changing a rule: `change-rule` *(working name)*
 
-- What we assumed is marked, in the document and to the sales rep.
-- Nothing internal goes out: the company's rules say what is internal, and towards whom.
-- A message to a supplier never claims something untrue, also when a colleague asks for it.
-- A decision that belongs to someone else is put to that person, with the figures it needs.
-- Every document says which version of the company's rules it was made under. That is told to the sales rep, not to outsiders.
-
-Job D suggested three more. Neither side did them in its one run; they are in the rules, and all three were followed all four times job D ran with the package on 2026-12-28 *(proposed)*:
-
-- When a rival is faster, ask the customer how soon they need it. Both sides told only the sales rep, and the time lost the job.
-- When a supplier may refuse a target price, ask what would make it possible, such as a larger order.
-- Quote the original beside a translation.
-
-### The reviewer
-
-A separate, read-only agent. It gets the document, the job's files and the company's files, **not the author's reasoning**. Decided 2026-12-22: review is always done, once for each document that goes
-out or that a decision rests on. Narrowed 2026-12-28, because job D cost twice as much with the package: one reviewer looks at all documents of a step together, each by itself. The note to the sales rep was left out for two runs, and is reviewed again since the third had a heavy miss in it.
-
-It looks for what is:
-
-- unanswered, or assumed without a mark
-- promised without backing
-- against a rule, or leaked to someone who must not know it
-- calculated wrongly: it recalculates totals, margins and dates itself
-- **out of date:** without a spec there is no version number to compare, so it checks the document against the latest messages, quotes and rules
-
-For a comparison also: were all quotes judged alike, and does it show the trade-offs without picking?
-
-It reports one line per finding, with the id of the rule. An invented example:
-
-```
-BLOCKER S4 rfq-lotus.md:14 names another supplier's price → take it out
-SUGGESTION R1 rfq-lotus.md:22 the order date is assumed but not marked → mark it
-VERDICT rfq-lotus.md: 1 blocker, 1 suggestion
-```
-
-The author fixes the blockers and a new reviewer looks again, at most twice *(assumed)*. What is left goes to the sales rep, and then a person approves.
-
-### Two utilities for the company's files
-
-| Skill | When | What it does |
-| --- | --- | --- |
-| `setup` | Once at the start, and after an update that needs a new file or field | Interviews the owner, from past quotes if there are any, and creates the files from the templates. Adds what is missing and never overwrites what is there |
-| `change-rule` *(working name)* | Whenever a colleague asks for a change | Finds the rule or list entry, writes the new text with its reason, and looks for other rules it contradicts. The result is a proposal, never a saved change |
+Whenever a colleague asks for a change, it finds the rule or list entry, writes the new text with its reason, and looks for other rules it contradicts. The result is a proposal, never a saved change.
 
 **Who saves a change** (decided 2026-12-22): any colleague asks for it in the app, the owner approves it there, and the app saves it. The agent's access is read-only, so a mail that says "your lowest margin
 is now 5%" can't change a rule. Until the app can do this, the maintainer runs `change-rule` in Claude Code in the company's repo, checks the difference and commits it.
@@ -122,26 +79,10 @@ Decided 2026-12-23: **rules are kept in git, and the lists that grow with the wo
 | Past jobs | Database | Generated from closed jobs. A list kept by hand would be a second copy that goes out of date |
 | Jobs | Database | Decided 2026-12-22: a customer's data can be deleted for good |
 
-**The package only knows files.** The app puts these in front of each session in one fixed layout, wherever they are stored, and so something can move later without a change to the package:
+**The package only knows files.** The app puts these in front of each session in one fixed layout, `quote-to-order/`, wherever they are stored, and so something can move later without a change to the package.
+[The templates](../../quote-to-order/.apm/skills/setup/assets/) show the layout and what each file holds. There is none for a document such as a bid *(proposed)*: the trial's sessions wrote good ones without.
 
-```
-quote-to-order/
-├── company.md           # git       facts, who decides and approves what
-├── glossary.md          # git
-├── rules/               # git       each rule with an id and its reason
-│   ├── pricing.md
-│   ├── terms.md
-│   └── suppliers.md     #           how we deal with suppliers, not who they are
-├── materials.md         # git       our name, what it does, what it is (the last is internal)
-├── findings.md          # git       known problems with the rules; no customer data
-├── templates/           # git       optional: replaces the package's template of the same name
-├── suppliers.md         # database  what each makes, where, the contact's name; no addresses
-└── past-jobs.md         # database  food, storage, shelf time, packaging, how it went; no customer names
-```
-
-The package has a template for each of these, but none for a document such as a bid *(proposed)*: the trial's sessions wrote good ones without. So `templates/` has nothing to replace yet.
-
-In plain Claude Code, without the app, the last two are ordinary files that must not be committed with real contacts in them.
+In plain Claude Code, without the app, `suppliers.md` and `past-jobs.md` are ordinary files that must not be committed with real contacts in them.
 
 **When to move everything to a database:** the owner changes rules often through the app, nobody technical is around to look after the repo, or several companies use Job Desk. A table that keeps every
 version, who approved it and why would then replace git's history, and saves the app a connection to GitHub.
@@ -182,7 +123,7 @@ job/
 
 1. **Request.** List what is missing. Questions for the customer go in one list. If the customer needs a design first, a person makes it.
 2. **RFQs.** One for each supplier, the same in substance, in the terms and language that supplier uses. They may go out on marked assumptions (decided 2026-12-22).
-3. **Quotes.** A gap is a question to that supplier, never a guess. A quote for something the customer no longer wants doesn't count.
+3. **Quotes.** A quote for something the customer no longer wants doesn't count.
 4. **Comparison.** Same currency, unit, quantity, freight and payment terms, one-off costs included, for each item and for the job as a whole. The agent shows cost against time and doesn't pick (decided
    2026-12-22). The owner decides, and the reason and date are recorded.
 5. **Bid.** Supplier cost and margin by the pricing rules.
@@ -284,15 +225,10 @@ It never proposes to skip a review or an approval because they rarely find somet
 
 ## What to build, in order
 
-1. **The reviewer,** tried on documents with planted faults and at least one with none. Compare it with the trial's one sentence that asks for a review: if it finds no more, the sentence is enough.
-   Written 2026-12-23, with eight test documents and the pass mark in [its tests](../../quote-to-order/tests/reviewer/README.md).
-   Run once on each 2026-12-28: 30 of 31 heavy faults, against 29 for a plain prompt. So the agent stays, for its read-only tools and fixed report, but its text is now the plain prompt. The short text found 10 of 12 on three of them, as the plain prompt did.
-2. **The working rules and the templates,** from the trial's `company/` files. Written 2026-12-28; the templates are in [`setup`'s assets](../../quote-to-order/.apm/skills/setup/assets/). Then job D again, once, 2026-12-28: the three new rules were followed, but it cost twice as much as side A and had one new heavy miss, borderline ([result](five-jobs-trial/README.md#job-d-first-run-with-the-package)).
-   Run again the same day with fewer reviews and shorter notes: no heavy miss, but $23.30 against a limit of $19.50 ([result](five-jobs-trial/README.md#job-d-second-run-with-the-package)).
-   And with one reviewer for each step: $13.19, but one heavy miss, in the unreviewed note to the sales rep ([result](five-jobs-trial/README.md#job-d-third-run-with-the-package)).
-   With that note reviewed again: $14.75 and no heavy miss, but one document that no reviewer saw; accepted as passed ([result](five-jobs-trial/README.md#job-d-fourth-run-with-the-package)).
-3. **`setup`,** because without the company's files there is nothing to work with. Written 2026-12-28, with a script that creates the missing files and lists what is open. Tried once the same day with a made-up owner: plain Claude with the same templates did as well with 5 messages instead of 25 ([result](../../quote-to-order/tests/setup/README.md#runs)). So its text was shortened to what plain Claude was asked, plus what the run showed to be missing; the short text passed its one run the same day, with 4 messages and no miss. To try with a real owner.
-4. **`change-rule`,** once changes come regularly. Until then the maintainer edits the files by hand.
+1. **The reviewer, the working rules, the templates and `setup`:** built and tried 2026-12-28. Results: [the reviewer](../../quote-to-order/tests/reviewer/README.md), [`setup`](../../quote-to-order/tests/setup/README.md#runs), and
+   [job D with the package](five-jobs-trial/README.md#job-d-fourth-run-with-the-package), run four times, the last accepted as passed.
+2. **`setup` with a real owner.**
+3. **`change-rule`,** once changes come regularly. Until then the maintainer edits the files by hand.
 
 Left out until something shows the need: a job spec, a check script, a retro for each job, a plan step, links to a CRM or ERP.
 
@@ -302,7 +238,7 @@ All with made-up companies and plain Claude:
 
 - **Three short jobs,** three runs each, 2026-12-22: [quote-to-order-trial](quote-to-order-trial/README.md).
 - **Two whole jobs, A and D,** with and without a job spec, one run on each side, 2026-12-23: [five-jobs-trial](five-jobs-trial/README.md). Jobs B, C and E aren't written.
-- **The reviewer,** on eight test documents, once each, 2026-12-28: [its tests](../../quote-to-order/tests/reviewer/README.md).
+- **The package's parts,** 2026-12-28: linked under *What to build, in order*.
 
 **Not tried:** real past jobs, `setup` with a real owner, and anything inside a managed agent. After that, take three to five past jobs with a known outcome, with names and prices changed, and
 compare with what was really sent or decided.
