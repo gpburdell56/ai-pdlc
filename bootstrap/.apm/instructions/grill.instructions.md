@@ -30,4 +30,4 @@ Before writing, list the branches you closed and the ones you deferred in a few 
 
 ## Headless runs
 
-When nobody can answer (a headless or non-interactive run), don't wait and don't loop. Settle each branch with its recommended answer, write it the same way, marked **Assumed (headless)**, and keep going until no branch is open. The exception is a branch that would go against a recorded reason: it is never settled by assumption (`.claude/rules/change.md`).
+When nobody can answer (a headless or non-interactive run), don't wait and don't loop. Settle each branch with its recommended answer, write it the same way, marked **Assumed (headless)**, and keep going until no branch is open. The exception is a branch that would go against a recorded reason, or change what an existing glossary entry means: it is never settled by assumption. Leave what it would change as it is, do any safe part of the request, and say what must be known to do the rest (`.claude/rules/change.md`).
