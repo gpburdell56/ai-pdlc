@@ -103,7 +103,7 @@ class Session:
         except (ValueError, StopIteration):
             d = {"is_error": True}
         (self.saved / f"{self.count:02}-{self.name}.json").write_text(raw)
-        self.cost += d.get("total_cost_usd") or 0
+        self.cost = max(self.cost, d.get("total_cost_usd") or 0)  # a continued session gives its running total
         self.minutes += (d.get("duration_ms") or 0) / 60000
         self.refused += len(d.get("permission_denials") or [])
         return d
@@ -131,14 +131,24 @@ def checks(folder):
     }
 
 
+def sessions(folder, away, model, saved):
+    """The two that talk: who sets up, and the owner."""
+    setup = Session(folder, model, saved, "setup", "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Glob", "Grep", "Bash(ls:*)")
+    owner = Session(away, model, saved, "owner", "--tools", "Read", "--json-schema", json.dumps(SCHEMA))
+    return setup, owner
+
+
 def run(side, rep, model, results):
     saved = results / f"{side}.{rep}"
     saved.mkdir()
     folder, away = Path(tempfile.mkdtemp(prefix="larkspur-")), Path(tempfile.mkdtemp(prefix="owner-"))
     prepare(side, folder)
-    setup = Session(folder, model, saved, "setup", "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Glob", "Grep", "Bash(ls:*)")
-    owner = Session(away, model, saved, "owner", "--tools", "Read", "--json-schema", json.dumps(SCHEMA))
-    talk, asked, ended, text = [], [], "too many messages", OPENING[side]
+    return converse(*sessions(folder, away, model, saved), [], [], OPENING[side], results)
+
+
+def converse(setup, owner, talk, asked, text, results):
+    """Let them take turns, from Nora's next message on, until the setup is done. Then save everything."""
+    folder, saved, ended = setup.folder, setup.saved, "too many messages"
     while setup.count < MOST_MESSAGES:
         talk.append(("Nora", text))
         d = setup.say(text)

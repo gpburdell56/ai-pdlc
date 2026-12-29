@@ -231,6 +231,7 @@ import json, pathlib, subprocess, sys
 args = sys.argv[1:]
 d = {"type": "result", "is_error": False, "total_cost_usd": 0.5, "duration_ms": 60000, "result": "x"}
 again = "--resume" in args
+d["total_cost_usd"] = 1.0 if again else 0.5  # the running total, as claude gives it
 if "--json-schema" in args:
     assert again or "Nora Lindqvist" in args[1]
     d["structured_output"] = {"reply": "around 25", "asked": ["N3"], "finished": again}

@@ -1,6 +1,6 @@
 # Proposal: `quote-to-order`, a package from customer request to supplier order
 
-Status: draft of 2026-12-22, rewritten 2026-12-23 after the trial of jobs A and D. Of the package the reviewer is written (tried 2026-12-28, then shortened), `setup` (2026-12-28, not tried), and the working rules and the templates for the company's files (2026-12-28, tried four times with job D). What is marked *(assumed)* is a guess to check with someone who does this work;
+Status: draft of 2026-12-22, rewritten 2026-12-23 after the trial of jobs A and D. Of the package the reviewer is written (tried 2026-12-28, then shortened), `setup` (2026-12-28, tried once, to be shortened), and the working rules and the templates for the company's files (2026-12-28, tried four times with job D). What is marked *(assumed)* is a guess to check with someone who does this work;
 *(proposed)* is not decided yet.
 
 ## What it does
@@ -291,7 +291,7 @@ It never proposes to skip a review or an approval because they rarely find somet
    Run again the same day with fewer reviews and shorter notes: no heavy miss, but $23.30 against a limit of $19.50 ([result](five-jobs-trial/README.md#job-d-second-run-with-the-package)).
    And with one reviewer for each step: $13.19, but one heavy miss, in the unreviewed note to the sales rep ([result](five-jobs-trial/README.md#job-d-third-run-with-the-package)).
    With that note reviewed again: $14.75 and no heavy miss, but one document that no reviewer saw; accepted as passed ([result](five-jobs-trial/README.md#job-d-fourth-run-with-the-package)).
-3. **`setup`,** because without the company's files there is nothing to work with. Written 2026-12-28, with a script that creates the missing files and lists what is open; not tried with a model. To try with a real owner.
+3. **`setup`,** because without the company's files there is nothing to work with. Written 2026-12-28, with a script that creates the missing files and lists what is open. Tried once the same day with a made-up owner: plain Claude with the same templates did as well with 5 messages instead of 25 ([result](../../quote-to-order/tests/setup/README.md#runs)). To try with a real owner.
 4. **`change-rule`,** once changes come regularly. Until then the maintainer edits the files by hand.
 
 Left out until something shows the need: a job spec, a check script, a retro for each job, a plan step, links to a CRM or ERP.
