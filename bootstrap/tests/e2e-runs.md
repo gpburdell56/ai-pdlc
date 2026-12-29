@@ -7,6 +7,17 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, `one-step-merge` again on `4398e0f`** (the package as on 6463584; Opus 5.6; local): 10/13, 3m, 0 blocked calls. All `.out`
+  files and the merge step's tool calls read. The same three misses, for the same reason: **/sync stopped again, over the same clash.**
+  - Main now had the Slug change, and the open branch the 200-byte cap. Its D7 again rests on a Slug of at most 50 characters. It changed
+    nothing, measured the effect with a script, and asked one question with a recommendation and the full request.
+  - **Stopping looks right:** the two runs recommend opposite answers (cap every name; cap File Names only), so it is a real choice, and
+    215c961 made it for the user. The text says to stop there, before the cut and after it.
+  - **Not settled:** whether the shorter text made the difference. It is two stops against one merge, and the branches differ each time.
+  - **The scenario no longer reaches the merge.** Any limit over 50 characters can pass 200 bytes, so the File Name change adds the cap
+    and the merge has something to decide. Limits under 50 would conflict in git with nothing to ask. A merge with git conflicts is still
+    not run with the shorter text.
+
 - **2026-12-29, the four runs on `6463584`**: `one-step-merge`, `quiet.py`, `unconfirmed-choice` and `glossary-meaning`
   (Opus 5.6; local, all at the same time, so compare tokens before minutes). 0 blocked calls. All `.out` files, tool calls and
   /sync records read. They test the two entries below and `02a9be9`.
