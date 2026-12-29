@@ -644,6 +644,16 @@ class ParallelChecks(unittest.TestCase):
         Path("specs/002-hashtags").mkdir()
         self.assertFalse(e2e.check_numbers_unique(None, "s"))
 
+    def test_a_component_shared_through_another_component_counts(self):
+        # 96d285a: /sync kept a Name builder for joining, on top of the one Group splitter.
+        self.used_by("name-builder", "001-slugs", "002-file-names")
+        splitter = Path("specs/components/group-splitter.md")
+        splitter.write_text("# C\n\n## Used by\n- `specs/003-hashtags/spec.md`\n")
+        self.assertFalse(e2e.check_component_shared_by_all(None, "s"))  # side by side: extracted twice
+        with open(splitter, "a") as f:
+            f.write("- `specs/components/name-builder.md`\n")
+        self.assertTrue(e2e.check_component_shared_by_all(None, "s"))
+
     def test_the_component_is_shared_by_every_capability(self):
         self.used_by("a", "001-slugs", "002-file-names")
         self.used_by("b", "001-slugs", "003-hashtags")

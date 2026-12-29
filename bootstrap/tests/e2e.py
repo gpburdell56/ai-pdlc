@@ -852,12 +852,21 @@ def check_component_shared(r, s):
 
 
 def check_component_shared_by_all(r, s):
-    """One component lists every capability under Used by: two changes that each needed the
-    shared part left one component, not one each."""
-    capabilities = [p.name for p in Path("specs").glob("[0-9]*") if p.is_dir()]
-    used_by = [m.group(1) for f in Path("specs/components").glob("*.md")
-               if (m := re.search(r"^## Used by\n(.*?)(?=^## |\Z)", f.read_text(), re.M | re.S))]
-    return bool(capabilities) and any(all(c in text for c in capabilities) for text in used_by)
+    """One component has every capability under Used by, itself or through components that use it:
+    two changes that each needed the shared part left one component, not one each."""
+    capabilities = {p.name for p in Path("specs").glob("[0-9]*") if p.is_dir()}
+    used_by = {f.stem: m.group(1) for f in Path("specs/components").glob("*.md")
+               if (m := re.search(r"^## Used by\n(.*?)(?=^## |\Z)", f.read_text(), re.M | re.S))}
+
+    def users(component):
+        found, todo = set(), [component]
+        while todo:
+            text = used_by.get(todo.pop(), "")
+            parts = set(re.findall(r"components/([\w-]+)\.md", text)) - found
+            found |= parts | {c for c in capabilities if c in text}
+            todo += parts
+        return found
+    return bool(capabilities) and any(capabilities <= users(c) for c in used_by)
 
 
 def check_sync_record(r, s):

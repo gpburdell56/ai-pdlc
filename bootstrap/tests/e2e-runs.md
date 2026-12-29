@@ -7,6 +7,25 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, `96d285a local jobs2 parallel-capabilities`** (first run of the scenario with the shorter /sync, and first run with
+  earlier runs' tags hidden; Opus 5.6): 16/17, 9m, 0 blocked calls, 1 script on the fly (`probe.py`). All `.out` files, the sync step's tool
+  calls and record, and the merged specs and code read.
+  - **Confirmed, a taken number:** both /spec runs took 002. /sync moved File names to 003, kept the branch's name, and changed the number
+    wherever it stood.
+  - **Confirmed, one rule in two components:** main had a Group splitter, the branch a Name builder that split, joined and shortened.
+    The splitting is now only in the Group splitter; the Name builder stays for the rest and uses it. That changes no guarantee, so it
+    asked nothing, rightly. The glossary has both sides' entries, in main's term **Group**. One review, no BLOCKERs.
+  - **Tried by hand on main:** 63 tests pass; `Café & crème` gives `café-crème`, `Café_crème` and `#CaféCrème`, `Con` gives `Con_`.
+  - **The miss was the check's:** `component-shared-by-all` looked for one component that names every capability itself, and File names
+    reach the Group splitter through the Name builder. Fixed: it follows components too, and passes on this run's final state.
+    The store got no tag for this scenario; nothing starts from it.
+  - **Confirmed, the tags are hidden:** the sync step ran `git log --oneline --graph --all` and saw only its own history and this run's work.
+  - **Seen, the shorter /sync:** it opened `pdlc.md` by itself, though its text no longer asks for it. Once, so nothing changed.
+  - **Seen again:** both /build runs saw the other branch in their first seconds and built anyway; both sent the user to /sync at the end.
+  - **Cost of the sync step:** 2.5 minutes, 20.3k output tokens. 8ece6c0 took another path, so there is nothing to compare it with.
+  - **Still not run with the shorter text:** a change made again (whether /sync has to depends on the components the two /spec runs
+    happen to write), and a BLOCKER in a merge's review.
+
 - **2026-12-29, `one-step-merge` with limits under 50** (labelled `d8cd3de+changes`: `1137e68`, committed during the run; the
   package as on 6463584; Opus 5.6; local): 13/13, 3m, 0 blocked calls, no script on the fly. All `.out` files, the merge step's
   tool calls, its record and the merged code read.

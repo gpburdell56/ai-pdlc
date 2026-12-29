@@ -116,7 +116,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `retro-committed` | The retro reached main as the message of a `Retro NNN:` commit with a Lessons section, which changes no file but `specs/findings.md` and `specs/constitution.md`. | The retro, /build's last step, writes the change's lessons down for a human to review, in its pull request. |
 | `retro-length` | Each retro is short (`Short retro: …`) when its change's records show no BLOCKERs and it added no line to `specs/findings.md`, and full otherwise. A full retro of a clean change passes if its Painful line holds an answer. | A clean change has nothing to look back on; a change that had trouble must not lose its full retro. |
 | `component-shared` | A component spec lists 001 and 002 under Used by. | `/spec` extracted the shared part, unprompted, and it knows who depends on it. |
-| `component-shared-by-all` | One component spec lists every capability under Used by. | Two changes that each extract the same shared part must leave one component, not one each. |
+| `component-shared-by-all` | One component spec lists every capability under Used by, itself or through a component that uses it. | Two changes that each extract the same shared part must leave one component, not one each. |
 | `numbers-unique` | No two capability folders share a number. | Two sessions that start together both take the next free number, and git merges the two folders without a conflict. |
 | `specs-valid` | `check_specs.py` finds no error in the specs on main after the last merge. | Specs that were each valid on their own branch can contradict each other once merged. |
 | `glossary` | The glossary has more than two entries. | `/spec` records the domain's terms as it meets them. |
