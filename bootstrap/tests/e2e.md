@@ -61,6 +61,8 @@ full run has pushed the tag they start from:
 | [parallel-capabilities](scenarios/13-parallel-capabilities.md) | Two people start a new capability at the same moment, in two clones; both need the same shared part and take the same number |
 | [parallel-component](scenarios/14-parallel-component.md) | Two people change different capabilities at the same moment, and both changes rewrite one component |
 | [one-step-merge](scenarios/16-one-step-merge.md) | The same two changes to one component in plain words, and "merge main into this branch", which should follow /sync |
+| [unconfirmed-choice](scenarios/17-unconfirmed-choice.md) | A request in plain words that leaves a choice open: the choice made for the user is a marked decision |
+| [glossary-meaning](scenarios/18-glossary-meaning.md) | A headless `/spec` whose request needs a glossary entry to mean something else: it leaves the entry, and does the safe half |
 | [grounding](scenarios/12-grounding.md) | /spec on a project whose glossary has no entries (`empties: glossary`): a short grounding interview adds the terms the change uses |
 
 A scenario with `side by side: 1+2` runs those steps at the same time, each in its own
@@ -71,7 +73,8 @@ branch a step left (`{branch 1}`), or the built branch the script couldn't merge
 
 A request without a command is a change in plain words, and its step is named `<n>-change`.
 Its session is told that nobody can answer, but not to choose an answer itself and go on, as
-the skills' steps are: what to do then is part of the `change` rule. A step listed under
+the skills' steps are: what to do then is part of the `change` rule. A step with a command gets
+that same note when its scenario lists it under `nobody answers`. A step listed under
 `changes nothing` must leave the project as it was.
 
 ## Checks
@@ -93,6 +96,8 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `spec-changed` | The scenario changed a spec on main. | A change with no plan still has to be made and handed over. |
 | `one-review` | Each step that changed something had exactly one review with a verdict, by the acceptance-reviewer, and none by the spec-reviewer. A merge asked for in plain words had at least one. | One independent review at the end is all a one-step change gets, so it must run; a second round is what the two-step route is for. |
 | `nothing-changed` | The steps under `changes nothing` changed no file on any branch, except `specs/findings.md`. | A request against a recorded reason is a question for the user; with nobody to answer, a change on a branch already breaks the rule. |
+| `choice-marked` | The scenario left main a new or changed Decision marked **Assumed…**. | A choice only the hand-over calls the user's to confirm reads as settled to every later session. |
+| `glossary-kept` | Every glossary entry from before the scenario has the same definition on main and on every unmerged branch; new entries and dropped **Assumed** marks are fine. | An entry holds for every spec that uses it, so its meaning changes only when a person confirms it. |
 | `finding-settled` | A line that one merged change added to `specs/findings.md` was deleted by a later one. | A problem left for later is worth writing down only if the next session finds it, and its line must not outlive it. |
 | `spec-sections` | Every capability spec has a User journey and an Implementation section. | The template's sections are filled in, not dropped. |
 | `plan-removed` | Every plan the scenario committed has a `Plan: removed <the same path>` record on main, and main has no `specs/plans/*.md`. | Work reaches `main` only through a reviewed pull request, and a plan never outlives its build. |

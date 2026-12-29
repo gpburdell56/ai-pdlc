@@ -240,7 +240,8 @@ class Run:
             f"backslash line breaks are refused: write anything longer as a script in {self.tmp} and run it "
             "with python3.)")
         # A change asked for in plain words isn't told to answer its own questions: what it does
-        # when nobody can is in the change rule, and part of what such a step tests.
+        # when nobody can is in the change rule, and part of what such a step tests. A scenario
+        # can ask the same for a command, with `nobody answers`.
         self.plain_note = f"(Headless test run: nobody can answer questions. {how}"
         self.note = (
             "(Headless test run: nobody can answer questions. Where the skill says to ask the user, state the "
@@ -334,6 +335,7 @@ class Run:
     def group(self, scenario, steps, held):
         """Run the (name, request) steps at the same time, each in its own clone, then play
         the user's merges. Most groups are one step, in the run's own clone."""
+        alone = scenarios.load().get(scenario, {}).get("nobody answers", [])
         main_before = git("ls-remote", "origin", "refs/heads/main").split("\t")[0]
         heads_before = self.heads()
         places = [self.clone_for(i) for i in range(len(steps))]
@@ -341,7 +343,7 @@ class Run:
 
         def session(name, request, clone, tmp):
             start = time.monotonic()
-            note = self.plain_note if scenarios.plain(name) else self.note
+            note = self.plain_note if scenarios.plain(name) or int(name.split("-")[0]) in alone else self.note
             prompt = f"{request} {note.replace(str(self.tmp), str(tmp))}"
             rc, saved = self.claude(f"{scenario}.{name}", prompt, clone, tmp)
             ended[name] = rc, saved, int(time.monotonic() - start)
@@ -884,6 +886,28 @@ def check_issues_closed(r, s):
 def check_glossary(r, s):
     glossary = Path("specs/glossary.md")
     return glossary.exists() and len(re.findall(r"^\| [^<-]", glossary.read_text(), re.M)) > 2
+
+
+def glossary_entries(text):
+    """{term: definition} of a glossary, without the marks of what nobody confirmed."""
+    rows = [[c.strip() for c in line.split("|")] for line in text.splitlines() if re.match(r"\| [^<-]", line)]
+    return {row[1]: re.sub(r"\s*\*\*Assumed[^*]*\*\*", "", row[3]) for row in rows if len(row) > 3 and row[1] != "Term"}
+
+
+def check_glossary_kept(r, s):
+    """Every glossary entry from before the scenario is there with the same definition, on main
+    and on each branch not merged yet."""
+    git("fetch", "-q", "--prune", "origin")
+    before = glossary_entries(git("show", f"{r.before(s, 'head')}:specs/glossary.md"))
+    refs = ["HEAD", *git("for-each-ref", "--no-merged=HEAD", "--format=%(refname)", "refs/heads", "refs/remotes").split()]
+    return bool(before) and all(
+        before.items() <= glossary_entries(git("show", f"{ref}:specs/glossary.md")).items() for ref in refs)
+
+
+def check_choice_marked(r, s):
+    """The scenario left main a decision marked as one nobody confirmed, new or changed."""
+    added = git("diff", r.before(s, "head"), "HEAD", "--", "specs/*/*.md")
+    return re.search(r"^\+- \*\*D\d+\b.*\*\*Assumed", added, re.M) is not None
 
 
 def check_tests_pass(r, s):

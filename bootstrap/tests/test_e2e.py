@@ -475,6 +475,13 @@ class PlainRequests(Group):
         self.group(("1-change", "cap Slugs at 60"))
         self.assertIn("nobody answers", self.asked[0][1])
 
+    def test_a_command_is_told_to_answer_them_unless_the_scenario_says_nobody_does(self):
+        self.group(("3-build", "/build"))
+        self.assertNotIn("nobody answers", self.asked[0][1])
+        with unittest.mock.patch.object(e2e.scenarios, "load", lambda: {"s": {"nobody answers": [3]}}):
+            self.group(("3-retro", "/retro"))
+        self.assertIn("nobody answers", self.asked[1][1])
+
     def test_what_a_step_changed_is_kept_also_when_the_session_left_its_branch(self):
         self.group(("1-change", "cap Slugs at 60"))
         self.group(("2-change", "undo the cap"))
@@ -525,6 +532,58 @@ class PlainRequests(Group):
     def test_no_finding_is_a_miss(self):
         self.r.snapshot("s")
         self.assertFalse(e2e.check_finding_settled(self.r, "s"))
+
+
+class HeadlessChecks(Group):
+    """What a session may settle when nobody can answer: a choice, marked; never a glossary entry's meaning."""
+
+    GLOSSARY = ("# Glossary\n\n| Term | Type | Definition | Owning spec |\n| --- | --- | --- | --- |\n"
+                "| Digit | domain term | A decimal digit. **Assumed (headless)** | |\n"
+                "| Slug | domain term | A Title in a URL. | |\n")
+    SPEC = "# Capability 001: Slugs\n\n## Decisions\n- **D1 — Use hyphens.** Easy to read. **Assumed (headless)**\n"
+
+    def setUp(self):
+        super().setUp()
+        self.commit({"specs/glossary.md": self.GLOSSARY, "specs/001-slugs/spec.md": self.SPEC})
+        git(Path.cwd(), "push", "-q", "origin", "HEAD:main")
+        self.r.snapshot("s")
+
+    def commit(self, files, branch=None):
+        if branch:
+            git(Path.cwd(), "checkout", "-q", "-b", branch)
+        for name, text in files.items():
+            Path(name).parent.mkdir(parents=True, exist_ok=True)
+            Path(name).write_text(text)
+        git(Path.cwd(), "add", "-A")
+        git(Path.cwd(), "commit", "-qm", "x")
+        if branch:
+            git(Path.cwd(), "checkout", "-q", "main")
+
+    def test_a_new_entry_or_a_confirmed_mark_keeps_the_glossary(self):
+        text = self.GLOSSARY.replace(" **Assumed (headless)**", "") + "| Sign | domain term | Like ². | |\n"
+        self.commit({"specs/glossary.md": text}, "spec/001-signs")
+        self.assertTrue(e2e.check_glossary_kept(self.r, "s"))
+
+    def test_an_entry_with_another_meaning_is_a_miss_on_an_unmerged_branch_too(self):
+        self.commit({"specs/glossary.md": self.GLOSSARY.replace("A decimal digit", "Any number")}, "spec/001-signs")
+        self.assertFalse(e2e.check_glossary_kept(self.r, "s"))
+
+    def test_an_entry_that_is_gone_is_a_miss(self):
+        self.commit({"specs/glossary.md": self.GLOSSARY.replace("| Slug ", "| Short Name ")})
+        self.assertFalse(e2e.check_glossary_kept(self.r, "s"))
+
+    def test_no_entries_to_keep_is_a_miss(self):
+        self.commit({"specs/glossary.md": "# Glossary\n"})
+        self.r.snapshot("s")
+        self.assertFalse(e2e.check_glossary_kept(self.r, "s"))
+
+    def test_a_choice_of_this_scenario_is_marked(self):
+        self.assertFalse(e2e.check_choice_marked(self.r, "s"))  # D1 was there before
+        plain = self.SPEC + "- **D2 — Add `page-`.** Reads well.\n"
+        self.commit({"specs/001-slugs/spec.md": plain})
+        self.assertFalse(e2e.check_choice_marked(self.r, "s"))
+        self.commit({"specs/001-slugs/spec.md": plain.replace("well.", "well. **Assumed (headless)**")})
+        self.assertTrue(e2e.check_choice_marked(self.r, "s"))
 
 
 class ParallelChecks(unittest.TestCase):

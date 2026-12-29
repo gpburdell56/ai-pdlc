@@ -7,6 +7,12 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, two scenarios for what a session settles when nobody can answer** (after `02a9be9`). `unconfirmed-choice` tests
+  the entry below; `glossary-meaning` tests that a headless /spec leaves the meaning of a glossary entry alone. New checks
+  `choice-marked` and `glossary-kept`. A scenario can now give a command the note that plain requests get (`nobody answers`):
+  the usual note tells /spec to choose answers and take confirmations as given, which would have confirmed the entry.
+  **Not run with a model.** Both start from `shared-component` and are outside the full run.
+
 - **2026-12-22, choices nobody confirmed in a one-step change** (after 0.3.0). Three saved changes told the user about a choice
   they had not marked as assumed: `one-step.1` on 73f5c58, `one-step-merge.2` on 215c961 and `first-day-3` of the later.py run on
   d5d5b11. Read from the hand-overs only, not a full count. The change rule now asks for the mark, in step 3 and again at the

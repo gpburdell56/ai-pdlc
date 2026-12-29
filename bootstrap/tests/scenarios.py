@@ -13,6 +13,9 @@ A scenario file is named NN-name.md. Its front matter holds what the run reads:
     changes nothing: 3                    steps whose request must leave specs, tests and code as
                                           they were, such as one against a recorded reason; only
                                           specs/findings.md may change (optional)
+    nobody answers: 1                     steps with a command whose session isn't told to choose
+                                          an answer itself and take every confirmation as given,
+                                          as a change in plain words never is (optional)
     side by side: 1+2, 3+4                steps that run at the same time, each in its own
                                           clone, as two people would work; the script plays
                                           the user's merges once all of them end (optional)
@@ -46,7 +49,7 @@ from pathlib import Path
 
 DIR = Path(__file__).resolve().parent / "scenarios"
 EMPTIES = ("glossary",)
-STEP_LISTS = ("held merges", "changes nothing")  # fields that list step numbers
+STEP_LISTS = ("held merges", "changes nothing", "nobody answers")  # fields that list step numbers
 PLAIN = "change"
 SECTIONS = ("## Why", "## Requests", "## What to look for")
 ISSUE = re.compile(r"^(\d+)\.\s+\*\*(.+?)\*\*\s*(?:\((\w[\w-]*)\)\s*)?(.*)$", re.M)
