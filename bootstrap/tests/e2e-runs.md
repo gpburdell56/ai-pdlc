@@ -7,6 +7,26 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, onestep's three histories a third time, on `3655bdd`** (the one-step review answers for every line of `specs/findings.md`
+  with a `LISTED` line; part 1 only, folder `20261229-141935-workflow-trial-3655bdd`; Opus 5.6; none failed). All `.out` files, the
+  finding lines of all 15 reviews and the final findings read.
+  - **The double charge: 3 of 3** (0 of 3, then 1 of 3). The review raised it from the list each time, and the session fixed it with a test.
+    Two histories read `2027-6` as `2027-06`, stored invoices included; the third refuses it. The planted bug is 3 of 3 again, the
+    other five checks and the tests 3 of 3, one review for each change, no slips.
+  - **By the trial's table it is now the last row: keep the package as it is.** Plain and workflow fixed it in 0 of 3 each. But the package
+    was changed twice for this bug, and the sides ran on different commits, so this shows the fix works, not how it does on a new bug.
+  - **The cause was not the list's length**, as the entry below supposed: a case with seven lines passed 3 of 3 with the old reviewer (and
+    4 of 4 when its goal was worded around the fault), so it was dropped. Replaying the old reviewer on the saved `prorate` changes: it
+    raised the double charge 3 of 5 times in history-2, where another listed fault came first, and 0 of 5 in history-3, whose goal is
+    about one Invoice and whose non-goals leave out who gets one. The new reviewer: 5 of 5 and 5 of 5.
+  - **No false alarms on the list:** each line marked "breaks" was a real one; every other line got "no" with a reason that fits.
+    Assumed decisions that name a case are respected.
+  - **Cost of part 1 without /bootstrap:** 337k output tokens, against 328k and 273k.
+  - **Reviewer cases:** 15 of 15 acceptance-reviewer cases. `one-step-clean` is blocked 1 time in 10 by the old and the new reviewer
+    alike, over accented letters.
+  - **Seen, not new:** two of three sessions wrote the user's "always pass the date in" into the constitution without showing the wording
+    first, and said so; the third asked.
+
 - **2026-12-29, onestep's three histories again on `aa2d759`** (a listed fault that breaks what the change promises is the change's to
   fix; part 1 only, in a folder of its own, `20261229-112722-workflow-trial-aa2d759`; Opus 5.6; none failed). All `.out` files, reviews and
   findings read.
