@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The fast checks: the form of the working rules, the templates and the reviewer, the test documents and their figures, the test runner with a stand-in for claude, and what APM installs.
+"""The fast checks: the form of the working rules, the templates and the reviewer, setup's script, the test documents and their figures, the test runner with a stand-in for claude, and what APM installs.
 
 They run no model. Whether the reviewer finds what it should is tested by tests/reviewer.py.
 
@@ -20,7 +20,8 @@ import reviewer  # noqa: E402
 
 PKG, DATA = reviewer.PKG, reviewer.DATA
 RULES = PKG / ".apm" / "instructions" / "quote-to-order.instructions.md"
-TEMPLATES = PKG / ".apm" / "skills" / "setup" / "assets"
+SETUP = PKG / ".apm" / "skills" / "setup"
+TEMPLATES = SETUP / "assets"
 TEST_COMPANY = r"tidewell|lotus|mekong|golden carp|cascade|harbor|cobalt|dana|marco|rosa|theo|crispguard|clearview"
 fails = 0
 
@@ -67,6 +68,46 @@ def templates():
           and "`[fill in: …]`" in RULES.read_text())
     check("the approval table names the two roles only", lambda: set(re.findall(r"^\| .* \| (.*?)(?:, .*)? \|$", texts["company.md"].split("## Who approves what")[1], re.M))
           == {"Who approves", "---", "Sales rep", "Owner"})
+
+
+def setup():
+    print("== the setup skill and its script")
+    skill, command = (SETUP / "SKILL.md").read_text(), "python3 .claude/skills/setup/scripts/company_files.py"
+    check("name matches the folder, and only the user starts it", "\nname: setup\n" in skill and "\ndisable-model-invocation: true\n" in skill)
+    check("allows the script's command as the steps write it", f"\nallowed-tools: Bash({command})\n" in skill and f"`{command}`" in skill.split("---", 2)[2])
+    check("nothing of the test's company in it", not re.search(TEST_COMPANY, skill, re.I))
+    check("the README names it", "`setup`" in (PKG / "README.md").read_text())
+    names = sorted(str(f.relative_to(TEMPLATES)) for f in TEMPLATES.rglob("*") if f.is_file())
+    with tempfile.TemporaryDirectory() as d:
+        files = Path(d) / "quote-to-order"
+        def run():
+            r = subprocess.run([sys.executable, str(SETUP / "scripts" / "company_files.py")], cwd=d, capture_output=True, text=True)
+            return r.stdout if r.returncode == 0 else f"exit {r.returncode}: {r.stderr}"
+        subprocess.run(["git", "init", "-q"], cwd=d, check=True)
+        first = run()
+        check("creates every file from its template", lambda: all((files / n).read_text() == (TEMPLATES / n).read_text() for n in names)
+              and all(f"CREATED quote-to-order/{n}\n" in first for n in names))
+        marks = sum((TEMPLATES / n).read_text().count("[fill in: ") for n in names)
+        check("lists every open mark with its line", first.count("\nOPEN ") == marks and "OPEN quote-to-order/company.md:5 " in first)
+        ignored = lambda n: subprocess.run(["git", "check-ignore", "-q", f"quote-to-order/{n}"], cwd=d).returncode == 0
+        check("keeps the two lists with real people and jobs out of git, and only those", lambda: [n for n in names if ignored(n)] == ["past-jobs.md", "suppliers.md"])
+        second = run()
+        check("a second run creates nothing", "CREATED" not in second and second.count("\nOPEN ") + second.startswith("OPEN ") == marks)
+        # The company's own text, with a rule and a section that a newer template has and it doesn't
+        own = "# Pricing\n\n## Margin\n\n- **P1** The target margin is 30%. *Why:* ours\n- **P2** Not used. *Why:* no floor\n"
+        (files / "rules" / "pricing.md").write_text(own)
+        (files / "glossary.md").unlink()
+        third = run()
+        check("never changes a file that is there, and creates one that is missing",
+              (files / "rules" / "pricing.md").read_text() == own and "CREATED quote-to-order/glossary.md" in third and third.count("CREATED") == 1)
+        check("names what a template has and the file doesn't", "MISSING quote-to-order/rules/pricing.md: P3\n" in third
+              and "MISSING quote-to-order/rules/pricing.md: ## Landed cost\n" in third)
+        check("a rule kept as \"Not used\" isn't missing", "pricing.md: P2" not in third and "pricing.md: P1" not in third)
+        for n in names:
+            (files / n).write_text(re.sub(r"\[fill in: [^\]]*\]", "x", (TEMPLATES / n).read_text()))
+        check("says so when nothing is open, and what is next", lambda: "OPEN" not in (last := run()) and "MISSING" not in last and "NEXT" in last)
+        subprocess.run(["git", "add", "-f", "quote-to-order/suppliers.md"], cwd=d, check=True)
+        check("warns when git already has one of the two lists", "TRACKED quote-to-order/suppliers.md" in run())
 
 
 def agent():
@@ -193,12 +234,13 @@ def install():
             run("apm", "init", "-y")
             run("apm", "install", str(PKG), "--target", "claude")
             return sorted(str(f.relative_to(d)) for f in (Path(d) / ".claude").rglob("*") if f.is_file()) == [
-                ".claude/agents/document-reviewer.md", ".claude/rules/quote-to-order.md"]
-        check("the reviewer in .claude/agents/, the working rules in .claude/rules/, and nothing else", arrives)
+                ".claude/agents/document-reviewer.md", ".claude/rules/quote-to-order.md",
+                *sorted(f".claude/skills/setup/{f.relative_to(SETUP)}" for f in SETUP.rglob("*") if f.is_file())]
+        check("the reviewer in .claude/agents/, the working rules in .claude/rules/, setup with its templates in .claude/skills/, and nothing else", arrives)
 
 
 if __name__ == "__main__":
-    for part in (rules, templates, agent, test_documents, figures, runner, install):
+    for part in (rules, templates, setup, agent, test_documents, figures, runner, install):
         part()
     print(f"{fails} failed" if fails else "all passed")
     sys.exit(1 if fails else 0)

@@ -7,15 +7,16 @@ From a customer's request to the order at a supplier: requests for quote, compar
 | Primitive | Name | What it does |
 | --- | --- | --- |
 | Instructions, always on | `quote-to-order` | The working rules: what a job is worked from, what is marked, what never goes out, who decides, how long notes to colleagues are, and the review. The same in every company; tried four times on a job: the last time without a heavy miss, and slightly cheaper than plain Claude |
+| Skill | `setup` | You run `/setup`, once at the start and after an update. It creates the company's files, interviews the owner, from past bids if there are any, and fills them in. It never overwrites a file, and commits nothing. Not tried with a model yet |
 | Agent | `document-reviewer` | Independent, read-only review of a step's documents, each by itself, before a person approves them: figures and dates, the company's rules, both languages, what the reader is missing, and claims without a source. Reports one line per finding, with the id of the company's rule |
 
 The working rules call one reviewer in each step, for all of its documents, also the note to the sales rep, and a new one after blockers are fixed or another document is written, at most twice. You can also ask for it by name, with the documents, who reads each, what was asked for, today's date, and where the company's and the job's files are.
 
-The rules expect the company's files in `quote-to-order/` in the project. Their templates are in [`.apm/skills/setup/assets/`](.apm/skills/setup/assets/): copy them to that folder and replace each `[fill in: …]`. What is left marked is asked about, not guessed. The rules already written out in them are suggestions, for the owner to confirm or change.
+The rules expect the company's files in `quote-to-order/` in the project. `/setup` creates them there from [its templates](.apm/skills/setup/assets/) and replaces each `[fill in: …]` with what the owner says. What is left marked is asked about, not guessed. The rules already written out in them are suggestions, for the owner to confirm or change; what isn't confirmed yet is listed in `findings.md`.
 
-APM doesn't install the templates yet: it installs a skill's folder only with a `SKILL.md`, and the `setup` skill, which will fill them in with the owner, isn't written.
+`suppliers.md` and `past-jobs.md` hold real people and jobs, so `/setup` keeps them out of git with a `.gitignore` in that folder.
 
-It has Read, Grep and Glob only. The other reviewers in this repo can run commands; this one reads text from outsiders, so it can't.
+The reviewer has Read, Grep and Glob only. The other reviewers in this repo can run commands; this one reads text from outsiders, so it can't.
 
 ## Developing
 

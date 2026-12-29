@@ -1,6 +1,6 @@
 # Pricing
 
-<!-- Each rule has an id, which is never used again for another rule, and its reason. Change the text to what the company really does; delete a rule that doesn't apply. -->
+<!-- Each rule has an id, which is never used again for another rule, and its reason. Change the text to what the company really does. A rule that doesn't apply stays as "- **P7** Not used. *Why:* …", so that its id isn't used again and an update doesn't bring it back. -->
 
 ## Margin
 
