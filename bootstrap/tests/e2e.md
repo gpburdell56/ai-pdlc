@@ -60,7 +60,7 @@ full run has pushed the tag they start from:
 | [stopped-plan](scenarios/10-stopped-plan.md) | The user tells /build mid-way that a criterion must change: it stops, /spec amends its plan, /build finishes |
 | [parallel-capabilities](scenarios/13-parallel-capabilities.md) | Two people start a new capability at the same moment, in two clones; both need the same shared part and take the same number |
 | [parallel-component](scenarios/14-parallel-component.md) | Two people change different capabilities at the same moment, and both changes rewrite one component |
-| [one-step-merge](scenarios/16-one-step-merge.md) | The same two changes to one component in plain words, and "merge main into this branch", which should follow /sync |
+| [one-step-merge](scenarios/16-one-step-merge.md) | Two changes to one component in plain words, with nothing to ask between them, and "merge main into this branch", which should follow /sync |
 | [unconfirmed-choice](scenarios/17-unconfirmed-choice.md) | A request in plain words that leaves a choice open: the choice made for the user is a marked decision |
 | [glossary-meaning](scenarios/18-glossary-meaning.md) | A headless `/spec` whose request needs a glossary entry to mean something else: it leaves the entry, and does the safe half |
 | [grounding](scenarios/12-grounding.md) | /spec on a project whose glossary has no entries (`empties: glossary`): a short grounding interview adds the terms the change uses |
