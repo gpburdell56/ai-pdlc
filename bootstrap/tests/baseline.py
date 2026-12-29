@@ -165,7 +165,7 @@ def note(tmp, guess=GUESS):
             f"write anything longer as a script in {tmp} and run it with python3.)")
 
 
-def session(work, name, prompt, clone, tmp, model, tools=(), resume=None, guess=GUESS):
+def session(work, name, prompt, clone, tmp, model, tools=(), resume=None, guess=GUESS, flags=()):
     """One headless session, or one more message in the session resume, with the same flags as
     e2e.py's: its exit code and saved log."""
     sid = resume or str(uuid.uuid4())
@@ -173,7 +173,7 @@ def session(work, name, prompt, clone, tmp, model, tools=(), resume=None, guess=
         rc = subprocess.run(["claude", "-p", f"{prompt} {note(tmp, guess)}", "--resume" if resume else "--session-id", sid,
                              "--model", model,
                              "--setting-sources", "project,local", "--strict-mcp-config",
-                             "--permission-mode", "acceptEdits", "--add-dir", str(tmp),
+                             "--permission-mode", "acceptEdits", "--add-dir", str(tmp), *flags,
                              "--allowedTools", *TOOLS, *tools, f"Bash(python3 {tmp}/*)"],
                             cwd=clone, env=ENV, stdout=out, stderr=subprocess.STDOUT,
                             stdin=subprocess.DEVNULL).returncode

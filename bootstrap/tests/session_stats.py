@@ -203,12 +203,17 @@ def program(command):
     return first
 
 
+def subagents(log):
+    """The logs of a session's subagents, those a workflow started included: they may be in folders of their own."""
+    sub = Path(log).with_suffix("") / "subagents"
+    return sorted(p for p in sub.rglob("*.jsonl") if p.name != "journal.jsonl") if sub.is_dir() else []
+
+
 def tokens(log):
     """A whole session's tokens, its subagents' included, each message counted once; None if unrecorded."""
     log = Path(log)
-    sub = log.with_suffix("") / "subagents"
     total = None
-    for p in [log] + (sorted(sub.glob("*.jsonl")) if sub.is_dir() else []):
+    for p in [log] + subagents(log):
         for _, e in _scan(p, agent="sub" if p != log else None):
             if e["event"] == "_usage":
                 total = _add_tokens(total, e["_u"])
@@ -221,8 +226,7 @@ def extract(log, plain=None):
     log = Path(log)
     session = log.stem
     found = _scan(log)
-    sub = log.with_suffix("") / "subagents"
-    for p in sorted(sub.glob("*.jsonl")) if sub.is_dir() else []:
+    for p in subagents(log):
         meta = p.with_suffix(".meta.json")
         try:
             info = json.loads(meta.read_text()) if meta.exists() else {}
@@ -316,8 +320,7 @@ def task_costs(path):
         return []
     scanned = _scan(path)
     usage = [(t, e["_u"]) for t, e in scanned if e["event"] == "_usage"]
-    sub = path.with_suffix("") / "subagents"
-    for p in sorted(sub.glob("*.jsonl")) if sub.is_dir() else []:
+    for p in subagents(path):
         usage += [(t, e["_u"]) for t, e in _scan(p, agent="sub") if e["event"] == "_usage"]
     start, end = _ts(entries[0]["timestamp"]), max(_ts(d["timestamp"]) for d in entries)
     bounds = [(start, None)] + ticks + [(max(end, ticks[-1][0]), "after the tasks")]
@@ -345,8 +348,7 @@ def incidents(path):
     """The blocked tool calls (each counted once), its subagents' included and named, the
     scripts a session wrote, and its minutes."""
     found = [e for _, e in _scan(path)]
-    sub = Path(path).with_suffix("") / "subagents"
-    for p in sorted(sub.glob("*.jsonl")) if sub.is_dir() else []:
+    for p in subagents(path):
         meta = p.with_suffix(".meta.json")
         try:
             agent = json.loads(meta.read_text()).get("agentType", "agent") if meta.exists() else "agent"

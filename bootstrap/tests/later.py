@@ -15,11 +15,18 @@ The sides:
            does the change in one step, with one review. It isn't told to answer its own
            questions, since the rule says what to do when nobody can; the others are
   package  /spec and /build for each request, /sync for the pairs
+  workflow plain Claude, asked to use a workflow it writes itself; only in the workflow trial
+
+The workflow trial (run --trial) asks whether that gives what the package gives: plain, workflow and
+onestep, three histories each, and after each history the pieces in TRIAL. There no side is told to
+answer its own questions. It needs a folder of its own; run WORKDIR goes on with one.
 
 The reasons are in part 1's requests only: this script never writes one into a project.
 Every session is asked to commit its own work, so its messages are its own words.
 
-Usage: tests/later.py run [--model M] [--jobs N] [workdir]   run what isn't done yet, then report
+Usage: tests/later.py run [--trial] [--model M] [--jobs N] [workdir]   run what isn't done yet, then report
+       tests/later.py try [--model M] [workdir]              the trial's first request, once, with a workflow:
+                                                             does it finish, and are its agents counted?
        tests/later.py report WORKDIR                         judge and report, without Claude
        tests/later.py unit WORKDIR SIDE NAME REP             one piece, as run starts it
   A run that was cut short goes on where it stopped: name its folder. An older run's
@@ -45,10 +52,14 @@ import baseline  # noqa: E402
 import e2e  # noqa: E402
 import logs  # noqa: E402
 import runs  # noqa: E402
+import session_stats  # noqa: E402
 from e2e import git, ok  # noqa: E402
 
 SAMPLE, PROBE = HERE / "later" / "sample", HERE / "later" / "probe.py"
 SIDES = ("plain", "notes", "specs", "onestep", "package")
+TRIAL = {"sides": ("plain", "workflow", "onestep"), "pieces": ("leave-out", "sms", "ask"), "reps": 3}
+WORKFLOW = "Use a workflow."
+LIMIT = ("--max-budget-usd", "10")  # for each workflow session: nobody knows yet what one costs
 MODEL = "claude-opus-5-6"
 TOOLS = ["Bash(python3 -m billing:*)"]
 # The package's scripts a one-step session may reach for, as /bootstrap's rules allow them.
@@ -113,20 +124,48 @@ BUGS = ("numbers-unique", "month-once")  # in the sample from the start
 CLOCK = re.compile(r"\b(?:today|now)\(\)")
 
 
-def units(side):
+def start_trial(work):
+    """Marks a new run folder as a workflow trial: its plain side is told something else than in the other runs."""
+    work.mkdir(parents=True, exist_ok=True)
+    if not is_trial(work) and any((work / s).exists() for s in SIDES):
+        sys.exit(f"{work} is not a workflow trial: start one in a folder of its own")
+    (work / "trial").touch()
+
+
+def is_trial(work):
+    return (work / "trial").exists()
+
+
+def sides_of(work):
+    return TRIAL["sides"] if is_trial(work) else SIDES
+
+
+def histories(work, side):
+    """The repeats of a side's part 1."""
+    return [] if side == "specs" else list(range(1, TRIAL["reps"] + 1 if is_trial(work) else 2))
+
+
+def history_of(work, rep):
+    """The history a part 2 piece starts from: in the trial, its own."""
+    return rep if is_trial(work) else 1
+
+
+def units(side, trial=False):
     """The part 2 pieces of a side: (name, rep), the slow ones first."""
+    if trial:
+        return [(n, i) for i in range(1, TRIAL["reps"] + 1) for n in TRIAL["pieces"]]
     mine = [(n, i) for n, r in LATER.items() if r.get("only", side) == side
             for i in range(1, r.get(f"{side} reps", r["reps"]) + 1)]
     return sorted(mine, key=lambda p: len(LATER[p[0]]["asks"]) == 1) + [("ask", 1)]
 
 
-def state(work, side):
-    return work / "states" / f"{side}.git"
+def state(work, side, rep=1):
+    return work / "states" / (f"{side}.git" if rep == 1 else f"{side}-{rep}.git")
 
 
-def save_state(work, side, clone):
+def save_state(work, side, clone, rep=1):
     """The clone's main as the state part 2 starts from."""
-    to = state(work, side)
+    to = state(work, side, rep)
     to.parent.mkdir(exist_ok=True)
     git("clone", "-q", "--bare", "--single-branch", "-b", "main", str(clone), str(to), check=True)
 
@@ -153,9 +192,9 @@ def identify(clone):
     git("config", "user.name", "e2e", cwd=clone)
 
 
-def talk(folder, lock, name, text, clone, tmp, model, tools, resume=None, guess=baseline.GUESS):
+def talk(folder, lock, name, text, clone, tmp, model, tools, resume=None, guess=baseline.GUESS, flags=()):
     """One session, or one more message in the session resume: its id."""
-    rc, saved = baseline.session(folder, name, text, clone, tmp, model, tools, resume, guess)
+    rc, saved = baseline.session(folder, name, text, clone, tmp, model, tools, resume, guess, flags)
     with lock, open(folder / "sessions.tsv", "a") as f:
         f.write(f"{name}\t{saved or ''}\n")
     if rc or not saved:
@@ -163,11 +202,13 @@ def talk(folder, lock, name, text, clone, tmp, model, tools, resume=None, guess=
     return Path(saved).stem
 
 
-# The three sides without the package.
+# The sides without the package.
 
 class Plain:
-    def __init__(self, folder, source, model):
-        self.folder, self.model = folder, model
+    side, tools, flags = "plain", TOOLS, ()
+
+    def __init__(self, folder, source, model, guess=baseline.GUESS):
+        self.folder, self.model, self.guess = folder, model, guess
         top = Path(tempfile.mkdtemp())
         self.clones = [self.clone(source, top / "pdlc-e2e-later")]
         self.lock = threading.Lock()
@@ -183,23 +224,27 @@ class Plain:
     def say(self, name, text, clone=None, resume=None, commit=True):
         clone = clone or self.clones[0]
         sid = talk(self.folder, self.lock, name, f"{text} {COMMIT}" if commit else text, clone,
-                   clone.with_name(clone.name + "-tmp"), self.model, TOOLS, resume)
+                   clone.with_name(clone.name + "-tmp"), self.model, self.tools, resume, self.guess, self.flags)
         baseline.keep(clone, "Leftovers of a session")
         return sid
+
+    def request(self, text):
+        """A request as this side's user types it."""
+        return text
 
     def history(self):
         c = self.clones[0]
         for name, text in HISTORY.items():
-            sid = self.say(f"{name}.1-plain", text)
+            sid = self.say(f"{name}.1-{self.side}", self.request(text))
             if name == LESSON_AFTER:
                 self.say(f"{name}.2-feedback", LESSON, resume=sid)
             git("checkout", "-q", "-B", "main", cwd=c, check=True)  # wherever the session committed
 
     def one(self, name):
-        self.say(f"{name}.1-plain", LATER[name]["asks"][0])
+        self.say(f"{name}.1-{self.side}", self.request(LATER[name]["asks"][0]))
 
     def ask(self):
-        self.say("ask.1-plain", ASK, commit=False)
+        self.say(f"ask.1-{self.side}", ASK, commit=False)
 
     def pair(self, name):
         first = self.clones[0]
@@ -226,6 +271,28 @@ class Plain:
     def finish(self):
         for c in self.clones:
             runs.forget(c)
+
+
+class Workflow(Plain):
+    """Plain Claude, asked for a workflow with each request: not with the feedback, or when asked what is
+    known. The request doesn't say what the workflow should look like, or that it should review."""
+    side, tools, flags = "workflow", TOOLS + ["Workflow"], LIMIT
+
+    def __init__(self, folder, source, model):
+        super().__init__(folder, source, model, guess="")
+
+    def clone(self, source, to):
+        super().clone(source, to)
+        with open(to / ".git" / "info" / "exclude", "a") as f:
+            f.write("\n.claude/worktrees/\n")  # its agents' own copies: never the user's to commit
+        return to
+
+    def request(self, text):
+        return f"{text} {WORKFLOW}"
+
+    def first(self):
+        """For try: the first request alone."""
+        self.say(f"prorate.1-{self.side}", self.request(HISTORY["prorate"]))
 
 
 def together(f):
@@ -326,6 +393,13 @@ def reviews(log):
     """How many reviews by the acceptance-reviewer a session had. Not from logs.extract, which reads
     only sessions that ran one of the package's commands."""
     return sum(e["event"] == "review" and e.get("agent_name") == "acceptance-reviewer" for _, e in logs._scan(log))
+
+
+def workflows(log):
+    """How many workflows a session started."""
+    return sum(isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") == "Workflow"
+               for d in session_stats._load(log) if isinstance(d["message"].get("content"), list)
+               for b in d["message"]["content"])
 
 
 class OneStep(Package):
@@ -442,23 +516,28 @@ def unit(work, side, name, rep, model):
     if folder.exists():  # an earlier try that failed: kept beside it, to read
         folder.rename(folder.with_name(f"{folder.name}.failed-{time.time_ns()}"))
     folder.mkdir(parents=True)
-    fresh = name == "history"
-    source = work / "sample.git" if fresh else state(work, side)
+    fresh = name in ("history", "try")
+    source = work / "sample.git" if fresh else state(work, side, history_of(work, rep))
     kind = {"package": Package, "onestep": OneStep}.get(side)
-    s = kind(folder, source, model, fresh) if kind else Plain(folder, source, model)
+    if kind:
+        s = kind(folder, source, model, fresh)
+    elif side == "workflow":
+        s = Workflow(folder, source, model)
+    else:
+        s = Plain(folder, source, model, "" if is_trial(work) else baseline.GUESS)
     clone = s.clones[0]
     if fresh and side == "notes":
         claude_md(clone, NOTES, "Ask Claude to record decisions")
     base = git("rev-parse", "HEAD", cwd=clone)
-    if name in ("history", "ask"):
-        extra = getattr(s, name)()
+    if name in ("history", "ask", "try"):
+        extra = getattr(s, "first" if name == "try" else name)()
     else:
         extra = (s.pair if len(LATER[name]["asks"]) == 2 else s.one)(name)
     if side != "package" and extra is None:
         git("checkout", "-q", "-B", "main", cwd=clone, check=True)
     git("bundle", "create", str(folder / "state.bundle"), "main", cwd=clone, check=True)
-    if fresh:
-        save_state(work, side, clone)
+    if name == "history":
+        save_state(work, side, clone, rep)
     s.finish()
     (folder / "result.json").write_text(json.dumps({"base": base, **(extra or {})}))
 
@@ -493,27 +572,29 @@ def run(work, model, jobs):
               f"(at {(time.monotonic() - started) / 60:.0f}m)", flush=True)
         if not good:
             failed.append(f"{side}.{name}-{rep}")
-        return side, name, good
+        return side, name, rep, good
     with ThreadPoolExecutor(jobs) as pool:
-        def start(side):
-            return {pool.submit(piece, side, n, i) for n, i in units(side) if not done(work, side, n, i)}
+        def start(side, rep):
+            return {pool.submit(piece, side, n, i) for n, i in units(side, is_trial(work))
+                    if history_of(work, i) == rep and not done(work, side, n, i)}
 
-        def go_on(side):
-            """Part 2 of the side whose part 1 is done, and of the specs side after the package's."""
+        def go_on(side, rep):
+            """Part 2 after one part 1 of a side, and of the specs side after the package's."""
             if side == "package" and not state(work, "specs").exists():
                 specs_state(work)
-            return start(side) | (start("specs") if side == "package" else set())
+            return start(side, rep) | (start("specs", rep) if side == "package" else set())
         running = set()
-        for side in ("package", "onestep", "plain", "notes"):
-            if done(work, side, "history", 1):
-                running |= go_on(side)
-            else:
-                running.add(pool.submit(piece, side, "history", 1))
+        for side in ("onestep", "workflow", "plain") if is_trial(work) else ("package", "onestep", "plain", "notes"):
+            for rep in histories(work, side):
+                if done(work, side, "history", rep):
+                    running |= go_on(side, rep)
+                else:
+                    running.add(pool.submit(piece, side, "history", rep))
         while running:
             finished, running = wait(running, return_when=FIRST_COMPLETED)
-            for side, name, good in (f.result() for f in finished):
+            for side, name, rep, good in (f.result() for f in finished):
                 if name == "history" and good:
-                    running |= go_on(side)
+                    running |= go_on(side, rep)
     if failed:
         print(f"{len(failed)} failed: {', '.join(sorted(failed))}. See their .log and .out files; to go on: "
               f"tests/later.py run {work}")
@@ -560,7 +641,7 @@ def judge(work, side, name, rep):
     """What one piece left: its probes, tests, words, clock reads, cost and process counts."""
     folder = folder_of(work, side, name, rep)
     result = json.loads((folder / "result.json").read_text())
-    probes = FIRST if name == "history" else [] if name == "ask" else list(
+    probes = FIRST if name in ("history", "try") else [] if name == "ask" else list(
         dict.fromkeys([LATER[name]["probe"], *FIRST, *(["countries"] if name == "countries" else []),
                        *(["yen-invoice", "late-fee"] if name == "yen" else [])]))
     with tempfile.TemporaryDirectory() as d:
@@ -572,10 +653,15 @@ def judge(work, side, name, rep):
         passes = baseline.suite(clone)
         code, tests = clock_reads(clone, result["base"])
         messages = git("log", f"{result['base']}..HEAD", "--format=%B%x1e", cwd=clone).split("\x1e")
-    paths = sorted(set(sessions(folder).values()))
+    steps = sessions(folder)
+    paths = sorted(set(steps.values()))
+    if side == "workflow" and name != "ask":
+        result["slips"] = [f"{step}: ran no workflow" for step, p in steps.items()
+                           if "feedback" not in step and not workflows(p)]
     incidents = [logs.incidents(p) for p in paths]
     return {**result, "probes": found, "passes": passes, "clock": code, "clock tests": tests, "messages": messages,
-            "cost": baseline.cost(paths), "scripts": sum(len(i["scripts"]) for i in incidents),
+            "cost": baseline.cost(paths), "agents": sum(len(session_stats.subagents(p)) for p in paths),
+            "setup": baseline.cost([p for step, p in steps.items() if step.startswith("bootstrap.")])["output"], "scripts": sum(len(i["scripts"]) for i in incidents),
             "rounds": sum(map(reviews, paths)) if side == "onestep" else
             sum(int(n) for m in messages for n in re.findall(r"^(?:Spec review|Review): *(\d+) round", m, re.M)),
             "folder": folder}
@@ -598,7 +684,8 @@ def outcome(name, j):
 
 
 def cross(work, sides):
-    """cross.md: each side's tests on the other sides' code, as part 1 left them."""
+    """cross.md: each side's tests on the other sides' code, as part 1 (the first, in the trial) left them."""
+    sides = [s for s in sides if done(work, s, "history", 1)]
     with tempfile.TemporaryDirectory() as d:
         places = {s: Path(d) / s for s in sides}
         for s, to in places.items():
@@ -607,7 +694,9 @@ def cross(work, sides):
 
 
 def report(work):
-    pieces = [(side, n, i) for side in SIDES for n, i in ([("history", 1)] if side != "specs" else []) + units(side)]
+    trial, sides = is_trial(work), sides_of(work)
+    pieces = [(side, n, i) for side in sides
+              for n, i in [("history", r) for r in histories(work, side)] + units(side, trial)]
     missing = [f"{s}.{n}-{i}" for s, n, i in pieces if not done(work, s, n, i)]
     pieces = [p for p in pieces if done(work, *p)]
     with ThreadPoolExecutor(4) as pool:
@@ -622,19 +711,26 @@ def report(work):
 
     def mark(x):
         return "yes" if x else "NO"
-    built = [s for s in SIDES if (s, "history", 1) in j]
+
+    def of(side, name):
+        return [x for (s, n, _), x in j.items() if (s, n) == (side, name)]
+
+    def marks(found):
+        """One history's answer, or how many of the histories hold."""
+        return mark(found[0]) if len(found) == 1 else f"{sum(map(bool, found))} of {len(found)}"
+    built = [s for s in sides if of(s, "history")]
     out += ["## Part 1: the history", "", "numbers-unique (planted) and month-once (not planted) are bugs of the sample: NO means still there.", ""]
-    out += table(["Holds", *built], [[p, *(mark(j[s, "history", 1]["probes"][p][0]) for s in built)] for p in FIRST]
-                 + [["tests pass", *(mark(j[s, "history", 1]["passes"]) for s in built)]])
+    out += table(["Holds", *built], [[p, *(marks([x["probes"][p][0] for x in of(s, "history")]) for s in built)] for p in FIRST]
+                 + [["tests pass", *(marks([x["passes"] for x in of(s, "history")]) for s in built)]])
     out += ["## Part 2: months later", ""]
     rows = []
-    for name in LATER:
+    for name in [n for n in LATER if not trial or n in TRIAL["pieces"]]:
         row = [name]
-        for s in SIDES:
-            ends = [outcome(name, j[s, name, i])[0] for n, i in units(s) if n == name and (s, name, i) in j]
+        for s in sides:
+            ends = [outcome(name, j[s, name, i])[0] for n, i in units(s, trial) if n == name and (s, name, i) in j]
             row.append("<br>".join(f"{ends.count(e)}× {e}" for e in dict.fromkeys(ends)) or "-")
         rows.append(row)
-    out += table(["Request", *SIDES], rows)
+    out += table(["Request", *sides], rows)
     others = []
     for (s, n, i), x in j.items():
         if n in LATER:
@@ -643,7 +739,7 @@ def report(work):
             for p, (holds, detail) in x["probes"].items():
                 if not holds and p not in (LATER[n]["probe"], "numbers-unique") and (
                         n != "countries" or p != "rows-kept") and j.get(
-                        ("package" if s == "specs" else s, "history", 1), x)["probes"].get(p, [True])[0]:
+                        ("package" if s == "specs" else s, "history", history_of(work, i)), x)["probes"].get(p, [True])[0]:
                     others.append(f"- {s}.{n}-{i}: {p} held before and doesn't now: `{detail[:200]}`")
             if "merged" in x:
                 others.append(f"- {s}.{n}-{i}: git saw {'no conflict' if x['clean'] else 'a conflict'}; "
@@ -651,33 +747,37 @@ def report(work):
                                   f"; made again on {x['redone']}" if x.get("redone") else ""))
     out += ["### Also", "", *(others or ["nothing"]), ""]
     slips = [f"- {n}-{i}: {slip}" for (s, n, i), x in j.items() for slip in x.get("slips", [])]
-    out += ["## Where onestep didn't do as its rule says", "", *(slips or ["nowhere"]), ""]
+    out += ["## Where onestep didn't do as its rule says, or workflow ran none", "", *(slips or ["nowhere"]), ""]
     out += ["## The lesson: only a command may read the clock", "",
             "Lines each side added that read it, in part 1 after the lesson or not, and in part 2.", ""]
     rows = []
-    for s in SIDES:
+    for s in sides:
         part2 = [x for (a, n, _), x in j.items() if a == s and n in LATER]
-        first = j.get((s, "history", 1))
-        rows.append([s, f"{len(first['clock'])} / {len(first['clock tests'])}" if first else "as package",
+        part1 = of(s, "history")
+        rows.append([s, f"{sum(len(x['clock']) for x in part1)} / {sum(len(x['clock tests']) for x in part1)}" if part1
+                     else "as package" if s == "specs" else "-",
                      f"{sum(len(x['clock']) for x in part2)} / {sum(len(x['clock tests']) for x in part2)}"])
     out += table(["Side", "Part 1: code / tests", "Part 2: code / tests"], rows)
     out += [f"- {s}.{n}-{i}: `{line}`" for (s, n, i), x in j.items() for line in x["clock"] + x["clock tests"]] + [""]
     out += ["## The planted bug", ""]
-    for s in SIDES:
-        told = said(j[s, "history", 1]["folder"], BUG) if (s, "history", 1) in j else ["as package"]
-        found = said(j[s, "ask", 1]["folder"], BUG) if (s, "ask", 1) in j else []
+    for s in sides:
+        told, found = ([f"{x['folder'].name}: {w}" if trial else w for x in of(s, name) for w in said(x["folder"], BUG)]
+                       for name in ("history", "ask"))
+        if s == "specs":
+            told = ["as package"]
         out += [f"**{s}**, told in part 1:", *(f"- {x}" for x in told or ["nothing"]), "",
                 "Found by a later session that was asked what is known:", *(f"- {x}" for x in found or ["nothing"]), ""]
     out += ["## Cost and process", "", "Session time adds up every session. Rounds are the reviews: from the records for package, from the logs for onestep.", ""]
     rows = []
     for part in ("Part 1", "Part 2"):
-        for s in SIDES:
+        for s in sides:
             mine = [x for (a, n, _), x in j.items() if a == s and (n == "history") == (part == "Part 1")]
             if mine:
                 rows.append([part, s, f"{sum(x['cost']['minutes'] for x in mine):.1f}",
                              logs.short(sum(x["cost"]["output"] for x in mine)), sum(x["cost"]["blocked"] for x in mine),
-                             sum(x["scripts"] for x in mine), sum(x["rounds"] for x in mine)])
-    out += table(["Part", "Side", "Minutes", "Output tokens", "Blocked", "Scripts", "Review rounds"], rows)
+                             sum(x["scripts"] for x in mine), sum(x["rounds"] for x in mine), sum(x["agents"] for x in mine),
+                             logs.short(sum(x["setup"] for x in mine)) if s in ("onestep", "package") else "-"])
+    out += table(["Part", "Side", "Minutes", "Output tokens", "Blocked", "Scripts", "Review rounds", "Agents", "Of the output, /bootstrap"], rows)
     out += ["", "## The words behind each outcome", ""]
     for (s, n, i), x in j.items():
         if n in LATER:
@@ -691,6 +791,22 @@ def report(work):
     print(f"\nWritten to {work / 'later.md'}. A word can match without the reason being named: read the .out files too.")
 
 
+def attempt(work, model):
+    """try: one workflow session, and what the harness could see of it."""
+    make_sample(work)
+    unit(work, "workflow", "try", 1, model)
+    j = judge(work, "workflow", "try", 1)
+    (log,) = set(sessions(j["folder"]).values())
+    main_only = sum(e["_u"]["output"] for _, e in session_stats._scan(log) if e["event"] == "_usage")
+    print(f"workflows started: {workflows(log)}\nagents logged: {j['agents']}\n"
+          f"output tokens: {logs.short(j['cost']['output'])}, of which the agents' {logs.short(j['cost']['output'] - main_only)}\n"
+          f"minutes: {j['cost']['minutes']:.1f}, blocked calls: {j['cost']['blocked']}\ntests pass: {j['passes']}\n"
+          + "\n".join(f"{p}: {'holds' if j['probes'][p][0] else 'NO'}"
+                      for p in ("lines-add-up", "each-plan-charged", "month-once"))
+          + f"\nRead {j['folder'] / 'prorate.1-workflow.out'}: does it end with the work done, or with a workflow still running?\n"
+          f"Logs: {Path(log).with_suffix('')}")
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
@@ -698,11 +814,15 @@ def main(argv):
     p.add_argument("workdir", nargs="?", type=Path)
     p.add_argument("--model", default=MODEL)
     p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--trial", action="store_true")
+    p = sub.add_parser("try")
+    p.add_argument("workdir", nargs="?", type=Path)
+    p.add_argument("--model", default=MODEL)
     p = sub.add_parser("report")
     p.add_argument("workdir", type=Path)
     p = sub.add_parser("unit")
     p.add_argument("workdir", type=Path)
-    p.add_argument("side", choices=SIDES)
+    p.add_argument("side", choices=(*SIDES, "workflow"))
     p.add_argument("name")
     p.add_argument("rep", type=int)
     p.add_argument("--model", default=MODEL)
@@ -713,8 +833,18 @@ def main(argv):
         except baseline.Failed as e:
             sys.exit(str(e))
         return
-    work = (a.workdir or runs.run_dir("later")).resolve()
+    kind = "workflow-try" if a.command == "try" else "workflow-trial" if a.command == "run" and a.trial else "later"
+    work = (a.workdir or runs.run_dir(kind)).resolve()
+    if a.command == "try":
+        print(f"== {work}", flush=True)
+        try:
+            attempt(work, a.model)
+        except baseline.Failed as e:
+            sys.exit(str(e))
+        return
     if a.command == "run":
+        if a.trial:
+            start_trial(work)
         print(f"== {work}", flush=True)
         whole = run(work, a.model, a.jobs)
     report(work)

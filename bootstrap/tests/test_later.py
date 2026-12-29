@@ -308,7 +308,8 @@ log.parent.mkdir(parents=True, exist_ok=True)
 with open(log, "a") as f:
     f.write(json.dumps({"type": "assistant", "timestamp": "2026-12-22T10:00:00Z", "message": {"id": prompt[:9],
         "model": "claude-test-1", "content": [], "usage": {"input_tokens": 5, "output_tokens": 1000}}}) + "\\n")
-print("Said: " + prompt[:80])
+print("Said: " + prompt)
+print("allowed: " + ("Workflow" if "Workflow" in a else "no workflow"))
 '''
 
 
@@ -410,6 +411,88 @@ class Pieces(unittest.TestCase):
         j = self.unit("onestep", "findings")
         self.assertEqual((j["clean"], j["merged"]), (True, False))
         self.assertEqual(len(self.files("onestep", "findings")[1]), 1)
+
+    def test_the_workflow_side_asks_for_a_workflow_and_nothing_else(self):
+        later.start_trial(self.work)
+        j = self.unit("workflow", "history")
+        out = (j["folder"] / "prorate.1-workflow.out").read_text()
+        self.assertIn(later.WORKFLOW, out)
+        self.assertNotIn("choose a sensible answer", out)
+        self.assertNotIn(later.WORKFLOW, (j["folder"] / "reminders.2-feedback.out").read_text())
+        self.assertIn("allowed: Workflow", out)
+        self.assertEqual(len(j["slips"]), 4)  # the scripted claude runs no workflow
+        self.assertNotIn(later.WORKFLOW, (self.unit("workflow", "ask")["folder"] / "ask.1-workflow.out").read_text())
+
+    def test_in_the_trial_plain_is_not_told_to_answer_itself_and_has_no_workflow(self):
+        later.save_state(self.work, "plain", self.work / "sample.git")
+        before = (self.unit("plain", "sms")["folder"] / "sms.1-plain.out").read_text()
+        self.assertIn("choose a sensible answer", before)
+        (self.work / "trial").touch()  # start_trial refuses a folder that has another run's pieces
+        after = (self.unit("plain", "leave-out")["folder"] / "leave-out.1-plain.out").read_text()
+        self.assertNotIn("choose a sensible answer", after)
+        self.assertNotIn("allowed: Workflow", after)
+
+    def test_each_repeat_of_the_trial_starts_from_its_own_history(self):
+        later.start_trial(self.work)
+        self.assertEqual(later.units("plain", trial=True)[:3], [("leave-out", 1), ("sms", 1), ("ask", 1)])
+        self.assertEqual(len(later.units("onestep", trial=True)), 9)
+        for rep in (1, 2):
+            with contextlib.redirect_stdout(io.StringIO()):
+                later.unit(self.work, "plain", "history", rep, "claude-test-1")
+        self.assertTrue(later.state(self.work, "plain", 2).exists())
+        shutil.rmtree(later.state(self.work, "plain", 1))
+        with contextlib.redirect_stdout(io.StringIO()):
+            later.unit(self.work, "plain", "sms", 2, "claude-test-1")
+            later.report(self.work)
+        text = (self.work / "later.md").read_text()
+        self.assertRegex(text, r"\| month-once \| 0 of 2 \|")
+        self.assertIn("workflow.history-3", text)
+        self.assertNotIn("specs", text.split("## Part 1")[0])
+
+    def test_a_trial_runs_every_piece_after_its_history(self):
+        order = []
+
+        def piece(cmd, **_):
+            work, side, name, rep = Path(cmd[3]), cmd[4], cmd[5], int(cmd[6])
+            if name != "history":
+                self.assertIn((side, "history", rep), order)
+            order.append((side, name, rep))
+            f = later.folder_of(work, side, name, rep)
+            f.mkdir(parents=True)
+            (f / "result.json").write_text("{}")
+            return mock.Mock(returncode=0)
+        later.start_trial(self.work)
+        with mock.patch.object(later.subprocess, "run", piece), contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(later.run(self.work, "m", 3))
+        self.assertEqual(len(order), 3 * 3 * 4)
+        self.assertEqual({s for s, _, _ in order}, {"plain", "workflow", "onestep"})
+
+    def test_a_run_folder_does_not_become_a_trial(self):
+        later.folder_of(self.work, "plain", "history", 1).mkdir(parents=True)
+        with self.assertRaises(SystemExit):
+            later.start_trial(self.work)
+
+    def test_a_workflows_agents_are_counted_wherever_they_are_logged(self):
+        log = self.d / "s.jsonl"
+        line = json.dumps({"type": "assistant", "timestamp": "2026-12-29T10:00:00Z", "message": {
+            "id": "m", "content": [], "usage": {"output_tokens": 7}}}) + "\n"
+        deep = self.d / "s" / "subagents" / "workflows" / "wf_1"
+        deep.mkdir(parents=True)
+        for p in (log, deep.parent.parent / "agent-a.jsonl", deep / "agent-b.jsonl", deep / "journal.jsonl"):
+            p.write_text(line)
+        self.assertEqual(baseline.cost([log])["output"], 21)
+
+    def test_try_says_what_the_harness_saw(self):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            later.attempt(self.work, "claude-test-1")
+        self.assertIn("workflows started: 0\nagents logged: 0\noutput tokens: 1k, of which the agents' 0", said.getvalue())
+
+    def test_workflows_are_counted(self):
+        log = self.d / "w.jsonl"
+        log.write_text(json.dumps({"type": "assistant", "timestamp": "2026-12-29T10:00:00Z", "message": {"content": [
+            {"type": "tool_use", "id": "t1", "name": "Workflow", "input": {}}]}}) + "\n")
+        self.assertEqual(later.workflows(log), 1)
 
     def test_the_report_names_what_is_missing(self):
         later.save_state(self.work, "plain", self.work / "sample.git")

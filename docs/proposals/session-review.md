@@ -1,6 +1,6 @@
 # Proposal: a package that reviews session logs
 
-Status: proposed 2026-12-22, not built. The package part has left `/retro` (step (d) of the cut), so nothing in a user's project reports faults in the package now.
+Status: proposed 2026-12-22, not built; trial planned 2026-12-29, to run after the workflow trial of bootstrap (`bootstrap/tests/later.md`). The package part has left `/retro` (step (d) of the cut), so nothing in a user's project reports faults in the package now.
 
 ## What it does
 
@@ -37,7 +37,18 @@ written for a step that should have had one. The user picks what to send; only t
 - **Privacy.** An issue leaves out project names, code and the user's words, and is shown in full before it is sent.
 - **Which version.** Logs may be from before an update, so each fault is checked against the installed files first.
 
+## Trial
+
+1. **On the e2e test project, `pdlc-e2e-test`.** Use the logs the test harness saved, not the local clone, which is
+   far behind: `.ai-pdlc/runs/20261222-133508-e2e-cc59c5b`, the last full GitHub run before bootstrap 0.3.0 (36 logs).
+   Nothing in them is private, Claude Code doesn't delete them, and we know what went wrong. Before the review runs, list the
+   known faults and the result that would justify the package; give plain Claude the same logs.
+   It should show whether the review finds the faults, names the right package from `apm.lock.yaml`, and leaves out what
+   the repo's issues already have.
+2. **On one real project, before a release.** The user picks it, best one that has used bootstrap for some weeks. The e2e
+   sessions are scripted and nobody answers in them, so they can't show whether a review finds enough in real work.
+
 ## Open questions
 
 - One command for all sessions, or only those the user picks?
-- Does a review find enough in a real project's logs? Try `replay.py`'s request on one before building the command.
+- Does a review find enough in a real project's logs? Step 2 of the trial answers it.
