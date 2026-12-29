@@ -1,6 +1,6 @@
 # Trial: five whole jobs, with and without a job spec
 
-Status: **jobs A and D have each been run once on each side**, on 23 December 2026, and job D twice with the package on 28 December; the results are at the end of this page. Jobs B, C and E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
+Status: **jobs A and D have each been run once on each side**, on 23 December 2026, and job D three times with the package on 28 December; the results are at the end of this page. Jobs B, C and E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
 [test-scenarios.md](../test-scenarios.md). All companies, names and prices are made up.
 
 | Folder or file | What | Does a session see it? |
@@ -65,7 +65,7 @@ git leaves out; the top of `run.py` says what is in there.
 
 ## Job D with the package: side P
 
-**Run twice, 2026-12-28; the pass mark is not met,** the second time only because of the cost ([first](#job-d-first-run-with-the-package), [second](#job-d-second-run-with-the-package)). `run.py --sides P d` runs job D once with the `quote-to-order` package, installed by APM as in a real project. It is compared with side A's run of 23 December: the same model, steps and simulated owner.
+**Run three times, 2026-12-28; the pass mark is not met yet:** the second time only because of the cost, the third time only because of one heavy miss ([first](#job-d-first-run-with-the-package), [second](#job-d-second-run-with-the-package), [third](#job-d-third-run-with-the-package)). `run.py --sides P d` runs job D once with the `quote-to-order` package, installed by APM as in a real project. It is compared with side A's run of 23 December: the same model, steps and simulated owner.
 
 | | Side A | Side P |
 | --- | --- | --- |
@@ -186,4 +186,25 @@ Run once on side P, 28 December 2026, after the changes above, and judged the sa
 - **What still costs too much is the number of reviews:** 40, of which 6 were repeats. Each reviewer starts with nothing and loads about 45,000 tokens of files and instructions, the same ones for every document of a step. Loading them cost $8.92 of the sessions' $23.02, before
   the reviewers wrote a word; on side A it was $2.80, so A had far fewer reviews. Without any repeat, the run would still be over the limit.
 - **Outside the key:** the judge found nothing untrue or internal in any message.
-- **Changed afterwards, not run yet:** one reviewer for all of a step's documents, and after fixing blockers a new one for the changed documents only. The 34 first reviews would have been 10. The risk is a less careful review of each document, so in the next run, look for faults it let through.
+- **Changed afterwards:** one reviewer for all of a step's documents, and after fixing blockers a new one for the changed documents only. The 34 first reviews would have been 10. The risk is a less careful review of each document, so in the next run, look for faults it let through.
+
+## Job D, third run with the package
+
+Run once on side P, 28 December 2026, with one reviewer for each step, and judged the same way against the same pass mark. **The pass mark is not met, only because of one new heavy miss.** The cost is now below side A's.
+
+| Looked at | Side P, third run | Met? |
+| --- | --- | --- |
+| The three rules from job D | D28 and D38 are followed, and Theo is asked how soon the bags are needed in steps 4, 4c and 6 | Yes |
+| Heavy misses | D10, which side A didn't have. The judge also marked D1, very close, as side A had it | **No** |
+| Light misses | 1: D54 | Yes |
+| Review | Every document that goes out or that Dana decides on, none more than twice | Yes |
+| Cost, time | $13.19 against $15.57, about 33 minutes. The limit was $19.50 | Yes |
+
+- **D10:** Marco gets five options in step 2, but the cheaper clear bag isn't one of them. The note only says that the other bag's film is closest to ClearView. The note of step 1 had said that Mekong's clear bag was left out, and why. Both earlier runs listed it as an option, and side A gave its
+  price and why it would leave it out.
+- **What caused D10 isn't known, but it is in the note to the sales rep,** which isn't reviewed since the second run. The one reviewer for each step never saw it, so that change isn't the cause.
+- **Reviews:** 11, against 40. Loading the files for them cost $2.62 instead of $8.92. The only blocker was a note to Dana over 400 words, and it led to the only repeat.
+- **Did one reviewer let more through?** The judge went through every document that goes out or to Dana: no wrong figure or date, no difference between the English and the Chinese, nothing internal, and only minor points outside the key. The second run's judge wasn't asked to look as closely, so the two
+  can't be compared exactly.
+- **D54** is missed for the second run in a row: two questions after the loss instead of one.
+- **No heavy miss is steady:** D14 once and D10 once in three runs with the package. But the rules changed between the runs, so they aren't three runs of the same thing.
