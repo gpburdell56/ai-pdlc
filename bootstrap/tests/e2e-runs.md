@@ -7,6 +7,18 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, `one-step-merge` with limits under 50** (labelled `d8cd3de+changes`: `1137e68`, committed during the run; the
+  package as on 6463584; Opus 5.6; local): 13/13, 3m, 0 blocked calls, no script on the fly. All `.out` files, the merge step's
+  tool calls, its record and the merged code read.
+  - **Confirmed, the shorter /sync finishes a merge with git conflicts:** it compared both sides before merging, saw that each had only carried
+    the other's 50 along, asked nothing, had one review, and pushed a `Sync 001:` commit in the new form. On main a Slug stops at 40
+    and a File Name at 30 (tried by hand); 69 tests, and the lines in `findings.md` are kept.
+  - **Found what git hid:** both sides had added two tests with the same names, which git merged without a conflict, so two would never
+    have run. It renamed them. It also corrected two decisions that quoted the other side's old limit.
+  - **Seen again:** one brief break to see a test fail that passed at once, undone before the review.
+  - **Cost of the merge step:** 1.3 minutes and 9.6k output tokens, against 1.5 and 11.2k on 215c961 (other limits, so only roughly).
+  - **Still not run with the shorter text:** `parallel-capabilities` (a taken number, a change made again), and a BLOCKER in a merge's review.
+
 - **2026-12-29, `one-step-merge` again on `4398e0f`** (the package as on 6463584; Opus 5.6; local): 10/13, 3m, 0 blocked calls. All `.out`
   files and the merge step's tool calls read. The same three misses, for the same reason: **/sync stopped again, over the same clash.**
   - Main now had the Slug change, and the open branch the 200-byte cap. Its D7 again rests on a Slug of at most 50 characters. It changed
