@@ -1,6 +1,6 @@
 # Proposal: a package that reviews session logs
 
-Status: proposed 2026-12-22, not built; trial planned 2026-12-29, to run after the workflow trial of bootstrap (`bootstrap/tests/later.md`). The package part has left `/retro` (step (d) of the cut), so nothing in a user's project reports faults in the package now.
+Status: proposed 2026-12-22, not built; step 1 of its trial written 2026-12-29, not run yet: [trial](../session-review/trial/README.md). The package part has left `/retro` (step (d) of the cut), so nothing in a user's project reports faults in the package now.
 
 ## What it does
 
@@ -40,7 +40,7 @@ written for a step that should have had one. The user picks what to send; only t
 ## Trial
 
 1. **On the e2e test project, `pdlc-e2e-test`.** Use the logs the test harness saved, not the local clone, which is
-   far behind: `.ai-pdlc/runs/20261222-133508-e2e-cc59c5b`, the last full GitHub run before bootstrap 0.3.0 (36 logs).
+   far behind: `.ai-pdlc/runs/20261222-133508-e2e-cc59c5b`, the last full GitHub run before bootstrap 0.3.0 (17 sessions and the agents they started).
    Nothing in them is private, Claude Code doesn't delete them, and we know what went wrong. Before the review runs, list the
    known faults and the result that would justify the package; give plain Claude the same logs.
    It should show whether the review finds the faults, names the right package from `apm.lock.yaml`, and leaves out what
