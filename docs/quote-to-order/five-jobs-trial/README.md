@@ -208,3 +208,4 @@ Run once on side P, 28 December 2026, with one reviewer for each step, and judge
   can't be compared exactly.
 - **D54** is missed for the second run in a row: two questions after the loss instead of one.
 - **No heavy miss is steady:** D14 once and D10 once in three runs with the package. But the rules changed between the runs, so they aren't three runs of the same thing.
+- **Changed afterwards, not run yet:** the step's reviewer also reads the note to the sales rep, which is written before the review and gets the review's result added. In the next run, see whether that note's faults are found, and what it costs.

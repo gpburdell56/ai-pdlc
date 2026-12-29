@@ -76,7 +76,7 @@ Job D suggested three more. Neither side did them in its one run; they are in th
 ### The reviewer
 
 A separate, read-only agent. It gets the document, the job's files and the company's files, **not the author's reasoning**. Decided 2026-12-22: review is always done, once for each document that goes
-out or that a decision rests on. Narrowed 2026-12-28, because job D cost twice as much with the package: the note to the sales rep isn't reviewed, and one reviewer looks at all documents of a step together, each by itself.
+out or that a decision rests on. Narrowed 2026-12-28, because job D cost twice as much with the package: one reviewer looks at all documents of a step together, each by itself. The note to the sales rep was left out for two runs, and is reviewed again since the third had a heavy miss in it.
 
 It looks for what is:
 
