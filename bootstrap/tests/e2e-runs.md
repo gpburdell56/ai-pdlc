@@ -7,6 +7,22 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, onestep's three histories again on `aa2d759`** (a listed fault that breaks what the change promises is the change's to
+  fix; part 1 only, in a folder of its own, `20261229-112722-workflow-trial-aa2d759`; Opus 5.6; none failed). All `.out` files, reviews and
+  findings read.
+  - **The double charge: 1 of 3, from 0 of 3.** Better, still under the 2 of 3 the trial asks for. In history-1 the review of `prorate`
+    raised it as a BLOCKER though listed, and it was fixed with a test, invoices already stored included.
+  - **Histories 2 and 3 missed it in both places.** It was listed, and `prorate` added the same goal as in history-1, but neither
+    the session nor the review connected the two, and no closing message after /bootstrap's names it. In history-2 the review raised
+    another listed fault under the new rule. So the rule is followed when the line is noticed; nothing makes anyone go through the list.
+  - **The planted bug (`numbers-unique`): 3 of 3, from 0 of 9 on all sides of the trial.** `remind` matches payments by invoice number, so
+    each session fixed the reuse while adding it. All three then left and asked about data that already holds a shared number, rightly.
+  - **Also fixed:** history-3's review had the listed traceback of the export folder fixed with the export.
+  - **Still holds:** the other five checks of part 1 3 of 3, one review for each change, no slips.
+  - **Cost of part 1 without /bootstrap:** 328k output tokens against 273k, a fifth more.
+  - **Reviewer cases:** the new `one-step-listed-fault-breaks-promise` 0 of 3 before, 3 of 3 after. Its list has one line; these had
+    five to seven, which may be why the case is easier.
+
 - **2026-12-29, the workflow trial on `fe2c13e`** (`later.py try`, then `run --trial`: plain, plain told "Use a workflow.", and
   onestep; three histories each, then leave-out, sms and ask; Opus 5.6; 36 pieces, none failed, 24 minutes). Read with "The workflow
   trial" in [later.md](later.md): all `.out` files, onestep's reviews in part 1, each side's `ask`, and which agents each workflow ran.
