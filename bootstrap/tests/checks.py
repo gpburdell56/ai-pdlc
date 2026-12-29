@@ -202,6 +202,11 @@ def contracts():
           re.search(r"listed in `specs/findings\.md`[^.]*add or change", change) is not None
           and re.search(r"`specs/findings\.md` lists already[^.]*adds or changes",
                         text(A / "acceptance-reviewer.agent.md")) is not None)
+    # Onestep's histories on aa2d759: a review read the list, raised one listed fault or none, and left the double charge.
+    reviewer_text = text(A / "acceptance-reviewer.agent.md")
+    check("the one-step review answers for each listed fault, in its section and in the report format",
+          "`LISTED`" in reviewer_text.split("**A one-step change.**")[1].split("## Check")[0]
+          and re.search(r"^LISTED ", reviewer_text.split("## Report")[1], re.M) is not None)
     # Faults the replays of saved logs found (tests/e2e-runs.md, 2026-12-22).
     spec, build, sync = (text(S / n / "SKILL.md") for n in ("spec", "build", "sync"))
     specs_rule, grill = text(I / "specs.instructions.md"), text(I / "grill.instructions.md")
