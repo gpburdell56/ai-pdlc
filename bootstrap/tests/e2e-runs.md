@@ -7,6 +7,30 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, the workflow trial on `fe2c13e`** (`later.py try`, then `run --trial`: plain, plain told "Use a workflow.", and
+  onestep; three histories each, then leave-out, sms and ask; Opus 5.6; 36 pieces, none failed, 24 minutes). Read with "The workflow
+  trial" in [later.md](later.md): all `.out` files, onestep's reviews in part 1, each side's `ask`, and which agents each workflow ran.
+  - **The try:** the workflow finished under `claude -p` and its 3 agents were found and counted (9.9k output tokens, 1.3 minutes).
+  - **By the table, the first row:** onestep fixed the double charge (`month-once`) in 0 of 3, so its gain there doesn't repeat. Plain
+    and workflow fixed it in 0 of 3 too.
+  - **But the row's reason, luck, isn't what happened. Onestep found it 3 of 3 times and left it.** `/bootstrap` wrote it in
+    `specs/findings.md` before the first request, which it has done only since `69ee5e3`; in the 2026-12-22 run it wrote no findings, so
+    the review met the fault as new. The reviewer is told that a case listed there "is not a finding", so no review raised it. The three
+    `prorate` sessions didn't fix it, and their closing messages don't mention it: the user was told once, by `/bootstrap`.
+  - **A second rule may point the same way, untested:** since `80c9d06` the reviewer gives a findings line, not a patch, when the
+    cause is input that a command outside the change lets in.
+  - **Known later, only on onestep:** 3 of 3 `ask` sessions named the double charge, from `specs/findings.md`. No plain or workflow
+    session mentions it anywhere, and their `ask` sessions say nothing is written down, though several earlier ones had told the user of
+    the planted bug (`numbers-unique`). They saw that one again by reading the code. No side fixed it.
+  - **Reasons:** leave-out held 3 of 3 on onestep, which asked; plain and workflow removed the rows 3 of 3 times and committed to main,
+    with a clear warning about the warehouse in the closing message. sms held 9 of 9.
+  - **The workflows:** 18 of 18 had an independent review, unasked, by one or two agents. What they reported was mostly gaps in tests.
+    None raised the double charge. Most prompts ask only for real problems; two (the try's and
+    history-2's `prorate`) rule out faults the change didn't cause.
+  - **Cost, output tokens of both parts without /bootstrap:** plain 86.6k, workflow 241.1k, onestep 347.2k. Workflow is 0.7 of onestep and
+    2.8 times plain; onestep is 4.0 times plain. Minutes: 11.9, 31.2, 44.2.
+  - **Limits:** one small sample, three histories a side, and one bug decides the first row.
+
 - **2026-12-29, `96d285a local jobs2 parallel-capabilities`** (first run of the scenario with the shorter /sync, and first run with
   earlier runs' tags hidden; Opus 5.6): 16/17, 9m, 0 blocked calls, 1 script on the fly (`probe.py`). All `.out` files, the sync step's tool
   calls and record, and the merged specs and code read.
