@@ -247,12 +247,17 @@ What every session loads was more than halved. The total hasn't come down: it is
 ## Adding an experiment
 
 1. **Before the run,** commit the question, the sides and what each result would mean, including the one that makes us drop the change.
-2. **Compare three sides** where it fits: plain Claude, the package as it is, and the package with the change. To test an old rule, take it out.
-3. **Judge the result, not the form:** use checks that plain Claude can pass too.
-4. **Run each side at least three times.** If it ran once, say so.
-5. **Read the outputs** before believing the counts.
-6. **A tie goes to plain Claude:** take the rule out.
-7. **Add the entry here,** also when we lose, and say if the bar moved after the run.
+2. **Compare three sides** where it fits: plain Claude, the package as it is, and the package with the change.
+3. **Add a cheap rival:** plain Claude with a line or two in CLAUDE.md. If it does as well, the package is too big for what it gives.
+4. **Change one part at a time.** To test an old rule or step, take out only that, and check on a real install that it is gone.
+5. **Judge the result, not the form:** use checks that plain Claude can pass too.
+6. **Decide on fresh tests.** One that the package was changed after may be reported, but doesn't decide.
+7. **Try the checks on saved runs first.** It needs no model. If every side passes them all, they are too easy to tell the sides apart. Say in the entry what you saw.
+8. **Run the cheap sides first,** and write down which result stops the run there.
+9. **Run each side at least three times.** If it ran once, say so.
+10. **Read the outputs** before believing the counts.
+11. **A tie goes to plain Claude:** take the rule out.
+12. **Add the entry here,** also when we lose, and say if the bar moved after the run.
 
 Do it before each release and when a new model comes out. Measure quality (checks passed, serious misses, reasons kept), cost (output tokens, minutes, messages to the user) and size (words always loaded, and in total).
 
