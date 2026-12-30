@@ -183,7 +183,7 @@ app server runs:
 
 - **The company's repo,** mounted at a fixed commit, with a GitHub token that can only read that repo. Its `.claude/skills` load by themselves. The commit is recorded
   with every document, so it is known which rules a bid was made under.
-- **The two lists from the database,** `suppliers.md` and `past-jobs.md`, written out by the app server when the session starts and placed beside the company's other files. Without addresses and without customers' names.
+- **The two lists from the database,** `suppliers.md` and `past-jobs.md`, written out by the app server when the session starts and uploaded. The platform puts uploaded files in a folder of their own, not in the mounted repo, so the app server says where they are. Without addresses and without customers' names.
 - **The job's files,** uploaded and mounted, read-only: `in/` with what came in, by date, and `out/<step>/` with what we wrote. Only this job's: no session can see another customer.
 - **A message that says what happened,** written by the app server: "supplier 2's quote arrived, see `in/2027-03-26-supplier-2.md`". Outside text is always in a file, never in
   this message, because the platform treats the message as our instruction.
@@ -680,7 +680,7 @@ step is usable by itself.
    decisions *(assumed)* show they are right. Money, complaints and commitments always need a person.
 
 **Before step 1:** the package's reviewer has been built and tried (*What to build, in order* in [quote-to-order-proposal.md](quote-to-order-proposal.md)). And one small test of what this design leans on: a session with only `read` and
-the custom tools loads the skills from the mounted repo, finds the two lists beside the rules, gets the sums of a job D step right without Python, saves a document and gets the review's answer.
+the custom tools loads the skills from the mounted repo, reads the two uploaded lists, gets the sums of a job D step right without Python, saves a document and gets the review's answer. It is written, not run: [managed-agent-test](managed-agent-test/README.md).
 
 The new repo can be set up with `bootstrap`: this doc is what its first interview starts from.
 
