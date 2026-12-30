@@ -584,6 +584,14 @@ after its results are stored. One that stopped is kept longer, as *Whether the p
 Send the agent only the new text, not the quoted history. Never answer automated mail, or two systems can reply to each other
 forever. WhatsApp and email stay separate conversations, linked through the customer, and identities are merged only once confirmed.
 
+**Both kinds of mailbox are connected** *(assumed 2026-12-29)*: shared ones such as `sales@`, and colleagues' own. *(proposed)*:
+
+- **A shared mailbox** comes in whole.
+- **From a colleague's own mailbox,** only mail from or to a known customer or supplier address, and only for colleagues who agreed. The rest is never stored or shown to an agent. A
+  first mail from an unknown address is added by the colleague.
+- **The same mail in two mailboxes** is stored once, by its `Message-ID`.
+- **A reply goes out from the mailbox the mail came to.**
+
 ## Where it runs
 
 - **The app server** runs in our AWS account.
@@ -631,6 +639,23 @@ The retro above asks what the jobs teach the company; these counts ask whether t
 - **Managed Agents isn't eligible for zero data retention,** so Anthropic holds a session until we delete it.
 - **Every approval, send and rule change is kept** with who and when. That is the record of why a supplier was chosen.
 
+### Encryption at third parties
+
+Required (2026-12-29): data is encrypted in transit and at rest wherever a third party holds it. From the providers' public pages on that date; nothing is set up or checked in a contract yet.
+
+| Where | What we rely on | To do |
+| --- | --- | --- |
+| Anthropic: sessions, uploaded files | A key of our own in AWS KMS (customer-managed encryption keys, CMEK) covers Managed Agents sessions and their events, and uploaded files | Ask Anthropic whether we are eligible, and whether the sandbox's own disk is covered: the docs don't name it. If we aren't eligible, get their standard encryption confirmed in writing |
+| AWS: Postgres, its backups, S3 | Our own KMS key | Turn it on when the database is created; refuse connections without TLS |
+| Google Workspace: Gmail | Encrypted by Google at rest; in transit to other mail servers by TLS | Require TLS for suppliers that support it: a mail server without it can otherwise get mail unencrypted |
+| WhatsApp: Meta and the provider | Meta says that messages are encrypted at rest, but its Cloud API holds the keys | Make encryption at rest, and how long messages are kept, a condition when choosing the provider |
+| GitHub: `company-rules` | Not checked | Check. No customer data, passwords or tokens go in it |
+
+- **Encrypted doesn't mean unreadable to them.** Anthropic has to decrypt text for the model to read it, and Google and Meta can read what passes through them. What limits that is
+  the contract, sending only what a step needs, and deleting sessions on time.
+- **Set the Anthropic key before the first real job,** in a new workspace: it protects only what is written after it takes effect. It can't be removed or replaced later, and if it is deleted, the data
+  is lost. Without access to it, sessions stop.
+
 ## What it needs from the package
 
 1. **A review in a fixed form,** which a program can read: the findings, the margin as the reviewer calculates it, the approval needed and why.
@@ -665,13 +690,12 @@ Editing documents together, a customer portal, reports, invoices, links to accou
 
 ## Open questions
 
-1. **Which mailboxes do customers and suppliers write to:** each colleague's own, a shared one such as `sales@`, or both? The company uses Google Workspace (2026-12-29); this decides
-   which mailboxes step 3 connects.
+1. **Which shared mailboxes are there,** and who may see each? Customers and suppliers write both to colleagues' own mailboxes and to shared ones such as `sales@` *(assumed 2026-12-29)*.
 2. **Jobs before WhatsApp?** The order above is proposed.
 3. **Who keeps it running** once it is built, and who is the maintainer?
 4. **How many people will use it,** and in which roles?
 5. **Which WhatsApp provider?** Do Meta's rules on AI allow this use? They restrict general-purpose assistants, so read the terms first.
-6. **Does a contract or a law require transcripts to stay in our account?** Hosted is chosen on the assumption that none does *(assumed)*.
+6. **Can we use our own encryption key at Anthropic?** To ask their account team. No contract or law requires transcripts to stay in our account *(assumed 2026-12-29)*.
 7. **Does a topic,** once there are any, belong to one customer or span several? Spanning needs a mark on each fact in the brief: who may see it.
 8. **How long are archives and jobs kept,** and what must be kept by law?
 9. **How are customers and suppliers told** that AI helps with their messages?
