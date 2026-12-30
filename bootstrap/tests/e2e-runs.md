@@ -7,7 +7,19 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
-- **2026-12-29, tests carry the criterion's id on both routes** (no model run yet; fault 4 of `docs/session-review/trial/README.md`).
+- **2026-12-29, `one-step` on `7f35281`** (test names carry the criterion's id; local, 2 minutes, 14/14, no blocked call, no script written;
+  folder `20261229-180931-e2e-7f35281`; Opus 5.6). All `.out` files, the diff, the messages, both reviews and the order of the calls read.
+  Nothing to fix.
+  - **The ids are there from the first edit.** The second request, where the fault was, wrote `test_ac2_…` twice for the new spec 003, beside
+    two older tests with no id. Those kept their names, and the reviewer had nothing to say about ids. One run.
+  - **Seen, left:** AC1 of 003 describes behaviour that was already there; the two older tests prove it without its id, and the spec's table
+    names only their file. The rule is about new tests, so this is as meant.
+  - **The rest of the scenario holds:** the reason is in D8, without an Assumed mark, as the user gave it. The `word_count` line went into
+    `specs/findings.md` and out with its fix. Each new test was seen failing. One review each, ready, with an answer for each listed line. The third
+    request changed nothing, named the reason and who it protects, and asked, with a recommendation.
+  - **Two dashes in a row** still count as a Word: a marked decision (D2), a line in the findings, and told to the user.
+
+- **2026-12-29, tests carry the criterion's id on both routes** (run in the entry above; fault 4 of `docs/session-review/trial/README.md`).
   Only `/build` said to name tests so. A one-step change copied the ids from the tests around it; in `one-step`'s second request
   (`cc59c5b`) `word_count`'s tests had none, so neither did the new ones, and the reviewer objected. The coding rule, which both routes
   read, now asks for it. Watch in the next `one-step`: do the second request's new tests carry the new spec's ids from the start, and
