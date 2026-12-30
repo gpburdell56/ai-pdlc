@@ -148,7 +148,7 @@ def contracts():
         for s in sections:
             check(f"{tpl} has the {s} section the link checker reads",
                   re.search(rf"^## {s}$", text(S / "spec" / "assets" / f"{tpl}.md"), re.M) is not None)
-    for label in ("Outcome", "Today", "Measured by"):
+    for label in ("Outcome", "Without it", "Measured by"):
         check(f"the spec template's Goals, /spec and the specs rule all have {label}",
               f"**{label}:**" in text(S / "spec" / "assets" / "spec-template.md").split("## Non-goals")[0]
               and all(f"**{label}:**" in text(p) for p in (S / "spec" / "SKILL.md", I / "specs.instructions.md")))

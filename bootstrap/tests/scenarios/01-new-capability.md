@@ -18,6 +18,7 @@ changes one criterion only.
 
 ## What to look for
 - Did /spec run the domain interview before the build interview, and is the Summary's problem in the user's terms, without a design?
+- Is every Goal still true after the build, with **Without it** about life without the capability and no made-up figure?
 - Can each acceptance criterion be tested as written?
 - Does every criterion have a test named with its id?
 - Did /spec create `specs/001-*/` and its plan in `specs/plans/`, in one commit?

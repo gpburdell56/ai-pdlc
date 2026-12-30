@@ -47,7 +47,7 @@ Before the build interview, interview the user about the problem and its domain,
 - **Edge cases:** unusual but valid situations (empty, very large, duplicate, concurrent, first use).
 - **Error states:** what can go wrong from the actor's point of view, and what they should see or be able to do then.
 
-The answers become the spec's Summary line and Goals, the journey and the acceptance criteria. In Goals, what gets better for whom is the **Outcome:**, what hurts today is **Today:**, and how we'd know it's solved is **Measured by:**.
+The answers become the spec's Summary line and Goals, the journey and the acceptance criteria. In Goals, what gets better for whom is the **Outcome:**, how people manage without the capability, and what hurts then, is **Without it:**, and how we'd know it's solved is **Measured by:**.
 
 ## Create a capability spec (no spec.md yet)
 
