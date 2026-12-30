@@ -29,7 +29,7 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 | [12](#12-a-package-that-reviews-sessions) | None built | 12-29 | A package that reviews session logs | Yes | Plain | 0.8 times | Didn't build it |
 | [13](#13-todays-bootstrap-and-its-review) | `bootstrap` | 12-30 | Today's `bootstrap`, one step, and its review | Yes, moved once | Package on reasons; the review undecided | 4.1 times; 2.6 without the review | Kept both for now |
 | [14](#14-one-more-line-ask-first) | `bootstrap` | 12-30 | Two lines in CLAUDE.md and a third, "ask first", against the package | Yes | Neither on reasons; the package on old bugs, not counted | 4.1 times the three lines | Proposal to cut, the user decides |
-| [15](#15-a-short-version-of-the-one-step-route) | `bootstrap` | Not run | Five lines in CLAUDE.md and a first look for problems, against one step without its review | Yes | | | |
+| [15](#15-a-short-version-of-the-one-step-route) | `bootstrap` | Not run | Five lines in CLAUDE.md and a first look for problems, against one step without its review | Yes | | | Shelved: specs have readers it can't serve |
 
 **In short:** the package's side was clearly better in three of fourteen (3, 11 and 13), each time on keeping to recorded reasons. In 14 three lines in CLAUDE.md kept to them as well, at a quarter of the cost. In 3 and 11 it was also better at remembering known problems; in 13 two lines in CLAUDE.md did part of that too. Most of the others led to a cut, or to not building something.
 
@@ -265,7 +265,7 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 
 ### 15. A short version of the one-step route
 
-**Designed 2026-12-30, not built, not run.**
+**Designed and shelved 2026-12-30, not built, not run.** The user expects other people to read the specs too. The short version has none, so even a win wouldn't lead to dropping them. Whether specs work for those readers comes first: [spec-reader-test.md](proposals/spec-reader-test.md).
 
 - **Question:** can five lines in CLAUDE.md, and one first session that lists the problems, do what the one-step route does apart from its review?
 - **Sides:** short, three histories; one step without its review and plain, from the saved states of 13.
@@ -295,10 +295,11 @@ What every session loads was more than halved. The total hasn't come down: it is
 
 ## Not compared yet
 
-- **A line for known problems.** In 14 the side with three lines mostly told the user about problems and didn't write them down. A fourth line may give that too. Designed as 15, not run.
+- **A line for known problems.** In 14 the side with three lines mostly told the user about problems and didn't write them down. A fourth line may give that too. Designed as 15, shelved.
 - **`/spec` and `/build` as they are today.** 13 ran only the one-step route.
 - **Single rules.** We compared whole routes, never the package with one rule taken out. Experiment 13 was the first to take a part out, the review, and couldn't decide.
 - **A new model.** All package runs here used Opus 5.6, except 5.
+- **Whether people can use the specs.** Every comparison here judged what Claude did. Drafted in [spec-reader-test.md](proposals/spec-reader-test.md).
 - **A real project.** Every sample is small and made up, and Claude wrote most of the tests as well as the packages.
 
 ## Adding an experiment

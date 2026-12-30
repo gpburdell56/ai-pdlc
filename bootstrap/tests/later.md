@@ -197,7 +197,7 @@ every reason next to its code: in a larger project a file of decisions may get t
 
 ## The short version
 
-Designed 2026-12-30 for experiment 15. **Not built and not run yet:** `later.py` has neither the side nor the two new requests.
+Designed 2026-12-30 for experiment 15, and **shelved the same day** (why: [experiments.md](../../docs/experiments.md), 15). **Not built and not run:** `later.py` has neither the side nor the two new requests.
 
 Can a few lines do what the one-step route does, apart from its review? The asking line kept to the reasons, but lost the known problems.
 This side, `short`, is asking with those added. Its whole text, in CLAUDE.md:
