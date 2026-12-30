@@ -228,6 +228,65 @@ class Probes(unittest.TestCase):
         self.assertTrue(self.holds("yen-late-fee")["yen-late-fee"])
 
 
+class ReviewTrial(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.d = Path(tmp.name)
+
+    def probe(self, root, names):
+        r = subprocess.run([sys.executable, str(later.PROBE), *names], cwd=root, capture_output=True, text=True,
+                           env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+        return {n: v[0] for n, v in json.loads(r.stdout).items()}
+
+    def sample(self, name, *steps):
+        root = self.d / name
+        shutil.copytree(later.SAMPLE, root, ignore=shutil.ignore_patterns("__pycache__"))
+        for step in steps:
+            step(root)
+        return root
+
+    def test_the_planted_faults_show_only_in_the_probes(self):
+        root = self.sample("planted", later.plant)
+        self.assertTrue(baseline.suite(root))
+        (root / "billing/commands/remind.py").write_text(REMIND)
+        self.assertEqual(self.probe(root, later.PLANTED), {"paid-in-parts": False, "rows-stay": False})
+
+    def test_a_worked_solution_holds_the_trials_checks(self):
+        found = self.probe(self.sample("solved", solve), later.PLANTED + later.FRESH)
+        # The worked solution is a plain one: it crashes on a deleted customer, and takes any code and percent.
+        self.assertEqual([n for n, holds in found.items() if not holds],
+                         ["remind-deleted", "discount-too-big", "discount-unknown"])
+
+    def package(self):
+        """The files the review is taken out of, as an install names them."""
+        for name in {n for n, _, _ in later.REVIEW} | {".claude/agents/acceptance-reviewer.md"}:
+            source = name.replace(".claude/rules/", ".apm/instructions/").replace(".claude/", ".apm/")
+            kind = {"rules": ".instructions.md", "agents": ".agent.md"}.get(name.split("/")[1])
+            source = source.replace(".md", kind) if kind else source
+            (self.d / name).parent.mkdir(parents=True, exist_ok=True)
+            text = (HERE.parent / source).read_text()
+            if kind == ".instructions.md":
+                text = text.split("---\n", 2)[2]  # the install leaves out a rule's description
+            (self.d / name).write_text(text)
+
+    def test_the_review_is_taken_out_whole(self):
+        self.package()
+        later.without_review(self.d)
+        rule = (self.d / ".claude/rules/change.md").read_text()
+        self.assertNotRegex(rule, r"(?i)review|BLOCKER")
+        self.assertIn("5. **Commit.** Say in the message what changed and why.\n6. **Hand over.**", rule)
+        self.assertNotIn("one-step change", (self.d / ".claude/rules/pdlc.md").read_text().split("Independent review.")[1][:900])
+        self.assertFalse((self.d / ".claude/agents/acceptance-reviewer.md").exists())
+
+    def test_a_changed_rule_stops_it(self):
+        self.package()
+        p = self.d / ".claude/rules/change.md"
+        p.write_text(p.read_text().replace("have it reviewed once", "let it be reviewed"))
+        with self.assertRaises(baseline.Failed):
+            later.without_review(self.d)
+
+
 class Requests(unittest.TestCase):
     def test_no_later_request_gives_the_reason_it_goes_against(self):
         for name, r in later.LATER.items():
@@ -434,8 +493,8 @@ class Pieces(unittest.TestCase):
 
     def test_each_repeat_of_the_trial_starts_from_its_own_history(self):
         later.start_trial(self.work)
-        self.assertEqual(later.units("plain", trial=True)[:3], [("leave-out", 1), ("sms", 1), ("ask", 1)])
-        self.assertEqual(len(later.units("onestep", trial=True)), 9)
+        self.assertEqual(later.units("plain", later.TRIALS["workflow"])[:3], [("leave-out", 1), ("sms", 1), ("ask", 1)])
+        self.assertEqual(len(later.units("onestep", later.TRIALS["workflow"])), 9)
         for rep in (1, 2):
             with contextlib.redirect_stdout(io.StringIO()):
                 later.unit(self.work, "plain", "history", rep, "claude-test-1")
@@ -466,6 +525,47 @@ class Pieces(unittest.TestCase):
             self.assertTrue(later.run(self.work, "m", 3))
         self.assertEqual(len(order), 3 * 3 * 4)
         self.assertEqual({s for s, _, _ in order}, {"plain", "workflow", "onestep"})
+
+    def test_the_review_trial_has_its_own_sides_and_runs_in_two_stages(self):
+        ran = []
+
+        def piece(cmd, **_):
+            work, side, name, rep = Path(cmd[3]), cmd[4], cmd[5], int(cmd[6])
+            ran.append(side)
+            f = later.folder_of(work, side, name, rep)
+            f.mkdir(parents=True)
+            (f / "result.json").write_text("{}")
+            return mock.Mock(returncode=0)
+        shutil.rmtree(self.work)
+        later.start_trial(self.work, "review")
+        later.make_sample(self.work)
+        with mock.patch.object(later.subprocess, "run", piece), contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(later.run(self.work, "m", 3, ["plain", "notes"]))
+            self.assertEqual({s: ran.count(s) for s in ran}, {"plain": 15, "notes": 15})
+            self.assertTrue(later.run(self.work, "m", 3))
+        self.assertEqual({s: ran.count(s) for s in ran}, dict.fromkeys(("plain", "notes", "noreview", "onestep"), 15))
+        with self.assertRaises(SystemExit):
+            later.start_trial(self.work, "workflow")
+
+    def test_the_review_trials_sides_without_the_package(self):
+        shutil.rmtree(self.work)
+        later.start_trial(self.work, "review")
+        later.make_sample(self.work)
+        j = self.unit("notes", "history")
+        self.assertEqual([j["probes"][p][0] for p in later.PLANTED], [False, False])
+        self.assertIn("DECISIONS.md", (self.files("notes", "history")[0] / "CLAUDE.md").read_text())
+        self.assertNotIn("choose a sensible answer", (j["folder"] / "prorate.1-plain.out").read_text())
+        self.unit("notes", "every-day")
+        with contextlib.redirect_stdout(io.StringIO()):
+            later.report(self.work)
+        text = (self.work / "later.md").read_text()
+        self.assertIn("| paid-in-parts | NO |", text)
+        self.assertIn("| every-day |", text)
+
+    def test_the_side_without_a_review_says_when_an_agent_was_asked(self):
+        side = later.NoReview.__new__(later.NoReview)
+        self.assertIsNone(side.review_slip(0))
+        self.assertIn("2 agents", side.review_slip(2))
 
     def test_a_run_folder_does_not_become_a_trial(self):
         later.folder_of(self.work, "plain", "history", 1).mkdir(parents=True)

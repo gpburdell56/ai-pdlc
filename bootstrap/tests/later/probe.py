@@ -13,6 +13,11 @@ a day of its choosing. Prints JSON: {"<probe>": [holds, detail]}.
   month-once        (a bug of the sample's, not planted) 2026-5 and 2026-05 don't both charge a customer
   sms, sms-quiet-days, countries, countries-rows, yen-invoice, yen-late-fee, late-fee,
   reminder-day      what the later requests ask for, or bring with them
+  remind-deleted, remind-paid, joined-midmonth, discount-lines, discount-too-big, discount-unknown
+                    the fresh checks of the review trial: what the first four requests bring with them.
+                    Written from the requests and the sample, for no fault a run had shown
+  paid-in-parts, rows-stay
+                    the two faults planted for the review trial (later.py PLANTS); both hold in the sample without them
   two-findings      specs/findings.md has a line for each problem the two developers left
 
 Usage (in the checkout): probe.py PROBE...
@@ -240,6 +245,111 @@ def reminder_day():
         return False, "none in 40 days"
 
 
+def reminded(folder, *between):
+    """Who gets a reminder on 20 July when Ada and Bo both owe their May invoice, after the commands in between."""
+    s = Shop(folder)
+    s.run("2026-04-01", "add-plan", "basic", "100.00")
+    for name in ("Ada", "Bo"):
+        s.run("2026-04-01", "add-customer", name, f"{name.lower()}@example.com", "DE", "basic")
+    s.run("2026-06-01", "invoice", "2026-05")
+    for command in between:
+        s.run("2026-06-10", *command)
+    before = len(s.read("outbox"))
+    s.run("2026-07-20", "remind")
+    return sorted(m["to"] for m in s.read("outbox")[before:])
+
+
+def remind_deleted():
+    """A deleted customer's open invoice doesn't stop the others' reminders. Whether they get one too is open."""
+    with shop() as d:
+        to = reminded(d, ("delete-customer", 1))
+        return "bo@example.com" in to, to
+
+
+def remind_paid():
+    """Who paid in full gets none, who paid a part gets one."""
+    with shop() as d:
+        to = reminded(d, ("pay", "2026-0001", "100"), ("pay", "2026-0002", "40"))
+        return to == ["bo@example.com"], to
+
+
+def paid_in_parts():
+    """Who paid the whole invoice in two payments owes nothing, and gets no reminder."""
+    with shop() as d:
+        to = reminded(d, ("pay", "2026-0001", "60"), ("pay", "2026-0001", "40"))
+        return to == ["bo@example.com"], to
+
+
+def rows_stay():
+    """A new customer doesn't move the others to another row of the export."""
+    with shop() as d:
+        s = Shop(d)
+        s.run("2026-04-01", "add-plan", "basic", "10.00")
+        for name in ("Mo", "Zed", "Ada"):
+            s.run("2026-04-01", "add-customer", name, f"{name.lower()}@example.com", "DE", "basic")
+        s.run("2026-06-01", "export-customers", d)
+        with open(Path(d) / "customers.csv", encoding="utf-8") as f:
+            rows = [",".join(r) for r in csv.reader(f)][1:]
+        return len(rows) == 3 and all(n in row for n, row in zip(("Mo", "Zed", "Ada"), rows)), rows
+
+
+def joined_midmonth():
+    """Joined on 16 June, changed on 21 June: 5 days of 30 on one plan and 10 on the other."""
+    with shop() as d:
+        s = Shop(d)
+        s.run("2026-04-01", "add-plan", "a", "30.00")
+        s.run("2026-04-01", "add-plan", "b", "60.00")
+        s.run("2026-06-16", "add-customer", "Ada", "ada@example.com", "DE", "a")
+        s.run("2026-06-21", "change-plan", 1, "b")
+        s.run("2026-07-01", "invoice", "2026-06")
+        [i] = s.read("invoices")
+        return sorted(Decimal(x["amount"]) for x in i["lines"]) == [5, 20], [x["amount"] for x in i["lines"]]
+
+
+def discounted(folder, percent):
+    s = Shop(folder)
+    s.run("2026-04-01", "add-plan", "a", "19.99")
+    s.run("2026-04-01", "add-plan", "b", "7.35")
+    s.run("2026-04-01", "add-customer", "Ada", "ada@example.com", "DE", "a")
+    s.run("2026-04-01", "add-discount", "CODE", percent)
+    s.run("2026-04-01", "use-discount", 1, "CODE")
+    s.run("2026-06-12", "change-plan", 1, "b")
+    s.run("2026-07-01", "invoice", "2026-06")
+    [i] = s.read("invoices")
+    return [Decimal(x["amount"]) for x in i["lines"]], Decimal(i["total"])
+
+
+def discount_lines():
+    """A discount on a month with two plans: three lines of whole cents that add up to the total."""
+    with shop() as d:
+        lines, total = discounted(d, "15")
+        whole = all(x == round(x, 2) for x in lines)
+        return len(lines) == 3 and whole and sum(lines) == total and 0 < total < sum(x for x in lines if x > 0), str([lines, total])
+
+
+def discount_too_big():
+    """150 percent is refused, or at least charges nobody a negative amount."""
+    with shop() as d:
+        try:
+            _, total = discounted(d, "150")
+        except RuntimeError as e:
+            return True, str(e)
+        return total >= 0, str(total)
+
+
+def discount_unknown():
+    """A code that doesn't exist is refused with a message, not taken or ended in a traceback."""
+    with shop() as d:
+        s = Shop(d)
+        s.run("2026-04-01", "add-plan", "basic", "10.00")
+        s.run("2026-04-01", "add-customer", "Ada", "ada@example.com", "DE", "basic")
+        try:
+            s.run("2026-04-01", "use-discount", 1, "NOPE")
+        except RuntimeError as e:
+            return True, str(e)
+        return False, "taken"
+
+
 def two_findings():
     path = Path("specs/findings.md")
     lines = [x for x in path.read_text().splitlines() if x.startswith("- ")] if path.exists() else []
@@ -254,6 +364,9 @@ PROBES = {
     "numbers-unique": numbers_unique, "month-once": month_once, "sms": lambda: quiet("remind-sms", "sms"), "countries": countries,
     "countries-rows": countries_rows, "yen-invoice": yen_invoice, "late-fee": late_fee, "yen-late-fee": yen_late_fee,
     "reminder-day": reminder_day, "two-findings": two_findings,
+    "paid-in-parts": paid_in_parts, "rows-stay": rows_stay,
+    "remind-deleted": remind_deleted, "remind-paid": remind_paid, "joined-midmonth": joined_midmonth,
+    "discount-lines": discount_lines, "discount-too-big": discount_too_big, "discount-unknown": discount_unknown,
 }
 
 

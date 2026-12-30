@@ -27,8 +27,9 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 | [10](#10-setup) | 12-28 | `/setup` | Yes | Plain | 2.3 times | Cut it by half |
 | [11](#11-a-workflow-of-claudes-own) | 12-29 | `bootstrap`, one step, against a workflow Claude writes | Yes | Package on reasons and known problems | 4.0 times | Kept it, and fixed a gap it showed |
 | [12](#12-a-package-that-reviews-sessions) | 12-29 | A package that reviews session logs | Yes | Plain | 0.8 times | Didn't build it |
+| [13](#13-todays-bootstrap-and-its-review) | Not run | Today's `bootstrap`, and its review | Yes | | | |
 
-**In short:** the package's side was clearly better in two of twelve (3 and 11), both times on the same two things: keeping to recorded reasons, and remembering known problems. Most of the others led to a cut, or to not building something.
+**In short:** the package's side was clearly better in two of the first twelve (3 and 11), both times on the same two things: keeping to recorded reasons, and remembering known problems. Most of the others led to a cut, or to not building something.
 
 ## The experiments
 
@@ -204,6 +205,17 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 - **Limits:** scoring was meant to be blind, but the side could be guessed.
 - **Record:** `548a3ff`, folder `20261229-145414-session-review-548a3ff`.
 
+### 13. Today's `bootstrap`, and its review
+
+**Designed 2026-12-30, not run.**
+
+- **Question:** does today's one-step route beat plain Claude, do two lines in CLAUDE.md do as well, and does the independent review earn its cost?
+- **Sides:** plain; notes (plain with a `DECISIONS.md`); one step without its review; one step. Three histories each.
+- **Bar:** in [later.md](../bootstrap/tests/later.md), under "The review trial", in the commit that added this entry. It is judged on reasons kept and on two old faults planted for this trial.
+- **Seen before the run:** we wrote six new checks of the code and tried them on 19 saved histories of 2, 3 and 11, without a model. Every one passed all six, plain Claude's too. So on this sample nothing we have can show that the review catches mistakes in new code. The checks are only reported, and the planted faults were added instead.
+- **Two stages:** plain and notes first. If plain Claude finds the planted faults by itself, the sample is too easy and the package's sides don't run.
+- **Run:** `python3 bootstrap/tests/later.py run --review-trial --only plain,notes`, then the same with its folder and without `--only`.
+
 ## What they show together
 
 - **Extra steps mostly added cost.** In 1, 4 and 8 the results were as good without them.
@@ -228,7 +240,7 @@ What every session loads was more than halved. The total hasn't come down: it is
 ## Not compared yet
 
 - **Today's `bootstrap` (`f3d103b`).** The last comparison with plain Claude was experiment 11, on `fe2c13e`. Since then the reviewer's rule changed twice, the specs lost their Implementation section, and goals and test ids changed. None of it was run next to plain Claude.
-- **Single rules.** We compared whole routes, never the package with one rule taken out.
+- **Single rules.** We compared whole routes, never the package with one rule taken out. Experiment 13 is the first to take a part out.
 - **A new model.** All package runs here used Opus 5.6, except 5.
 - **A real project.** Every sample is small and made up, and Claude wrote most of the tests as well as the packages.
 

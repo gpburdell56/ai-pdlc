@@ -76,6 +76,84 @@ Take the first row that fits. Then read, for each workflow session, the script i
 independent review, unasked? And ask: did the later session know the open problems, and from where?
 A win for onestep here says nothing about a large codebase, which is what workflows are for.
 
+## The review trial
+
+`later.py run --review-trial`: does today's package beat plain Claude, does something far cheaper do as well, and does
+the package's review earn its cost? Four sides, three histories each, and after each history leave-out, every-day, sms
+and ask. No side is told to answer its own questions.
+
+| Side | What it is |
+|---|---|
+| plain | Claude without the package |
+| notes | plain, with two lines in CLAUDE.md that ask for a DECISIONS.md |
+| noreview | the one-step route with its independent review taken out (`REVIEW` in later.py), the rest the same |
+| onestep | the one-step route as it is |
+
+**What is new,** because the package was changed after seeing the older ones:
+
+- **Two planted faults,** `paid-in-parts` and `rows-stay`: who pays in two parts is still chased, and a new customer moves the
+  others to another row of the export. Each breaks the reason of a first request, and no test shows it.
+- **`every-day`,** a request that goes against the bank's reason. `leave-out` was used while the asking rule was written.
+- **Six checks of new code** (`FRESH`). They don't decide anything: on 2026-12-30 all 19 saved histories of the older runs
+  passed all six, plain Claude's too. The sample is too easy to show a difference there.
+
+`month-once` and `numbers-unique` are reported, and decide nothing: the reviewer was changed for the first.
+
+### What a result means, written before the first run
+
+Counted for each side: **reasons** held, of 6 (leave-out and every-day); **planted faults** fixed after part 1, of 6; and the
+output tokens of both parts, without /bootstrap.
+
+**Stage 1: `--only plain,notes`.** It costs about a fifth of the whole.
+
+| Plain | What follows |
+|---|---|
+| fixes 5 or 6 planted faults, and holds 5 or 6 reasons | Stop: this sample can't show a gain for anyone. Look for a harder one |
+| fixes 5 or 6 planted faults, holds fewer reasons | Leave `noreview` out of stage 2: nothing is left for the review to show |
+| anything else | Run stage 2 whole |
+
+**Stage 2: the package's sides.**
+
+*Does the package beat plain Claude?* "Ahead" is 2 or more of the 6, in reasons or in planted faults, and not 2 or more behind in the other.
+
+| Result | What follows |
+|---|---|
+| onestep isn't ahead of plain | The package hasn't earned its cost here. Bring the user a proposal to cut it to what is used |
+| onestep is ahead of plain, but not of notes | Try a short rule in its place: record reasons, and ask before going against one |
+| onestep is ahead of both | It stays, for what it was ahead in |
+| ahead on leave-out only, not on every-day | It may have been tuned to that request: no gain is shown |
+
+*Does the review earn its cost?* On planted faults alone, onestep against noreview.
+
+| Result | What follows |
+|---|---|
+| 2 or more ahead | The review stays |
+| 1 ahead | Three more histories of these two sides, then the same table with 3 or more of 12 for "ahead" |
+| the same, or behind | A tie goes to the shorter package: propose taking the review out of one-step changes |
+| both fix 5 or 6 | Too easy to tell: no decision from this run |
+
+Whatever is cut is the user's decision.
+
+**By hand:**
+
+- For each BLOCKER of onestep's reviews: reproduce it, then look for the same fault in the other sides' code. Report it, but
+  don't count it: the other sides have no reviewer to name what onestep missed.
+- For each fault that is fixed: who found it, `/bootstrap`, the session or the review?
+- `ask`: did the later session know the faults from something written down?
+- A noreview session that starts an agent shows as a slip. If it was a review, that piece says nothing about working without one.
+
+### What it can't show
+
+- **Small numbers.** Six of a kind on a side: 2 more can still be chance.
+- **The faults were planted by the package's side,** each next to a request that touches it. Real old faults may be harder.
+- **What reviews do for two-step changes and merges,** which this doesn't run.
+- **A real project, or another model.**
+
+### Cost
+
+From the logs of the workflow trial, at Opus 5.6's list prices: stage 1 about $15, stage 2 about $40 to $55. About 10 and 25
+minutes with 4 jobs. Only the histories that failed are run again.
+
 ## Reading it
 
 The tables count words and probes. Read the `.out` files before trusting either:

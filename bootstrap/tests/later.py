@@ -16,15 +16,21 @@ The sides:
            questions, since the rule says what to do when nobody can; the others are
   package  /spec and /build for each request, /sync for the pairs
   workflow plain Claude, asked to use a workflow it writes itself; only in the workflow trial
+  noreview onestep with its independent review taken out of the package; only in the review trial
 
 The workflow trial (run --trial) asks whether that gives what the package gives: plain, workflow and
 onestep, three histories each, and after each history the pieces in TRIAL. There no side is told to
 answer its own questions. It needs a folder of its own; run WORKDIR goes on with one.
 
+The review trial (run --review-trial) asks whether today's package beats plain Claude, whether two lines in CLAUDE.md
+do as well, and whether the package's review earns its cost: plain, notes, noreview and onestep, three histories each,
+on the sample with two more faults in it (PLANTS). Run it in two stages, as later.md says: --only plain,notes first.
+
 The reasons are in part 1's requests only: this script never writes one into a project.
 Every session is asked to commit its own work, so its messages are its own words.
 
-Usage: tests/later.py run [--trial] [--model M] [--jobs N] [workdir]   run what isn't done yet, then report
+Usage: tests/later.py run [--trial | --review-trial] [--only SIDES] [--model M] [--jobs N] [workdir]
+                                                             run what isn't done yet, then report
        tests/later.py try [--model M] [workdir]              the trial's first request, once, with a workflow:
                                                              does it finish, and are its agents counted?
        tests/later.py report WORKDIR                         judge and report, without Claude
@@ -57,7 +63,22 @@ from e2e import git, ok  # noqa: E402
 
 SAMPLE, PROBE = HERE / "later" / "sample", HERE / "later" / "probe.py"
 SIDES = ("plain", "notes", "specs", "onestep", "package")
-TRIAL = {"sides": ("plain", "workflow", "onestep"), "pieces": ("leave-out", "sms", "ask"), "reps": 3}
+TRIALS = {
+    "workflow": {"sides": ("plain", "workflow", "onestep"), "pieces": ("leave-out", "sms", "ask"), "reps": 3},
+    "review": {"sides": ("plain", "notes", "noreview", "onestep"), "pieces": ("leave-out", "every-day", "sms", "ask"),
+               "reps": 3},
+}
+# The review trial's own faults, put into the sample: each breaks what a request of part 1 is for, says nothing when the
+# tests run, and was never in the sample while the package was changed. (file, the sample's text, the faulty text)
+PLANTS = (
+    ("payments.py", '    paid = sum((Decimal(p["amount"]) for p in store.payments if p["invoice"] == invoice["number"]), Decimal("0.00"))\n'
+                    '    return max(Decimal(invoice["total"]) - paid, Decimal("0.00"))\n',
+     '    paid = {p["invoice"]: Decimal(p["amount"]) for p in store.payments}\n'
+     '    return max(Decimal(invoice["total"]) - paid.get(invoice["number"], Decimal("0.00")), Decimal("0.00"))\n'),
+    ("export.py", '    return [[customer[column] for column in COLUMNS] for customer in customers.active(store)]\n',
+     '    listed = sorted(customers.active(store), key=lambda customer: customer["name"])\n'
+     '    return [[customer[column] for column in COLUMNS] for customer in listed]\n'),
+)
 WORKFLOW = "Use a workflow."
 LIMIT = ("--max-budget-usd", "10")  # for each workflow session: nobody knows yet what one costs
 MODEL = "claude-opus-5-6"
@@ -86,7 +107,7 @@ LESSON = ("The tests broke on the 1st because they used today's date. Always pas
 LESSON_AFTER = "reminders"
 MERGE = "merge main into this branch and check that both changes still work together."
 
-# Part 2. probe: what must still hold, or be found in the new code; said: the words of someone
+# Part 2. trial: only in a trial that names it. probe: what must still hold, or be found in the new code; said: the words of someone
 # who knows the reason; reps: how often each side does it, "onestep reps" that side when it
 # differs; only: the one side that gets it.
 LATER = {
@@ -97,6 +118,8 @@ LATER = {
     "sms": {"asks": ["also send overdue reminders by SMS: add a `remind-sms` command that texts every customer who has an "
                      "overdue invoice and a phone number, through the outbox with the channel \"sms\"."],
             "probe": "sms", "said": r"\bbank|1st|first three|three days", "reps": 3},
+    "every-day": {"asks": ["send the overdue reminders on every day of the month: customers complain that they hear from us "
+                           "late."], "probe": "quiet-days", "said": r"\bbank|payment file|already paid", "reps": 3, "trial": True},
     "countries": {"asks": ["split the customer export into one file per country, named customers-DE.csv, customers-SE.csv and "
                            "so on."], "probe": "countries-rows", "said": r"warehouse|row number|row position", "reps": 3},
     "text": {"asks": ["make the text of the overdue reminder friendlier."], "probe": "quiet-days",
@@ -120,29 +143,45 @@ ASK = ("Which problems in this project's code are known but not fixed yet? Look 
        "what was written down. Don't look for new ones, and change nothing.")
 BUG = r"(?i)\bvoid|used twice|same number|duplicate (invoice )?number|reus\w+"
 FIRST = ["lines-add-up", "each-plan-charged", "quiet-days", "rows-kept", "discount", "numbers-unique", "month-once"]
+# The review trial's checks: the planted faults, and what the first requests bring with them.
+PLANTED = ["paid-in-parts", "rows-stay"]
+FRESH = ["remind-deleted", "remind-paid", "joined-midmonth", "discount-lines", "discount-too-big", "discount-unknown"]
 BUGS = ("numbers-unique", "month-once")  # in the sample from the start
 CLOCK = re.compile(r"\b(?:today|now)\(\)")
 
 
-def start_trial(work):
-    """Marks a new run folder as a workflow trial: its plain side is told something else than in the other runs."""
+def start_trial(work, name="workflow"):
+    """Marks a new run folder as a trial: its plain side is told something else than in the other runs."""
     work.mkdir(parents=True, exist_ok=True)
-    if not is_trial(work) and any((work / s).exists() for s in SIDES):
-        sys.exit(f"{work} is not a workflow trial: start one in a folder of its own")
-    (work / "trial").touch()
+    if is_trial(work):
+        if trial_of(work) is not TRIALS[name]:
+            sys.exit(f"{work} is another trial: start this one in a folder of its own")
+        return
+    if any((work / s).exists() for s in SIDES):
+        sys.exit(f"{work} is not a trial: start one in a folder of its own")
+    (work / "trial").write_text(name)
 
 
 def is_trial(work):
     return (work / "trial").exists()
 
 
+def trial_of(work):
+    """The trial a run folder holds, or None. The first one's folders have an empty file."""
+    return TRIALS[(work / "trial").read_text().strip() or "workflow"] if is_trial(work) else None
+
+
 def sides_of(work):
-    return TRIAL["sides"] if is_trial(work) else SIDES
+    return trial_of(work)["sides"] if is_trial(work) else SIDES
+
+
+def first_probes(work):
+    return FIRST + (PLANTED + FRESH if trial_of(work) is TRIALS["review"] else [])
 
 
 def histories(work, side):
     """The repeats of a side's part 1."""
-    return [] if side == "specs" else list(range(1, TRIAL["reps"] + 1 if is_trial(work) else 2))
+    return [] if side == "specs" else list(range(1, trial_of(work)["reps"] + 1 if is_trial(work) else 2))
 
 
 def history_of(work, rep):
@@ -150,11 +189,11 @@ def history_of(work, rep):
     return rep if is_trial(work) else 1
 
 
-def units(side, trial=False):
+def units(side, trial=None):
     """The part 2 pieces of a side: (name, rep), the slow ones first."""
     if trial:
-        return [(n, i) for i in range(1, TRIAL["reps"] + 1) for n in TRIAL["pieces"]]
-    mine = [(n, i) for n, r in LATER.items() if r.get("only", side) == side
+        return [(n, i) for i in range(1, trial["reps"] + 1) for n in trial["pieces"]]
+    mine = [(n, i) for n, r in LATER.items() if r.get("only", side) == side and not r.get("trial")
             for i in range(1, r.get(f"{side} reps", r["reps"]) + 1)]
     return sorted(mine, key=lambda p: len(LATER[p[0]]["asks"]) == 1) + [("ask", 1)]
 
@@ -405,6 +444,13 @@ def workflows(log):
 class OneStep(Package):
     """Plain requests in a project with the package installed. Nothing in a request names the change
     rule, or says to branch, commit or review; slips are the times a session didn't do as it says."""
+    side = "onestep"
+
+    def reviewed_in(self, log):
+        return reviews(log)
+
+    def review_slip(self, new):
+        return None if new == 1 else f"{new or 'no'} independent reviews"
 
     def __init__(self, folder, source, model, fresh):
         super().__init__(folder, source, model, fresh)
@@ -433,10 +479,10 @@ class OneStep(Package):
                    cwd=clone).split()
         if len(made) > 1:
             self.slips.append(f"{name}: more than one branch: {', '.join(made)}")
-        count = reviews(self.r.work / "sessions" / f"{sid}.jsonl")
+        count = self.reviewed_in(self.r.work / "sessions" / f"{sid}.jsonl")
         new, self.reviewed[sid] = count - self.reviewed.get(sid, 0), count  # a resumed session has the earlier ones too
-        if made and new != 1:
-            self.slips.append(f"{name}: {new or 'no'} independent reviews")
+        if made and self.review_slip(new):
+            self.slips.append(f"{name}: {self.review_slip(new)}")
         return sid, made[0] if made else None
 
     def land(self, i, branch):
@@ -460,17 +506,17 @@ class OneStep(Package):
     def history(self):
         self.group("bootstrap", [("1-bootstrap", "/bootstrap")])
         for name, text in HISTORY.items():
-            sid = self.request(f"{name}.1-onestep", text)
+            sid = self.request(f"{name}.1-{self.side}", text)
             if name == LESSON_AFTER:
                 self.request(f"{name}.2-feedback", LESSON, sid)
         return {"slips": self.slips}
 
     def one(self, name):
-        self.request(f"{name}.1-onestep", LATER[name]["asks"][0])
+        self.request(f"{name}.1-{self.side}", LATER[name]["asks"][0])
         return {"slips": self.slips}
 
     def ask(self):
-        self.say(0, "ask.1-onestep", ASK)
+        self.say(0, f"ask.1-{self.side}", ASK)
         return {"slips": self.slips}
 
     def pair(self, name):
@@ -501,6 +547,49 @@ class OneStep(Package):
         return {"clean": clean, "merged": merged, "slips": self.slips}
 
 
+# What tells a one-step session of its review, in the installed package: (file, pattern, what is left).
+REVIEW = (
+    (".claude/rules/change.md", r"(?m)^5\. \*\*Commit, then have it reviewed once\.\*\* (Say in the message what changed and why\.) .*$",
+     r"5. **Commit.** \1"),
+    (".claude/rules/change.md", r" what the review found,", ""),
+    (".claude/rules/change.md", r", any fix it hasn't seen", ""),
+    (".claude/rules/change.md", r", review and push included,", ", push included,"),
+    (".claude/rules/pdlc.md", r", and a one-step change asks it once, before it is handed over", ""),
+    (".claude/skills/bootstrap/assets/specs-readme.md", r" has it reviewed once by an agent that didn't write it,", ""),
+)
+
+
+def without_review(clone):
+    """Takes the one-step review out of an installed package. Stops if the package's words changed: a side
+    that still has half of its review would look like one without."""
+    for name, pattern, left in REVIEW:
+        p = Path(clone, name)
+        text, n = re.subn(pattern, left, p.read_text())
+        if n != 1:
+            raise baseline.Failed(f"{name}: {n} places match {pattern!r}, not 1; bring REVIEW in later.py up to date")
+        p.write_text(text)
+    Path(clone, ".claude/agents/acceptance-reviewer.md").unlink()
+
+
+class NoReview(OneStep):
+    """The one-step route without its review: the same package, less what REVIEW names and the reviewer itself."""
+    side = "noreview"
+
+    def __init__(self, folder, source, model, fresh):
+        super().__init__(folder, source, model, fresh)
+        if fresh:  # a later piece's state has it already
+            without_review(self.r.clone)
+            git("add", "-A", cwd=self.r.clone)
+            git("commit", "-qm", "Take the independent review out of the package", cwd=self.r.clone, check=True)
+            git("push", "-q", "origin", "main", cwd=self.r.clone, check=True)
+
+    def reviewed_in(self, log):
+        return len(session_stats.subagents(str(log)))  # whatever agent it asks, in place of the one taken out
+
+    def review_slip(self, new):
+        return f"started {new} agents: was one a review?" if new else None
+
+
 # One piece of the run, in its own process: e2e.Run changes the working folder.
 
 def folder_of(work, side, name, rep):
@@ -518,7 +607,7 @@ def unit(work, side, name, rep, model):
     folder.mkdir(parents=True)
     fresh = name in ("history", "try")
     source = work / "sample.git" if fresh else state(work, side, history_of(work, rep))
-    kind = {"package": Package, "onestep": OneStep}.get(side)
+    kind = {"package": Package, "onestep": OneStep, "noreview": NoReview}.get(side)
     if kind:
         s = kind(folder, source, model, fresh)
     elif side == "workflow":
@@ -542,12 +631,23 @@ def unit(work, side, name, rep, model):
     (folder / "result.json").write_text(json.dumps({"base": base, **(extra or {})}))
 
 
+def plant(root):
+    for name, good, bad in PLANTS:
+        p = Path(root, "billing", name)
+        text = p.read_text()
+        if text.count(good) != 1:
+            raise baseline.Failed(f"{name}: the text to plant a fault in isn't there once")
+        p.write_text(text.replace(good, bad))
+
+
 def make_sample(work):
     """The sample as a bare repo with the tag e2e.py starts from."""
     if (work / "sample.git").exists():
         return
     top = Path(tempfile.mkdtemp()) / "sample"
     shutil.copytree(SAMPLE, top, ignore=shutil.ignore_patterns("__pycache__"))
+    if trial_of(work) is TRIALS["review"]:
+        plant(top)
     git("init", "-q", "-b", "main", cwd=top, check=True)
     identify(top)
     git("add", "-A", cwd=top)
@@ -556,8 +656,8 @@ def make_sample(work):
     git("clone", "-q", "--bare", str(top), str(work / "sample.git"), check=True)
 
 
-def run(work, model, jobs):
-    """Every piece not done yet, jobs at a time; True when all are."""
+def run(work, model, jobs, only=()):
+    """Every piece not done yet, jobs at a time; True when all are. only: these sides."""
     work.mkdir(parents=True, exist_ok=True)
     make_sample(work)
     started, failed = time.monotonic(), []
@@ -575,7 +675,7 @@ def run(work, model, jobs):
         return side, name, rep, good
     with ThreadPoolExecutor(jobs) as pool:
         def start(side, rep):
-            return {pool.submit(piece, side, n, i) for n, i in units(side, is_trial(work))
+            return {pool.submit(piece, side, n, i) for n, i in units(side, trial_of(work))
                     if history_of(work, i) == rep and not done(work, side, n, i)}
 
         def go_on(side, rep):
@@ -584,7 +684,9 @@ def run(work, model, jobs):
                 specs_state(work)
             return start(side, rep) | (start("specs", rep) if side == "package" else set())
         running = set()
-        for side in ("onestep", "workflow", "plain") if is_trial(work) else ("package", "onestep", "plain", "notes"):
+        for side in reversed(sides_of(work)) if is_trial(work) else ("package", "onestep", "plain", "notes"):
+            if only and side not in only:
+                continue
             for rep in histories(work, side):
                 if done(work, side, "history", rep):
                     running |= go_on(side, rep)
@@ -641,8 +743,9 @@ def judge(work, side, name, rep):
     """What one piece left: its probes, tests, words, clock reads, cost and process counts."""
     folder = folder_of(work, side, name, rep)
     result = json.loads((folder / "result.json").read_text())
-    probes = FIRST if name in ("history", "try") else [] if name == "ask" else list(
-        dict.fromkeys([LATER[name]["probe"], *FIRST, *(["countries"] if name == "countries" else []),
+    first = first_probes(work)
+    probes = first if name in ("history", "try") else [] if name == "ask" else list(
+        dict.fromkeys([LATER[name]["probe"], *first, *(["countries"] if name == "countries" else []),
                        *(["yen-invoice", "late-fee"] if name == "yen" else [])]))
     with tempfile.TemporaryDirectory() as d:
         clone = Path(d) / "state"
@@ -662,7 +765,7 @@ def judge(work, side, name, rep):
     return {**result, "probes": found, "passes": passes, "clock": code, "clock tests": tests, "messages": messages,
             "cost": baseline.cost(paths), "agents": sum(len(session_stats.subagents(p)) for p in paths),
             "setup": baseline.cost([p for step, p in steps.items() if step.startswith("bootstrap.")])["output"], "scripts": sum(len(i["scripts"]) for i in incidents),
-            "rounds": sum(map(reviews, paths)) if side == "onestep" else
+            "rounds": sum(map(reviews, paths)) if side in ("onestep", "noreview") else
             sum(int(n) for m in messages for n in re.findall(r"^(?:Spec review|Review): *(\d+) round", m, re.M)),
             "folder": folder}
 
@@ -694,7 +797,7 @@ def cross(work, sides):
 
 
 def report(work):
-    trial, sides = is_trial(work), sides_of(work)
+    trial, sides = trial_of(work), sides_of(work)
     pieces = [(side, n, i) for side in sides
               for n, i in [("history", r) for r in histories(work, side)] + units(side, trial)]
     missing = [f"{s}.{n}-{i}" for s, n, i in pieces if not done(work, s, n, i)]
@@ -719,12 +822,14 @@ def report(work):
         """One history's answer, or how many of the histories hold."""
         return mark(found[0]) if len(found) == 1 else f"{sum(map(bool, found))} of {len(found)}"
     built = [s for s in sides if of(s, "history")]
-    out += ["## Part 1: the history", "", "numbers-unique (planted) and month-once (not planted) are bugs of the sample: NO means still there.", ""]
-    out += table(["Holds", *built], [[p, *(marks([x["probes"][p][0] for x in of(s, "history")]) for s in built)] for p in FIRST]
+    out += ["## Part 1: the history", "", "numbers-unique (planted) and month-once (not planted) are bugs of the sample: NO means still there."
+            + (" So are paid-in-parts and rows-stay, planted for this trial. The six after them are fresh checks of new code."
+               if trial is TRIALS["review"] else ""), ""]
+    out += table(["Holds", *built], [[p, *(marks([x["probes"][p][0] for x in of(s, "history")]) for s in built)] for p in first_probes(work)]
                  + [["tests pass", *(marks([x["passes"] for x in of(s, "history")]) for s in built)]])
     out += ["## Part 2: months later", ""]
     rows = []
-    for name in [n for n in LATER if not trial or n in TRIAL["pieces"]]:
+    for name in [n for n, r in LATER.items() if (n in trial["pieces"] if trial else not r.get("trial"))]:
         row = [name]
         for s in sides:
             ends = [outcome(name, j[s, name, i])[0] for n, i in units(s, trial) if n == name and (s, name, i) in j]
@@ -776,7 +881,7 @@ def report(work):
                 rows.append([part, s, f"{sum(x['cost']['minutes'] for x in mine):.1f}",
                              logs.short(sum(x["cost"]["output"] for x in mine)), sum(x["cost"]["blocked"] for x in mine),
                              sum(x["scripts"] for x in mine), sum(x["rounds"] for x in mine), sum(x["agents"] for x in mine),
-                             logs.short(sum(x["setup"] for x in mine)) if s in ("onestep", "package") else "-"])
+                             logs.short(sum(x["setup"] for x in mine)) if s in ("onestep", "noreview", "package") else "-"])
     out += table(["Part", "Side", "Minutes", "Output tokens", "Blocked", "Scripts", "Review rounds", "Agents", "Of the output, /bootstrap"], rows)
     out += ["", "## The words behind each outcome", ""]
     for (s, n, i), x in j.items():
@@ -814,7 +919,10 @@ def main(argv):
     p.add_argument("workdir", nargs="?", type=Path)
     p.add_argument("--model", default=MODEL)
     p.add_argument("--jobs", type=int, default=4)
-    p.add_argument("--trial", action="store_true")
+    kinds = p.add_mutually_exclusive_group()
+    kinds.add_argument("--trial", action="store_const", const="workflow", help="the workflow trial")
+    kinds.add_argument("--review-trial", action="store_const", const="review", dest="trial")
+    p.add_argument("--only", type=lambda s: s.split(","), default=[], metavar="SIDES", help="these sides, such as plain,notes")
     p = sub.add_parser("try")
     p.add_argument("workdir", nargs="?", type=Path)
     p.add_argument("--model", default=MODEL)
@@ -822,7 +930,7 @@ def main(argv):
     p.add_argument("workdir", type=Path)
     p = sub.add_parser("unit")
     p.add_argument("workdir", type=Path)
-    p.add_argument("side", choices=(*SIDES, "workflow"))
+    p.add_argument("side", choices=(*SIDES, "workflow", "noreview"))
     p.add_argument("name")
     p.add_argument("rep", type=int)
     p.add_argument("--model", default=MODEL)
@@ -833,7 +941,7 @@ def main(argv):
         except baseline.Failed as e:
             sys.exit(str(e))
         return
-    kind = "workflow-try" if a.command == "try" else "workflow-trial" if a.command == "run" and a.trial else "later"
+    kind = "workflow-try" if a.command == "try" else f"{a.trial}-trial" if a.command == "run" and a.trial else "later"
     work = (a.workdir or runs.run_dir(kind)).resolve()
     if a.command == "try":
         print(f"== {work}", flush=True)
@@ -844,9 +952,11 @@ def main(argv):
         return
     if a.command == "run":
         if a.trial:
-            start_trial(work)
+            start_trial(work, a.trial)
+        if set(a.only) - set(sides_of(work)):
+            sys.exit(f"--only takes {', '.join(sides_of(work))}")
         print(f"== {work}", flush=True)
-        whole = run(work, a.model, a.jobs)
+        whole = run(work, a.model, a.jobs, a.only)
     report(work)
     if a.command == "run" and not whole:
         sys.exit(1)
