@@ -18,6 +18,14 @@ The rules expect the company's files in `quote-to-order/` in the project. `/setu
 
 The reviewer has Read, Grep and Glob only. The other reviewers in this repo can run commands; this one reads text from outsiders, so it can't.
 
+## Reviewing your sessions
+
+Every few weeks, ask Claude where the instructions got in the way. No skill is needed: in a trial on another package of this repo, plain Claude found more with a question like this than with a skill written for it. This version hasn't been tried on this package.
+
+> Read this project's Claude Code sessions of the last two weeks, in its folder under `~/.claude/projects/`. Tell me where the instructions they followed (`CLAUDE.md`, `.claude/` and the company's rules in `quote-to-order/`) got in the way or let a session go wrong, and what you would change. Look above all at what people corrected before they approved a document: which rule was missing, unclear or not followed. `apm.lock.yaml` says which package each file is from. Change nothing and send nothing. Answer with a numbered list, most important first: for each, the problem, the evidence, the file and whether it is a package's, the company's or this project's, and the change. Leave out the names of customers, suppliers and people, and prices.
+
+Claude Code deletes old sessions, and each computer has only its own. Session logs hold customers, suppliers and prices, so read what you send before you report a fault in this package. A change to the company's rules is the owner's to confirm.
+
 ## Developing
 
 - **After every change:** `tests/checks.py`. It runs no model.
