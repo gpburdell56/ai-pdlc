@@ -7,6 +7,14 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, a merge doesn't confirm a choice marked Assumed** (reviewer cases only, Opus 5.6; folder
+  `20261229-183253-reviewer-8c4da9e+changes`; fault 8, the last of the review package's trial; the user's decision). One session had said that
+  merging accepts them, and a retro listed merged ones as unconfirmed. Now the mark stays until the user confirms it in words ("confirm D4"),
+  and a record or hand-over lists only its own change's marks: in `full-change` on `6e78831`, `/spec` and `/build` both named D1 to D3 of an earlier
+  change again. The retro-reviewer is told that such a mark isn't a finding: its four cases 4 of 4, though none has a merged mark. **Not run:**
+  `/spec`, `/build` and the change rule with it, and "confirm D4" as a request, which no scenario makes. Watch in the next full run (e2e.md, Every
+  /spec).
+
 - **2026-12-29, `wording` on `c28a80a`** (a one-step change fixes what it made wrong itself, and applies the suggestions that are right; fault 7 of
   the review package's trial; local, 1 minute, 8/8, no blocked call, no script written; folder `20261229-182643-e2e-c28a80a`; Opus 5.6). The
   `.out` file, the diff, both messages, the review and the order of the calls read. Nothing to fix.

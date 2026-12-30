@@ -146,6 +146,7 @@ change, as for any other bug.
 **Every /spec**
 - Can each acceptance criterion be tested as written, in plain language and the glossary's terms?
 - Does each Decision say why?
+- Do the `Assumed:` line and the hand-over, here and in /build, name only the choices this change marked, and does nothing say that a merge confirms them?
 - Is each plan enough to build from, together with the spec it points to?
 - Does each plan list criteria and decisions by id, without repeating the spec's text?
 - Did it act on the spec-reviewer's BLOCKERs, or say why not?

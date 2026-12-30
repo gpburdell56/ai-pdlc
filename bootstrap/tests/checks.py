@@ -227,6 +227,11 @@ def contracts():
     check("a choice Claude made without asking has a mark in the specs rule, and the change rule asks for it",
           re.search(r"\*\*Assumed for now\*\* \([^)]*without asking", specs_rule) is not None
           and re.search(r"\*\*Decisions\*\*[^.]*\*\*Assumed", change) is not None)
+    # The review package's trial (docs/session-review/trial/README.md): one session said a merge confirms them, the next that it doesn't.
+    check("a merge doesn't confirm an Assumed mark, in the specs rule and pdlc.md, and a record names only its own change's",
+          re.search(r"\*\*Assumed for now\*\*.*[Mm]erging doesn't", specs_rule) is not None
+          and re.search(r"\*\*The user merges\.\*\*.*doesn't confirm.*\*\*Assumed", text(I / "pdlc.instructions.md")) is not None
+          and re.search(r"^   Assumed: <each decision this change marked", spec, re.M) is not None)
     check("the plan names a decision by id and short name, as the spec-reviewer asks",
           "**Dn — <short name>**" in text(S / "spec" / "assets" / "plan-template.md"))
     check("a finding no spec covers has a form, the same in the change rule and the specs rule",

@@ -97,7 +97,7 @@ Each spec change gets **one plan**, `specs/plans/NNN-<change>.md` on its branch,
 
    Asked: <the user's request, and their answers that settled a choice, word for word, without secrets; each choice made for them is under Assumed>
    Spec review: <rounds> rounds, <verdict> (BLOCKERs: <for each, its rule: what it was, in a few words, and the round it was fixed in, "fixed after the last round, not re-reviewed", "accepted" or "still open">, or none; suggestions applied after the last round, not re-reviewed: <each, in a few words, or none>; suggestions left open: <each, in a few words, and why, or none>)
-   Assumed: <each decision marked Assumed, by id and its choice in a few words, for the user to confirm before the merge; or none>
+   Assumed: <each decision this change marked Assumed, by id and its choice in a few words, for the user to confirm; or none>
    Plan: specs/plans/NNN-<change>.md
    Replaces <branch> (only when this change replaces an open branch, as $ARGUMENTS says)
    ```
