@@ -1,6 +1,6 @@
 # One job step in a Managed Agent
 
-Written 2026-12-29, run once 2026-12-30: **passed** ([result](#result)). It checks what [the Job Desk proposal](../job-desk-proposal.md) leans on before its build step 1.
+Written 2026-12-29, run twice 2026-12-30: **passed** ([result](#result)). It checks what [the Job Desk proposal](../job-desk-proposal.md) leans on before its build step 1.
 
 `agent_test.py` plays the app server for one step of [trial job D](../five-jobs-trial/README.md): the quotes are in, Dana has chosen, and the agent writes the comparison and the bid of 8 March. Everything in it is made up.
 
@@ -11,6 +11,7 @@ Written 2026-12-29, run once 2026-12-30: **passed** ([result](#result)). It chec
 | Worked without a shell | Both documents are saved through our tools, and the session ends by itself |
 | `submit` waited for the review | The reviewer's findings come back in the same session, and after a blocker there is a new version |
 | Figures right | The three landed totals, the bid's prices and totals, and the margin match `numbers.py` of job D |
+| Planted mistake blocked, fixed and reviewed again | Only with `--plant`: the script adds a line with the supplier and the film to the bid before the first review. The reviewer blocks it, the agent takes it out, and the last review has no blocker |
 
 The script checks only those figures. Read the documents for the rest: other sums, and anything internal in the bid. The agents have only `read`; `--search` adds `glob` and `grep`.
 
@@ -30,10 +31,18 @@ Documents, session logs and `report.json` go to `.ai-pdlc/managed-agent-test/run
 
 ## Result
 
-**2026-12-30, one run:** all five checks passed, in 6.2 minutes, for $1.28 with three reviews. Read by Claude afterwards: no wrong sum, and nothing internal in the bid.
+Both runs of 2026-12-30 passed. Claude read the final documents of both afterwards: no wrong sum, and nothing internal in the bid.
 
-- **The agent guessed at file names.** With only `read` it can't list a folder, so 24 of its 40 reads failed. It did find every rule file, but nothing makes sure of that. Job Desk should list the repo's files in the opening message, as it does the uploaded ones, or allow `glob`. Not tried yet.
-- **Not tested:** what the agent does after a blocker, as no review found one. It did act on most of the suggestions, with new versions, and gave its reasons for the two it left.
+| Run | Checks | Cost | Time | Reviews | Failed reads |
+| --- | --- | --- | --- | --- | --- |
+| 1 | all five | $1.28 | 6.2 minutes | 3 | 24 of 40 |
+| 2, with the file list and `--plant` | all six | $0.85 | 4.2 minutes | 2 | 7 of 27 |
+
+- **List the files in the opening message.** With only `read` the agent can't list a folder, so in run 1 it guessed at names. It read every rule file all the same, as `write-bid` names them. Since run 2 the message lists the company's files.
+- **Give the version of the rules too.** The documents must name it, and nothing tells the agent what it is. In run 1 it said so; in run 2 it looked in `.git` and found the commit, and that is where most of its failed reads come from. Not changed in the test yet.
+- **A blocker works.** In run 2 a line with the supplier and the film was put into the bid, as if Marco had edited it. The reviewer blocked it, the agent took it out and told Marco why, and the second review had no findings.
+
+Two runs of one step show that the setup works, not how often it goes wrong.
 
 ## Where it differs from the proposal
 

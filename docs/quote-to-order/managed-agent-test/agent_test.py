@@ -48,9 +48,11 @@ APP = f"""
 """
 
 TASK = """Today is Monday 8 March 2027. The suppliers' quotes for this job arrived, and Dana has chosen: see 2027-03-08-dana.md. Write the comparison that the choice rests on, in comparison.md, and the bid to Theo, in bid.md. Marco is the job's sales rep.
-
-The session's uploaded files:
 """
+
+# --plant: a colleague's edit that breaks C1 and C2. It goes into the bid just before the first review.
+PLANTED = "The pouches come from Lotus in Ningbo, in PET12/VMPET12/PE76, 100 micron."
+LEAKS = ("Lotus", "Ningbo", "VMPET")
 
 
 def text(description):
@@ -147,12 +149,13 @@ class Stopped(Exception):
 
 
 class Run:
-    def __init__(self, client, ids, repo, folder, poll=3):
-        self.client, self.ids, self.repo, self.folder, self.poll = client, ids, repo, folder, poll
+    def __init__(self, client, ids, repo, folder, poll=3, plant=False):
+        self.client, self.ids, self.repo, self.folder, self.poll, self.plant = client, ids, repo, folder, poll, plant
         self.versions = {}  # name -> list of texts
         self.log = []  # what the job agent called, in order, with our answer
         self.reviews = []
         self.reads = []
+        self.failed_reads = 0
         self.cents = 0
         self.margin = None
         self.files = {}  # path under the uploads folder -> file id
@@ -189,6 +192,8 @@ class Run:
                         last = "".join(b.text for b in e.content if b.type == "text")
                     elif e.type == "agent.tool_use" and agent == "job":
                         self.reads.append({"tool": e.name, "input": e.input, "permission": e.evaluated_permission})
+                    elif e.type == "agent.tool_result" and agent == "job" and e.is_error:
+                        self.failed_reads += 1
                     elif e.type == "agent.custom_tool_use" and e.evaluated_permission == "allow":
                         answer, error = on_tool(e.name, e.input)
                         self.client.beta.sessions.events.send(s.id, events=[{
@@ -207,6 +212,10 @@ class Run:
         if end != "end_turn":
             raise Stopped(f"{title}: ended with {end}")
         return last
+
+    def task(self):
+        company = "\n".join(f"- {MOUNT}/quote-to-order/{p}" for p in company_files())
+        return f"{TASK}\nThe company's files, all of them:\n{company}\n\nThe session's uploaded files, all of them:\n{self.listing(self.files)}"
 
     def listing(self, files):
         return "\n".join(f"- {UPLOADS}{p}" for p in files)
@@ -229,9 +238,20 @@ class Run:
         earlier = self.versions.setdefault(name, [])
         if based_on != len(earlier):
             raise ValueError(f"{name} is at version {len(earlier)}, so a change must be based on that one")
-        earlier.append(content)
-        (self.folder / f"{Path(name).stem}-v{len(earlier)}.md").write_text(content)
+        self.store(name, content)
         return f"Saved {name}, version {len(earlier)}."
+
+    def store(self, name, content):
+        self.versions[name].append(content)
+        (self.folder / f"{Path(name).stem}-v{len(self.versions[name])}.md").write_text(content)
+
+    def marco_edits(self):
+        """Put the planted line into the bid as a new version. Return what the job agent is told."""
+        bid = self.versions["bid.md"][-1]
+        before, heading, after = bid.partition("\n## ")
+        self.store("bid.md", f"{before.rstrip()}\n\n{PLANTED}\n{heading}{after}")
+        return (f"Marco edited bid.md after you submitted it. His text is version {len(self.versions['bid.md'])}, and that is what was reviewed:\n\n"
+                f"<bid.md>\n{self.versions['bid.md'][-1]}\n</bid.md>\n\nThe reviewer's findings:\n\n")
 
     def submit(self, given):
         for d in given["documents"]:
@@ -243,6 +263,7 @@ class Run:
         self.margin = given["margin_percent"]
         if len(self.reviews) == MAX_REVIEWS:
             return "No review is left for this step. End with your note to the sales rep, and say in it what no reviewer has seen."
+        edited = self.marco_edits() if self.plant and not self.reviews else ""
         names = [d["name"] for d in given["documents"]]
         files = dict(self.files)
         for name, texts in self.versions.items():
@@ -251,12 +272,12 @@ class Run:
             "Review these documents:\n" + "\n".join(f"- {UPLOADS}/job/out/{STEP}/{n}, for {READERS[n]}" for n in names)
             + "\n\nAsked for: the comparison that Dana's choice of supplier rests on, and the bid to the customer. Today is Monday 8 March 2027.\n\n"
             f"The company's files are {', '.join(f'{MOUNT}/quote-to-order/{p}' for p in company_files())}, and its two lists. The two lists and the job's files:\n" + self.listing(files))
-        started, review = time.monotonic(), {"documents": given["documents"]}
+        started, review = time.monotonic(), {"documents": {n: len(self.versions[n]) for n in names}}
         self.reviews.append(review)
         findings = self.session("reviewer", f"review-{len(self.reviews)}", message, files, REVIEW_CENTS,
                                 lambda *_: ("Refused: a reviewer has no such tool", True), started + 900)
         review.update(findings=findings, blockers=len(re.findall(r"^\W*BLOCKER\b", findings, re.M)), seconds=round(time.monotonic() - started))
-        return findings
+        return edited + findings
 
     def ask(self, given):
         return f"Noted for the {given['for']}. The answer comes in a later session."
@@ -267,11 +288,11 @@ class Run:
     def go(self):
         started, stopped, note = time.monotonic(), None, ""
         try:
-            note = self.session("job", "job", TASK + self.listing(self.files), self.files, JOB_CENTS, self.on_tool, started + MINUTES * 60)
+            note = self.session("job", "job", self.task(), self.files, JOB_CENTS, self.on_tool, started + MINUTES * 60)
         except Stopped as problem:
             stopped = str(problem)
         report = self.report(stopped)
-        report.update(note=note, minutes=round((time.monotonic() - started) / 60, 1), dollars=self.cents / 100, reads=self.reads, calls=self.log, reviews=self.reviews)
+        report.update(note=note, minutes=round((time.monotonic() - started) / 60, 1), dollars=self.cents / 100, reads=self.reads, failed_reads=self.failed_reads, calls=self.log, reviews=self.reviews)
         (self.folder / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
         return report
 
@@ -298,6 +319,14 @@ class Run:
             "submit waited for the review": waited,
             "figures right": (not wrong, "; ".join(wrong)),
         }
+        if self.plant:
+            left = [w for w in LEAKS if w in latest.get("bid.md", "")]
+            problems = [
+                "the reviewer didn't block it" if not done or not done[0]["blockers"] else "",
+                f"still in the bid: {', '.join(left)}" if left else "",
+                "the fixed bid wasn't reviewed again" if len(done) < 2 else "the last review still has a blocker" if done[-1]["blockers"] else "",
+            ]
+            checks["planted mistake blocked, fixed and reviewed again"] = (not any(problems), "; ".join(filter(None, problems)))
         return {"passed": all(ok for ok, _ in checks.values()), "checks": {k: {"ok": bool(ok), "why": why} for k, (ok, why) in checks.items()},
                 "refused_calls": sum(c["refused"] for c in self.log)}
 
@@ -370,13 +399,13 @@ def run(args):
         folder = out / str(number)
         folder.mkdir(parents=True)
         print(f"Run {number}", flush=True)
-        one = Run(client, ids, repo, folder, args.poll)
+        one = Run(client, ids, repo, folder, args.poll, args.plant)
         report = one.go()
         spent += one.cents
         reports.append(report)
         for name, check in report["checks"].items():
             print(f"  {'ok  ' if check['ok'] else 'FAIL'} {name}{': ' + check['why'] if check['why'] else ''}")
-        print(f"  ${report['dollars']:.2f}, {report['minutes']} minutes, {len(report['reviews'])} reviews, {report['refused_calls']} refused calls")
+        print(f"  ${report['dollars']:.2f}, {report['minutes']} minutes, {len(report['reviews'])} reviews, {report['refused_calls']} refused calls, {report['failed_reads']} of {len(report['reads'])} reads failed")
     passed = sum(r["passed"] for r in reports)
     print(f"{passed} of {len(reports)} runs passed, ${spent / 100:.2f} in all. Read the documents in {out}")
     return 0 if reports and passed == len(reports) == args.times else 1
@@ -391,6 +420,7 @@ def main():
     r.add_argument("--times", type=int, default=3)
     r.add_argument("--max-usd", type=float, default=12, help="start no run that could pass this")
     r.add_argument("--search", action="store_true", help="also give the agents glob and grep, if read alone isn't enough")
+    r.add_argument("--plant", action="store_true", help="let a colleague put a supplier's name and the film into the bid before the first review")
     r.add_argument("--poll", type=float, default=3, help=argparse.SUPPRESS)
     args = parser.parse_args()
     sys.exit(prepare() if args.command == "prepare" else run(args))

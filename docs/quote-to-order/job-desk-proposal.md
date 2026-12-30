@@ -680,7 +680,7 @@ step is usable by itself.
    decisions *(assumed)* show they are right. Money, complaints and commitments always need a person.
 
 **Before step 1:** the package's reviewer has been built and tried (*What to build, in order* in [quote-to-order-proposal.md](quote-to-order-proposal.md)). And one small test of what this design leans on: a session with only `read` and
-the custom tools loads the skills from the mounted repo, reads the two uploaded lists, gets the sums of a job D step right without Python, saves a document and gets the review's answer. It passed its one run on 2026-12-30, for $1.28: [managed-agent-test](managed-agent-test/README.md). Two things are left from it: the agent had to guess the names of the rule files, so the opening message should list them, and no review found a blocker, so what the agent does after one is untested.
+the custom tools loads the skills from the mounted repo, reads the two uploaded lists, gets the sums of a job D step right without Python, saves a document and gets the review's answer. It passed both its runs on 2026-12-30, for $1.28 and $0.85; in the second the reviewer blocked a planted mistake and the agent fixed it: [managed-agent-test](managed-agent-test/README.md). From it: the opening message lists the company's files and gives the version of the rules, because the agent can't list a folder and otherwise guesses.
 
 The new repo can be set up with `bootstrap`: this doc is what its first interview starts from.
 
