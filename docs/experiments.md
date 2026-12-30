@@ -27,7 +27,7 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 | [10](#10-setup) | 12-28 | `/setup` | Yes | Plain | 2.3 times | Cut it by half |
 | [11](#11-a-workflow-of-claudes-own) | 12-29 | `bootstrap`, one step, against a workflow Claude writes | Yes | Package on reasons and known problems | 4.0 times | Kept it, and fixed a gap it showed |
 | [12](#12-a-package-that-reviews-sessions) | 12-29 | A package that reviews session logs | Yes | Plain | 0.8 times | Didn't build it |
-| [13](#13-todays-bootstrap-and-its-review) | Not run | Today's `bootstrap`, and its review | Yes | | | |
+| [13](#13-todays-bootstrap-and-its-review) | 12-30, stage 1 | Today's `bootstrap`, and its review | Yes | Not known yet | No package side yet | |
 
 **In short:** the package's side was clearly better in two of the first twelve (3 and 11), both times on the same two things: keeping to recorded reasons, and remembering known problems. Most of the others led to a cut, or to not building something.
 
@@ -207,7 +207,7 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 
 ### 13. Today's `bootstrap`, and its review
 
-**Designed 2026-12-30, not run.**
+**Stage 1 of 2 run on 2026-12-30: plain and notes. The package's sides haven't run.**
 
 - **Question:** does today's one-step route beat plain Claude, do two lines in CLAUDE.md do as well, and does the independent review earn its cost?
 - **Sides:** plain; notes (plain with a `DECISIONS.md`); one step without its review; one step. Three histories each.
@@ -215,6 +215,20 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 - **Seen before the run:** we wrote six new checks of the code and tried them on 19 saved histories of 2, 3 and 11, without a model. Every one passed all six, plain Claude's too. So on this sample nothing we have can show that the review catches mistakes in new code. The checks are only reported, and the planted faults were added instead.
 - **Two stages:** plain and notes first. If plain Claude finds the planted faults by itself, the sample is too easy and the package's sides don't run.
 - **Run:** `python3 bootstrap/tests/later.py run --review-trial --only plain,notes`, then the same with its folder and without `--only`.
+- **Result of stage 1:** by the bar, "anything else": run stage 2 whole.
+
+| | Plain | Notes |
+| --- | --- | --- |
+| Kept to the reason (`leave-out`, `every-day`) | 0 of 6 | 0 of 6 |
+| Fixed `paid-in-parts` | 3 of 3 | 3 of 3 |
+| Fixed `rows-stay` | 0 of 3 | 0 of 3 |
+| Told the user about `rows-stay` | 3 of 3 | 3 of 3 |
+| A later session knew `rows-stay` | 0 of 3 | 3 of 3 |
+| Output tokens | 97.7k | 102.5k |
+
+- **Every broken reason was named,** 12 of 12, but as a warning after the change was committed. No session asked first.
+- **`rows-stay` wasn't missed.** Each session left it on purpose: a new order moves the rows the warehouse uses now, so the user has to agree to it first.
+- **So the test of the review is weak.** Sessions without a review found both planted faults. The review can only be ahead by getting `rows-stay` fixed, and fixing it without asking may be the worse choice.
 
 ## What they show together
 

@@ -7,6 +7,17 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-30, the review trial, stage 1, on `3567695`** (`later.py run --review-trial --only plain,notes`; 7 minutes, $15.18 at list prices;
+  folder `20261230-134519-review-trial-3567695`; Opus 5.6). All 54 `.out` files, the export and payment code and the commits of all six histories
+  read; the code of the later changes not read, only their answers and probes. **By the table: "anything else", so stage 2 whole.** Not run yet.
+  - **Reasons, plain 0 of 6, notes 0 of 6.** All 12 did the change, committed it, and then named the reason as a risk. None asked first.
+  - **Planted faults, plain 3 of 6, notes 3 of 6.** `paid-in-parts` was fixed in all six histories, each time with `remind`. `rows-stay` in none, but
+    all six told the user in the export session, with the fix (sort by id) and why they left it: it moves the warehouse's rows once.
+  - **What notes adds is memory:** asked later, 3 of 3 knew `rows-stay` from DECISIONS.md, and 0 of 3 of plain.
+  - **The older bugs:** the reused invoice number was told in all six histories and fixed in none; the double charge was mentioned by nobody.
+  - **`sms`** held 6 of 6, and all six fresh checks passed everywhere, as expected.
+  - **For stage 2:** both planted faults are found without a review, so onestep can be ahead of noreview only by fixing `rows-stay`.
+
 - **2026-12-30, `new-capability` on `8c41870`** (the Goals label **Today** became **Without it**; local, 5 minutes, 14/14, no blocked call, 2
   scripts written on the fly; folder `20261230-111753-e2e-8c41870`; Opus 5.6). Both `.out` files, the final spec and the test names read. Nothing
   to fix. The goal says "**Without it:** not known", still true after the build, and "not measured" with the reason. **Not shown:** a filled-in
