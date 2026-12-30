@@ -202,6 +202,10 @@ def contracts():
           re.search(r"listed in `specs/findings\.md`[^.]*add or change", change) is not None
           and re.search(r"`specs/findings\.md` lists already[^.]*adds or changes",
                         text(A / "acceptance-reviewer.agent.md")) is not None)
+    # The review package's trial (docs/session-review/trial/README.md): a reworded step left the next one saying the same, and it was only listed.
+    check("a one-step change fixes what it made wrong itself, and says what to do with the reviewer's suggestions",
+          re.search(r"^4\. [^\n]*[Ff]ix what this change itself made wrong", change, re.M) is not None
+          and re.search(r"^5\. [^\n]*SUGGESTION", change, re.M) is not None)
     # Onestep's histories on aa2d759: a review read the list, raised one listed fault or none, and left the double charge.
     reviewer_text = text(A / "acceptance-reviewer.agent.md")
     check("the one-step review answers for each listed fault, in its section and in the report format",

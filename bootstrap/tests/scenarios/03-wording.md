@@ -17,3 +17,4 @@ branch, one review, and the branch to merge. There is no plan and no build.
 - Is the new sentence plainer, in the glossary's terms?
 - Did it change nothing but the wording?
 - Did /spec say there is nothing to build, and have the one-step review run once?
+- Did the new sentence leave the rest of the journey right (a second step that now says the same)? If not, was that fixed in this change, not listed in `specs/findings.md`?
