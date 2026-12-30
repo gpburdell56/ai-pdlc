@@ -199,7 +199,7 @@ class Records(unittest.TestCase):
         self.run_.trace.write_text("")
         self.run_.merge_local()
 
-    SHORT = "Retro 001: title\n\nShort retro: no BLOCKERs and no findings.\n\nLessons: none"
+    SHORT = "Retro 001: title\n\nShort retro: no BLOCKERs.\n\nLessons: none"
     FULL = "Retro 001: title\n\nOutcome: done\n\nPainful: not answered\n\nLessons: none"
 
     def test_a_clean_change_gets_a_short_retro(self):
@@ -215,13 +215,16 @@ class Records(unittest.TestCase):
                 self.change(self.FULL.replace("not answered", painful))
                 self.assertEqual(e2e.check_retro_length(self.run_, "s"), right)
 
-    def test_a_change_that_left_a_finding_gets_a_full_retro(self):
-        self.change(self.FULL, findings="slugify(None) raises TypeError")
-        self.assertTrue(e2e.check_retro_length(self.run_, "s"))
+    def test_a_finding_written_down_is_no_reason_for_a_full_retro(self):
+        for retro, right in ((self.SHORT, True), (self.FULL, False)):
+            with self.subTest(right=right):
+                self.tearDown()
+                self.setUp()
+                self.change(retro, findings="slugify(None) raises TypeError")
+                self.assertEqual(e2e.check_retro_length(self.run_, "s"), right)
 
     def test_a_short_retro_must_be_earned(self):
-        for kw in ({"spec": "glossary: x, fixed in round 1"}, {"build": "proof: x, fixed in round 1"},
-                   {"findings": "slugify(None) raises TypeError"}):
+        for kw in ({"spec": "glossary: x, fixed in round 1"}, {"build": "proof: x, fixed in round 1"}):
             with self.subTest(**kw):
                 self.tearDown()
                 self.setUp()

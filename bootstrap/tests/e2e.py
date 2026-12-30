@@ -810,18 +810,14 @@ def check_reviewers_ran(r, s):
 
 def clean_change(retro):
     """The records of the change this retro looks back on show nothing to learn from: no
-    BLOCKER in either review and no line added to specs/findings.md."""
+    BLOCKER in either review. A line added to specs/findings.md is written down already."""
     record = git("log", "-1", "--format=%B", "--grep=^Plan: removed specs/plans/", retro)
     plan = re.search(r"^Plan: removed (specs/plans/\S+\.md)$", record, re.M)
     if not plan:
         return False
     specs = git("log", "--format=%B%x1e", f"--grep=^Plan: {re.escape(plan.group(1))}$", retro).split("\x1e")
     specs = [m for m in specs if m.strip()]
-    # The change's own commits, before its retro: --first-parent leaves out what /sync merged in.
-    first = git("log", "--reverse", "--format=%H", f"--grep=^Plan: {re.escape(plan.group(1))}$", retro).split()
-    added = first and re.search(r"^\+- ", git("log", "--first-parent", "--no-merges", "-p", "--format=",
-                                              f"{first[0]}^..{retro}^", "--", "specs/findings.md"), re.M)
-    return bool(specs) and not added and all(
+    return bool(specs) and all(
         re.search(r"^(Spec review|Review): .*BLOCKERs: none\b", m, re.M) for m in [*specs, record])
 
 

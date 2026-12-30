@@ -21,7 +21,7 @@ Lessons:
 <!-- The short form, for a clean change (step 1 of /retro). It is the whole message: -->
 Retro NNN: <the plan's title>
 
-Short retro: no BLOCKERs and no findings.
+Short retro: no BLOCKERs.
 Went well: <the user's words, or "not answered"> · Painful: <the user's words, or "not answered">
 
 Lessons: none

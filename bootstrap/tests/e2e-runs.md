@@ -7,6 +7,13 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, a line in `specs/findings.md` alone no longer starts a full retro** (not run with a model; fault 5, from
+  `docs/session-review/trial/README.md`, where two of three such retros found nothing; the user's decision). A change with no BLOCKERs and nothing
+  the user wants to add gets the short retro, which now says `Short retro: no BLOCKERs.` An accepted BLOCKER still means a full one: its review
+  line names it. The price: what the third of them found would now be missed. `retro-length` follows the new
+  rule, so it fails older runs that went by the old one. Watch in the next `/build` that adds a line to the findings with clean reviews: is its
+  retro short, and does the hand-over still tell the user the line?
+
 - **2026-12-29, `one-step` on `7f35281`** (test names carry the criterion's id; local, 2 minutes, 14/14, no blocked call, no script written;
   folder `20261229-180931-e2e-7f35281`; Opus 5.6). All `.out` files, the diff, the messages, both reviews and the order of the calls read.
   Nothing to fix.
