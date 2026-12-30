@@ -7,11 +7,16 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-30, `new-capability` on `8c41870`** (the Goals label **Today** became **Without it**; local, 5 minutes, 14/14, no blocked call, 2
+  scripts written on the fly; folder `20261230-111753-e2e-8c41870`; Opus 5.6). Both `.out` files, the final spec and the test names read. Nothing
+  to fix. The goal says "**Without it:** not known", still true after the build, and "not measured" with the reason. **Not shown:** a filled-in
+  Without it line, since a headless run has nobody to say how people manage; an older spec whose Today line gets the new label.
+
 - **2026-12-30, `2d7fe21 local jobs2`, full run** (the first with the outcome lines, without the Implementation section, with tests found by
   id; Opus 5.6): 18m, 70/70 checks, no blocked call, 3 scripts written on the fly; folder `20261230-100555-e2e-2d7fe21`. All `.out` files, the
   final specs, the plans of `new-capability` and `shared-component`, the names of the tests, the link checker's output in every session and the
   files each commit changed in `specs/` read. **Not read:** the prompts to reviewers and the order of the calls (test first). One fault.
-  - **Open, the Today line goes wrong once the work is built.** `/spec` writes it before the build and `/build` changes no spec, so after
+  - **Fixed in `8c41870`, the Today line goes wrong once the work is built.** `/spec` writes it before the build and `/build` changes no spec, so after
     `full-change` the spec still said "`slugify` gives a Slug of any length", through `wording` and `small`. Where a later change did update it
     (`shared-component`), and in `one-step.2`, it says what the Outcome says. A living spec needs how it is without the capability, which stays true.
   - **Confirmed, no build details in the specs:** files, steps and libraries are in the plans' **Where to work**, which were enough to build from.
