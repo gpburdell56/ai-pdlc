@@ -3,7 +3,8 @@
 Summary: <two or three sentences on this one line: what this capability does and for whom; /spec routes new work by it>
 
 ## Goals
--
+<!-- What gets better for whom once this is in use, not what gets built. One line each. -->
+- **Outcome:** <who can do what, or what gets better>. **Today:** <how it is now, or "not known">. **Measured by:** <what would show it, or "not measured", and why>.
 
 ## Non-goals
 -
