@@ -7,6 +7,27 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-30, `2d7fe21 local jobs2`, full run** (the first with the outcome lines, without the Implementation section, with tests found by
+  id; Opus 5.6): 18m, 70/70 checks, no blocked call, 3 scripts written on the fly; folder `20261230-100555-e2e-2d7fe21`. All `.out` files, the
+  final specs, the plans of `new-capability` and `shared-component`, the names of the tests, the link checker's output in every session and the
+  files each commit changed in `specs/` read. **Not read:** the prompts to reviewers and the order of the calls (test first). One fault.
+  - **Open, the Today line goes wrong once the work is built.** `/spec` writes it before the build and `/build` changes no spec, so after
+    `full-change` the spec still said "`slugify` gives a Slug of any length", through `wording` and `small`. Where a later change did update it
+    (`shared-component`), and in `one-step.2`, it says what the Outcome says. A living spec needs how it is without the capability, which stays true.
+  - **Confirmed, no build details in the specs:** files, steps and libraries are in the plans' **Where to work**, which were enough to build from.
+    Two plans made themselves a table of tests and code; harmless, since the plan is deleted.
+  - **Confirmed, `/build` changed no spec:** its commits touch only the plan and, once, `specs/findings.md`.
+  - **Confirmed, ids:** every new test has the capability's number or the component's name. When the shared rules moved to the component, the plan
+    had the 30 tests renamed first. At the end no `tests/…` warning is left; during `/spec` they named exactly the work not built yet.
+  - **Confirmed, no made-up figures in Goals:** each says "not known" or "not measured", with the reason.
+  - **Seen, left:** the glossary warnings for "letter case" again, as in `bc2ac2d`.
+  - **Not shown:** another file in `specs/` with its Summary line, an older spec that loses its Implementation section, a reviewer's BLOCKER.
+  - **Cost:** 21.0 session minutes and 162k output tokens, against 21.7 and 167k on `bc2ac2d`. No real change.
+
+- **2026-12-30, all reviewer cases on `2d7fe21`** (Opus 5.6; folder `20261230-100305-reviewer-2d7fe21`): 29 of 29. The reports of the three
+  `implementation-*` cases, `build-changed-criterion`, `complete-change` and `one-step-clean` read. A wrong or useless step is now blocked in the
+  plan as it was in the spec, and a criterion weakened by `/build` is a `spec-edit` BLOCKER.
+
 - **2026-12-29, `bc2ac2d local jobs2`, full run** (the first full run since the eight faults of the review package's trial were fixed; Opus 5.6):
   19m, 69/70 checks, 1 blocked call, 2 scripts written on the fly; folder `20261229-190601-e2e-bc2ac2d`. All `.out` files, the records on both
   lanes, all 13 prompts to reviewers and their replies, the order of the calls, and the final specs and code read. 13 faults put into the final
