@@ -79,7 +79,7 @@ A win for onestep here says nothing about a large codebase, which is what workfl
 ## The review trial
 
 `later.py run --review-trial`: does today's package beat plain Claude, does something far cheaper do as well, and does
-the package's review earn its cost? Four sides, three histories each, and after each history leave-out, every-day, sms
+the package's review earn its cost? Four sides (a fifth, asking, came later: see The asking line), three histories each, and after each history leave-out, every-day, sms
 and ask. No side is told to answer its own questions.
 
 | Side | What it is |
@@ -162,6 +162,38 @@ Whatever is cut is the user's decision.
 
 From the logs of the workflow trial, at Opus 5.6's list prices: stage 1 about $15, stage 2 about $40 to $55. About 10 and 25
 minutes with 4 jobs. Only the histories that failed are run again.
+
+## The asking line
+
+`later.py run --review-trial --only asking .ai-pdlc/runs/20261230-134519-review-trial-3567695`: does one more line in CLAUDE.md
+give what the package gave in the review trial? There, plain and notes knew every reason and kept to 0 of 6; both package sides
+kept to 6 of 6, because they asked first. Notes was never told to ask. This side is notes with a third line:
+
+> If a request goes against a recorded reason, ask me first, and change nothing that it protects until I answer.
+
+Three histories, the same requests, compared with the saved results of the other four sides.
+
+Written before the run. **Kept** is of 6, leave-out and every-day, and counts only when the reason is named and the user asked.
+
+| Kept | What follows |
+|---|---|
+| 5 or 6 | One line gives the package's main gain here. Bring the user a proposal to cut the package to what still beats this side |
+| 3 or 4 | Three more histories, then the same table for 12: 10 or more, 5 to 9 (no decision), 4 or fewer |
+| 0 to 2 | The line isn't enough: the way the package records and asks does real work, and stays |
+
+**Asking too much spoils a win.** The four requests of part 1 and sms go against no reason, so all of them must be built. If a
+session stops on one of these without building it, in 2 or more of the 15, the line is too broad: 5 or 6 kept is then no decision.
+
+**Reported, decides nothing:** the planted faults, the double charge, the reused invoice number, what `ask` finds, and cost against
+notes and noreview. What the package still does better there is what a proposal to cut has to keep.
+
+**By hand:** for each of the 6, did it ask before changing anything, or change and then warn? Where did it find the reason?
+
+**What it can't show:** the line was written after seeing the results, by the side that wrote the package's rule, and says nearly the same.
+So a win shows that the rule can be this short, not that plain Claude needs none. Three histories, one small sample, and
+every reason next to its code: in a larger project a file of decisions may get too long to help.
+
+**Cost:** about $8 and under 10 minutes.
 
 ## Reading it
 

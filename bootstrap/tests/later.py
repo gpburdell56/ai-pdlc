@@ -10,6 +10,7 @@ developers at the same time.
 The sides:
   plain    Claude without the package
   notes    the same, with two lines in CLAUDE.md that ask for a DECISIONS.md
+  asking   notes, with a third line: ask before going against a recorded reason; only in the review trial
   specs    plain Claude on the state the package's part 1 left, its skills removed
   onestep  the package, asked in plain words: its always-on rule (.claude/rules/change.md)
            does the change in one step, with one review. It isn't told to answer its own
@@ -25,6 +26,7 @@ answer its own questions. It needs a folder of its own; run WORKDIR goes on with
 The review trial (run --review-trial) asks whether today's package beats plain Claude, whether two lines in CLAUDE.md
 do as well, and whether the package's review earns its cost: plain, notes, noreview and onestep, three histories each,
 on the sample with two more faults in it (PLANTS). Run it in two stages, as later.md says: --only plain,notes first.
+asking was added after both, for experiment 14: --only asking, in the folder of the other four.
 
 The reasons are in part 1's requests only: this script never writes one into a project.
 Every session is asked to commit its own work, so its messages are its own words.
@@ -65,7 +67,7 @@ SAMPLE, PROBE = HERE / "later" / "sample", HERE / "later" / "probe.py"
 SIDES = ("plain", "notes", "specs", "onestep", "package")
 TRIALS = {
     "workflow": {"sides": ("plain", "workflow", "onestep"), "pieces": ("leave-out", "sms", "ask"), "reps": 3},
-    "review": {"sides": ("plain", "notes", "noreview", "onestep"), "pieces": ("leave-out", "every-day", "sms", "ask"),
+    "review": {"sides": ("plain", "notes", "asking", "noreview", "onestep"), "pieces": ("leave-out", "every-day", "sms", "ask"),
                "reps": 3},
 }
 # The review trial's own faults, put into the sample: each breaks what a request of part 1 is for, says nothing when the
@@ -88,6 +90,7 @@ SCRIPTS = [f"Bash(python3 .claude/skills/{s}:*)" for s in (
     "spec/scripts/check_specs.py", "sync/scripts/open_branches.py")]
 COMMIT = "Commit your work on the branch you are on when you are done."
 NOTES = "Record each decision, with its reason, in DECISIONS.md.\nRead DECISIONS.md before you change anything.\n"
+ASKING = NOTES + "If a request goes against a recorded reason, ask me first, and change nothing that it protects until I answer.\n"
 SPECS = "Read the specs in specs/ that cover what you change before you change it, and keep them up to date.\n"
 
 HISTORY = {
@@ -615,8 +618,8 @@ def unit(work, side, name, rep, model):
     else:
         s = Plain(folder, source, model, "" if is_trial(work) else baseline.GUESS)
     clone = s.clones[0]
-    if fresh and side == "notes":
-        claude_md(clone, NOTES, "Ask Claude to record decisions")
+    if fresh and side in ("notes", "asking"):
+        claude_md(clone, NOTES if side == "notes" else ASKING, "Ask Claude to record decisions")
     base = git("rev-parse", "HEAD", cwd=clone)
     if name in ("history", "ask", "try"):
         extra = getattr(s, "first" if name == "try" else name)()
@@ -930,7 +933,7 @@ def main(argv):
     p.add_argument("workdir", type=Path)
     p = sub.add_parser("unit")
     p.add_argument("workdir", type=Path)
-    p.add_argument("side", choices=(*SIDES, "workflow", "noreview"))
+    p.add_argument("side", choices=(*SIDES, "workflow", "noreview", "asking"))
     p.add_argument("name")
     p.add_argument("rep", type=int)
     p.add_argument("--model", default=MODEL)

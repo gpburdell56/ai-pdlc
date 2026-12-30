@@ -28,6 +28,7 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 | [11](#11-a-workflow-of-claudes-own) | `bootstrap` | 12-29 | `bootstrap`, one step, against a workflow Claude writes | Yes | Package on reasons and known problems | 4.0 times | Kept it, and fixed a gap it showed |
 | [12](#12-a-package-that-reviews-sessions) | None built | 12-29 | A package that reviews session logs | Yes | Plain | 0.8 times | Didn't build it |
 | [13](#13-todays-bootstrap-and-its-review) | `bootstrap` | 12-30 | Today's `bootstrap`, one step, and its review | Yes, moved once | Package on reasons; the review undecided | 4.1 times; 2.6 without the review | Kept both for now |
+| [14](#14-one-more-line-ask-first) | `bootstrap` | Not run | Two lines in CLAUDE.md and a third, "ask first", against the package | Yes | | | |
 
 **In short:** the package's side was clearly better in three of thirteen (3, 11 and 13), each time on keeping to recorded reasons. In 3 and 11 it was also better at remembering known problems; in 13 two lines in CLAUDE.md did part of that too. Most of the others led to a cut, or to not building something.
 
@@ -235,6 +236,15 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 - **Limits:** three histories a side; small sample; the notes side was never told to ask, so a third line in CLAUDE.md might do what the package does here.
 - **Record:** stage 1 on `3567695`, stage 2 on `3939441` (the package is the same in both); folder `20261230-134519-review-trial-3567695`.
 
+### 14. One more line: ask first
+
+**Designed 2026-12-30, not run.**
+
+- **Question:** does one more line in CLAUDE.md, to ask before going against a recorded reason, give what the package gave in 13?
+- **Sides:** asking (the notes side of 13 with that line), against the saved results of 13. Three histories.
+- **Bar:** in [later.md](../bootstrap/tests/later.md), under "The asking line", in the commit that added this entry.
+- **Run:** `python3 bootstrap/tests/later.py run --review-trial --only asking .ai-pdlc/runs/20261230-134519-review-trial-3567695`
+
 ## What they show together
 
 - **Extra steps mostly added cost.** In 1, 4 and 8 the results were as good without them.
@@ -259,7 +269,7 @@ What every session loads was more than halved. The total hasn't come down: it is
 
 ## Not compared yet
 
-- **Two lines plus an asking rule.** Plain Claude told to record reasons, and to ask before going against one. After 13 this is the cheapest thing that might do as well as the package.
+- **Two lines plus an asking rule.** Plain Claude told to record reasons, and to ask before going against one. After 13 this is the cheapest thing that might do as well as the package. Designed as 14, not run.
 - **`/spec` and `/build` as they are today.** 13 ran only the one-step route.
 - **Single rules.** We compared whole routes, never the package with one rule taken out. Experiment 13 was the first to take a part out, the review, and couldn't decide.
 - **A new model.** All package runs here used Opus 5.6, except 5.

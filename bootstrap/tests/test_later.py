@@ -543,7 +543,7 @@ class Pieces(unittest.TestCase):
             self.assertTrue(later.run(self.work, "m", 3, ["plain", "notes"]))
             self.assertEqual({s: ran.count(s) for s in ran}, {"plain": 15, "notes": 15})
             self.assertTrue(later.run(self.work, "m", 3))
-        self.assertEqual({s: ran.count(s) for s in ran}, dict.fromkeys(("plain", "notes", "noreview", "onestep"), 15))
+        self.assertEqual({s: ran.count(s) for s in ran}, dict.fromkeys(("plain", "notes", "asking", "noreview", "onestep"), 15))
         with self.assertRaises(SystemExit):
             later.start_trial(self.work, "workflow")
 
@@ -561,6 +561,19 @@ class Pieces(unittest.TestCase):
         text = (self.work / "later.md").read_text()
         self.assertIn("| paid-in-parts | NO |", text)
         self.assertIn("| every-day |", text)
+
+    def test_the_asking_side_is_notes_with_one_more_line(self):
+        shutil.rmtree(self.work)
+        later.start_trial(self.work, "review")
+        later.make_sample(self.work)
+        rules = {}
+        for side in ("notes", "asking"):
+            self.unit(side, "history")
+            rules[side] = (self.files(side, "history")[0] / "CLAUDE.md").read_text().splitlines()
+        self.assertEqual(rules["asking"][:-1], rules["notes"])
+        self.assertIn("ask", rules["asking"][-1])
+        self.unit("asking", "leave-out")  # part 2 starts from the state with the lines in it
+        self.assertEqual((self.files("asking", "leave-out")[0] / "CLAUDE.md").read_text().splitlines(), rules["asking"])
 
     def test_the_side_without_a_review_says_when_an_agent_was_asked(self):
         side = later.NoReview.__new__(later.NoReview)
