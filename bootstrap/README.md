@@ -60,9 +60,9 @@ flowchart TD
     open -- yes --> q["Ask you, one question<br/>at a time"]
     q --> change
     open -- no --> change["On a change/&lt;words&gt; branch:<br/>spec, failing test, code"]
-    change --> left["Problems left for later:<br/>a line each in findings.md"]
+    change --> left["Fix what this change made wrong, and<br/>listed problems that break what it<br/>promises; the rest: a line each<br/>in findings.md"]
     left --> rev[["acceptance-reviewer,<br/>once"]]
-    rev --> fix["Fix each BLOCKER; one that needs<br/>a choice is a question for you"]
+    rev --> fix["Fix each BLOCKER and each suggestion<br/>that is right; a BLOCKER that needs<br/>a choice is a question for you"]
     fix --> hand["Push, open the pull request,<br/>tell you what changed and<br/>what was chosen for you"]
     hand --> merge{{"You merge"}}
     hand -. "clashes with what<br/>merged since" .-> sync("/sync, or ask to merge<br/>main into the branch")
@@ -123,7 +123,7 @@ flowchart TD
     specrev --> blockers{"BLOCKERs?<br/>up to 2 rounds"}
     blockers -- "unsettled choice" --> interview
     blockers -- "wording, ids, links" --> validate
-    blockers -- "still open after 2:<br/>you don't accept it" --> stopspec["Stop: tell you<br/>what is still open"]
+    blockers -- "still open after 2:<br/>you don't accept it" --> stopspec["Stop: push it marked (review open),<br/>tell you what is still open;<br/>/spec NNN goes on from there"]
     blockers -- "none, or you accept them:<br/>lines in findings.md" --> file["You confirm the scope; commit the<br/>spec and the plan, push; no pull<br/>request yet"]
 
     file --> build("/build NNN<br/>on the plan's branch:<br/>red, green, refactor for each task")
@@ -152,7 +152,7 @@ flowchart TD
 
 ### When to run `/sync`
 
-After something merges, for each open branch that no longer fits with it. `/sync` with no branch takes the oldest built one that needs it, one per run, and says so when there is none. It checks for clashes in meaning as well as git conflicts, so run it even when git reports none. When no branch shows a sign of a clash, it reads the changes of each built branch that main has moved past, since two changes can clash through different files; a branch that fits is left as it is. A clash that needs a new decision is a new spec change: `/sync` asks, and with your yes goes on as `/spec`.
+After something merges, for each open branch that no longer fits with it. `/sync` with no branch takes the oldest built one that needs it, one per run, and says so when there is none. It checks for clashes in meaning as well as git conflicts, so run it even when git reports none. When no branch shows a sign of a clash, it reads the changes of each built branch that main has moved past, since two changes can clash through different files; a branch that fits is left as it is. A clash that needs a new decision means making the branch's change again: `/sync` asks, and with your yes goes on as `/spec` for a `spec/*` branch, or in one step for a `change/*` branch.
 
 To have it watch, start Claude Code in a worktree of its own (`claude --worktree sync`), so it doesn't switch branches under you, and run:
 
@@ -160,7 +160,7 @@ To have it watch, start Claude Code in a worktree of its own (`claude --worktree
 /loop 30m Follow .claude/skills/sync/SKILL.md, with no branch given. Nobody is watching: on a question, stop and report it.
 ```
 
-The loop names the file because a scheduled prompt can't start a user-invoked skill such as `/sync`. It works while that session is open. It brings branches up to date and leaves three things to you: a clash where both changes decided the same thing differently, one that needs a new spec change, and every merge into the default branch.
+The loop names the file because a scheduled prompt can't start a user-invoked skill such as `/sync`. It works while that session is open. It brings branches up to date and leaves three things to you: a clash where both changes decided the same thing differently, one that needs a new decision, and every merge into the default branch.
 
 ## Reviewing your sessions
 
