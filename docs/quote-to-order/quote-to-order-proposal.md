@@ -179,7 +179,7 @@ If the owner both picks the supplier and signs the order, nobody else checks the
 ## Where it runs
 
 Decided 2026-12-22: the users are sales and purchasing colleagues, and they work in **Job Desk** (a working name; "the app" here), drafted in
-[job-desk-proposal.md](job-desk-proposal.md). A Claude Managed Agent runs the package. Colleagues never see git, a folder or a command. The app is built in a repo of its own.
+[job-desk-proposal.md](../../../job-desk/docs/job-desk-proposal.md). A Claude Managed Agent runs the package. Colleagues never see git, a folder or a command. The app is built in a repo of its own.
 
 **Assumed 2026-12-23: all communication between customers, suppliers and the company goes through the AI agent,** by way of the app. The agent reads what comes in and drafts what goes out; a
 person approves before anything is sent. What is said elsewhere, on the phone or in the shop, reaches the agent as a note that a colleague adds to the job. The owner

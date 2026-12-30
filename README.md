@@ -9,7 +9,7 @@ Packages that help a team build products with AI coding agents. Each is installe
 | [bootstrap](bootstrap/README.md) | Spec-driven, test-first changes: a rule for making a change in one step, and `/spec`, `/build`, `/sync` and `/retro` for when you want a plan first | `apm install gpburdell56/ai-pdlc/bootstrap#bootstrap-v0.3.0` |
 | [quote-to-order](quote-to-order/README.md) | From a customer's request to the supplier's order. In development: so far the working rules, `/setup` for the company's own files, and the agent that reviews a document before a person approves it | Not released |
 
-Proposed and dropped, because plain Claude does it as well: [a package that reviews session logs](docs/proposals/session-review.md). `quote-to-order` has [a proposal](docs/quote-to-order/quote-to-order-proposal.md), with [Job Desk, the app people use it through](docs/quote-to-order/job-desk-proposal.md) and [their glossary](docs/quote-to-order/glossary.md).
+Proposed and dropped, because plain Claude does it as well: [a package that reviews session logs](docs/proposals/session-review.md). `quote-to-order` has [a proposal](docs/quote-to-order/quote-to-order-proposal.md), with [Job Desk, the app people use it through](../job-desk/docs/job-desk-proposal.md) and [their glossary](docs/quote-to-order/glossary.md).
 
 ## How the repo is organised
 
