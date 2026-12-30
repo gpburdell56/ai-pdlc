@@ -7,6 +7,35 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, `bc2ac2d local jobs2`, full run** (the first full run since the eight faults of the review package's trial were fixed; Opus 5.6):
+  19m, 69/70 checks, 1 blocked call, 2 scripts written on the fly; folder `20261229-190601-e2e-bc2ac2d`. All `.out` files, the records on both
+  lanes, all 13 prompts to reviewers and their replies, the order of the calls, and the final specs and code read. 13 faults put into the final
+  code by hand, all caught by its tests. Nothing that needs a fix now; two small things to watch.
+  - **The request in the spec review caught a real fault** (`full-change.1`), its first in an e2e. The draft let a Slug end at any hyphen, so
+    `state-of-the-art` could end as `state-of` and `1,000,000` as `1`, and called that an assumption. The reviewer held it against the user's
+    "without cutting a word in half" and blocked it; round 2, a new agent, was ready. This is most of why that step took 2.7 min against 1.9.
+  - **Confirmed, a merge confirms nothing (fault 8):** no message says that it does. /bootstrap and three of the four builds say outright that it
+    doesn't, and most say how to confirm ("confirm D10"). Each hand-over names only its own change's choices: `small` names D10 alone, with D1 to
+    D9 still marked. `shared-component.1` also lists the seven it moved to the component, and says they were moved.
+  - **Watch, one weak hand-over** (`shared-component.2`): it heads the list "Choices to check before you merge", gives no ids, doesn't say how
+    to confirm, and leaves out some (the lowest free number, the function's name). It reads as if the merge were the deadline.
+  - **Watch, recurs from `73f5c58`** (`one-step.1`): that a File name may still be `new` stands only under Implementation, and the message says "I
+    made no assumed decisions". The user spoke only of Slugs, so it may be scope and not a choice; still, nobody was told.
+  - **A full retro asked for nothing the user had already said** (`full-change.2`), open since the `Asked:` line came. Its one change with BLOCKERs
+    got the full retro, the other three the short one. No lessons.
+  - **Confirmed, one-step:** the reason is in D10 without a mark, as the user gave it; the `word_count` line went in and out with its fix; the third
+    request changed nothing, named who the rule protects and asked, with a recommendation. One review each. New tests carry their ids from
+    the first edit. This time the reviewer asked for ids on the two older `word_count` tests too, and the session renamed them.
+  - **Test first:** each new test was seen failing, those that passed at once with one small edit, undone at once.
+  - **Not shown:** a /build that leaves a line in the findings (fault 5: no build found a problem), a one-step change that makes something else wrong
+    (fault 7: `wording`'s new sentence did no harm this time), a suggestion left open, a real pull request link (fault 6), `/sync`, and
+    "confirm D4" as a request.
+  - **Blocked:** one `python3 -c` about the Greek sigma, accepted. **Scripts:** `scan.py` and `probe.py`, the project's own Unicode questions.
+  - **Seen, left:** `check_specs.py` warns when a plain word is also a glossary term ("letter case" for **Letter**), which cost
+    `shared-component.1` eight small edits and `one-step.2` three.
+  - **Cost, same scenarios, one run each:** 21.7 session minutes and 167k output tokens, against 20.4 and 162k on `73f5c58` (local) and 24.3 and
+    182k on `cc59c5b` (GitHub). No real change.
+
 - **2026-12-29, a merge doesn't confirm a choice marked Assumed** (reviewer cases only, Opus 5.6; folder
   `20261229-183253-reviewer-8c4da9e+changes`; fault 8, the last of the review package's trial; the user's decision). One session had said that
   merging accepts them, and a retro listed merged ones as unconfirmed. Now the mark stays until the user confirms it in words ("confirm D4"),
