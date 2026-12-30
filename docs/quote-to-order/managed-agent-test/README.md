@@ -1,6 +1,6 @@
 # One job step in a Managed Agent
 
-Written 2026-12-29, **not run yet**: only tried against a stand-in server on this computer. It checks what [the Job Desk proposal](../job-desk-proposal.md) leans on before its build step 1.
+Written 2026-12-29, run once 2026-12-30: **passed** ([result](#result)). It checks what [the Job Desk proposal](../job-desk-proposal.md) leans on before its build step 1.
 
 `agent_test.py` plays the app server for one step of [trial job D](../five-jobs-trial/README.md): the quotes are in, Dana has chosen, and the agent writes the comparison and the bid of 8 March. Everything in it is made up.
 
@@ -27,6 +27,13 @@ Ask before running: it costs money.
 A job session stops at $3 and a review at $1, with at most three reviews. No run starts that could pass `--max-usd`, $12 unless you change it. A session can pass its limit by the cost of one model request.
 
 Documents, session logs and `report.json` go to `.ai-pdlc/managed-agent-test/runs/`. The sessions, agents and uploaded files stay at Anthropic until someone deletes them.
+
+## Result
+
+**2026-12-30, one run:** all five checks passed, in 6.2 minutes, for $1.28 with three reviews. Read by Claude afterwards: no wrong sum, and nothing internal in the bid.
+
+- **The agent guessed at file names.** With only `read` it can't list a folder, so 24 of its 40 reads failed. It did find every rule file, but nothing makes sure of that. Job Desk should list the repo's files in the opening message, as it does the uploaded ones, or allow `glob`. Not tried yet.
+- **Not tested:** what the agent does after a blocker, as no review found one. It did act on most of the suggestions, with new versions, and gave its reasons for the two it left.
 
 ## Where it differs from the proposal
 
