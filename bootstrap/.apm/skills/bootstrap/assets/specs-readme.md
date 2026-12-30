@@ -15,7 +15,7 @@ specs/
     └── spec.md            # /spec   — living spec: goals, user journey, criteria, decisions
 ```
 
-A capability spec starts with `# Capability NNN: <Name>`; a component spec with `# Component: <Name>`. The line under the heading, `Summary: …`, says in one line what the spec covers; `python3 .claude/skills/spec/scripts/check_specs.py --index` lists them all.
+A capability spec starts with `# Capability NNN: <Name>`; a component spec with `# Component: <Name>`. The line under the heading, `Summary: …`, says in one line what the spec covers. Any other file you add here, such as `design.md`, needs that line too; `python3 .claude/skills/spec/scripts/check_specs.py --index` lists them all.
 
 ## Order of authority
 

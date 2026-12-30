@@ -233,6 +233,17 @@ class CheckSpecsTest(SpecTree):
                   "## Purpose\nTurns any title into plain ASCII words.\n\n")
         self.assertReports("summary/section", severity="WARN", code=0)
 
+    def test_another_file_in_specs_needs_a_summary_line(self):
+        self.write("specs/design.md", "# Design\n\n## Colours\n")
+        self.assertIn("specs/design.md:", self.assertReports("summary/missing"))
+        self.write("specs/design.md", "# Design\n\nSummary: How every screen looks and reads.\n\n## Colours\n")
+        self.assertEqual(self.run_check()[0], 0)
+
+    def test_the_files_every_change_reads_and_plans_need_no_summary_line(self):
+        for name in ("constitution.md", "findings.md", "README.md", "plans/001-x.md", "components/README.md"):
+            self.write(f"specs/{name}", "# X\n")
+        self.assertEqual(self.run_check(), (0, "0 error(s), 0 warning(s)\n"))
+
     # -- ids ------------------------------------------------------------------
     def test_duplicate_criterion_id(self):
         self.edit("specs/001-slugs/spec.md", "### AC2 — nothing usable", "### AC1 — nothing usable")
@@ -424,6 +435,14 @@ class IndexTest(SpecTree):
         lines = self.run_index()
         self.assertEqual(lines[0], "INDEX 3 capabilities, 1 component; next folder number 004")
         self.assertIn("003-tags: Tags — (no summary)", lines)
+
+    def test_other_files_are_listed_last(self):
+        self.write("specs/design.md", "# Design\n\nSummary: How every screen looks and reads.\n")
+        self.write("specs/001-slugs/examples.md", "# Slug examples\n")
+        lines = self.run_index()
+        self.assertEqual(lines[0], "INDEX 2 capabilities, 1 component; next folder number 003")
+        self.assertEqual(lines[-2:], ["file specs/001-slugs/examples.md: Slug examples — (no summary)",
+                                      "file specs/design.md: Design — How every screen looks and reads."])
 
     def test_an_empty_tree(self):
         for f in ("specs/001-slugs/spec.md", "specs/002-filenames/spec.md", "specs/components/title-normaliser.md"):

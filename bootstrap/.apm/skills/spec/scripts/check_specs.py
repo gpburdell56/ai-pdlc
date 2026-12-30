@@ -23,7 +23,8 @@ a warning. Without git they aren't looked for.
 
 Each spec has a Summary line right under its first heading (`Summary: ...`, one
 line); a `## Summary` (or, in a component, `## Purpose`) section instead is a
-warning to move it.
+warning to move it. Any other Markdown file in specs/ needs the line too, except
+those every change reads whole (constitution, glossary, findings), READMEs and plans.
 
 With --index, prints one line per capability and component, from their
 headings, Summary lines, Components used and Used by, so new work can be routed
@@ -32,6 +33,7 @@ without reading every spec:
     INDEX <n> capabilities, <m> components; next folder number <NNN>
     001-slugs: Slugs — <summary> (components: title-normaliser)
     component title-normaliser: Title normaliser — <summary> (used by: 001-slugs)
+    file specs/design.md: Design — <summary>
 
 The next folder number is above every number here and on origin's unmerged
 branches, as of the last fetch.
@@ -48,6 +50,8 @@ AC_REF = re.compile(r"\bAC\d+\b")
 JOURNEY_ACTOR = re.compile(r"^\d+\.\s+\*\*(.+?)\*\*", re.M)
 # What a test's name says it proves: `001_ac3`, `001-AC3`, `title_normaliser_g1`; more ids may follow (`001_ac1_ac2`).
 TEST_IDS = r"([-_ ]+{letter}[0-9]+)+"
+# Files in specs/ that need no Summary line: every change reads them whole, or the index can't help find them.
+READ_WHOLE = {"constitution.md", "glossary.md", "findings.md"}
 SPEC_PATH = re.compile(r"specs/[\w./-]+\.md")
 MD_LINK = re.compile(r"\]\(([^)\s]+\.md)\)")
 COMPONENT_REF = re.compile(r"components/([\w.-]+)\.md")
@@ -120,6 +124,12 @@ class Checker:
             for f in sorted(comp_dir.glob("*.md")):
                 if f.name.lower() != "readme.md":
                     self.components[f.stem] = (f, self.strip_comments(f.read_text()))
+        known = {p for p, _ in [*self.capabilities.values(), *self.components.values()]}
+        self.others = {}  # path from the root -> (path, text)
+        for f in sorted(self.specs.rglob("*.md")):
+            inside = f.relative_to(self.specs)
+            if not (f in known or f.name.lower() == "readme.md" or str(inside) in READ_WHOLE or inside.parts[0] == "plans"):
+                self.others[f"specs/{inside.as_posix()}"] = (f, self.strip_comments(f.read_text()))
         self.glossary_path = self.specs / "glossary.md"
         self.glossary = []  # (line, term, type, owning)
         if self.glossary_path.is_file():
@@ -207,6 +217,8 @@ class Checker:
         line = SUMMARY_LINE.search(head)
         if line and line.group(1) and not self.is_placeholder(line.group(1)):
             return line.group(1), "line"
+        if kind == "file":
+            return "", None
         _, body = self.section(text, "Summary" if kind == "capability" else "Purpose")
         body = " ".join(body.strip().split("\n\n")[0].split())  # its first paragraph
         if body and not self.is_placeholder(body):
@@ -256,6 +268,8 @@ class Checker:
             tail = f" (used by: {', '.join(caps_using)})" if caps_using else ""
             lines.append(f"component {name}: {self.name_of(text)} — "
                          f"{self.summary(text, 'component')[0] or '(no summary)'}{tail}")
+        for name, (_, text) in self.others.items():
+            lines.append(f"file {name}: {self.name_of(text)} — {self.summary(text, 'file')[0] or '(no summary)'}")
         return lines
 
     def check_journey(self, path, text):
@@ -463,6 +477,8 @@ class Checker:
             self.check_ids(path, text)
             self.check_reuse(path, text)
             self.check_sections(path, text)
+        for path, text in self.others.values():
+            self.check_summary(path, text, "file")
         for path, text in [*self.capabilities.values(), *self.components.values()]:
             self.check_terms(path, text)
         self.check_tests()
