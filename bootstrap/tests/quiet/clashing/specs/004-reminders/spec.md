@@ -2,6 +2,8 @@
 
 Summary: The Clerk emails each Customer whose Invoice wasn't paid in time.
 
+**Components used:** none
+
 ## User journey
 1. **Clerk** runs `remind`, and each Customer with an overdue Invoice gets an email → AC1
 
@@ -28,13 +30,3 @@ Summary: The Clerk emails each Customer whose Invoice wasn't paid in time.
 
 ## Decisions
 - **D1 — One email per Invoice.** Chosen over one per Customer because each Invoice is paid by its number.
-
-## Implementation
-
-**Components used:** none
-
-| AC | Test location | Code |
-| --- | --- | --- |
-| AC1 | `tests/test_reminders.py` | `billing/reminders.py` |
-| AC2 | `tests/test_reminders.py` | `billing/reminders.py` |
-| AC3 | `tests/test_reminders.py` | `billing/reminders.py` |

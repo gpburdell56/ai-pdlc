@@ -14,6 +14,13 @@ spec a file is, one per line:
 Exit status: 0 when there are no errors (warnings allowed), 1 when there are
 errors, 2 when there is no specs/ folder. Standard library only.
 
+Specs don't say where their code and tests are. Each test's name has the number
+of its capability and the id of its criterion (`test_001_ac3_...`), or its
+component and guarantee (`test_title_normaliser_g1_...`). Files git knows or
+would add are searched for these, except specs/, .claude/, apm_modules/ and
+Markdown: a criterion no test names, or a test that names one no spec has, is
+a warning. Without git they aren't looked for.
+
 Each spec has a Summary line right under its first heading (`Summary: ...`, one
 line); a `## Summary` (or, in a component, `## Purpose`) section instead is a
 warning to move it.
@@ -39,11 +46,8 @@ ID_HEADING = re.compile(r"^###\s+((?:AC|G)\d+)\b", re.M)
 DECISION = re.compile(r"^-\s+\*\*(D\d+)\b", re.M)
 AC_REF = re.compile(r"\bAC\d+\b")
 JOURNEY_ACTOR = re.compile(r"^\d+\.\s+\*\*(.+?)\*\*", re.M)
-TABLE_ROW = re.compile(r"^\|\s*((?:AC|G)\d+)\s*\|(.*)$", re.M)
-BACKTICK = re.compile(r"`([^`]+)`")
-# A dotted name with no folder is a file only with an ending like these: `customers.active` is code.
-FILE_ENDING = re.compile(r"\.(?:py|jsx?|tsx?|mjs|cjs|go|rs|rb|java|kt|swift|c|h|cc|cpp|hpp|cs|php|sh|sql|vue|svelte|"
-                         r"json|ya?ml|toml|ini|cfg|xml|csv|txt|md|html|s?css)$", re.I)
+# What a test's name says it proves: `001_ac3`, `001-AC3`, `title_normaliser_g1`; more ids may follow (`001_ac1_ac2`).
+TEST_IDS = r"([-_ ]+{letter}[0-9]+)+"
 SPEC_PATH = re.compile(r"specs/[\w./-]+\.md")
 MD_LINK = re.compile(r"\]\(([^)\s]+\.md)\)")
 COMPONENT_REF = re.compile(r"components/([\w.-]+)\.md")
@@ -277,43 +281,59 @@ class Checker:
                 self.report("ERROR", "glossary/unknown-term", path, self.line_of(text, start + m.start()),
                             f"journey actor '{term}' is not in specs/glossary.md")
 
-    def check_implementation(self, path, text, prefix):
-        start, body = self.section(text, "Implementation")
-        defined = {m.group(1) for m in ID_HEADING.finditer(text) if m.group(1).startswith(prefix)}
-        if start is None:
-            if defined:
-                self.report("ERROR", "impl/missing-row", path, 1, "no Implementation section to map criteria to tests and code")
+    def check_sections(self, path, text):
+        start, _ = self.section(text, "Implementation")
+        if start is not None:
+            self.report("WARN", "impl/section", path, self.line_of(text, start) - 1,
+                        "specs have no Implementation section, since the code shows it: move Components used under the "
+                        "Summary line and a risk or limit to Non-goals or Decisions, then delete the section")
+
+    def ids_in_tests(self):
+        """{(capability number or component, id): (path, line)} for each id a test names; None without git."""
+        # owner as a test writes it -> owner as the specs write it
+        owners = {name[:3]: name[:3] for name in self.capabilities}
+        owners.update({re.sub(r"[-_ ]+", "_", name.lower()): name for name in self.components})
+        patterns = ["[0-9]{3,}" + TEST_IDS.format(letter="ac")]
+        patterns += [re.sub("_", "[-_ ]+", re.escape(o)) + TEST_IDS.format(letter="g") for o in owners if not o.isdigit()]
+        try:
+            run = subprocess.run(["git", "grep", "-I", "-i", "-n", "-o", "-E", "--untracked",
+                                  *(x for p in patterns for x in ("-e", p)), "--", ".", ":!specs", ":!.claude",
+                                  ":!apm_modules", ":!*.md"], cwd=self.root, capture_output=True, text=True)
+        except FileNotFoundError:
+            return None
+        if run.returncode > 1:
+            return None
+        found = {}
+        for m in re.finditer(r"^(.+?):(\d+):(.+?)((?:[-_ ]+(?:ac|g)\d+)+)$", run.stdout, re.M | re.I):
+            owner = owners.get(re.sub(r"[-_ ]+", "_", m.group(3).lower()))
+            for ident in re.findall(r"(?:ac|g)\d+", m.group(4), re.I) if owner else []:
+                found.setdefault((owner, ident.upper()), (m.group(1), int(m.group(2))))
+        return found
+
+    def check_tests(self):
+        found = self.ids_in_tests()
+        if found is None:
             return
-        rows = set()
-        for m in TABLE_ROW.finditer(body):
-            ident = m.group(1)
-            line = self.line_of(text, start + m.start())
-            if not ident.startswith(prefix):
-                continue
-            rows.add(ident)
-            if ident not in defined and not self.is_placeholder(m.group(0)):
-                self.report("ERROR", "impl/unknown-row", path, line, f"Implementation row for {ident}, which is not defined")
-            for ref in BACKTICK.findall(m.group(2)):
-                ref = ref.strip()
-                if " " in ref or self.is_placeholder(ref) or not ("/" in ref or "." in ref):
-                    continue
-                target = ref.split("::")[0].split("#")[0]
-                if "/" not in target and not FILE_ENDING.search(target):
-                    continue
-                if not (self.root / target).exists():
-                    self.report("WARN", "impl/missing-path", path, line,
-                                f"{ident}: `{ref}` does not exist (fine if its work is not built yet)")
-        for ident in sorted(defined - rows, key=lambda s: int(s.lstrip("ACG"))):
-            m = re.search(rf"^###\s+{ident}\b", text, re.M)
-            self.report("ERROR", "impl/missing-row", path, self.line_of(text, m.start()),
-                        f"{ident} has no row in the Implementation table")
+        wanted = {}  # (owner, id) -> (path, line)
+        for name, (path, text) in [*self.capabilities.items(), *self.components.items()]:
+            owner = name[:3] if name in self.capabilities else name
+            for m in ID_HEADING.finditer(text):
+                wanted[owner, m.group(1)] = (path, self.line_of(text, m.start()))
+        for (owner, ident), (path, line) in wanted.items():
+            if (owner, ident) not in found:
+                example = re.sub(r"[-_ ]+", "_", f"test_{owner}_{ident}_...".lower())
+                self.report("WARN", "tests/missing", path, line,
+                            f"no test names {owner} {ident}, as {example} would (fine if its work is not built yet)")
+        for (owner, ident), (path, line) in found.items():
+            if (owner, ident) not in wanted:
+                self.report("WARN", "tests/unknown-id", self.root / path, line,
+                            f"names {owner} {ident}, which no spec has (fine if the plan removes it)")
 
     def components_used(self, text):
-        start, body = self.section(text, "Implementation")
-        m = re.search(r"^\*\*Components used:\*\*(.*)$", body, re.M)
+        m = re.search(r"^\*\*Components used:\*\*(.*)$", text, re.M)
         if not m:
             return {}, 1
-        line = self.line_of(text, start + m.start())
+        line = self.line_of(text, m.start())
         return {name: line for name in COMPONENT_REF.findall(m.group(1)) if not self.is_placeholder(name)}, line
 
     def check_components(self):
@@ -436,15 +456,16 @@ class Checker:
             self.check_ids(path, text)
             self.check_reuse(path, text)
             self.check_journey(path, text)
-            self.check_implementation(path, text, "AC")
+            self.check_sections(path, text)
         for path, text in self.components.values():
             self.check_heading(path, text, "component")
             self.check_summary(path, text, "component")
             self.check_ids(path, text)
             self.check_reuse(path, text)
-            self.check_implementation(path, text, "G")
+            self.check_sections(path, text)
         for path, text in [*self.capabilities.values(), *self.components.values()]:
             self.check_terms(path, text)
+        self.check_tests()
         self.check_components()
         self.check_glossary()
         self.check_links()

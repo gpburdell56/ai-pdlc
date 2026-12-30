@@ -31,8 +31,9 @@
 - **Dn — <short name>**
 
 ## Where to work
-<!-- From the spec's Implementation section and a read of the code: files and functions to change, existing tests to
-     extend, and patterns in the codebase to follow (with paths). -->
+<!-- How to build it, from the build interview and a read of the code: files and functions to add or change, data and
+     API shapes, libraries, existing tests to extend, and patterns in the codebase to follow (with paths). This is the
+     only place it is written: the spec says what the behaviour is, never how it is built. -->
 
 | AC | Test location | Code |
 | --- | --- | --- |
@@ -41,7 +42,7 @@
 ## How to work
 - **Run the tests:** `<test command from specs/constitution.md>`
 - **Lint / typecheck:** `<command, or "none configured">`
-- Test first, as `/build` and `.claude/rules/coding.md` say. In the specs, change only the Implementation section, to describe the code as built. Don't work outside this plan's scope: if a criterion or decision gets in the way, stop and tell the user to run `/spec`. A problem this plan doesn't cover becomes a line in `specs/findings.md`, not a fix in this change.
+- Test first, as `/build` and `.claude/rules/coding.md` say. Change no spec. Don't work outside this plan's scope: if a criterion or decision gets in the way, stop and tell the user to run `/spec`. A problem this plan doesn't cover becomes a line in `specs/findings.md`, not a fix in this change.
 
 ## Tasks
 <!-- Ordered, small; each is one or a few red → green → refactor cycles and names its AC ids.

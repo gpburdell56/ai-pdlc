@@ -167,7 +167,8 @@ class Reviewer(unittest.TestCase):
         case = reviewer.cases()["implementation-contradicts-criterion"]
         self.assertEqual(reviewer.agent(case), "spec-reviewer")
         self.assertIn("+consistency|criteria", (case / "expect").read_text().split())
-        self.assertIn("re.escape", (case / "changes/specs/001-slugs/spec.md").read_text())
+        [plan] = (case / "changes/specs/plans").glob("*.md")
+        self.assertIn("re.escape", plan.read_text())  # how to build it is in the plan, never in the spec
 
     def test_prompt_names_the_folder_and_the_plan_only(self):
         text = reviewer.prompt(reviewer.cases()["complete-change"])

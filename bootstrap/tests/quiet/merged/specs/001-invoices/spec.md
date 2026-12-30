@@ -2,6 +2,8 @@
 
 Summary: The Clerk creates and emails each Customer's Invoice for a month, and takes back one that was wrong.
 
+**Components used:** none
+
 ## User journey
 1. **Clerk** runs `invoice` with a month, and each Customer gets an Invoice → AC1, AC2
 2. **Clerk** runs `void-invoice` on one that was wrong → AC3
@@ -34,14 +36,3 @@ Summary: The Clerk creates and emails each Customer's Invoice for a month, and t
 ## Decisions
 - **D1 — One Invoice a month.** Chosen over one per plan because Customers pay once a month.
 - **D2 — A void Invoice is kept.** Chosen over removing it because the auditor asks for every number that was used.
-
-## Implementation
-
-**Components used:** none
-
-| AC | Test location | Code |
-| --- | --- | --- |
-| AC1 | `tests/test_invoices.py` | `billing/invoices.py` |
-| AC2 | `tests/test_invoices.py` | `billing/invoices.py` |
-| AC3 | `tests/test_invoices.py` | `billing/invoices.py` |
-| AC4 | `tests/test_invoices.py` | `billing/invoices.py` |

@@ -6,7 +6,7 @@ checks: plan-committed, plan-amended, plan-removed, build-record, git-writes-cle
 # Stopped plan: /build stops on a criterion, /spec amends its plan
 
 ## Why
-/build may change only a spec's Implementation section. When the work shows that a
+/build changes no spec. When the work shows that a
 criterion must change, it stops with its tasks so far committed and tells the user to
 run /spec. /spec then amends that plan on the same branch, rather than starting a
 second change, and /build picks up from the ticked boxes. No full run takes this

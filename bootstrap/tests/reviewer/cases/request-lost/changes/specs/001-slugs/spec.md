@@ -2,6 +2,8 @@
 
 Summary: An Editor turns a Title into a Slug for the post's URL.
 
+**Components used:** none
+
 ## User journey
 1. **Editor** passes a Title to `slugify` and gets a Slug → AC1
 
@@ -36,12 +38,3 @@ Summary: An Editor turns a Title into a Slug for the post's URL.
 - **D1 — Hyphen separator.** Chosen over underscores because URLs use hyphens.
 - **D2 — A long Slug is cut at a hyphen, wherever that hyphen came from.** Chosen over cutting only where the Title has a space, because one rule is easier to predict and keeps more of a Title such as `state-of-the-art`. The cost is that a Slug can end in `don` when the Title has `don't` there. **Assumed (headless)**
 - **D3 — A first word longer than 50 characters is an error.** `slugify` raises a ValueError that includes the Title. Chosen over cutting the word, because a cut word misleads the reader. **Assumed (headless)**
-
-## Implementation
-
-| AC | Test location | Code |
-| --- | --- | --- |
-| AC1 | `tests/test_slug.py` | `textkit/slug.py` |
-| AC2 | `tests/test_slug.py` | `textkit/slug.py` |
-| AC3 | `tests/test_slug.py` | `textkit/slug.py` |
-| AC4 | `tests/test_slug.py` | `textkit/slug.py` |

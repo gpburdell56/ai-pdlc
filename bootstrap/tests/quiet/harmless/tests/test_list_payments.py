@@ -8,7 +8,7 @@ from billing.store import Store
 
 
 class ListPaymentsTest(unittest.TestCase):
-    def test_ac1_prints_each_payment_as_recorded(self):
+    def test_003_ac1_prints_each_payment_as_recorded(self):
         with tempfile.TemporaryDirectory() as folder:
             store = Store(folder)
         store.payments = [{"invoice": "2026-0002", "amount": "4.00", "date": "2026-06-03"},

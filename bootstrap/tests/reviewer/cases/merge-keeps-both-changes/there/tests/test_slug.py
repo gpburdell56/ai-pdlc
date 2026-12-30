@@ -4,10 +4,10 @@ from textkit.slug import slugify
 
 
 class Slugify(unittest.TestCase):
-    def test_ac1_joins_lowercase_words_with_hyphens(self):
+    def test_001_ac1_joins_lowercase_words_with_hyphens(self):
         self.assertEqual(slugify("Hello, World"), "hello-world")
 
-    def test_ac2_no_letters_or_digits_raises_an_error_that_names_the_title(self):
+    def test_001_ac2_no_letters_or_digits_raises_an_error_that_names_the_title(self):
         with self.assertRaisesRegex(ValueError, r"\?!"):
             slugify("?!")
 

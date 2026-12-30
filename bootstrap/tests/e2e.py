@@ -727,9 +727,9 @@ def check_finding_settled(r, s):
 
 
 def check_spec_sections(r, s):
-    return all(re.search(r"^## User journey", f.read_text(), re.M) and re.search(r"^## Implementation",
-                                                                                  f.read_text(), re.M)
-               for f in Path("specs").glob("[0-9]*/spec.md"))
+    return all(re.search(r"^## User journey", t, re.M) and re.search(r"^### AC\d", t, re.M)
+               and not re.search(r"^## Implementation", t, re.M)
+               for t in (f.read_text() for f in Path("specs").glob("[0-9]*/spec.md")))
 
 
 def check_plan_removed(r, s):

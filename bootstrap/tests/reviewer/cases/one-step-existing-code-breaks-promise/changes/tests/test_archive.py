@@ -13,7 +13,7 @@ class Add(unittest.TestCase):
         with self.assertRaises(ValueError):
             add([], "2026-13", "hello")
 
-    def test_ac1_a_slug_filed_again_in_its_month_is_not_added(self):
+    def test_002_ac1_a_slug_filed_again_in_its_month_is_not_added(self):
         archive = []
         add(archive, "2026-05", "hello")
         self.assertFalse(add(archive, "2026-05", "hello"))
@@ -21,13 +21,13 @@ class Add(unittest.TestCase):
 
 
 class Counts(unittest.TestCase):
-    def test_ac2_counts_the_posts_of_each_month(self):
+    def test_002_ac2_counts_the_posts_of_each_month(self):
         archive = []
         for month, slug in (("2026-05", "a"), ("2026-05", "b"), ("2026-06", "a")):
             add(archive, month, slug)
         self.assertEqual(counts(archive), {"2026-05": 2, "2026-06": 1})
 
-    def test_ac2_an_empty_archive_has_no_months(self):
+    def test_002_ac2_an_empty_archive_has_no_months(self):
         self.assertEqual(counts([]), {})
 
 

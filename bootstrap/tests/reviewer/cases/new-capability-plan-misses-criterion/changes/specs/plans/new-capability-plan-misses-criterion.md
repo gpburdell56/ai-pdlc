@@ -27,7 +27,7 @@ An Editor can count the words in a Title, to keep headlines short.
 ## How to work
 - **Run the tests:** `python3 -m unittest`
 - **Lint / typecheck:** none configured
-- Test first, as `/build` and `.claude/rules/coding.md` say. In the specs, change only the Implementation section, to describe the code as built. Don't work outside this plan's scope: if a criterion or decision gets in the way, stop and tell the user to run `/spec`. A problem this plan doesn't cover becomes a line in `specs/findings.md`, not a fix in this change.
+- Test first, as `/build` and `.claude/rules/coding.md` say. Change no spec. Don't work outside this plan's scope: if a criterion or decision gets in the way, stop and tell the user to run `/spec`. A problem this plan doesn't cover becomes a line in `specs/findings.md`, not a fix in this change.
 
 ## Tasks
 - [ ] (AC1) Write a failing test for a Title of several words, then add `count_words` in `textkit/words.py`

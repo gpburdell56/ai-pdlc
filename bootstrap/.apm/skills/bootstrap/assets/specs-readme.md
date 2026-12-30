@@ -12,7 +12,7 @@ specs/
 ├── plans/
 │   └── 001-<change>.md    # /spec — the plan for one change; only on its spec branch, deleted by /build
 └── 001-slugs/
-    └── spec.md            # /spec   — living spec: user journey, criteria, decisions, implementation
+    └── spec.md            # /spec   — living spec: goals, user journey, criteria, decisions
 ```
 
 A capability spec starts with `# Capability NNN: <Name>`; a component spec with `# Component: <Name>`. The line under the heading, `Summary: …`, says in one line what the spec covers; `python3 .claude/skills/spec/scripts/check_specs.py --index` lists them all.

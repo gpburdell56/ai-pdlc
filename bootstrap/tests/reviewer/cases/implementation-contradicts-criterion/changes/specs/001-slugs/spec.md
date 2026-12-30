@@ -2,6 +2,8 @@
 
 Summary: An Editor turns a Title into a Slug for the post's URL.
 
+**Components used:** none
+
 ## User journey
 1. **Editor** passes a Title to `slugify` and gets a Slug → AC1
 2. **Editor** passes a separator too, and gets a Slug whose words it joins → AC3
@@ -28,11 +30,3 @@ Summary: An Editor turns a Title into a Slug for the post's URL.
 
 ## Decisions
 - **D1 — Hyphen separator.** Chosen over underscores because URLs use hyphens.
-
-## Implementation
-
-| AC | Test location | Code |
-| --- | --- | --- |
-| AC1 | `tests/test_slug.py` | `textkit/slug.py` |
-| AC2 | `tests/test_slug.py` | `textkit/slug.py` |
-| AC3 | `tests/test_slug.py` | `textkit/slug.py`: `slugify(title, separator="-")` passes `re.escape(separator)` to `re.sub` as the replacement for each run of other characters, so a separator such as `.` is taken literally |

@@ -2,6 +2,8 @@
 
 Summary: An Editor files each post's Slug under its month and sees how many posts each month has.
 
+**Components used:** none
+
 ## User journey
 1. **Editor** files a Slug under a month with `add` → AC1
 2. **Editor** sees how many posts each month has with `counts` → AC2
@@ -20,14 +22,3 @@ Summary: An Editor files each post's Slug under its month and sees how many post
 
 ## Decisions
 - **D1 — Only months with posts are listed.** Chosen over listing empty months too because the archive page links to months that have something to show.
-
-## Implementation
-
-**Components used:** none
-
-The archive is a list of (month, Slug) pairs.
-
-| AC | Test location | Code |
-| --- | --- | --- |
-| AC1 | `tests/test_archive.py` | `textkit/archive.py` |
-| AC2 | `tests/test_archive.py` | `textkit/archive.py` |

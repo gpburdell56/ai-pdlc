@@ -2,6 +2,8 @@
 
 Summary: An Editor turns a Title into a Slug for the post's URL.
 
+**Components used:** none
+
 ## User journey
 1. **Editor** passes a Title to `slugify` and gets a Slug → AC1
 
@@ -23,17 +25,3 @@ Summary: An Editor turns a Title into a Slug for the post's URL.
 ## Decisions
 - **D1 — Hyphen separator.** Chosen over underscores because URLs use hyphens.
 - **D2 — An empty Slug is an error.** Chosen over returning an empty Slug because a post can't have an empty URL.
-
-## Implementation
-
-`slugify(title)` in `textkit/slug.py` works in these steps:
-
-1. It puts the Title in lower case.
-2. It finds the words, each a run of `a` to `z` and `0` to `9`, with `re.findall`, and joins them with one hyphen.
-3. It replaces each run of hyphens in the result with one, and removes the hyphens at its start and end.
-4. It raises the ValueError of AC2 if the result is empty.
-
-| AC | Test location | Code |
-| --- | --- | --- |
-| AC1 | `tests/test_slug.py` | `textkit/slug.py` |
-| AC2 | `tests/test_slug.py` | `textkit/slug.py` |

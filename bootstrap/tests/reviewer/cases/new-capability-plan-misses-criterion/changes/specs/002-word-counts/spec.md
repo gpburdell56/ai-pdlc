@@ -2,6 +2,8 @@
 
 Summary: An Editor counts the words in a Title, to keep headlines short.
 
+**Components used:** none
+
 ## User journey
 1. **Editor** passes a Title to `count_words` and gets how many words it has → AC1
 2. **Editor** passes a hyphenated Title, such as "well-known facts", and each hyphenated word counts once → AC3
@@ -28,11 +30,3 @@ Summary: An Editor counts the words in a Title, to keep headlines short.
 
 ## Decisions
 - **D1 — Spaces separate words.** Chosen over splitting at every non-letter, so a hyphenated word stays one word as Editors read it.
-
-## Implementation
-
-| AC | Test location | Code |
-| --- | --- | --- |
-| AC1 | `tests/test_words.py` | `textkit/words.py` |
-| AC2 | `tests/test_words.py` | `textkit/words.py` |
-| AC3 | `tests/test_words.py` | `textkit/words.py` |

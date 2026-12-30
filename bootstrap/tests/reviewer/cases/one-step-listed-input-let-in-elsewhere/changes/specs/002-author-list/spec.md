@@ -2,6 +2,8 @@
 
 Summary: An Editor sees every author with their number, to look up the number that finds an author.
 
+**Components used:** none
+
 ## User journey
 1. **Editor** asks for the list with `lines` and gets each author with their number → AC1
 
@@ -22,12 +24,3 @@ Summary: An Editor sees every author with their number, to look up the number th
 
 ## Decisions
 - **D1 — In the order added.** Chosen over sorting by name because the number is the author's place in that order.
-
-## Implementation
-
-**Components used:** none
-
-| AC | Test location | Code |
-| --- | --- | --- |
-| AC1 | `tests/test_authors.py` | `textkit/authors.py` |
-| AC2 | `tests/test_authors.py` | `textkit/authors.py` |

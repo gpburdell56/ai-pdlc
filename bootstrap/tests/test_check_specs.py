@@ -30,6 +30,8 @@ SPEC_001 = """\
 
 Summary: An Editor turns a title into a Slug for the post's URL.
 
+**Components used:** [Title normaliser](../components/title-normaliser.md)
+
 > Related: `specs/002-filenames/spec.md`
 
 ## User journey
@@ -53,21 +55,14 @@ Summary: An Editor turns a title into a Slug for the post's URL.
 
 ## Decisions
 - **D1 — Hyphen separator.** Chosen over underscores because URLs use hyphens.
-
-## Implementation
-
-**Components used:** [Title normaliser](../components/title-normaliser.md)
-
-| AC | Test location | Code |
-| --- | --- | --- |
-| AC1 | `tests/test_slug.py` | `textkit/slug.py` |
-| AC2 | `tests/test_slug.py` | `textkit/slug.py` |
 """
 
 SPEC_002 = """\
 # Capability 002: File names
 
 Summary: An Editor saves a document and gets a unique file name.
+
+**Components used:** `specs/components/title-normaliser.md`
 
 > Related: `specs/001-slugs/spec.md`
 
@@ -80,14 +75,6 @@ Summary: An Editor saves a document and gets a unique file name.
 - **Given** a folder with `post.md`
 - **When** a document titled "Post" is saved
 - **Then** it is named `post-2.md`
-
-## Implementation
-
-**Components used:** `specs/components/title-normaliser.md`
-
-| AC | Test location | Code |
-| --- | --- | --- |
-| AC1 | `tests/test_names.py` | `textkit/names.py` |
 """
 
 COMPONENT = """\
@@ -102,12 +89,6 @@ Summary: Turns any title into plain ASCII words, for every capability that names
 - **When** it is normalised
 - **Then** the result has only ASCII letters, digits and spaces
 
-## Implementation
-
-| G | Test location | Code |
-| --- | --- | --- |
-| G1 | `tests/test_norm.py` | `textkit/norm.py` |
-
 ## Used by
 - `specs/001-slugs/spec.md`
 - [002 — File names](../002-filenames/spec.md)
@@ -118,9 +99,9 @@ FILES = {
     "specs/001-slugs/spec.md": SPEC_001,
     "specs/002-filenames/spec.md": SPEC_002,
     "specs/components/title-normaliser.md": COMPONENT,
-    "tests/test_slug.py": "",
-    "tests/test_names.py": "",
-    "tests/test_norm.py": "",
+    "tests/test_slug.py": "def test_001_ac1_joins_words(): ...\ndef test_001_ac2_nothing_usable(): ...\n",
+    "tests/test_names.py": "def test_002_ac1_unique_name(): ...\n",
+    "tests/test_norm.py": "def test_title_normaliser_g1_ascii_words(): ...\n",
     "textkit/slug.py": "",
     "textkit/names.py": "",
     "textkit/norm.py": "",
@@ -266,16 +247,14 @@ class CheckSpecsTest(SpecTree):
         self.assertIn("002-hashtags", out)
 
     def test_reused_criterion_id(self):
-        self.edit("specs/002-filenames/spec.md", "## Implementation",
-                  "### AC2 — old rule\n- **Given** x\n\n## Implementation")
+        self.edit("specs/002-filenames/spec.md", "### AC1 — unique name",
+                  "### AC2 — old rule\n- **Given** x\n\n### AC1 — unique name")
         self.commit("add AC2")
         self.edit("specs/002-filenames/spec.md", "### AC2 — old rule\n- **Given** x\n\n", "")
         self.commit("remove AC2")
-        self.edit("specs/002-filenames/spec.md", "## Implementation",
-                  "### AC2 — different rule\n- **Given** y\n\n## Implementation")
+        self.edit("specs/002-filenames/spec.md", "### AC1 — unique name",
+                  "### AC2 — different rule\n- **Given** y\n\n### AC1 — unique name")
         self.edit("specs/002-filenames/spec.md", "→ AC1", "→ AC1, AC2")
-        self.edit("specs/002-filenames/spec.md", "| AC1 | `tests/test_names.py` | `textkit/names.py` |",
-                  "| AC1 | `tests/test_names.py` | `textkit/names.py` |\n| AC2 | `tests/test_names.py` | `textkit/names.py` |")
         self.assertReports("ids/reused")
 
     # -- journey --------------------------------------------------------------
@@ -291,31 +270,68 @@ class CheckSpecsTest(SpecTree):
         self.edit("specs/002-filenames/spec.md", "1. **Editor** saves", "1. **Publisher** saves")
         self.assertReports("glossary/unknown-term")
 
-    # -- implementation table -------------------------------------------------
-    def test_criterion_without_implementation_row(self):
-        self.edit("specs/001-slugs/spec.md", "| AC2 | `tests/test_slug.py` | `textkit/slug.py` |\n", "")
-        self.assertReports("impl/missing-row")
+    # -- tests named by id ----------------------------------------------------
+    # Specs hold no table of tests and code: a test's name says which criterion it proves.
+    def test_a_criterion_no_test_names_is_a_warning(self):
+        self.edit("tests/test_slug.py", "def test_001_ac2_nothing_usable(): ...\n", "")
+        out = self.assertReports("tests/missing", severity="WARN", code=0)
+        self.assertIn("001 AC2", out)
+        self.assertEqual(out.count("tests/missing"), 1)
 
-    def test_implementation_row_for_unknown_criterion(self):
-        self.edit("specs/001-slugs/spec.md", "| AC2 | `tests/test_slug.py` | `textkit/slug.py` |",
-                  "| AC2 | `tests/test_slug.py` | `textkit/slug.py` |\n| AC7 | `tests/test_slug.py` | `textkit/slug.py` |")
-        self.assertReports("impl/unknown-row")
+    def test_a_guarantee_no_test_names_is_a_warning(self):
+        self.write("tests/test_norm.py", "def test_ascii_words(): ...\n")
+        self.assertIn("title-normaliser G1", self.assertReports("tests/missing", severity="WARN", code=0))
 
-    def test_guarantee_without_implementation_row(self):
-        self.edit("specs/components/title-normaliser.md", "| G1 | `tests/test_norm.py` | `textkit/norm.py` |\n", "")
-        self.assertReports("impl/missing-row")
+    def test_an_id_without_the_capability_number_does_not_count(self):
+        # Every capability has an AC1, so `test_ac1` alone says nothing.
+        self.write("tests/test_names.py", "def test_ac1_unique_name(): ...\n")
+        self.assertIn("002 AC1", self.assertReports("tests/missing", severity="WARN", code=0))
 
-    def test_missing_code_path_is_only_a_warning(self):
-        self.edit("specs/002-filenames/spec.md", "`textkit/names.py`", "`textkit/not_built_yet.py`")
-        self.assertReports("impl/missing-path", severity="WARN", code=0)
+    def test_ids_in_other_test_styles_count(self):
+        self.write("tests/test_slug.py", "")
+        self.write("web/slug.test.ts", "it('001-AC1: joins words', f)\nit('gives nothing (001 AC2)', f)\n")
+        self.assertEqual(self.run_check(), (0, "0 error(s), 0 warning(s)\n"))
 
-    def test_a_dotted_code_name_is_not_a_path(self):
-        self.edit("specs/002-filenames/spec.md", "`textkit/names.py`", "`names.unique` in `textkit/names.py`")
-        self.assertNotIn("impl/missing-path", self.run_check()[1])
+    def test_one_test_can_name_two_criteria(self):
+        self.write("tests/test_slug.py", "def test_001_ac1_ac2_together(): ...\n")
+        self.assertEqual(self.run_check(), (0, "0 error(s), 0 warning(s)\n"))
 
-    def test_a_missing_file_with_no_folder_is_still_a_warning(self):
-        self.edit("specs/002-filenames/spec.md", "`textkit/names.py`", "`names_not_built.py`")
-        self.assertReports("impl/missing-path", severity="WARN", code=0)
+    def test_ac1_is_not_ac10_and_a_longer_number_is_not_the_capability(self):
+        self.write("tests/test_names.py", "def test_002_ac10_x(): ...\nx = '1002_ac1'\n")
+        out = self.assertReports("tests/missing", severity="WARN", code=0)
+        self.assertIn("002 AC1", out)
+
+    def test_an_id_in_a_document_or_a_spec_is_not_a_test(self):
+        self.write("tests/test_names.py", "")
+        self.write("README.md", "002-AC1 is about names.\n")
+        self.write("specs/plans/002-names.md", "- [ ] (002 AC1) x\n")
+        self.assertReports("tests/missing", severity="WARN", code=0)
+
+    def test_a_test_not_committed_yet_counts(self):
+        self.edit("tests/test_slug.py", "def test_001_ac2_nothing_usable(): ...\n", "")
+        self.write("tests/test_new.py", "def test_001_ac2_nothing_usable(): ...\n")
+        self.assertEqual(self.run_check(), (0, "0 error(s), 0 warning(s)\n"))
+
+    def test_a_test_that_names_a_criterion_the_spec_does_not_have_is_a_warning(self):
+        self.write("tests/test_old.py", "\ndef test_001_ac7_removed_rule(): ...\ndef test_title_normaliser_g4_x(): ...\n")
+        out = self.assertReports("tests/unknown-id", severity="WARN", code=0)
+        self.assertIn("tests/test_old.py:2 ", out)
+        self.assertIn("tests/test_old.py:3 ", out)
+
+    def test_without_git_the_tests_are_not_looked_for(self):
+        self.write("tests/test_slug.py", "")
+        (self.root / ".git").rename(self.root / "not-git")
+        self.assertNotIn("tests/missing", self.run_check()[1])
+
+    # -- specs written before the Implementation section went ------------------
+    def test_an_implementation_section_is_a_warning_and_its_components_still_count(self):
+        self.edit("specs/001-slugs/spec.md", "**Components used:** [Title normaliser](../components/title-normaliser.md)\n\n", "")
+        path = self.root / "specs/001-slugs/spec.md"
+        path.write_text(path.read_text() + "\n## Implementation\n\n**Components used:** [Title normaliser]"
+                        "(../components/title-normaliser.md)\n\n| AC | Test location | Code |\n| --- | --- | --- |\n"
+                        "| AC1 | `tests/gone.py` | `x.py` |\n")
+        out = self.assertReports("impl/section", severity="WARN", code=0)
+        self.assertIn("0 error(s), 1 warning(s)", out)
 
     # -- components -----------------------------------------------------------
     def test_capability_uses_missing_component(self):
@@ -404,7 +420,7 @@ class IndexTest(SpecTree):
                       "(components: title-normaliser)", self.run_index())
 
     def test_no_summary_and_no_components(self):
-        self.write("specs/003-tags/spec.md", "# Capability 003: Tags\n\n## Implementation\n")
+        self.write("specs/003-tags/spec.md", "# Capability 003: Tags\n")
         lines = self.run_index()
         self.assertEqual(lines[0], "INDEX 3 capabilities, 1 component; next folder number 004")
         self.assertIn("003-tags: Tags — (no summary)", lines)

@@ -2,6 +2,8 @@
 
 Summary: The Clerk sees every payment that was recorded.
 
+**Components used:** none
+
 ## User journey
 1. **Clerk** runs `list-payments` and sees one line per payment → AC1
 
@@ -14,11 +16,3 @@ Summary: The Clerk sees every payment that was recorded.
 
 ## Decisions
 - **D1 — In the order recorded.** Chosen over by Invoice because the Clerk compares the list with the bank's file.
-
-## Implementation
-
-**Components used:** none
-
-| AC | Test location | Code |
-| --- | --- | --- |
-| AC1 | `tests/test_list_payments.py` | `billing/commands/list_payments.py` |

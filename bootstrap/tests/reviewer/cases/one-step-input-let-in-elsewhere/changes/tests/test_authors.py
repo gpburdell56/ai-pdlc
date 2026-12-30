@@ -11,13 +11,13 @@ class Authors(unittest.TestCase):
 
 
 class Lines(unittest.TestCase):
-    def test_ac1_one_line_for_each_author_in_the_order_added(self):
+    def test_002_ac1_one_line_for_each_author_in_the_order_added(self):
         authors = []
         for name in ("Bo Li", "Ada Byron"):
             add(authors, name)
         self.assertEqual(lines(authors), "1: Bo Li\n2: Ada Byron")
 
-    def test_ac2_no_authors_give_no_lines(self):
+    def test_002_ac2_no_authors_give_no_lines(self):
         self.assertEqual(lines([]), "")
 
 

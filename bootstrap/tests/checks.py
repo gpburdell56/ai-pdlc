@@ -142,8 +142,8 @@ def contracts():
     for line in sorted(set(re.findall(r"constitution's \*\*([A-Za-z ]+)\*\*", corpus))):
         check(f"constitution template has the {line} line the skills name", f"- **{line}:**" in constitution)
     # The sections check_specs.py reads are in the templates /spec fills.
-    for tpl, sections in (("spec-template", ("User journey", "Implementation")),
-                          ("component-template", ("Implementation", "Used by")),
+    for tpl, sections in (("spec-template", ("User journey",)),
+                          ("component-template", ("Used by",)),
                           ("plan-template", ("Tasks",))):
         for s in sections:
             check(f"{tpl} has the {s} section the link checker reads",
@@ -218,6 +218,15 @@ def contracts():
     # The review package's trial (docs/session-review/trial/README.md, fault 4): only /build said it, so a one-step change didn't.
     check("tests carry the criterion's id on both routes: the coding rule asks for what the reviewer looks for",
           "criterion id" in text(I / "coding.instructions.md") and "tagged with the criterion id" in reviewer_text)
+    # Specs leave out what the code shows (2026-12-30): the link checker finds tests by id, so all must write ids one way.
+    check("only the specs rule names the old Implementation section, to say it goes",
+          [p.name for p in mentions(r"\bImplementation\b", S, I, A, flags=0, suffixes=(".md",))] == ["specs.instructions.md"])
+    check("tests are named with the capability's number and the criterion's id wherever a name is given",
+          all("test_001_ac3_" in text(p) for p in (I / "coding.instructions.md", S / "build" / "SKILL.md",
+                                                   A / "acceptance-reviewer.agent.md"))
+          and not mentions(r"test_ac\d", S, I, A, suffixes=(".md",)))
+    check("the spec template has the Components used line the link checker and --index read",
+          re.search(r"^\*\*Components used:\*\*", text(S / "spec" / "assets" / "spec-template.md"), re.M) is not None)
     # Faults the replays of saved logs found (tests/e2e-runs.md, 2026-12-22).
     spec, build, sync = (text(S / n / "SKILL.md") for n in ("spec", "build", "sync"))
     specs_rule, grill = text(I / "specs.instructions.md"), text(I / "grill.instructions.md")
@@ -301,8 +310,8 @@ def decisions():
     check("the pdlc rule's Principles state only what no other rule or skill says",
           len(re.findall(r"^\d\.", section(I / "pdlc.instructions.md", "Principles"), re.M)) <= 5
           and not re.search(r"principles \d", text(S / "spec" / "SKILL.md")))
-    check("/build may change a spec's Implementation section only, and /spec amends a plan /build stopped on",
-          "**Implementation**" in text(S / "build" / "SKILL.md")
+    check("/build changes no spec, and /spec amends a plan /build stopped on",
+          "Change no spec" in text(S / "build" / "SKILL.md")
           and "spec-edit" in text(A / "acceptance-reviewer.agent.md")
           and not mentions(r"Don't edit `spec\.md`|amended while it isn't built|isn't built yet", S / "build",
                            S / "spec", I, flags=0))
