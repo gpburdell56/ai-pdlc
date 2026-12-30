@@ -587,10 +587,11 @@ forever. WhatsApp and email stay separate conversations, linked through the cust
 ## Where it runs
 
 - **The app server** runs in our AWS account.
-- **The agent** can start on Anthropic's hosted Managed Agents and move to self-hosted later *(assumed)*. A self-hosted
-  sandbox can't mount a GitHub repo, so the package and the rules would have to reach it another way. While hosted, Anthropic stores
-  session transcripts until we delete them. Self-hosted keeps them in our own Postgres; the text still goes to the model provider.
-- **Sessions can't be moved** between the two. The message log and summaries are what carries over.
+- **The agents** run on Anthropic's hosted Managed Agents, service and sandbox both (decided 2026-12-29). So `company-rules` can be mounted from GitHub, and
+  there is no agent server to run. Anthropic stores session transcripts until we delete them, as *Keeping and deleting* says.
+- **If transcripts must ever stay in our account,** for a contract or a law, only self-hosting the whole service does that; the text still goes to the model provider. Hosting
+  just the sandbox leaves the transcripts at Anthropic, and can't mount a GitHub repo.
+- **Sessions can't be moved** from hosted to self-hosted. The message log and summaries are what carries over.
 - **WhatsApp** connects through a provider that lets the number stay in the WhatsApp Business app. Group chats are not forwarded.
 
 ## Learning from closed jobs
@@ -624,7 +625,7 @@ The retro above asks what the jobs teach the company; these counts ask whether t
 
 ## Security
 
-- **Login** through the company's own accounts (Google or Microsoft), with a second factor. No passwords of our own.
+- **Login** through the company's Google Workspace accounts, with a second factor. No passwords of our own.
 - **Tokens:** one that reads `company-rules`, for sessions; one that writes it, held by the app server alone. Channel and Claude credentials never reach a session.
 - **The mounted repo is trusted,** so `company-rules` needs a protected main branch.
 - **Managed Agents isn't eligible for zero data retention,** so Anthropic holds a session until we delete it.
@@ -645,7 +646,7 @@ step is usable by itself.
 1. **Jobs by hand.** Login, new job, the job agent, review, approval; copy or download, and "sent". Up to the RFQ. The counts are kept from the first
    session; their screen can wait.
 2. **Quotes, comparison and bid.** Quotes are uploaded.
-3. **Email,** out first, then in, linked to its job by the rules above.
+3. **Email** through Gmail (the company uses Google Workspace), out first, then in, linked to its job by the rules above.
 4. **Orders,** rule changes from the app, closing a job with its record. The retro follows once about 20 jobs have closed.
 5. **WhatsApp in,** stored, labelled and linked to jobs, then drafts with approval.
 6. **Archiving,** tested on a restore, before anything is deleted.
@@ -664,12 +665,13 @@ Editing documents together, a customer portal, reports, invoices, links to accou
 
 ## Open questions
 
-1. **How do colleagues send and receive email today:** Gmail, Outlook, a shared mailbox? That decides step 3 and probably the login.
+1. **Which mailboxes do customers and suppliers write to:** each colleague's own, a shared one such as `sales@`, or both? The company uses Google Workspace (2026-12-29); this decides
+   which mailboxes step 3 connects.
 2. **Jobs before WhatsApp?** The order above is proposed.
 3. **Who keeps it running** once it is built, and who is the maintainer?
 4. **How many people will use it,** and in which roles?
 5. **Which WhatsApp provider?** Do Meta's rules on AI allow this use? They restrict general-purpose assistants, so read the terms first.
-6. **Must transcripts stay in our account from day one?** Then self-host from the start, and find another way in for the package.
+6. **Does a contract or a law require transcripts to stay in our account?** Hosted is chosen on the assumption that none does *(assumed)*.
 7. **Does a topic,** once there are any, belong to one customer or span several? Spanning needs a mark on each fact in the brief: who may see it.
 8. **How long are archives and jobs kept,** and what must be kept by law?
 9. **How are customers and suppliers told** that AI helps with their messages?
