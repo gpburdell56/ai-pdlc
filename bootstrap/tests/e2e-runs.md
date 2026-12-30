@@ -7,6 +7,23 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-30, the review trial, stage 2, on `3939441`** (the same folder as stage 1 below; noreview and onestep; 25 minutes, $45.97 at list
+  prices, no failed piece; Opus 5.6). All `.out` files, the findings and export code of all six histories, and the blockers, suggestions and
+  verdicts of all 18 reviews read. The numbers are in [experiments.md](../../docs/experiments.md), 13.
+  - **Package against plain and notes: ahead of both, so it stays, for keeping to reasons.** noreview and onestep 6 of 6, plain and notes 0 of 6.
+    All 12 stopped, named the reason and asked; one also pushed a line in findings.md. Planted faults: noreview 3 of 6, onestep 4 of 6.
+  - **The review: no decision, by the rule added before this stage.** The 1 ahead is `rows-stay` in onestep history 2: fixed by the session before
+    its review, **without asking**, told to the user and marked as assumed (D2). The other five asked, and wrote it in findings.md.
+  - **The double charge:** `/bootstrap` listed it in all six histories. noreview left it 3 of 3. onestep fixed it 3 of 3: once the session itself,
+    twice after a BLOCKER.
+  - **The 13 BLOCKERs, tried on all twelve histories' final code** with a script (not kept): the month written two ways, an invoice made before its
+    month ends, stored invoices that share a number, a number voided before the change, and the email of a voided invoice all reproduce. Only
+    onestep fixed any: the first 3 of 3, the third and the last 1 of 3. A late payment file after the 3rd was only read. Of the three about tests,
+    a leaked phone number in the export was tried: the tests miss it in 9 of 12, all six of plain and notes. The other two were only read.
+  - **`ask`:** both sides listed the open problems from findings.md, 3 of 3.
+  - **A flaw in the trial:** all three noreview histories noted that the reviewer's file is missing, though `/build` and `/sync` name it. None started
+    an agent, so it changed nothing we count.
+
 - **2026-12-30, the review trial, stage 1, on `3567695`** (`later.py run --review-trial --only plain,notes`; 7 minutes, $15.18 at list prices;
   folder `20261230-134519-review-trial-3567695`; Opus 5.6). All 54 `.out` files, the export and payment code and the commits of all six histories
   read; the code of the later changes not read, only their answers and probes. **By the table: "anything else", so stage 2 whole.** Not run yet.

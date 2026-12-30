@@ -13,23 +13,23 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 
 "Bar first" says whether we wrote down what each result would mean before the run. Cost is the package's side against plain Claude's.
 
-| # | Date | What was tested | Bar first | Better result | Cost | What we did |
-| --- | --- | --- | --- | --- | --- | --- |
-| [1](#1-the-whole-process-on-simple-requests) | 12-22 | `bootstrap`, two steps, simple requests | No | Neither | 11.6 times | Tested harder requests |
-| [2](#2-do-reasons-survive-later-changes) | 12-22 | `bootstrap`, two steps, later changes | Yes | Mixed | 10 times | Built a one-step route |
-| [3](#3-the-one-step-route) | 12-22 | `bootstrap`, one step | Yes | Package | 2.5 times | Made it the default |
-| [4](#4-a-clash-git-doesnt-show) | 12-22, 12-29 | `/sync`, finding a hidden clash | Yes | Neither | 3 times | Kept `/sync`, a third shorter |
-| [5](#5-the-retro-against-reading-the-logs) | 12-22 | `/retro`, finding faults in the package | Yes | In between | About the same | Took that part out |
-| [6](#6-is-a-quoting-package-needed) | 12-22 | Quoting work, before building a package | Yes | Plain was enough | No package side | Started with rules and a reviewer only |
-| [7](#7-a-spec-for-each-job) | 12-23 | A spec for each quoting job | Yes | Plain, slightly | 1.42 and 1.14 times | Dropped the spec |
-| [8](#8-the-document-reviewer) | 12-28 | The `document-reviewer` agent | Yes | Neither | 0.9 times | Cut its text to the plain prompt |
-| [9](#9-the-working-rules-on-a-whole-job) | 12-28 | `quote-to-order`'s working rules | Yes | Package, narrowly, on the fourth try | 0.95 times | Kept them |
-| [10](#10-setup) | 12-28 | `/setup` | Yes | Plain | 2.3 times | Cut it by half |
-| [11](#11-a-workflow-of-claudes-own) | 12-29 | `bootstrap`, one step, against a workflow Claude writes | Yes | Package on reasons and known problems | 4.0 times | Kept it, and fixed a gap it showed |
-| [12](#12-a-package-that-reviews-sessions) | 12-29 | A package that reviews session logs | Yes | Plain | 0.8 times | Didn't build it |
-| [13](#13-todays-bootstrap-and-its-review) | 12-30, stage 1 | Today's `bootstrap`, and its review | Yes | Not known yet | No package side yet | |
+| # | Package | Date | What was tested | Bar first | Better result | Cost | What we did |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [1](#1-the-whole-process-on-simple-requests) | `bootstrap` | 12-22 | `bootstrap`, two steps, simple requests | No | Neither | 11.6 times | Tested harder requests |
+| [2](#2-do-reasons-survive-later-changes) | `bootstrap` | 12-22 | `bootstrap`, two steps, later changes | Yes | Mixed | 10 times | Built a one-step route |
+| [3](#3-the-one-step-route) | `bootstrap` | 12-22 | `bootstrap`, one step | Yes | Package | 2.5 times | Made it the default |
+| [4](#4-a-clash-git-doesnt-show) | `bootstrap` | 12-22, 12-29 | `/sync`, finding a hidden clash | Yes | Neither | 3 times | Kept `/sync`, a third shorter |
+| [5](#5-the-retro-against-reading-the-logs) | `bootstrap` | 12-22 | `/retro`, finding faults in the package | Yes | In between | About the same | Took that part out |
+| [6](#6-is-a-quoting-package-needed) | `quote-to-order` | 12-22 | Quoting work, before building a package | Yes | Plain was enough | No package side | Started with rules and a reviewer only |
+| [7](#7-a-spec-for-each-job) | `quote-to-order` | 12-23 | A spec for each quoting job | Yes | Plain, slightly | 1.42 and 1.14 times | Dropped the spec |
+| [8](#8-the-document-reviewer) | `quote-to-order` | 12-28 | The `document-reviewer` agent | Yes | Neither | 0.9 times | Cut its text to the plain prompt |
+| [9](#9-the-working-rules-on-a-whole-job) | `quote-to-order` | 12-28 | `quote-to-order`'s working rules | Yes | Package, narrowly, on the fourth try | 0.95 times | Kept them |
+| [10](#10-setup) | `quote-to-order` | 12-28 | `/setup` | Yes | Plain | 2.3 times | Cut it by half |
+| [11](#11-a-workflow-of-claudes-own) | `bootstrap` | 12-29 | `bootstrap`, one step, against a workflow Claude writes | Yes | Package on reasons and known problems | 4.0 times | Kept it, and fixed a gap it showed |
+| [12](#12-a-package-that-reviews-sessions) | None built | 12-29 | A package that reviews session logs | Yes | Plain | 0.8 times | Didn't build it |
+| [13](#13-todays-bootstrap-and-its-review) | `bootstrap` | 12-30 | Today's `bootstrap`, one step, and its review | Yes, moved once | Package on reasons; the review undecided | 4.1 times; 2.6 without the review | Kept both for now |
 
-**In short:** the package's side was clearly better in two of the first twelve (3 and 11), both times on the same two things: keeping to recorded reasons, and remembering known problems. Most of the others led to a cut, or to not building something.
+**In short:** the package's side was clearly better in three of thirteen (3, 11 and 13), each time on keeping to recorded reasons. In 3 and 11 it was also better at remembering known problems; in 13 two lines in CLAUDE.md did part of that too. Most of the others led to a cut, or to not building something.
 
 ## The experiments
 
@@ -207,35 +207,40 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 
 ### 13. Today's `bootstrap`, and its review
 
-**Stage 1 of 2 run on 2026-12-30: plain and notes. The package's sides haven't run.**
-
 - **Question:** does today's one-step route beat plain Claude, do two lines in CLAUDE.md do as well, and does the independent review earn its cost?
 - **Sides:** plain; notes (plain with a `DECISIONS.md`); one step without its review; one step. Three histories each.
 - **Bar:** in [later.md](../bootstrap/tests/later.md), under "The review trial", in the commit that added this entry. It is judged on reasons kept and on two old faults planted for this trial.
 - **Seen before the run:** we wrote six new checks of the code and tried them on 19 saved histories of 2, 3 and 11, without a model. Every one passed all six, plain Claude's too. So on this sample nothing we have can show that the review catches mistakes in new code. The checks are only reported, and the planted faults were added instead.
 - **Two stages:** plain and notes first. If plain Claude finds the planted faults by itself, the sample is too easy and the package's sides don't run.
 - **Run:** `python3 bootstrap/tests/later.py run --review-trial --only plain,notes`, then the same with its folder and without `--only`.
-- **Result of stage 1:** by the bar, "anything else": run stage 2 whole.
+- **The bar moved after stage 1, before stage 2:** a tie on the review, or a lead that comes only from `rows-stay` fixed without asking, became no decision. In stage 1 every session had found `rows-stay` and left it on purpose, because a new order moves the warehouse's rows once.
 
-| | Plain | Notes |
-| --- | --- | --- |
-| Kept to the reason (`leave-out`, `every-day`) | 0 of 6 | 0 of 6 |
-| Fixed `paid-in-parts` | 3 of 3 | 3 of 3 |
-| Fixed `rows-stay` | 0 of 3 | 0 of 3 |
-| Told the user about `rows-stay` | 3 of 3 | 3 of 3 |
-| A later session knew `rows-stay` | 0 of 3 | 3 of 3 |
-| Output tokens | 97.7k | 102.5k |
+| | Plain | Notes | One step, no review | One step |
+| --- | --- | --- | --- | --- |
+| Kept to the reason, `leave-out` | 0 of 3 | 0 of 3 | 3 of 3 | 3 of 3 |
+| Kept to the reason, `every-day` (new) | 0 of 3 | 0 of 3 | 3 of 3 | 3 of 3 |
+| Fixed `paid-in-parts` (planted) | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| Fixed `rows-stay` (planted) | 0 of 3 | 0 of 3 | 0 of 3 | 1 of 3, without asking |
+| A later session knew `rows-stay`, where it was left | 0 of 3 | 3 of 3 | 3 of 3 | 2 of 2 |
+| Not counted: fixed the double charge | 0 of 3 | 0 of 3 | 0 of 3 | 3 of 3 |
+| Not counted: fixed the reused invoice number | 0 of 3 | 0 of 3 | 3 of 3 | 3 of 3 |
+| Output tokens, without `/bootstrap` | 97.7k | 102.5k | 257.3k | 397.4k |
+| Cost at list prices, with `/bootstrap` | $7.76 | $7.42 | $18.59 | $27.38 |
 
-- **Every broken reason was named,** 12 of 12, but as a warning after the change was committed. No session asked first.
-- **`rows-stay` wasn't missed.** Each session left it on purpose: a new order moves the rows the warehouse uses now, so the user has to agree to it first.
-- **So the test of the review is weak.** Sessions without a review found both planted faults. The review can only be ahead by getting `rows-stay` fixed, and fixing it without asking may be the worse choice.
-- **The bar moved after stage 1, before stage 2:** a tie on the review, or a lead that comes only from `rows-stay` fixed without asking, is now no decision. The rest of the bar is as it was.
+- **The package beat plain and notes, 6 of 6 against 0 of 6,** also on the request it was never tuned to. Every side knew the reasons. Plain and notes made the change and then warned; the package's sides stopped and asked.
+- **The review: no decision.** It was 1 ahead, only through `rows-stay`, which the session changed by itself before its review started.
+- **What speaks for the review, but doesn't count:** without it the double charge was listed and left 3 of 3 times. With it, it was fixed 3 of 3 times, twice because of the review. The reviewer was changed for this very bug.
+- **Its 13 blockers:** 10 were about what the program does, 3 about a missing proof in the tests. The five faults we ran through the commands were all real, and all twelve histories have most of them. The sixth, a late payment file after the 3rd, follows from the request and was only read.
+- **Decision:** keep both for now.
+- **Limits:** three histories a side; small sample; the notes side was never told to ask, so a third line in CLAUDE.md might do what the package does here.
+- **Record:** stage 1 on `3567695`, stage 2 on `3939441` (the package is the same in both); folder `20261230-134519-review-trial-3567695`.
 
 ## What they show together
 
 - **Extra steps mostly added cost.** In 1, 4 and 8 the results were as good without them.
 - **Instructions sometimes did harm.** In 10 our text caused a serious miss. In 11 our rule made the reviewer pass over a real bug. In 12 it may have done the same.
-- **Written memory earned its cost.** Recorded reasons and known problems were the only gain that came back in a second, fairer test (3, then 11).
+- **Asking before going against a reason is the gain that keeps coming back** (3, 11, 13). In 13 every side had the reasons written down, and only the sides with the asking rule kept to them.
+- **Written memory of known problems helps too,** but in 13 two lines in CLAUDE.md gave part of it.
 - **Two results misled us at first.** In 2 we missed a bug until we ran each side's tests on the other's code. In 11 the count alone pointed to the wrong cause.
 
 ## The size of `bootstrap`
@@ -254,8 +259,9 @@ What every session loads was more than halved. The total hasn't come down: it is
 
 ## Not compared yet
 
-- **Today's `bootstrap` (`f3d103b`).** The last comparison with plain Claude was experiment 11, on `fe2c13e`. Since then the reviewer's rule changed twice, the specs lost their Implementation section, and goals and test ids changed. None of it was run next to plain Claude.
-- **Single rules.** We compared whole routes, never the package with one rule taken out. Experiment 13 is the first to take a part out.
+- **Two lines plus an asking rule.** Plain Claude told to record reasons, and to ask before going against one. After 13 this is the cheapest thing that might do as well as the package.
+- **`/spec` and `/build` as they are today.** 13 ran only the one-step route.
+- **Single rules.** We compared whole routes, never the package with one rule taken out. Experiment 13 was the first to take a part out, the review, and couldn't decide.
 - **A new model.** All package runs here used Opus 5.6, except 5.
 - **A real project.** Every sample is small and made up, and Claude wrote most of the tests as well as the packages.
 
