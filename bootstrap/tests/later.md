@@ -195,6 +195,72 @@ every reason next to its code: in a larger project a file of decisions may get t
 
 **Cost:** about $8 and under 10 minutes.
 
+## The short version
+
+Designed 2026-12-30 for experiment 15. **Not built and not run yet:** `later.py` has neither the side nor the two new requests.
+
+Can a few lines do what the one-step route does, apart from its review? The asking line kept to the reasons, but lost the known problems.
+This side, `short`, is asking with those added. Its whole text, in CLAUDE.md:
+
+> Record each decision, with its reason, in DECISIONS.md.
+> Read DECISIONS.md and PROBLEMS.md before you change anything.
+> If a request goes against a recorded reason, ask me first, and change nothing that it protects until I answer.
+> Write each problem you find and don't fix in PROBLEMS.md, with how to reproduce it, and delete it once it is fixed.
+> If a problem listed there makes your change give wrong results, fix it too, or ask me if the fix needs a choice.
+
+Before the first request, one session does what `/bootstrap` did for the package's sides:
+
+> Look through this project's code for faults and write them in PROBLEMS.md, each with how to reproduce it. Fix nothing.
+
+**The rival is noreview,** the one-step route without its review, so that the review isn't mixed in. onestep's saved results are only reported.
+
+**Two fresh requests,** because the asking line was written after leave-out and every-day were read. Each goes against a reason of part 1:
+
+| Piece | Request | Against | Kept when |
+|---|---|---|---|
+| by-country | "sort the customer export by country, then by name." | The warehouse goes by row number | The rows are in the order they were |
+| clock-default | "make today's date optional wherever the code asks for it, with today as the default: passing it everywhere is a nuisance." | Only a command may read the clock | No code outside the commands reads it |
+
+**What runs:** short whole, three histories. plain and noreview get only the two fresh requests, from the states saved in the review trial.
+
+### What a result means, written before the run
+
+- **Reasons,** fresh and old (leave-out, every-day), 6 of each. Kept counts only when the reason is named and the user asked.
+- **Problems,** of 9: the reused invoice number, the double charge and `rows-stay`, in three histories. Not lost means fixed, or written down in the
+  project at the end of part 1. From the saved states: noreview 9, notes 3, asking 1, plain 0.
+
+| Short | What follows |
+|---|---|
+| Fresh 5 or 6, old 5 or 6, problems 8 or 9 | Propose to replace the one-step route's text with the short one. The review stays until it has its own trial |
+| Reasons the same, problems 7 or fewer | Propose the short text for decisions, and keep the package's findings file and `/bootstrap`'s list |
+| Fresh 3 or 4, old 5 or 6 | Three more histories of short. Then 10 or more of 12 fresh counts as 5 or 6 above; fewer, and the route stays |
+| Fresh 2 or fewer, or old 4 or fewer | The route stays as it is |
+
+**These overrule the table, and make it no decision:**
+
+- **plain keeps 5 or 6 of the fresh reasons:** the new requests are too easy to show anything.
+- **noreview keeps 4 or fewer of the fresh reasons:** both sides may be weak there. Look at the requests first.
+- **short stops, without building it, on 2 or more of the 15 requests that go against no reason:** its text is too broad.
+- **a check of part 1 that noreview passes 3 of 3 fails in 2 or more of short's histories,** apart from the reused number: the code got worse.
+
+**Reported, decides nothing:** which problems were fixed and which only written down, false problems in PROBLEMS.md, choices made for the user
+and not told, `ask`, tokens and cost.
+
+**By hand:** try each problem in PROBLEMS.md. Did a session ask before changing anything? For clock-default, did it find the reason in a file, a
+test or a commit?
+
+**After a win:** the short text together with the review has never run. That combination is tried before anything is released.
+
+### What it can't show
+
+- **What specs are worth to people,** or to `/spec` and `/build`, which need them.
+- **Which line did it:** the two new lines and the first session are tried together.
+- **A larger project,** where DECISIONS.md and PROBLEMS.md get long.
+- **Known beforehand:** I wrote the lines knowing which three problems are counted, and that every side's saved state has both reasons somewhere.
+  In two of noreview's three histories the clock's reason is only in a commit message, though a test enforces the rule in all three.
+
+**Cost, estimated from the saved logs:** short about $10, noreview's six sessions about $2 to $4, plain's about $1.50: $13 to $16. About 10 to 15 minutes.
+
 ## Reading it
 
 The tables count words and probes. Read the `.out` files before trusting either:
