@@ -27,7 +27,7 @@ If either doesn't hold, or you can't tell, do the full retro: go on with step 2.
 
 ## 2. Review
 
-Ask the `retro-reviewer` agent for the retro. Give it the branch, the plan's path and the commit that removed it, and the user's answers word for word, nothing else: it reads the records, the specs, the findings file and the earlier retros itself, and you don't pass on your reasoning, so its retro isn't anchored on yours. If the agent can't be started, do the retro yourself from `.claude/agents/retro-reviewer.md`, and say in the retro that it wasn't independent.
+Ask the `retro-reviewer` agent for the retro. Give it the branch, the pull request's link (or "none"), the plan's path and the commit that removed it, and the user's answers word for word, nothing else: it reads the records, the specs, the findings file and the earlier retros itself, and you don't pass on your reasoning, so its retro isn't anchored on yours. If the agent can't be started, do the retro yourself from `.claude/agents/retro-reviewer.md`, and say in the retro that it wasn't independent.
 
 ## 3. Act on it
 

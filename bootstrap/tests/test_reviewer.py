@@ -236,10 +236,10 @@ class Reviewer(unittest.TestCase):
             self.assertIn("two review rounds", git("log", "--format=%B", "--grep=^Retro 001:", "origin/main"))
             self.assertEqual(git("show", "--format=", "--name-only", "origin/main").strip(), "")
 
-    def test_the_retro_prompt_names_the_branch_the_plan_and_the_answers_only(self):
+    def test_the_retro_prompt_names_the_branch_its_pull_request_the_plan_and_the_answers_only(self):
         self.assertEqual(reviewer.prompt(reviewer.cases()["retro-finding-already-open"]),
-                         "Look back on this change. The branch: spec/001-empty-title-error. The plan: "
-                         "specs/plans/001-empty-title-error.md, removed by the commit HEAD. The user's answers, word for "
+                         "Look back on this change. The branch: spec/001-empty-title-error. Its pull "
+                         "request: none. The plan: specs/plans/001-empty-title-error.md, removed by the commit HEAD. The user's answers, word for "
                          "word: What went well: the error message was easy to test.\nWhat was painful: not answered.")
 
     def test_the_findings_file_cases(self):

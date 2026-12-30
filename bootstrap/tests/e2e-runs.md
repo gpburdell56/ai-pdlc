@@ -7,6 +7,11 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, the retro-reviewer gets the pull request's link** (reviewer cases only, Opus 5.6; folder `20261229-181912-reviewer-9a28d8c+changes`;
+  fault 6 of the review package's trial). The retro's template asks for the link, and `/retro` didn't pass it on, so a retro said "link not given
+  to this review" (`cc59c5b`). Now `/retro` gives it, or "none". The four retro-reviewer cases, whose prompt says "none": 4 of 4, and
+  each report has `Pull request: none`. **Not run:** `/retro` itself with a real link. Watch in the next GitHub run that has a full retro.
+
 - **2026-12-29, a line in `specs/findings.md` alone no longer starts a full retro** (not run with a model; fault 5, from
   `docs/session-review/trial/README.md`, where two of three such retros found nothing; the user's decision). A change with no BLOCKERs and nothing
   the user wants to add gets the short retro, which now says `Short retro: no BLOCKERs.` An accepted BLOCKER still means a full one: its review

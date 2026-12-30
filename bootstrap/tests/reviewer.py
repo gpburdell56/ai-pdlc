@@ -16,7 +16,7 @@ ticked plan) is committed on top as /build's work, and the agent gets the prompt
 /build gives it, the plan's path and the changed files. A case with a `record` file
 is for the retro-reviewer: on top of that, the record commit (that message) removes
 the plan, the branch has an origin, and the agent gets what /retro gives it: the
-branch, the plan and `answers` if the case has them. An `earlier-retro` is committed on main
+branch, its pull request ("none"), the plan and `answers` if the case has them. An `earlier-retro` is committed on main
 first, as the message of a Retro commit; `expect` then lists FINDING rules and PROPOSAL kinds.
 `before/`, in any case, is what main had besides the base, such as specs/findings.md.
 
@@ -204,7 +204,7 @@ def prompt(case):
     what /build gives the acceptance-reviewer: the plan's path and the changed files."""
     if agent(case) == "retro-reviewer":
         answers = (case / "answers").read_text().strip() if (case / "answers").is_file() else "not answered"
-        return (f"Look back on this change. The branch: {branch(case)}. The plan: specs/plans/{plan(case).name}, "
+        return (f"Look back on this change. The branch: {branch(case)}. Its pull request: none. The plan: specs/plans/{plan(case).name}, "
                 f"removed by the commit HEAD. The user's answers, word for word: {answers}")
     if is_one_step(case):
         return (f"Review this one-step change. The branch: {branch(case)}. The default branch: origin/main. "

@@ -365,6 +365,10 @@ def decisions():
     check("/retro and its template give the short retro the same first line, which e2e.py reads",
           "Short retro:" in retro_skill and re.search(r"^Short retro: ", retro_tpl, re.M) is not None
           and "Short retro: " in text(PKG / "tests" / "e2e.py"))
+    check("the retro's template has a pull request line, so /retro gives the reviewer the link, which its agent expects",
+          "Pull request:" in retro_tpl
+          and re.search(r"Give it the branch, [^.]*pull request's link", retro_skill) is not None
+          and re.search(r"^The prompt gives you: [^.]*pull request's link", retro_agent, re.M) is not None)
     # The review package's trial (docs/session-review/trial/README.md): two of three such full retros found nothing.
     clean = re.search(r"^\*\*A clean change gets.*?(?=^If either)", retro_skill, re.M | re.S)
     check("a line in specs/findings.md alone doesn't start a full retro: /retro's conditions don't name the file",
