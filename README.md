@@ -20,6 +20,7 @@ Proposed and dropped, because plain Claude does it as well: [a package that revi
 ├── tests/            its checks and test tools
 ├── README.md         how to install and use it, and how to develop it
 └── LICENSE
+docs/experiments.md   every comparison with plain Claude, and what we did about it
 docs/proposals/       ideas written down before they are built
 docs/quote-to-order/  the design, trial and client notes for quote-to-order
 .claude/rules/        rules for working on this repo; not part of any package

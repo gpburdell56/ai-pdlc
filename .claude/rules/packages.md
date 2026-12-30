@@ -10,7 +10,7 @@ Each comes from something that went wrong or worked in `bootstrap`; `bootstrap/t
 
 ## What goes in
 
-1. **Prove it beats plain Claude first.** Before building a feature, give plain Claude the same task. Write down before the run what result would justify the feature, and drop the feature if it falls short. Bootstrap cost about ten times plain Claude before anyone measured it, and much of it was then cut.
+1. **Prove it beats plain Claude first.** Before building a feature, give plain Claude the same task. Write down before the run what result would justify the feature, and drop the feature if it falls short. Log the comparison in `docs/experiments.md`, also when plain Claude wins. Bootstrap cost about ten times plain Claude before anyone measured it, and much of it was then cut.
 2. **Keep always-on text short.** Each always-on rule has a word limit that the package's checks enforce. Everything else is scoped to the files it is about, or read by the skill that needs it.
 3. **A script for anything mechanical,** and its output says what to do next. Sessions followed a script's output where they skipped the same words in a skill.
 4. **Stand alone.** A package doesn't need another package of this repo, and doesn't edit its files. If it works better next to one, its README says so.
