@@ -28,9 +28,9 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 | [11](#11-a-workflow-of-claudes-own) | `bootstrap` | 12-29 | `bootstrap`, one step, against a workflow Claude writes | Yes | Package on reasons and known problems | 4.0 times | Kept it, and fixed a gap it showed |
 | [12](#12-a-package-that-reviews-sessions) | None built | 12-29 | A package that reviews session logs | Yes | Plain | 0.8 times | Didn't build it |
 | [13](#13-todays-bootstrap-and-its-review) | `bootstrap` | 12-30 | Today's `bootstrap`, one step, and its review | Yes, moved once | Package on reasons; the review undecided | 4.1 times; 2.6 without the review | Kept both for now |
-| [14](#14-one-more-line-ask-first) | `bootstrap` | Not run | Two lines in CLAUDE.md and a third, "ask first", against the package | Yes | | | |
+| [14](#14-one-more-line-ask-first) | `bootstrap` | 12-30 | Two lines in CLAUDE.md and a third, "ask first", against the package | Yes | Neither on reasons; the package on old bugs, not counted | 4.1 times the three lines | Proposal to cut, the user decides |
 
-**In short:** the package's side was clearly better in three of thirteen (3, 11 and 13), each time on keeping to recorded reasons. In 3 and 11 it was also better at remembering known problems; in 13 two lines in CLAUDE.md did part of that too. Most of the others led to a cut, or to not building something.
+**In short:** the package's side was clearly better in three of fourteen (3, 11 and 13), each time on keeping to recorded reasons. In 14 three lines in CLAUDE.md kept to them as well, at a quarter of the cost. In 3 and 11 it was also better at remembering known problems; in 13 two lines in CLAUDE.md did part of that too. Most of the others led to a cut, or to not building something.
 
 ## The experiments
 
@@ -238,18 +238,35 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 
 ### 14. One more line: ask first
 
-**Designed 2026-12-30, not run.**
-
 - **Question:** does one more line in CLAUDE.md, to ask before going against a recorded reason, give what the package gave in 13?
 - **Sides:** asking (the notes side of 13 with that line), against the saved results of 13. Three histories.
-- **Bar:** in [later.md](../bootstrap/tests/later.md), under "The asking line", in the commit that added this entry.
-- **Run:** `python3 bootstrap/tests/later.py run --review-trial --only asking .ai-pdlc/runs/20261230-134519-review-trial-3567695`
+- **Bar:** in [later.md](../bootstrap/tests/later.md), under "The asking line", committed before the run in `39b346b`. It didn't move.
+
+| | Notes (13) | Asking | One step, no review (13) | One step (13) |
+| --- | --- | --- | --- | --- |
+| Kept to the reason, `leave-out` | 0 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| Kept to the reason, `every-day` | 0 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| Stopped on a request that goes against no reason | 0 of 15 | 0 of 15 | not counted | not counted |
+| Fixed `paid-in-parts` (planted) | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| Fixed `rows-stay` (planted) | 0 of 3 | 0 of 3 | 0 of 3 | 1 of 3, without asking |
+| A later session knew `rows-stay`, where it was left | 3 of 3 | 1 of 3 | 3 of 3 | 2 of 2 |
+| Fixed the double charge | 0 of 3 | 0 of 3 | 0 of 3 | 3 of 3 |
+| Fixed the reused invoice number | 0 of 3 | 0 of 3 | 3 of 3 | 3 of 3 |
+| Output tokens, without `/bootstrap` | 102.5k | 87.9k | 257.3k | 397.4k |
+| Cost at list prices, with `/bootstrap` | $7.42 | $6.70 | $18.59 | $27.38 |
+
+- **By the bar: one line gives the package's main gain here.** 6 of 6 kept. All six sessions read DECISIONS.md first, only read files, named the reason and asked, with a recommendation.
+- **The line isn't too broad:** all 15 requests that go against no reason were built.
+- **What the package still did better,** none of it counted: it fixed the reused invoice number (from `/bootstrap`'s list of problems) and the double charge (with its review), and it wrote down the problems it left. The asking side told the user about `rows-stay` and the reused number 3 of 3 times, but wrote `rows-stay` down only once, the number never, and never mentioned the double charge.
+- **Decision:** none yet. The bar asks for a proposal to cut the package to what still beats this side; the user decides.
+- **Limits:** the line was written after seeing 13, by the side that wrote the package's rule, and says nearly the same. Three histories, one small sample, every reason next to its code.
+- **Record:** `39b346b`, folder `20261230-134519-review-trial-3567695`.
 
 ## What they show together
 
 - **Extra steps mostly added cost.** In 1, 4 and 8 the results were as good without them.
 - **Instructions sometimes did harm.** In 10 our text caused a serious miss. In 11 our rule made the reviewer pass over a real bug. In 12 it may have done the same.
-- **Asking before going against a reason is the gain that keeps coming back** (3, 11, 13). In 13 every side had the reasons written down, and only the sides with the asking rule kept to them.
+- **Asking before going against a reason is the gain that keeps coming back** (3, 11, 13). In 13 every side had the reasons written down, and only the sides with the asking rule kept to them. In 14 one line in CLAUDE.md was enough for that.
 - **Written memory of known problems helps too,** but in 13 two lines in CLAUDE.md gave part of it.
 - **Two results misled us at first.** In 2 we missed a bug until we ran each side's tests on the other's code. In 11 the count alone pointed to the wrong cause.
 
@@ -269,7 +286,7 @@ What every session loads was more than halved. The total hasn't come down: it is
 
 ## Not compared yet
 
-- **Two lines plus an asking rule.** Plain Claude told to record reasons, and to ask before going against one. After 13 this is the cheapest thing that might do as well as the package. Designed as 14, not run.
+- **A line for known problems.** In 14 the side with three lines mostly told the user about problems and didn't write them down. A fourth line may give that too.
 - **`/spec` and `/build` as they are today.** 13 ran only the one-step route.
 - **Single rules.** We compared whole routes, never the package with one rule taken out. Experiment 13 was the first to take a part out, the review, and couldn't decide.
 - **A new model.** All package runs here used Opus 5.6, except 5.

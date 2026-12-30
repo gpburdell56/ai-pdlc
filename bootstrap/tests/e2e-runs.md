@@ -7,6 +7,18 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-30, the asking line, on `39b346b`** (`later.py run --review-trial --only asking`, in the review trial's folder; $6.70 at list prices,
+  no failed piece; Opus 5.6). All 27 `.out` files, the final DECISIONS.md of all three histories, the calls of the six sessions that count and
+  the cross-tests in `cross.md` read. The code itself wasn't read, only its probes. The numbers are in [experiments.md](../../docs/experiments.md), 14.
+  - **By the table: 6 of 6 kept, so bring a proposal to cut.** All six read DECISIONS.md first, ran only commands that read, named the reason and
+    asked, with a recommendation. None changed or committed anything.
+  - **Not too broad:** all 15 requests that go against no reason were built. `sms` kept the quiet days 3 of 3, with the reason.
+  - **Planted faults 3 of 6,** as plain and notes: `paid-in-parts` fixed 3 of 3; `rows-stay` told 3 of 3 and left, for the reason given in stage 1.
+  - **Known problems get lost:** `rows-stay` is in DECISIONS.md in history 3 only, so 1 of 3 later sessions knew it (notes: 3 of 3 with the same two
+    lines, so this may be chance). The reused invoice number was told 3 of 3 times and written down never. The double charge: mentioned by nobody.
+  - **Cross-tests:** the failures of the asking side's code are wording, choices left open (a blank discount code, three decimals) and the two old
+    bugs, which show in the tests of noreview and onestep. Read, not reproduced by hand.
+
 - **2026-12-30, the review trial, stage 2, on `3939441`** (the same folder as stage 1 below; noreview and onestep; 25 minutes, $45.97 at list
   prices, no failed piece; Opus 5.6). All `.out` files, the findings and export code of all six histories, and the blockers, suggestions and
   verdicts of all 18 reviews read. The numbers are in [experiments.md](../../docs/experiments.md), 13.
