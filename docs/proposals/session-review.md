@@ -1,6 +1,13 @@
 # Proposal: a package that reviews session logs
 
-Status: **dropped 2026-12-29.** Plain Claude, asked one question about the same logs, found more than a draft of this package: [trial](../session-review/trial/README.md). The question is in [bootstrap's README](../../bootstrap/README.md#reviewing-your-sessions). What follows is the proposal as it was; step 2 of its trial wasn't run. The package part has left `/retro` (step (d) of the cut), so nothing in a user's project reports faults in the package now.
+Status: **dropped 2026-12-29.** Plain Claude, asked one question about the same logs, found more than a draft of this package: [trial](../session-review/trial/README.md).
+
+- **The question is in the READMEs** of [bootstrap](../../bootstrap/README.md#reviewing-your-sessions) and, adapted and not tried yet, [quote-to-order](../../quote-to-order/README.md#reviewing-your-sessions).
+- **Step 2 of the trial, a real project, wasn't run.** The real-project run planned before bootstrap's next release covers it, with the question instead of a package.
+- **Reopen this only if,** on a real project, the question misses faults we know of, or we keep adding the same instructions to it.
+- **Nothing in a user's project reports faults in a package by itself:** that part has left `/retro` (step (d) of the cut). Look at this again once other people install the packages.
+
+What follows is the proposal as it was.
 
 ## What it does
 
