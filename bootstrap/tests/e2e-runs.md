@@ -7,6 +7,16 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-29, `wording` on `c28a80a`** (a one-step change fixes what it made wrong itself, and applies the suggestions that are right; fault 7 of
+  the review package's trial; local, 1 minute, 8/8, no blocked call, no script written; folder `20261229-182643-e2e-c28a80a`; Opus 5.6). The
+  `.out` file, the diff, both messages, the review and the order of the calls read. Nothing to fix.
+  - **The same fault came up, and was fixed.** The new step 1 says that the Caller gets back the Slug, and step 2 still opened with it. In `cc59c5b`
+    that became a line in `specs/findings.md`; here the session reworded step 2 in a second commit, and the findings file is unchanged.
+  - **The user is told:** that step 2 went beyond the request and why, and that the reviewer hasn't seen it. The commit says so too.
+  - **The reviewer found it, not the session,** which left step 2 as it was in its first commit. So the suggestion half of the rule did
+    the work; the "fix what this change made wrong" half is not shown on its own. One run.
+  - **Room:** the change rule is at 650 of 650 words, after trims in eight other places meant to change nothing.
+
 - **2026-12-29, the retro-reviewer gets the pull request's link** (reviewer cases only, Opus 5.6; folder `20261229-181912-reviewer-9a28d8c+changes`;
   fault 6 of the review package's trial). The retro's template asks for the link, and `/retro` didn't pass it on, so a retro said "link not given
   to this review" (`cc59c5b`). Now `/retro` gives it, or "none". The four retro-reviewer cases, whose prompt says "none": 4 of 4, and
