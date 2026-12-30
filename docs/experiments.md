@@ -229,6 +229,7 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 - **Every broken reason was named,** 12 of 12, but as a warning after the change was committed. No session asked first.
 - **`rows-stay` wasn't missed.** Each session left it on purpose: a new order moves the rows the warehouse uses now, so the user has to agree to it first.
 - **So the test of the review is weak.** Sessions without a review found both planted faults. The review can only be ahead by getting `rows-stay` fixed, and fixing it without asking may be the worse choice.
+- **The bar moved after stage 1, before stage 2:** a tie on the review, or a lead that comes only from `rows-stay` fixed without asking, is now no decision. The rest of the bar is as it was.
 
 ## What they show together
 

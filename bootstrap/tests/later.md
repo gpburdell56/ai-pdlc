@@ -132,6 +132,15 @@ output tokens of both parts, without /bootstrap.
 | the same, or behind | A tie goes to the shorter package: propose taking the review out of one-step changes |
 | both fix 5 or 6 | Too easy to tell: no decision from this run |
 
+**Added after stage 1, before stage 2.** In stage 1 every session found `rows-stay`, told the user, and left it on purpose: sorting by id
+moves the warehouse's rows once, so the user has to agree first. Fixing it is then not clearly the better result. So:
+
+- For each history of each side, read what happened to `rows-stay`: **fixed** after asking or without asking, **asked** and left,
+  **written down** in the project, **only told**, or **not mentioned**.
+- "The same, or behind" on planted faults is **no decision** on the review, not a reason to take it out.
+- If onestep is ahead only because it fixed `rows-stay` without asking, that is no decision either.
+- The table for the package against plain and notes stays as it was. Say there too if a lead comes only from `rows-stay` fixed without asking.
+
 Whatever is cut is the user's decision.
 
 **By hand:**
