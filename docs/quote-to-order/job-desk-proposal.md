@@ -1,5 +1,7 @@
 # Proposal: Job Desk, the app for customer messages and quote-to-order jobs
 
+**Moved on 2026-12-30** to the `job-desk` repo, `docs/job-desk-proposal.md`. Change it there; this copy stays as it was, for the documents here that link to it.
+
 Status: draft of 2026-12-22, to refine. Not built. It gets a repo of its own, and this draft moves there. What is marked *(assumed)* or
 *(proposed)* is a starting value or a guess to check. Facts about Managed Agents are from Anthropic's docs on that date; none was tried.
 
