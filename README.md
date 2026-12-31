@@ -42,4 +42,4 @@ apm.yml               this repo as an APM project; not a package
 
 ## Releasing a package
 
-Each package has its own version. Run its full tests, set `version` in its `apm.yml` and the install commands in its README and in the table above, then tag the commit `<package>-v<version>`, such as `bootstrap-v0.3.0`.
+Each package has its own version. Run its full tests, set `version` in its `apm.yml` and the install commands in its README and in the table above, then tag the commit `<package>-v<version>`, such as `bootstrap-v0.3.0`. For `bootstrap`, also trim `bootstrap/tests/e2e-runs.md` as its header says.
