@@ -8,6 +8,7 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 - Entries 1 to 12 were written on 2026-12-30 from the records made at the time.
 - Run folders are in `.ai-pdlc/runs/`, which is **not in git**: they exist on one machine only.
 - Older run log entries are in git: `git log -p -- bootstrap/tests/e2e-runs.md`.
+- Commit ids from 2026-12-22 to 2026-12-30 are the ones from before the history was rewritten: [commit-ids.md](commit-ids.md) has the new ones.
 
 ## Overview
 

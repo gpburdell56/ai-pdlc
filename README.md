@@ -23,6 +23,7 @@ Proposed and dropped, because plain Claude does it as well: [a package that revi
 ├── README.md         how to install and use it, and how to develop it
 └── LICENSE
 docs/experiments.md   every comparison with plain Claude, and what we did about it
+docs/commit-ids.md    old and new ids of the commits the logs name
 docs/proposals/       ideas written down before they are built
 docs/quote-to-order/  the design, test scenarios and trials for quote-to-order; its companies and people are made up
 docs/session-review/  the trial behind the dropped session-review package
