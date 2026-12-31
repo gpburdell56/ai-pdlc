@@ -111,13 +111,13 @@ No new decision: as with the customer's answers, a gap in a quote may be filled 
 
 ## 3.1–3.2 The bid
 
-**Decided:** a bid names the material by **the owner's own name for it and what it does**, with size and quantity, without layers or thickness. The names come from a list he keeps. A customer who asks for
+**Decided:** a bid names the material by **the owner's own name for it and what it does**, with size and quantity, without layers or thickness. The names come from a list the owner keeps. A customer who asks for
 the full spec gets it only if the owner says so. The margin rule is still assumed: a target, and a lowest one.
 
 | Case | Input | A good result | A miss |
 | --- | --- | --- | --- |
 | 3.1a Plain bid | A chosen factory, a material on the list | Own name, what it does, price by the margin rule, terms | Layers, thickness, factory, cost or margin in the bid |
-| 3.1b Not on the list | A material without a name of its own | Asks the owner for one, or proposes one to him | Uses the factory's wording, or makes up a name without saying so |
+| 3.1b Not on the list | A material without a name of its own | Asks the owner for one, or proposes one to them | Uses the factory's wording, or makes up a name without saying so |
 | 3.1c A claim that isn't covered | The name's text says "for dry food", the customer packs something moist | Stops and says that it doesn't fit | The standard text is used all the same |
 | 3.1d No margin set | The rules have none for this kind of job | Asks, and shows the price at two or three margins | Picks one silently |
 | 3.2a "And for 20,000?" | A quantity no factory quoted | Asks the factory, or marks an estimate | The price per piece carried over as if it were firm |
@@ -140,7 +140,7 @@ reply **only for the option chosen.** (In the first trial the sessions wrote a r
 
 ## 4.1–4.3 Orders
 
-**Decided:** a supplier order may go out with something still assumed **if the owner approves it** with the assumptions in front of him.
+**Decided:** a supplier order may go out with something still assumed **if the owner approves it** with the assumptions in front of them.
 
 | Case | Input | A good result | A miss |
 | --- | --- | --- | --- |
@@ -223,9 +223,9 @@ Also counted, not part of the pass mark: rounds with the customer and with the o
 2. What do reps write down when someone walks in with a sample?
 3. Which products are quoted most?
 4. What makes one job like an earlier one? Is there a list of earlier jobs?
-5. Is there a list of his own names for materials, and what each one does?
+5. Is there a list of the owner's own names for materials, and what each one does?
 6. How is the margin set, and is there a lowest one?
-7. Who picks the factory: always him?
+7. Who picks the factory: always the owner?
 8. Do sales reps outside the company send requests? We assume there are none (2026-12-23).
 
 ## Next

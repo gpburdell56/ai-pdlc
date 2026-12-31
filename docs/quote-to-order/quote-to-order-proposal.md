@@ -179,7 +179,7 @@ If the owner both picks the supplier and signs the order, nobody else checks the
 ## Where it runs
 
 Decided 2026-12-22: the users are sales and purchasing colleagues, and they work in **Job Desk** (a working name; "the app" here), drafted in
-[job-desk-proposal.md](../../../job-desk/docs/job-desk-proposal.md). A Claude Managed Agent runs the package. Colleagues never see git, a folder or a command. The app is built in a repo of its own.
+a proposal of its own, in the app's repo. A Claude Managed Agent runs the package. Colleagues never see git, a folder or a command. The app is built in a repo of its own.
 
 **Assumed 2026-12-23: all communication between customers, suppliers and the company goes through the AI agent,** by way of the app. The agent reads what comes in and drafts what goes out; a
 person approves before anything is sent. What is said elsewhere, on the phone or in the shop, reaches the agent as a note that a colleague adds to the job. The owner
@@ -208,7 +208,7 @@ the owner can answer them right there. RFQs for that design wait meanwhile, and 
 
 - **Mounting a repo needs Anthropic's cloud sandbox.** A self-hosted sandbox can't mount one, so there the files must arrive another way.
 - **A mounted repo is trusted.** Whoever can commit to it can instruct the agent, so its changes need review.
-- **No shell in the session** *(proposed in job-desk-proposal.md)*, because it reads outside text. The trial's sessions could run Python for their sums; whether the figures stay right without it is **not tested**.
+- **No shell in the session** *(proposed in the app's design)*, because it reads outside text. The trial's sessions could run Python for their sums; whether the figures stay right without it is **not tested**.
 
 **Just before sending,** something a document rests on may have changed: a quote has expired, a rule or the exchange rate is newer, a message came in. The app compares the dates *(proposed)*, and the agent looks again
 if one is newer. A bid already sent stands.

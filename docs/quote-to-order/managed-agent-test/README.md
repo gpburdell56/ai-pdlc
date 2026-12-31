@@ -1,6 +1,6 @@
 # One job step in a Managed Agent
 
-Written 2026-12-29, run twice 2026-12-30: **passed** ([result](#result)). It checks what [the Job Desk proposal](../../../../job-desk/docs/job-desk-proposal.md) leans on before its build step 1.
+Written 2026-12-29, run twice 2026-12-30: **passed** ([result](#result)). It checks what the Job Desk proposal (in the app's own repo) leans on before its build step 1.
 
 `agent_test.py` plays the app server for one step of [trial job D](../five-jobs-trial/README.md): the quotes are in, Dana has chosen, and the agent writes the comparison and the bid of 8 March. Everything in it is made up.
 

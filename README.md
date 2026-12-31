@@ -4,12 +4,14 @@ Packages that help a team build products with AI coding agents. Each is installe
 
 ## Packages
 
+This page describes `main`, which can be ahead of the released versions the install commands give you.
+
 | Package | What it does | Install |
 | --- | --- | --- |
 | [bootstrap](bootstrap/README.md) | Spec-driven, test-first changes: a rule for making a change in one step, and `/spec`, `/build`, `/sync` and `/retro` for when you want a plan first | `apm install gpburdell56/ai-pdlc/bootstrap#bootstrap-v0.3.0` |
 | [quote-to-order](quote-to-order/README.md) | From a customer's request to the supplier's order. In development: so far the working rules, `/setup` for the company's own files, and the agent that reviews a document before a person approves it | Not released |
 
-Proposed and dropped, because plain Claude does it as well: [a package that reviews session logs](docs/proposals/session-review.md). `quote-to-order` has [a proposal](docs/quote-to-order/quote-to-order-proposal.md), with [Job Desk, the app people use it through](../job-desk/docs/job-desk-proposal.md) and [their glossary](docs/quote-to-order/glossary.md).
+Proposed and dropped, because plain Claude does it as well: [a package that reviews session logs](docs/proposals/session-review.md). `quote-to-order` has [a proposal](docs/quote-to-order/quote-to-order-proposal.md), for use through an app called Job Desk (in a repo of its own, not public), and [a glossary for both](docs/quote-to-order/glossary.md).
 
 ## How the repo is organised
 
@@ -22,7 +24,8 @@ Proposed and dropped, because plain Claude does it as well: [a package that revi
 └── LICENSE
 docs/experiments.md   every comparison with plain Claude, and what we did about it
 docs/proposals/       ideas written down before they are built
-docs/quote-to-order/  the design, trial and client notes for quote-to-order
+docs/quote-to-order/  the design, test scenarios and trials for quote-to-order; its companies and people are made up
+docs/session-review/  the trial behind the dropped session-review package
 .claude/rules/        rules for working on this repo; not part of any package
 CLAUDE.md             what Claude reads at the start of every session here
 apm.yml               this repo as an APM project; not a package

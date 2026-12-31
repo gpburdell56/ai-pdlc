@@ -8,9 +8,26 @@ Spec-driven, test-first changes with Claude Code. Ask for a change in plain word
 apm install <owner>/ai-pdlc/bootstrap#bootstrap-v0.3.0
 ```
 
+This page describes `main`, which is ahead of 0.3.0. For what that command installs, read [the README of 0.3.0](https://github.com/gpburdell56/ai-pdlc/tree/bootstrap-v0.3.0/bootstrap).
+
 If the repo has no `.claude/` or `CLAUDE.md` yet, add `--target claude` (the package doesn't restrict targets, so APM needs to detect or be told which agent you use).
 
 Then, in Claude Code, run `/bootstrap` once. It creates `specs/constitution.md`, `specs/glossary.md` and `specs/README.md`, interviews you for the project's principles and first glossary entries, and adds `@specs/constitution.md` to your `CLAUDE.md`, all on a `pdlc/bootstrap` branch with a pull request for you to merge. It never overwrites existing files. Once that is merged, ask for your first change.
+
+## What it costs, and what it gives
+
+We compare the package with Claude Code without it, and log every result, also when the package loses: [experiments.md](../docs/experiments.md). The latest, on 2026-12-30 with Opus 5.6 on a small made-up project, three times on each side:
+
+| | Without the package | Three lines in `CLAUDE.md` | One step | One step, without its review |
+| --- | --- | --- | --- | --- |
+| Cost at list prices | $7.76 | $6.70 | $27.38 | $18.59 |
+| Asked before going against a recorded reason | 0 of 6 | 6 of 6 | 6 of 6 | 6 of 6 |
+| Fixed a reused invoice number and a double charge, both old | 0 of 6 | 0 of 6 | 6 of 6 | 3 of 6 |
+
+- **If you only want recorded reasons respected, you may not need the package.** These three lines did it: "Record each decision, with its reason, in DECISIONS.md. Read DECISIONS.md before you change anything. If a request goes against a recorded reason, ask me first, and change nothing that it protects until I answer."
+- **What the package adds** is a living spec for each capability, a written list of known problems, and a review. A third old bug was fixed on every side, and a fourth nearly always left for the user to decide. The bugs in the last row weren't part of what the comparison was judged on, and the reviewer had been improved on one of them.
+- **`/spec` and `/build` cost more.** Early versions cost 10 to 12 times as much as plain Claude. Today's haven't been compared.
+- **Not tested yet:** whether specs help the people who read them, and any large or real project.
 
 ## What gets installed
 
@@ -168,7 +185,7 @@ Every few weeks, ask Claude where the instructions got in the way. No skill is n
 
 > Read this project's Claude Code sessions of the last two weeks, in its folder under `~/.claude/projects/`. Tell me where the instructions they followed (`CLAUDE.md` and `.claude/`) got in the way or let a session go wrong, and what you would change. `apm.lock.yaml` says which package each file is from. Change nothing and send nothing. Answer with a numbered list, most important first: for each, the problem, the evidence, the file and whether it is a package's or this project's, and the change.
 
-Claude Code deletes old sessions, and each computer has only its own. Session logs hold your code and your words, so read what you send before you report a fault in this package.
+Claude Code deletes sessions after about 30 days; to keep them longer, set `cleanupPeriodDays` in `~/.claude/settings.json`, such as `"cleanupPeriodDays": 365`. Each computer has only its own. Session logs hold your code and your words, so read what you send before you report a fault in this package.
 
 ## Requirements
 
