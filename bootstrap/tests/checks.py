@@ -356,13 +356,13 @@ def decisions():
     check("/spec picks the capability new work belongs to, and asks only when it is unclear",
           not re.search(r"propose changing that capability and confirm", text(S / "spec" / "SKILL.md")))
     check("/spec takes an issue as its input, and lists it under Fixes findings",
-          re.search(r"^- If \$ARGUMENTS names an issue.*\*\*Fixes findings\*\*",
+          re.search(r"^- If the request names an issue.*\*\*Fixes findings\*\*",
                     section(S / "spec" / "SKILL.md", "Choose what to work on"), re.M) is not None)
     check("/spec lists the issue it was run on under Fixes findings, with or without a capability prefix",
-          re.search(r"^- If \$ARGUMENTS names an issue.*no such prefix.*\*\*Fixes findings\*\*",
+          re.search(r"^- If the request names an issue.*no such prefix.*\*\*Fixes findings\*\*",
                     section(S / "spec" / "SKILL.md", "Choose what to work on"), re.M) is not None)
     check("/spec gives the spec-reviewer the issue it was run on, and the reviewer accepts it under Fixes findings",
-          "the issue $ARGUMENTS named" in section(S / "spec" / "SKILL.md", "Write the plan")
+          "the issue the request named" in section(S / "spec" / "SKILL.md", "Write the plan")
           and "the issue the change was asked for" in text(A / "spec-reviewer.agent.md"))
     # Faults the review package's trial found in saved logs (docs/session-review/trial/README.md, 2026-12-29).
     write_plan, spec_agent = section(S / "spec" / "SKILL.md", "Write the plan"), text(A / "spec-reviewer.agent.md")

@@ -7,13 +7,19 @@ argument-hint: "[NNN] [branch]"
 
 # /build — implement the current spec, test first
 
+What the user typed after `/build`, called "the request" below; empty means they typed nothing. If it shows a literal placeholder, you opened this file yourself: the request is then what the user, or the skill that sent you here, asked for.
+
+<request>
+$ARGUMENTS
+</request>
+
 Read `.claude/rules/pdlc.md` first: the steps below rely on its rules, and it isn't loaded by itself.
 
 ## Choose the work
 
-- Capability: `specs/NNN-*/` if $ARGUMENTS starts with a number. Otherwise the one with a plan to build: the unmerged `spec/*` branches that still have a plan, found as below for every capability. If there is one, build it and say which; if there are several, ask the user which; if none, say so and suggest `/spec`.
+- Capability: `specs/NNN-*/` if the request starts with a number. Otherwise the one with a plan to build: the unmerged `spec/*` branches that still have a plan, found as below for every capability. If there is one, build it and say which; if there are several, ask the user which; if none, say so and suggest `/spec`.
 - Read `specs/constitution.md` for the test, lint and typecheck commands.
-- Find the plans to build: the unmerged `spec/NNN-*` branches for the capability, found as **Branches and pull requests** in `.claude/rules/pdlc.md` says, or the branch given in $ARGUMENTS. Skip a branch without a plan. If the first line of its last `Spec NNN:` commit ends with `(review open)`, don't build it: its spec has a BLOCKER nobody accepted. Say which, and suggest `/spec NNN`. If the branch in $ARGUMENTS is built and has only fallen behind the default branch, or conflicts with it, say so, change nothing and suggest `/sync <branch>`. If there's no plan to build, say so and suggest `/spec NNN`.
+- Find the plans to build: the unmerged `spec/NNN-*` branches for the capability, found as **Branches and pull requests** in `.claude/rules/pdlc.md` says, or the branch given in the request. Skip a branch without a plan. If the first line of its last `Spec NNN:` commit ends with `(review open)`, don't build it: its spec has a BLOCKER nobody accepted. Say which, and suggest `/spec NNN`. If the branch in the request is built and has only fallen behind the default branch, or conflicts with it, say so, change nothing and suggest `/sync <branch>`. If there's no plan to build, say so and suggest `/spec NNN`.
 - Fetch and check out the plan's branch, without asking. If the working tree has uncommitted changes, stop and tell the user.
 - The plan lists the criteria and decisions its spec change touches by id, with where to work, the commands and a task checklist. Read their wording in the spec on its branch; the commit that added the plan is the spec change (`git log --diff-filter=A -1 --format=%h -- specs/plans/NNN-<change>.md`), and `git show <that commit> -- specs/` shows what changed.
 - Read the component spec of each component the plan uses or changes (`specs/components/<name>.md`) and rely on its guarantees; use glossary terms from `specs/glossary.md` for names in code and tests.

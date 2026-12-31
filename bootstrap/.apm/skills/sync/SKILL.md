@@ -7,6 +7,12 @@ argument-hint: "[branch]"
 
 # /sync — bring an open branch up to date
 
+What the user typed after `/sync`, called "the request" below; empty means they typed nothing. If it shows a literal placeholder, you opened this file yourself: the request is then what the user, or the skill that sent you here, asked for.
+
+<request>
+$ARGUMENTS
+</request>
+
 Two changes made at the same time were each built and reviewed without the other. Merge the default branch into one of them, on its own branch, so that the result does what both meant. Git compares lines; you compare meaning: a merge without conflicts can still be wrong. Decide nothing new here: a new decision is a new change.
 
 A branch is `spec/*`, from `/spec` and `/build`, or `change/*`, from a one-step change. Asked in plain words for a merge, follow these steps for the branch named, or the one you are on. Write commands as **Commands** in `.claude/rules/change.md` says; if one is refused, tell the user instead of getting the same effect another way.
@@ -15,7 +21,7 @@ A branch is `spec/*`, from `/spec` and `/build`, or `change/*`, from a one-step 
 
 1. With uncommitted changes (`git status --short`), stop and say so. Note the branch you are on.
 2. Run `git fetch --prune`, then `python3 .claude/skills/sync/scripts/open_branches.py`: it lists the open branches and what in their files points at a clash.
-3. Take the branch in $ARGUMENTS, or else the one on the `NEXT` line. With neither, compare each branch on the `READ` line, oldest first, as the next section says, until one clashes; say in one line for each other what you compared and that it merges as it is, and leave it. With none left, say so and stop. A replaced branch is the user's to delete. Sync a *planned* one only when $ARGUMENTS names it.
+3. Take the branch in the request, or else the one on the `NEXT` line. With neither, compare each branch on the `READ` line, oldest first, as the next section says, until one clashes; say in one line for each other what you compared and that it merges as it is, and leave it. With none left, say so and stop. A replaced branch is the user's to delete. Sync a *planned* one only when the request names it.
 
 One merge per run: the user's merge of this branch changes how the others read.
 
@@ -30,7 +36,7 @@ Do this before you merge, so that a stop leaves nothing half done. `<default>` i
    - **The capability number is taken:** give the branch's capability the next number free on the default branch and every open branch. `git mv` the folder and change the number wherever it is written, `specs/findings.md` included. The branch keeps its name.
    - **Two components hold one rule:** if the default branch's guarantees all that the branch needs, use it and remove the other.
    - **Both decided the same thing differently, on purpose:** ask the user, one question each, with both sides, what each means for whoever uses it, and your recommendation. Never pick a side yourself.
-   - **It needs a guarantee, criterion or decision that neither side has:** don't merge. Tell the user what clashes and ask whether to make the branch's change again on top of the default branch. Give the full request, reusing the old branch's specs, tests and code. With their yes, do it in this session from the up-to-date default branch: for `spec/*`, follow `.claude/skills/spec/SKILL.md` with that request and `replaces <branch>` as its $ARGUMENTS; for `change/*`, follow `.claude/rules/change.md`, with the line `Replaces <branch>` in the commit message. The old branch is the user's to delete once the new one is built.
+   - **It needs a guarantee, criterion or decision that neither side has:** don't merge. Tell the user what clashes and ask whether to make the branch's change again on top of the default branch. Give the full text of the new change, reusing the old branch's specs, tests and code. With their yes, do it in this session from the up-to-date default branch: for `spec/*`, follow `.claude/skills/spec/SKILL.md` with that text and `replaces <branch>` as its request; for `change/*`, follow `.claude/rules/change.md`, with the line `Replaces <branch>` in the commit message. The old branch is the user's to delete once the new one is built.
 
 ## Merge
 
