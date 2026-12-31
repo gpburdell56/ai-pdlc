@@ -17,7 +17,6 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 **Problems seen, not fixed**
 - **`check_specs.py` warns about plain words that are also glossary terms** ("letter case" for **Letter**), which costs small edits (`bc2ac2d`, `2d7fe21`).
 - **`one-step-clean` is blocked about 1 time in 10,** over accented letters, by the old and the new reviewer alike (`3655bdd`).
-- **A lesson went into the constitution without its wording being shown first,** in 2 of 3 sessions (`3655bdd`). They said so afterwards.
 
 **Not seen with a model yet**
 - The skills' `<request>` block (issue 12) with nothing typed, with an issue (`/spec #N`), and when `/sync` hands a new change to `/spec`.
@@ -205,6 +204,9 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
   [experiments.md](../../docs/experiments.md); Opus 5.6). The double charge is fixed 3 of 3, no false alarms on the list, 337k output tokens.
   - **The cause wasn't the list's length:** the old reviewer passed a case with seven lines. It missed the fault where another listed one came first,
     or where the goal was worded around it (3 of 5 and 0 of 5 on the saved changes; the new reviewer 5 of 5 on both).
+  - **Decided 2026-12-31, a rule the user states counts as approved:** told "always pass the date in", 2 of 3 sessions wrote it in the constitution
+    on the branch and asked the user to check the line before merging; the third asked first. Both are fine, as long as the line is shown before
+    the merge. A lesson Claude proposes itself still needs the user's yes first.
 
 - **2026-12-29, onestep's three histories again on `aa2d759`** (a listed fault that breaks what the change promises is fixed with it; experiment 11 in
   [experiments.md](../../docs/experiments.md); Opus 5.6). The double charge 1 of 3, from 0 of 3; the planted bug 3 of 3, from 0 of 9. The rule was followed when the line was noticed, and
