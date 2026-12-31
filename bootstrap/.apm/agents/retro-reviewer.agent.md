@@ -14,7 +14,7 @@ The prompt gives you: the change's branch, its pull request's link (or "none"), 
 ## Read
 
 - `.claude/rules/pdlc.md`, `specs/constitution.md`, the capability's `spec.md` (especially Decisions) and the component specs the plan names.
-- `specs/findings.md`, if it exists: the problems known and not fixed. `git diff origin/<default branch>...HEAD -- specs/findings.md` shows which this change added or removed.
+- `specs/findings.md`, if it exists: the problems known and not fixed. `git diff origin/<default branch>...HEAD -- specs/findings.md` shows which this change added or removed. Without a remote, write `<default branch>` for `origin/<default branch>`, here and below.
 - The capability's earlier retros, which are commit messages: the last three in full (`git log -3 --format='%h %B' --grep='^Retro NNN:' origin/<default branch>`). Their **Lessons** say which were added and which the user put off.
 - The records, on the branch since it left the default branch: `git log --format='%h %s%n%b' origin/<default branch>..HEAD`. `/spec`'s commit (`Spec NNN: …`) gives what the user asked for (`Asked:`), the choices made for them (`Assumed:`) and the **Spec review**; `/build`'s last commit (`Build NNN: …`) gives the **Review** and **Process**; each task's commit is between them.
 - The plan as `/build` finished it: `git show <the commit that removed it>^:<plan path>`, and as `/spec` wrote it: `git log -p --follow -- <plan path>`. Tasks marked `(added)` show where planning missed something.

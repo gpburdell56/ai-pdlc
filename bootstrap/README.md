@@ -189,7 +189,7 @@ Claude Code deletes sessions after about 30 days; to keep them longer, set `clea
 
 ## Requirements
 
-Git (2.38 or later for `/sync`), Claude Code and Python 3 for the scripts. Pull requests through the `gh` CLI are optional: without them the skills tell you which branch to merge. An issue tracker is optional: `/spec #12` starts a change from an issue, read through the `gh` CLI or your tracker's MCP server. The skills write nothing there.
+Git (2.38 or later for `/sync`), Claude Code and Python 3 for the scripts. Pull requests through the `gh` CLI are optional: without them the skills tell you which branch to merge. A remote is optional too: without one, the skills work with the local branches and skip the push. An issue tracker is optional: `/spec #12` starts a change from an issue, read through the `gh` CLI or your tracker's MCP server. The skills write nothing there.
 
 ## Principles
 

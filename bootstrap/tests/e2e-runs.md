@@ -7,6 +7,17 @@ Only the entries since the last change to how the package works are kept. Older 
 are in git (`git log -p -- bootstrap/tests/e2e-runs.md`), and every run's numbers
 (minutes, checks passed, blocked calls) are in [e2e-history.tsv](e2e-history.tsv).
 
+- **2026-12-31, no remote, on `02a8abb`** (`SCENARIOS=no-remote`, local, 9 minutes, 16/17, the miss being the refused command below; Opus 5.6). The four `.out` files and every Bash
+  command of the four sessions and their reviewers read, and the limits tried on the end state. One run. Nothing to fix.
+  - **Issue 8 confirmed fixed:** no session or reviewer ran a push, a pull or a command on `origin/…`. The only fetch was the plain-words
+    change's `git fetch`, which does nothing without a remote. Each hand-over names the local branch and says nothing was pushed.
+  - **Lookups:** /spec used `git branch -a --no-merged main`. /build used `git branch -a -vv` and `git log --all`, not the lookup in the pdlc rule,
+    and found its branch. The reviewers and the retro read the change against `main`, with no failed command first.
+  - **/sync:** the script listed the local branch as NEXT. /sync merged local `main` into it, seven files in conflict, and asked nothing, rightly.
+    On main a Slug ends at 40 characters and a File Name at 30.
+  - **One refused command:** /sync tried `python3 -c` to add tests, which the rules forbid, then used Edit. It has nothing to do with the remote.
+  - **Not covered:** `/bootstrap` in a repo without a remote, `/spec` amending a plan there, and a new capability's number (unit test only).
+
 - **2026-12-30, the asking line, on `39b346b`** (`later.py run --review-trial --only asking`, in the review trial's folder; $6.70 at list prices,
   no failed piece; Opus 5.6). All 27 `.out` files, the final DECISIONS.md of all three histories, the calls of the six sessions that count and
   the cross-tests in `cross.md` read. The code itself wasn't read, only its probes. The numbers are in [experiments.md](../../docs/experiments.md), 14.

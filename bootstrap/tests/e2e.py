@@ -82,6 +82,8 @@ SETUP_TOOLS = ["Bash(git:*)", "Bash(gh auth:*)", "Bash(gh api:*)", "Bash(gh repo
                "Bash(python3 .claude/skills/bootstrap/scripts/permissions.py:*)",
                "Bash(python3 .claude/skills/spec/scripts/check_specs.py:*)", "Bash(python3 -m:*)"]
 
+PLAIN_REMOTE = "its remote is a plain git repo"  # in the note of a local run's sessions
+
 
 def sh(*cmd, check=False, quiet=True, **kw):
     """Run a command; return its stdout, stripped. With check, a failure ends the run."""
@@ -232,7 +234,7 @@ class Run:
                        "reached with the gh CLI.")
         else:
             tracker = ("Treat every confirmation as approved. This project has no issue tracker and no pull "
-                       "requests: its remote is a plain git repo and gh isn't available, so when /bootstrap "
+                       f"requests: {PLAIN_REMOTE} and gh isn't available, so when /bootstrap "
                        "asks, the answer is none for both.")
         how = (
             "Run every command from the repo root (the current directory), without cd or git -C. "
@@ -344,10 +346,23 @@ class Run:
         f = self.work / f"{scenario}.{step}.changed"
         return json.loads(f.read_text()) if f.exists() else None
 
+    def hide_remote(self, clone):
+        """Take the clone's remote away, with its branches, as in a repo that never had one."""
+        git("remote", "remove", "origin", cwd=clone, check=True)
+
+    def restore_remote(self, clone):
+        """Put the remote back and push what the session left, so that the script can play the
+        user's merges and read the result as in any other run."""
+        git("remote", "add", "origin", str(self.origin), cwd=clone, check=True)
+        git("config", "remote.origin.tagOpt", "--no-tags", cwd=clone, check=True)
+        git("push", "-q", "--force", "origin", "--all", cwd=clone, check=True)
+        git("fetch", "-q", "origin", cwd=clone, check=True)
+
     def group(self, scenario, steps, held):
         """Run the (name, request) steps at the same time, each in its own clone, then play
         the user's merges. Most groups are one step, in the run's own clone."""
-        alone = scenarios.load().get(scenario, {}).get("nobody answers", [])
+        fields = scenarios.load().get(scenario, {})
+        alone, no_remote = fields.get("nobody answers", []), "no remote" in fields
         main_before = git("ls-remote", "origin", "refs/heads/main").split("\t")[0]
         heads_before = self.heads()
         places = [self.clone_for(i) for i in range(len(steps))]
@@ -356,6 +371,8 @@ class Run:
         def session(name, request, clone, tmp):
             start = time.monotonic()
             note = self.plain_note if scenarios.plain(name) or int(name.split("-")[0]) in alone else self.note
+            if no_remote:
+                note = note.replace(PLAIN_REMOTE, "it has no remote")
             prompt = f"{request} {note.replace(str(self.tmp), str(tmp))}"
             rc, saved = self.claude(f"{scenario}.{name}", prompt, clone, tmp)
             ended[name] = rc, saved, int(time.monotonic() - start)
@@ -363,10 +380,14 @@ class Run:
         for (name, request), (clone, tmp) in zip(steps, places):
             self.say(f"== {scenario}.{name}: {request}" + (f" (in {clone.name})" if len(steps) > 1 else ""))
             threads.append(threading.Thread(target=session, args=(name, request, clone, tmp)))
+        if no_remote:
+            self.hide_remote(self.clone)
         for t in threads:
             t.start()
         for t in threads:
             t.join()
+        if no_remote:
+            self.restore_remote(self.clone)
         # The skills never merge, so main must not move while one runs.
         moved = git("ls-remote", "origin", "refs/heads/main").split("\t")[0] != main_before
         for (name, _), (clone, _) in zip(steps, places):
@@ -493,6 +514,8 @@ class Run:
         s = scenarios.load()[name]
         if s.get("empties"):
             self.empty(s["empties"])
+        if s.get("no remote"):
+            self.say_no_remote()
         self.snapshot(name)
         numbers = self.file_issues(name, s["issues"])
         requests = dict(zip(scenarios.steps(s), s["requests"]))
@@ -525,6 +548,17 @@ class Run:
         git("commit", "-qm", f"e2e: the user empties specs/{what}.md", check=True)
         git("push", "-q", "origin", "HEAD:main", check=True)
         self.say(f"   emptied specs/{what}.md")
+
+    def say_no_remote(self):
+        """Make the constitution on main say that there is no remote, before the first step."""
+        f = Path("specs/constitution.md")
+        text, n = re.subn(r"^- \*\*Pull requests:\*\*.*$", "- **Pull requests:** none; there is no remote, "
+                          "and the user merges each branch", f.read_text(), flags=re.M)
+        if n != 1:
+            sys.exit(f"{f} has {n} Pull requests lines, not one")
+        f.write_text(text)
+        git("commit", "-qam", "e2e: the project has no remote", check=True)
+        git("push", "-q", "origin", "HEAD:main", check=True)
 
     def file_issues(self, scenario, issues):
         """File a GitHub scenario's issues in the test repo, as a user would have:

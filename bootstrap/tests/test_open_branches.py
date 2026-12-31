@@ -194,5 +194,50 @@ class OpenBranches(unittest.TestCase):
         self.assertIn("No open branches.", self.run_script())
 
 
+class WithoutARemoteDefault(OpenBranches):
+    """Projects that work locally: no remote, or one nothing was fetched from."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "repo"
+        subprocess.run(["git", "init", "-q", "-b", "main", str(self.root)], check=True)
+        self.when = 1700000000
+        self.commit("base", {"specs/001-slugs/spec.md": SPEC, "specs/glossary.md": "a\n\nb\n\nc\n", "code.py": "x = 1\n"})
+
+    def git(self, *args):
+        """As with a remote, where a push has nowhere to go and origin/main is main."""
+        if args[0] == "push":
+            local = [a for a in args if ":" in a]
+            if local:
+                super().git("branch", local[0].split(":")[1], local[0].split(":")[0])
+            return
+        super().git(*("main" if a == "origin/main" else a for a in args))
+
+    def run_script(self):
+        # The same cases as with a remote; only the default branch's name differs.
+        return super().run_script().replace("a change on main,", "a change on origin/main,")
+
+    def test_a_remote_nothing_was_pushed_to(self):
+        super().git("remote", "add", "origin", str(self.root / "none.git"))
+        self.branch("spec/001-a", {"code.py": "x = 2\n"})
+        self.assertIn("spec/001-a: built, merges as it is", self.run_script())
+
+    def test_a_master_branch(self):
+        super().git("branch", "-m", "main", "master")
+        self.assertIn("No open branches.", self.run_script())
+
+    def test_origin_with_branches_but_no_known_default_is_an_error_not_the_local_branches(self):
+        super().git("update-ref", "refs/remotes/origin/develop", "HEAD")
+        r = subprocess.run([sys.executable, "-I", str(SCRIPT)], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("git remote set-head origin --auto", r.stderr)
+
+    def test_no_default_branch_here_either(self):
+        super().git("branch", "-m", "main", "trunk")
+        r = subprocess.run([sys.executable, "-I", str(SCRIPT)], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no main or master", r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

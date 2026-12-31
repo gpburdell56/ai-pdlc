@@ -485,6 +485,51 @@ class SideBySide(Group):
         self.assertEqual(self.r.unmerged(), [])
 
 
+class NoRemote(Group):
+    """A scenario whose sessions run in a clone without a remote."""
+
+    def claude(self, name, prompt, clone, tmp):
+        self.asked.append(prompt)
+        self.seen = git(clone, "remote"), git(clone, "branch", "-r")
+        git(clone, "checkout", "-q", "-b", "change/x")
+        (clone / "notes.md").write_text("x\n")
+        git(clone, "commit", "-qam", "x")
+        if self.merges:
+            git(clone, "checkout", "-q", "main")
+            git(clone, "merge", "-q", "change/x")
+        return 0, None
+
+    def step(self, merges=False, held=False):
+        self.merges, self.r.origin = merges, self.origin
+        self.r.note = f"({e2e.PLAIN_REMOTE}.)"
+        with unittest.mock.patch.object(e2e.scenarios, "load", lambda: {"s": {"no remote": "yes"}}):
+            self.group(("1-build", "/build"), held=held)
+
+    def test_the_session_sees_no_remote_and_its_branch_is_merged_after(self):
+        self.step()
+        self.assertEqual(self.seen, ("", ""))
+        self.assertEqual(self.asked, ["/build (it has no remote.)"])
+        self.assertEqual(git(self.origin, "show", "main:notes.md"), "x")
+        self.assertEqual(self.r.unmerged(), [])
+        self.assertTrue(e2e.check_main_unmoved(self.r, "s"))
+
+    def test_a_held_branch_stays_unmerged(self):
+        self.step(held=True)
+        self.assertEqual(self.r.unmerged(), ["change/x"])
+
+    def test_a_session_that_merges_into_the_local_main_is_a_miss(self):
+        self.step(merges=True)
+        self.assertFalse(e2e.check_main_unmoved(self.r, "s"))
+
+    def test_the_constitution_says_so(self):
+        Path("specs").mkdir()
+        Path("specs/constitution.md").write_text("- **Pull requests:** none; a plain git repo\n- **Merge method:** x\n")
+        git(Path.cwd(), "add", "-A")
+        self.r.say_no_remote()
+        self.assertEqual(git(self.origin, "show", "main:specs/constitution.md"),
+                         "- **Pull requests:** none; there is no remote, and the user merges each branch\n- **Merge method:** x")
+
+
 class PlainRequests(Group):
     """A change asked for in plain words: its note, what it changed, and its one review."""
 

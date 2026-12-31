@@ -21,6 +21,8 @@ A scenario file is named NN-name.md. Its front matter holds what the run reads:
                                           the user's merges once all of them end (optional)
     empties: glossary                     what the script puts back to the package's empty
                                           template on main before the first step (optional)
+    no remote: yes                        the clone has no remote while a session runs, and the
+                                          constitution says so; local runs only (optional)
 
 and its body has ## Why, ## Requests (a numbered list, one request per step: a command,
 or a change asked for in plain words) and
@@ -180,6 +182,10 @@ def problems(folder, e2e_py, e2e_md):
             out.append(f"{n}: starts from {start}, which isn't baseline or a scenario")
         if "empties" in s and s["empties"] not in EMPTIES:
             out.append(f"{n}: empties {s['empties']}, not {' or '.join(EMPTIES)}")
+        if s.get("no remote", "yes") != "yes":
+            out.append(f"{n}: no remote {s['no remote']}, not yes")
+        if "no remote" in s and (s.get("side by side") or s.get("remote")):
+            out.append(f"{n}: no remote goes with neither side by side nor remote: each needs one")
         for field in STEP_LISTS:
             raw = s.get(f"{field} raw", "")
             numbers = [x for x in re.split(r"[,\s]+", raw) if x]

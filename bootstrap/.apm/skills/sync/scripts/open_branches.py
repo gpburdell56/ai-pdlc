@@ -33,7 +33,9 @@ they parted, says `Replaces <branch>`, as /spec and /sync write it. The user del
 
 NEXT names the oldest built branch that needs a sync, or says there is none. It reads the
 remote branches as last fetched, tries each merge without touching any file (git
-merge-tree, git 2.38 or later) and changes nothing. Standard library only.
+merge-tree, git 2.38 or later) and changes nothing. With no branch fetched from origin,
+such as in a repo without a remote, it reads the local branches instead, against the local
+main or master. Standard library only.
 """
 import re
 import subprocess
@@ -55,11 +57,17 @@ def git(*args):
 
 
 def default_branch():
+    """(the default branch, the prefix of the branches to compare): origin's, or this repo's own when origin has none."""
     head = git("symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD")
     for ref in [head] if head else ["origin/main", "origin/master"]:
         if git("rev-parse", "-q", "--verify", ref + "^{commit}"):
-            return ref
-    sys.exit("no default branch found on origin: run git fetch, or git remote set-head origin --auto")
+            return ref, "origin/"
+    if git("for-each-ref", "--count=1", "refs/remotes/origin"):
+        sys.exit("no default branch found on origin: run git fetch, or git remote set-head origin --auto")
+    for ref in ("main", "master"):
+        if git("rev-parse", "-q", "--verify", f"refs/heads/{ref}^{{commit}}"):
+            return ref, ""
+    sys.exit("no default branch found: nothing fetched from origin, and no main or master here")
 
 
 def changed(base, ref):
@@ -120,19 +128,19 @@ def reasons(default, branch):
 
 
 def main():
-    default = default_branch()
+    default, prefix = default_branch()
     found = []
-    for ref in git("branch", "-r", "--no-merged", default, "--format=%(refname:short)").splitlines():
-        if ref.startswith(("origin/spec/", "origin/change/")):
+    for ref in git("branch", *(["-r"] if prefix else []), "--no-merged", default, "--format=%(refname:short)").splitlines():
+        if ref.startswith((f"{prefix}spec/", f"{prefix}change/")):
             first = git("log", "--reverse", "--format=%ct", f"{default}..{ref}").split()
             found.append((int(first[0]) if first else 0, ref))
     if not found:
         print("No open branches.")
-    replaced = {old: ref.removeprefix("origin/") for _, ref in found
+    replaced = {old: ref.removeprefix(prefix) for _, ref in found
                 for old in REPLACES.findall(git("log", "--format=%B", f"{default}..{ref}"))}
     following, read = None, []
     for _, ref in sorted(found):
-        name = ref.removeprefix("origin/")
+        name = ref.removeprefix(prefix)
         if name in REPLACES.findall(git("log", "--format=%B", f"{ref}..{default}")):
             print(f"{name}: replaced by a change on {default}, delete it")
             continue

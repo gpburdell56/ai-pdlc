@@ -21,7 +21,7 @@ One merge per run: the user's merge of this branch changes how the others read.
 
 ## Compare the two changes
 
-Do this before you merge, so that a stop leaves nothing half done. `<default>` is the remote's default branch, such as `origin/main`.
+Do this before you merge, so that a stop leaves nothing half done. `<default>` is the remote's default branch, such as `origin/main`. Without a remote, it is the local one, `origin/<branch>` is `<branch>`, and you skip each fetch, pull and push.
 
 1. From `git merge-base <default> origin/<branch>`, read each side's messages (`git log --format=%B <base>..<side>`) and changes (`git diff <base> <side>`).
 2. List each place where they meet, whether git sees a conflict or not: something both changed, something one changed and the other uses or wrote down as it was, a rule one set that the other's new behaviour must keep. If they meet nowhere, say so and leave the branch, unless the user asked for the merge itself.
