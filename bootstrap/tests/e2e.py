@@ -200,6 +200,10 @@ class Run:
         if self.partial and Path("apm.lock.yaml").exists():
             for p in re.findall(r"^  - (\.claude/\S+)$", Path("apm.lock.yaml").read_text(), re.M):
                 shutil.rmtree(p) if Path(p).is_dir() else Path(p).unlink(missing_ok=True)
+        if self.partial:
+            self.use_this_package()
+            if self.remote == "local":
+                self.leave_github()
         r = subprocess.run(["apm", "install", str(PKG), "--target", "claude"], capture_output=True, text=True)
         (self.work / "install.log").write_text(r.stdout + r.stderr)
         if r.returncode != 0:
@@ -221,6 +225,43 @@ class Run:
         git("commit", "-qm", f"Install bootstrap package from {base}")
         git("push", "-q", "--force", "origin", "main", check=True)
         self.brief()
+
+    def use_this_package(self):
+        """Point the start state's apm files at this package. They name the package by its
+        absolute path where the tag was made: if that is gone, apm install fails; if it is
+        there, the project gets the package twice."""
+        manifest, lock = Path("apm.yml"), Path("apm.lock.yaml")
+        if not lock.exists():
+            return
+        paths = re.findall(rf"^\s+local_path: (/.*/{re.escape(PKG.name)})$", lock.read_text(), re.M)
+        # apm.yml can name a path the lockfile doesn't, and must name the package once.
+        kept, seen = [], False
+        for line in manifest.read_text().splitlines(keepends=True):
+            m = re.fullmatch(rf"(\s+- )(/.*/{re.escape(PKG.name)})\n?", line)
+            if m:
+                if seen:
+                    continue
+                line, seen = f"{m[1]}{PKG}\n", True
+            kept.append(line)
+        manifest.write_text("".join(kept))
+        text = lock.read_text()
+        for p in paths:
+            text = re.sub(rf"{re.escape(p)}$", lambda _: str(PKG), text, flags=re.M)
+        lock.write_text(text)
+
+    def leave_github(self):
+        """Make the start state a local project's: a tag from a GitHub run names GitHub in the
+        constitution and has the gh rules, and permissions.py only adds rules."""
+        constitution, settings = Path("specs/constitution.md"), Path(".claude/settings.json")
+        if constitution.exists():
+            constitution.write_text(re.sub(r"^- \*\*(Issue tracker|Pull requests):\*\*(?! *none\b).*$", r"- **\1:** none",
+                                           constitution.read_text(), flags=re.M | re.I))
+        if settings.exists():
+            rules = json.loads(settings.read_text())
+            for kind, listed in rules.get("permissions", {}).items():
+                if kind in ("allow", "deny"):
+                    rules["permissions"][kind] = [r for r in listed if not r.startswith("Bash(gh ")]
+            settings.write_text(json.dumps(rules, indent=2) + "\n")
 
     def brief(self):
         """The scratch folder, and the note every session gets."""
