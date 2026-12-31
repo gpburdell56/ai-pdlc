@@ -216,4 +216,5 @@ confirmation approved, and the script merges each pull request unread.
 
 ## Run log
 
-What reading each run found is in [e2e-runs.md](e2e-runs.md), newest first. Add an entry there for every run.
+What reading each run found is in [e2e-runs.md](e2e-runs.md), newest first. Add an entry there for every run. Its open points come
+first: check them when you read a run, and remove what the run settles. Its header says what to delete at a release.
