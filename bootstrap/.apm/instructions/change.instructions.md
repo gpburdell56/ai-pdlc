@@ -1,12 +1,12 @@
 ---
-description: How to make a change asked for in plain words, in one step.
+description: Changes asked for in plain words, in one step.
 ---
 
 # Making a change
 
 A request to change code or a spec is made in one step: spec, tests and code together. When the user types `/spec` or `/build`, its skill replaces steps 1 to 6. This rule doesn't need `pdlc.md`.
 
-1. **Read**, after `git fetch`, `specs/constitution.md`, `specs/glossary.md`, `specs/findings.md` if it exists, and the specs the change touches: `python3 .claude/skills/spec/scripts/check_specs.py --index` lists them. No `specs/` yet? Say `/bootstrap` sets it up, and go on without the spec.
+1. **Read**, after `git fetch`, `specs/constitution.md`, `specs/glossary.md`, `specs/findings.md` if it exists, and the specs the change touches: `python3 .claude/skills/spec/scripts/check_specs.py --index` lists them. No `specs/` yet? Say `/bootstrap` sets it up, and go on without.
 2. **Ask** what the request leaves open and the specs don't answer, where the answer changes what gets built: one question at a time, with a recommendation.
 3. **Change** spec, tests and code on a branch: from the default branch, start `change/<a-few-words>`; on any other, stay.
    - The spec first, as `.claude/rules/specs.md` says, with each choice and its reason under **Decisions**, marked **Assumed…** if the user didn't make it. New behaviour that no spec covers gets a new one, from `.claude/skills/spec/assets/spec-template.md`, with the index's next number.
@@ -29,4 +29,4 @@ When nobody can answer, make no change that breaks it, not even as an assumption
 
 ## Commands
 
-Run each command alone, from the project's root, with no `cd`, `;`, `&&`, `|` or `$(…)`: the allow rules match no other form. Read, search and edit files with their tools, not a script.
+Run each command alone, from the project's root, with no `cd`, `;`, `&&`, `|` or `$(…)`: the allow rules match no other form. Read and search files with their tools. Editing with a script file is fine: check the diff.
