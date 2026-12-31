@@ -123,6 +123,11 @@ class Scenarios(unittest.TestCase):
         self.assertEqual(scenarios.groups(scenarios.load(d)["a"]), [["1-bootstrap"]])
         self.assertEqual(scenarios.problems(d, E2E_PY, E2E_MD), [])
 
+    def test_no_remote_goes_without_side_by_side(self):
+        d = self.folder({"00-a.md": scenario(extra="no remote: yes\nside by side: 1+2\n", requests=("/spec x",) * 2)})
+        self.assertEqual(scenarios.problems(d, E2E_PY, E2E_MD),
+                         ["a: no remote goes with neither side by side nor remote: each needs one"])
+
     def test_side_by_side_steps_must_follow_each_other(self):
         for raw in ("1+3", "1", "2+3, 3+4", "3+9", "a+b", "2+1"):
             with self.subTest(raw=raw):

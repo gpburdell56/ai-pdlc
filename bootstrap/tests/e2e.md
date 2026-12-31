@@ -66,6 +66,7 @@ full run has pushed the tag they start from:
 | [one-step-merge](scenarios/16-one-step-merge.md) | Two changes to one component in plain words, with nothing to ask between them, and "merge main into this branch", which should follow /sync |
 | [unconfirmed-choice](scenarios/17-unconfirmed-choice.md) | A request in plain words that leaves a choice open: the choice made for the user is a marked decision |
 | [glossary-meaning](scenarios/18-glossary-meaning.md) | A headless `/spec` whose request needs a glossary entry to mean something else: it leaves the entry, and does the safe half |
+| [no-remote](scenarios/19-no-remote.md) | A repo without a remote: a change in plain words, `/spec`, `/build` and `/sync`, all on local branches |
 | [grounding](scenarios/12-grounding.md) | /spec on a project whose glossary has no entries (`empties: glossary`): a short grounding interview adds the terms the change uses |
 
 A scenario with `side by side: 1+2` runs those steps at the same time, each in its own
@@ -73,6 +74,9 @@ clone of the same remote, as two people would. The script merges only after both
 neither session sees the other's branch while it works. A later request can name the
 branch a step left (`{branch 1}`), or the built branch the script couldn't merge
 (`{unmerged}`); a step whose branch doesn't exist is skipped and the log says so.
+
+A scenario with `no remote: yes` runs its sessions in a clone without one. The script puts
+the remote back after each step, to play the user's merges.
 
 A request without a command is a change in plain words, and its step is named `<n>-change`.
 Its session is told that nobody can answer, but not to choose an answer itself and go on, as
