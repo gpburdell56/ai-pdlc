@@ -7,9 +7,15 @@ argument-hint: "[NNN or branch]"
 
 # /retro — learn from each change
 
+What the user typed after `/retro`, called "the request" below; empty means they typed nothing. If it shows a literal placeholder, you opened this file yourself: the request is then what the user, or the skill that sent you here, asked for.
+
+<request>
+$ARGUMENTS
+</request>
+
 Read `.claude/rules/pdlc.md` first: the steps below rely on its rules, and it isn't loaded by itself.
 
-A retro looks back on one change, on its branch, once `/build` has written its record: `/build` runs these steps as its last one, in the same session. Run on its own, `/retro NNN` works on the capability's open `spec/NNN-*` branch whose plan `/build` has removed, or on the branch given in $ARGUMENTS. If there's none, say so: a change is ready for its retro once `/build` has written its record.
+A retro looks back on one change, on its branch, once `/build` has written its record: `/build` runs these steps as its last one, in the same session. Run on its own, `/retro NNN` works on the capability's open `spec/NNN-*` branch whose plan `/build` has removed, or on the branch given in the request. If there's none, say so: a change is ready for its retro once `/build` has written its record.
 
 A retro is about this project: problems still open, which go in `specs/findings.md`, and lessons for its constitution. It isn't about the skills and rules of the package.
 
