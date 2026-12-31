@@ -294,6 +294,9 @@ def decisions():
     check("the unmerged-branch lookup has no shell glob: zsh refuses one that matches nothing,"
           " and /spec read the error as no open branch (e2e be55273, unmerged-change)",
           lookups and not any(re.search(r"[*?\[]", c) for c in lookups))
+    check("a file that names origin's branches says what to use without a remote (issue 8)",
+          all(re.search(r"without a remote", text(p), re.I)
+              for p in mentions(r"origin/<", *(p for r in pkg for p in files(r, suffixes=(".md",))), flags=0)))
     check("no stacked changes: one open change per capability, and no skill rewrites a pushed branch",
           not mentions(r"stacked|stacks? on|rebase|force-with-lease|Merge after|retarget", *pkg)
           and "One open change per capability" in text(I / "pdlc.instructions.md"))

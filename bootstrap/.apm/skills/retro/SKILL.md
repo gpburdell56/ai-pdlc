@@ -17,7 +17,7 @@ A retro is about this project: problems still open, which go in `specs/findings.
 
 Ask the user two questions: what went well, and what was painful. They may skip them; then the answers are "not answered". Keep their words.
 
-Then read the change's records (`git log --format='%h %s%n%b' origin/<default branch>..HEAD`), which settle how much to look at.
+Then read the change's records (`git log --format='%h %s%n%b' origin/<default branch>..HEAD`; without a remote, `<default branch>..HEAD`), which settle how much to look at.
 
 **A clean change gets a short retro.** When both of these hold, skip steps 2 and 3, run no agent, and commit the short form in step 4:
 - The **Review** line, and the **Spec review** line of every `/spec` commit, say `BLOCKERs: none`.

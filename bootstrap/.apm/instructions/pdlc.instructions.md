@@ -39,6 +39,7 @@ How each is done is in the other rules and the skills; these are the commitments
 
 A pull request is whatever the constitution's **Pull requests** line names: GitHub pull requests, GitLab merge requests or another host's equivalent, opened with the tool it names (on GitHub, `gh pr create`). Each change gets one pull request, opened once there is something to merge. With **Pull requests: none**, each step that would open one tells the user which branch to merge instead.
 
+- **Without a remote,** the local branches take the place of origin's: read `origin/<default branch>` as `<default branch>` and `origin/spec/…` as `spec/…`, list the unmerged branches with `git branch --no-merged <default branch>`, and skip each fetch, pull and push. The rest stays the same.
 - **Nothing reaches the default branch without the user's merge.** Every skill that writes files commits them on a branch and pushes it; none leaves files uncommitted:
   - `/bootstrap` commits on `pdlc/bootstrap` and opens a pull request. Merge it before running `/spec`.
   - `/spec` commits the spec change and its plan on `spec/NNN-<change>`, creating it, and pushes it. `/build` adds the tests and code on the same branch, deletes the plan in its last commit, and opens the pull request: one pull request for the spec change and its code. A change with nothing to build, such as a clearer sentence, gets no plan: `/spec` makes it in one step, as `.claude/rules/change.md` says.
@@ -59,6 +60,6 @@ Work on a plan is done when all of these hold, plus any additions in the constit
 - All acceptance criteria in the current `spec.md` have passing tests.
 - The full test suite passes; lint and typecheck pass, if configured.
 - Every task in the plan is ticked, and `/build`'s last commit deletes the plan and carries the record of what was done.
-- With pull requests: one pull request holds the spec change, tests and code. Without pull requests: the branch is pushed.
+- With pull requests: one pull request holds the spec change, tests and code. Without pull requests: the branch is pushed, if there is a remote.
 - Every open problem found along the way is either fixed or a line in `specs/findings.md`, and each one the work fixes has its line deleted.
 - `spec.md` matches what was built.

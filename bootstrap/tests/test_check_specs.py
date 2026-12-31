@@ -457,6 +457,13 @@ class IndexTest(SpecTree):
         git(self.root, "checkout", "-q", "-")
         self.assertEqual(self.run_index()[0], "INDEX 2 capabilities, 1 component; next folder number 004")
 
+    def test_a_number_taken_on_a_local_unmerged_branch_is_skipped(self):
+        git(self.root, "checkout", "-qb", "spec/003-tags")
+        self.write("specs/003-tags/spec.md", "# Capability 003: Tags\n")
+        self.commit("tags")
+        git(self.root, "checkout", "-q", "-")
+        self.assertEqual(self.run_index()[0], "INDEX 2 capabilities, 1 component; next folder number 004")
+
 
 if __name__ == "__main__":
     unittest.main()

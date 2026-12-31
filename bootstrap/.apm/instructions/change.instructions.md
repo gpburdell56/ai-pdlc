@@ -1,5 +1,5 @@
 ---
-description: How to make a change asked for in plain words, in one step with one independent review.
+description: How to make a change asked for in plain words, in one step.
 ---
 
 # Making a change
@@ -15,7 +15,7 @@ A request to change code or a spec is made in one step: spec, tests and code tog
    - Run `python3 .claude/skills/spec/scripts/check_specs.py` and the constitution's test, lint and typecheck commands.
 4. **Write down what you don't fix.** First fix what this change itself made wrong, or ask if the fix goes beyond the request; unanswered, write it down. Any other problem or limit you leave goes in `specs/findings.md`, one line each: `- <NNN-slug>: <what is wrong> — <how to reproduce it>`, or `no spec (<command or file>):` if none covers it. Delete the line of a problem this change fixes.
 5. **Commit, then have it reviewed once.** Say in the message what changed and why. Ask the `acceptance-reviewer` agent to review this one-step change. Give it only the branch, the default branch, and the user's request and answers word for word. See each case it reports happen before you act on it; if one doesn't, say so and leave it. Fix each BLOCKER, also an older one, and each SUGGESTION that is right, test first for code, and commit. There is no second review. A BLOCKER that needs a choice is a question for the user; unanswered, it goes in `specs/findings.md`. If the agent can't be started, review it yourself from `.claude/agents/acceptance-reviewer.md` and say it wasn't independent.
-6. **Hand over.** Each problem you tell the user about is in `specs/findings.md`, each choice you made for them a marked decision. Push, and open a pull request as the constitution's **Pull requests** line says. Never merge into the default branch. Tell the user what changed, those choices, what the review found, what you left and why, any fix it hasn't seen, each finding added or touched.
+6. **Hand over.** Each problem you tell the user about is in `specs/findings.md`, each choice you made for them a marked decision. Push, if there's a remote, and open a pull request as the constitution's **Pull requests** line says. Never merge into the default branch. Tell the user what changed, those choices, what the review found, what you left and why, any fix it hasn't seen, each finding added or touched.
 
 ## Bringing a branch up to date
 

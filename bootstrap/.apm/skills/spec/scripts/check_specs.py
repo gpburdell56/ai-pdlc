@@ -35,8 +35,8 @@ without reading every spec:
     component title-normaliser: Title normaliser — <summary> (used by: 001-slugs)
     file specs/design.md: Design — <summary>
 
-The next folder number is above every number here and on origin's unmerged
-branches, as of the last fetch.
+The next folder number is above every number here and on the unmerged branches,
+local ones and origin's as of the last fetch.
 """
 import re
 import subprocess
@@ -240,12 +240,13 @@ class Checker:
         return re.sub(r"^(Capability \d{3}|Component):\s*", "", m.group(1)) if m else ""
 
     def numbers_on_branches(self):
-        """The capability numbers on origin's branches that aren't merged here; none without git."""
+        """The capability numbers on the local and origin's branches that aren't merged here; none without git."""
         def git(*args):
             r = subprocess.run(["git", *args], cwd=self.root, capture_output=True, text=True)
             return r.stdout.splitlines() if r.returncode == 0 else []
         try:
-            refs = git("for-each-ref", "--no-merged=HEAD", "--format=%(refname)", "refs/remotes/origin")
+            refs = git("for-each-ref", "--no-merged=HEAD", "--format=%(refname)",
+                       "refs/heads", "refs/remotes/origin")
             folders = [f for ref in refs for f in git("ls-tree", "-d", "--name-only", ref, "specs/")]
         except FileNotFoundError:
             return []
