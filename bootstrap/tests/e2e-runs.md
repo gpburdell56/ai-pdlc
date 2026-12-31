@@ -15,13 +15,13 @@ result, what reading found and what was done about it.
 Remove a line once a run settles it, and say so in that run's entry. Paths no scenario reaches are in [e2e.md](e2e.md), under Not covered.
 
 **Problems seen, not fixed**
-- **Specs, tests and code are edited with a script** (`edit_specs.py`, `resolve.py`), against the `change` rule: on `cc59c5b` and in 4 of the 13
-  e2e runs since 0.3.0, the last on `02a8abb`. Every time in a one-step change or a merge, never in `/spec` or `/build`.
 - **`check_specs.py` warns about plain words that are also glossary terms** ("letter case" for **Letter**), which costs small edits (`bc2ac2d`, `2d7fe21`).
 - **`one-step-clean` is blocked about 1 time in 10,** over accented letters, by the old and the new reviewer alike (`3655bdd`).
 - **A lesson went into the constitution without its wording being shown first,** in 2 of 3 sessions (`3655bdd`). They said so afterwards.
 
 **Not seen with a model yet**
+- The relaxed `change` rule: a script file may edit files in a one-step change or a merge, if the session checks the diff. Does it check? The old rule
+  was broken on `cc59c5b` and in 4 of the 13 e2e runs since 0.3.0, the last on `02a8abb`.
 - `/spec` with a BLOCKER left after two rounds: the commit says `(review open)`, and `/build` doesn't start on it. If the user accepts it, it is a line
   in `specs/findings.md`, and the review line calls it accepted.
 - A lesson that `/retro` writes in the constitution after the user's yes.
@@ -49,7 +49,8 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 - **2026-12-31, no remote, on `02a8abb`** (`SCENARIOS=no-remote`, local, 9 minutes, 16/17; Opus 5.6). The four `.out` files and every Bash command
   read, and the limits tried on the end state. **Issue 8 is fixed:** no session or reviewer ran a push, a pull or a command on `origin/…`; `/build` and
   `/sync` found the local branch, and `/sync` combined seven files in conflict and asked nothing, rightly (Slug 40, File Name 30 on main).
-  - **The miss:** one refused `python3 -c` in `/sync`, unrelated. **Recurs:** specs and code edited with scripts (`no-remote.1`, `.4`), see Open points.
+  - **The miss:** one refused `python3 -c` in `/sync`, unrelated. **Recurs:** specs and code edited with scripts (`no-remote.1`, `.4`). The user
+    chose to relax the rule, see Open points.
 
 - **2026-12-30, the asking line, on `39b346b`** (experiment 14 in [experiments.md](../../docs/experiments.md); Opus 5.6). One line in CLAUDE.md kept to the reason 6 of 6 times, as the
   package did, and stopped none of the 15 requests that go against no reason. Problems it only told the user about got lost. The other side's

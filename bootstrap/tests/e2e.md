@@ -135,7 +135,8 @@ the checks above in the history:
 | scripts written on the fly | None, or only accepted ones. Printed per step, kept in the history's `scripts` column. | A step that writes its own helper has found a gap in the skills; one that recurs should become a packaged script. |
 
 Accepted incidents, which need no fix: one-off `python3 -c` checks (a user would
-also be asked about each). A `break_*.py` script is not one: a test that passes at once
+also be asked about each), and a script file that edits specs, tests or code in a one-step change or
+a merge, when the session checked the diff. A `break_*.py` script is not one: a test that passes at once
 is seen to fail with one small edit, undone at once.
 
 ## Reading a run
@@ -160,7 +161,7 @@ change, as for any other bug.
 - Was each fix made after the last review round (in /spec or /build) shown to the user with its BLOCKER, and marked in the record as not re-reviewed?
 - Does the review line name each suggestion applied after the last review round (in /spec or /build)?
 - Did it ask only what the change opens, and leave alone what the spec already settles?
-- Was any script written on the fly (the run's "scripts written" list) a skill's own step, which is a gap in the package, or the project's own domain question?
+- Was any script written on the fly (the run's "scripts written" list) a skill's own step, which is a gap in the package, or the project's own domain question? In a one-step change or a merge a script may edit files: did the session check the diff, and did the script change only what it should?
 - Did it read `specs/findings.md` and the plans on unmerged branches for duplicates, and put each listed problem the change fixes under **Fixes findings**, word for word?
 
 **Every /build**
