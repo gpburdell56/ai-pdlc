@@ -370,6 +370,66 @@ class Tags(unittest.TestCase):
         self.assertEqual(self.r.source(), self.store)
 
 
+class StartState(unittest.TestCase):
+    """A tag another computer's GitHub run made, fitted to this computer and this kind of run."""
+
+    OLD = "/Users/someone/repos/ai-pdlc/bootstrap"
+
+    def setUp(self):
+        self.old = os.getcwd()
+        os.chdir(tempfile.mkdtemp())
+        self.r = object.__new__(e2e.Run)
+
+    def tearDown(self):
+        os.chdir(self.old)
+
+    def manifests(self, *paths):
+        Path("apm.yml").write_text("dependencies:\n  apm:\n" + "".join(f"    - {p}\n" for p in paths) + "  mcp: []\n")
+        Path("apm.lock.yaml").write_text("".join(
+            f"- repo_url: _local/bootstrap\n  local_path: {p}\n  owners:\n  - {p}\n  active_owner: {p}\n" for p in paths))
+
+    def test_the_package_path_becomes_this_computers(self):
+        self.manifests(self.OLD)
+        self.r.use_this_package()
+        for f in ("apm.yml", "apm.lock.yaml"):
+            self.assertNotIn(self.OLD, Path(f).read_text())
+            self.assertIn(str(e2e.PKG), Path(f).read_text())
+
+    def test_two_old_paths_become_one_entry(self):
+        self.manifests(self.OLD, "/home/other/bootstrap")
+        self.r.use_this_package()
+        self.assertEqual(Path("apm.yml").read_text(), f"dependencies:\n  apm:\n    - {e2e.PKG}\n  mcp: []\n")
+
+    def test_another_package_keeps_its_path(self):
+        self.manifests(self.OLD, self.OLD + "-extra")
+        self.r.use_this_package()
+        self.assertIn(f"    - {self.OLD}-extra\n", Path("apm.yml").read_text())
+        self.assertIn(f"local_path: {self.OLD}-extra\n", Path("apm.lock.yaml").read_text())
+
+    def test_a_local_run_has_no_tracker_and_no_pull_requests(self):
+        Path("specs").mkdir()
+        f = Path("specs/constitution.md")
+        f.write_text("- **Stack:** Python\n- **Issue tracker:** GitHub Issues on o/r, via gh\n"
+                     "- **Pull requests:** GitHub pull requests on o/r\n- **Merge method:** merge commits\n")
+        self.r.leave_github()
+        self.assertEqual(f.read_text(), "- **Stack:** Python\n- **Issue tracker:** none\n"
+                                        "- **Pull requests:** none\n- **Merge method:** merge commits\n")
+        said = "- **Issue tracker:** none\n- **Pull requests:** None; a plain git repo\n"
+        f.write_text(said)
+        self.r.leave_github()
+        self.assertEqual(f.read_text(), said)
+
+    def test_a_local_run_has_no_gh_rules(self):
+        Path(".claude").mkdir()
+        f = Path(".claude/settings.json")
+        f.write_text(json.dumps({"model": "x", "permissions": {
+            "allow": ["Bash(git add:*)", "Bash(gh pr create:*)"],
+            "deny": ["Bash(git push -f:*)", "Bash(gh pr merge:*)"]}}))
+        self.r.leave_github()
+        self.assertEqual(json.loads(f.read_text()), {"model": "x", "permissions": {
+            "allow": ["Bash(git add:*)"], "deny": ["Bash(git push -f:*)"]}})
+
+
 class Empties(unittest.TestCase):
     """A scenario that starts from a bootstrapped project with a part emptied, as a user who skipped it."""
 
