@@ -20,8 +20,7 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 - **A lesson went into the constitution without its wording being shown first,** in 2 of 3 sessions (`3655bdd`). They said so afterwards.
 
 **Not seen with a model yet**
-- The relaxed `change` rule: a script file may edit files in a one-step change or a merge, if the session checks the diff. Does it check? The old rule
-  was broken on `cc59c5b` and in 4 of the 13 e2e runs since 0.3.0, the last on `02a8abb`.
+- The skills' `<request>` block (issue 12) with nothing typed, with an issue (`/spec #N`), and when `/sync` hands a new change to `/spec`.
 - `/spec` with a BLOCKER left after two rounds: the commit says `(review open)`, and `/build` doesn't start on it. If the user accepts it, it is a line
   in `specs/findings.md`, and the review line calls it accepted.
 - A lesson that `/retro` writes in the constitution after the user's yes.
@@ -45,6 +44,13 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 - No probe checks late fees on the 1st to 3rd.
 
 ## Runs
+
+- **2026-12-31, the request put in once, on `a0f581a`** (issue 12; `SCENARIOS=full-change` 12/12 and `SCENARIOS=no-remote` 17/17, local, 5 minutes
+  each, no blocked call). All `.out` files, commands and prompts to reviewers read. Nothing to fix. Each skill had the request once and took the right
+  capability; `/build` opened `/retro` as a file, placeholder and all, and followed it; `/sync` chose the branch by itself.
+  - **Settled, the relaxed `change` rule:** both sessions that edited with a script (`no-remote.1`, `.4`) read the diff before they committed.
+  - **Not shown:** an empty request, since the harness adds its headless note to every one. The start states came from the GitHub test repo's tags, with
+    the tracker, pull requests and `gh` rules taken out and the package's path changed, in a local copy.
 
 - **2026-12-31, no remote, on `02a8abb`** (`SCENARIOS=no-remote`, local, 9 minutes, 16/17; Opus 5.6). The four `.out` files and every Bash command
   read, and the limits tried on the end state. **Issue 8 is fixed:** no session or reviewer ran a push, a pull or a command on `origin/…`; `/build` and
