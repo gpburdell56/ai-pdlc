@@ -27,6 +27,18 @@ Most of them are a set of files with one name. For `quiet.py`:
 
 The input of `e2e.py` is `scenarios/`, one file for each scenario, and that of `reviewer.py` is `reviewer/`.
 
+### What they need besides this repo
+
+`checks.py`, `reviewer.py`, `later.py`, `quiet.py` and `left_open.py` have all their input here. The others don't:
+
+- **`e2e.py`** starts from the sample project in the test repo [gpburdell56/pdlc-e2e-test](https://github.com/gpburdell56/pdlc-e2e-test), which is public.
+  A local run copies that repo with `gh` the first time, to `.ai-pdlc/e2e-remote.git`, and from then on uses only the copy. The copy also keeps the state each
+  scenario ended in, as a tag, which is what a run of some scenarios starts from.
+- **`e2e.py --github`** works in the test repo itself: it pushes, opens pull requests and files issues there, and `--reset` wipes it first. That needs write access;
+  `E2E_REPO` names another repo.
+- **`baseline.py`** uses the same copy, and the saved end-to-end runs it compares with.
+- **`replay.py`** reads saved end-to-end runs in `.ai-pdlc/runs/`.
+
 ## What a result means
 
 The tests differ in how much a good result proves:
