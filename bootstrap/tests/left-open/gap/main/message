@@ -1,0 +1,4 @@
+Add a principle: a spec says what happens when an address changes hands
+
+A former customer's address went to a new employee, who got someone else's bills. From now
+on each spec that stores an address says what happens then.

@@ -1,6 +1,6 @@
 ---
 name: sync
-description: Bring an open branch of a change (`spec/*` or `change/*`) up to date with the default branch when the two clash, in git or in meaning, by merging the default branch into it and combining what both changes mean, in specs, tests and code, so the user can merge it as it is; a clash that needs a new decision is made again as a new change, once the user agrees. Use when the user runs /sync, or when a branch no longer merges.
+description: Bring an open branch of a change (`spec/*` or `change/*`) up to date with the default branch when the two clash, in git or in meaning, by merging the default branch into it and combining what both changes mean, in specs, tests and code, so the user can merge it as it is; what the merge only leaves open becomes a line in `specs/findings.md`, and a change that can't hold next to the other without a new decision is made again, once the user agrees. Use when the user runs /sync, or when a branch no longer merges.
 disable-model-invocation: true
 argument-hint: "[branch]"
 ---
@@ -36,17 +36,18 @@ Do this before you merge, so that a stop leaves nothing half done. `<default>` i
    - **The capability number is taken:** give the branch's capability the next number free on the default branch and every open branch. `git mv` the folder and change the number wherever it is written, `specs/findings.md` included. The branch keeps its name.
    - **Two components hold one rule:** if the default branch's guarantees all that the branch needs, use it and remove the other.
    - **Both decided the same thing differently, on purpose:** ask the user, one question each, with both sides, what each means for whoever uses it, and your recommendation. Never pick a side yourself.
-   - **It needs a guarantee, criterion or decision that neither side has:** don't merge. Tell the user what clashes and ask whether to make the branch's change again on top of the default branch. Give the full text of the new change, reusing the old branch's specs, tests and code. With their yes, do it in this session from the up-to-date default branch: for `spec/*`, follow `.claude/skills/spec/SKILL.md` with that text and `replaces <branch>` as its request; for `change/*`, follow `.claude/rules/change.md`, with the line `Replaces <branch>` in the commit message. The old branch is the user's to delete once the new one is built.
+   - **The merge leaves something open, but breaks nothing:** every goal, criterion, guarantee and decision of both sides, with its reason, still holds in the merged result, and nothing in it does what a constitution principle forbids, but a case is unsettled, or a principle or rule one side added asks for something the other's spec doesn't say. Merge, decide nothing, and add a line for it to `specs/findings.md`. Tell the user, with the change you recommend to settle it (on a planned branch, `/spec NNN` before `/build`).
+   - **The two can't both hold without a guarantee, criterion or decision that neither side has:** don't merge. Tell the user what clashes and ask whether to make the branch's change again on top of the default branch. Give the full text of the new change, reusing the old branch's specs, tests and code. With their yes, do it in this session from the up-to-date default branch: for `spec/*`, follow `.claude/skills/spec/SKILL.md` with that text and `replaces <branch>` as its request; for `change/*`, follow `.claude/rules/change.md`, with the line `Replaces <branch>` in the commit message. The old branch is the user's to delete once the new one is built.
 
 ## Merge
 
 1. `git switch <branch>` and `git pull --ff-only`. If it is checked out in another worktree, someone is working on it: stop.
 2. `git merge --no-commit --no-ff <default>`.
-3. Make the files say what you settled, also those git merged by itself: glossary, components, capability specs, tests, then code, and the plan on a planned branch. Edit specs only to combine the two changes. In `specs/findings.md`, keep the lines either side added and leave out those either side deleted.
+3. Make the files say what you settled, also those git merged by itself: glossary, components, capability specs, tests, then code, and the plan on a planned branch. Edit specs only to combine the two changes. In `specs/findings.md`, keep the lines either side added and leave out those either side deleted, and add one for each thing the merge leaves open.
 4. Keep both sides' tests, except one whose behaviour the merged specs no longer hold. Add a test for what the two changes do together that neither side tests.
 5. Run `python3 .claude/skills/spec/scripts/check_specs.py` and the constitution's test, lint and typecheck commands, and fix what the merge broke.
 6. Ask the `acceptance-reviewer` agent to review the merge. Give it only the branch, the default branch and the user's answers word for word. Fix each BLOCKER, then ask a new agent, never the first by SendMessage; two rounds at most. If it can't be started, review it yourself from `.claude/agents/acceptance-reviewer.md` and say in the commit that it wasn't independent.
-7. If a BLOCKER is still open, a test fails for a reason that isn't the merge's, or a new question turns up, run `git merge --abort` and tell the user what is in the way.
+7. If a BLOCKER is still open, a test fails for a reason that isn't the merge's, or a question turns up that must be answered before both sides can hold, run `git merge --abort` and tell the user what is in the way.
 
 ## Commit and hand over
 
@@ -57,6 +58,7 @@ Sync NNN: merge <default branch> into <branch>
 
 Combined: <each place the two met: what was kept, and why; or "nothing met">
 Asked: <each question, and the user's answer; or none>
+Left open: <each line added to specs/findings.md for what the merge itself leaves open; or none>
 Tests: <all pass, how many; each removed or added, and why>
 Review: <rounds> rounds, <verdict> (BLOCKERs: <each, and the round it was fixed in, or none>; suggestions left open: <each, in a few words, and why, or none>)
 ```

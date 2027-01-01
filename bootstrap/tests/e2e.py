@@ -945,7 +945,7 @@ def check_sync_record(r, s):
     records = [m for m in r.merged(s, "--merges", "--format=%B%x1e", "--grep=^Sync [0-9][0-9][0-9]: ").split("\x1e")
                if m.strip()]
     return bool(records) and all(re.search(rf"^{line}:", m, re.M) for m in records
-                                 for line in ("Combined", "Asked", "Tests", "Review"))
+                                 for line in ("Combined", "Asked", "Left open", "Tests", "Review"))
 
 
 def check_numbers_unique(r, s):
