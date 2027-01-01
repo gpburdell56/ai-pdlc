@@ -43,9 +43,6 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 **Needs a GitHub run**
 - `/retro` passing the pull request's link on, in a full retro.
 
-**Needs a look by hand**
-- The README's two flowcharts, on GitHub: no record says that anyone has looked at them rendered.
-
 **Gap in `later.py`**
 - No probe checks late fees on the 1st to 3rd.
 

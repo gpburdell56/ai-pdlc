@@ -76,7 +76,7 @@ flowchart TD
     reason -- no --> open{"Anything open that changes<br/>what gets built?"}
     open -- yes --> q["Ask you, one question<br/>at a time"]
     q --> change
-    open -- no --> change["On a change/&lt;words&gt; branch:<br/>spec, failing test, code"]
+    open -- no --> change["On a change/… branch:<br/>spec, failing test, code"]
     change --> left["Fix what this change made wrong, and<br/>listed problems that break what it<br/>promises; the rest: a line each<br/>in findings.md"]
     left --> rev[["acceptance-reviewer,<br/>once"]]
     rev --> fix["Fix each BLOCKER and each suggestion<br/>that is right; a BLOCKER that needs<br/>a choice is a question for you"]
@@ -85,8 +85,8 @@ flowchart TD
     hand -. "clashes with what<br/>merged since" .-> sync("/sync, or ask to merge<br/>main into the branch")
     sync --> merge
 
-    classDef agent fill:#eef,stroke:#447;
-    classDef you fill:#efe,stroke:#474;
+    classDef agent fill:#eef,stroke:#447,color:#111;
+    classDef you fill:#efe,stroke:#474,color:#111;
     class rev agent;
     class merge you;
 ```
@@ -166,8 +166,8 @@ flowchart TD
     sync --> syncrev[["acceptance-reviewer"]]
     syncrev --> merge{{"You merge the pull request:<br/>spec, tests, code and retro together"}}
 
-    classDef agent fill:#eef,stroke:#447;
-    classDef you fill:#efe,stroke:#474;
+    classDef agent fill:#eef,stroke:#447,color:#111;
+    classDef you fill:#efe,stroke:#474,color:#111;
     class specrev,speccheck,accrev,acccheck,retrorev,syncrev agent;
     class merge you;
 ```
