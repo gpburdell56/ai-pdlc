@@ -37,7 +37,7 @@ We compare the package with Claude Code without it, and log every result, also w
 | Skill | `/spec` | Takes new work or a change: first interviews you about the problem and its domain (actors, inputs, outputs, edge cases, error states), in full for a new capability and only about what the change opens for an existing one. Creates or revises the living `spec.md` (user journey, Given/When/Then criteria, decisions) or a shared component spec, keeps the glossary in step, validates the result, checks for duplicate plans and for listed problems it fixes, and writes the plan `/build` works from, with a task checklist; commits both on the spec branch |
 | Skill | `/build` | Works each plan against the current spec, red → green → refactor, on the plan's branch, ticking its checklist; its last commit deletes the plan and records what was done, and it opens the change's pull request |
 | Skill | `/retro` | The retro of one change, which `/build` runs as its last step: asks what went well and what was painful, has `retro-reviewer` look back on it (a change with no BLOCKERs and nothing you want to add gets a three-line retro without it), adds problems nobody wrote down to `specs/findings.md`, asks you once which lessons to add to the constitution, and commits the retro as the message of a `Retro NNN:` commit on the change's branch, with your answers, so it joins the pull request |
-| Skill | `/sync` | Brings an open branch (`spec/*`, or `change/*` from a one-step change) up to date when it clashes with what merged since, in git or only in meaning (one number taken twice, two components for one rule, one guarantee changed two ways): merges the default branch into it, combines what both changes mean in specs, tests and code, asks you where both decided the same thing differently, and has `acceptance-reviewer` review the result |
+| Skill | `/sync` | Brings an open branch (`spec/*`, or `change/*` from a one-step change) up to date when it clashes with what merged since, in git or only in meaning (one number taken twice, two components for one rule, one guarantee changed two ways): merges the default branch into it, combines what both changes mean in specs, tests and code, asks you where both decided the same thing differently, writes what the merge leaves open in `specs/findings.md`, and has `acceptance-reviewer` review the result |
 | Instruction | `change` | Always-on (`.claude/rules/change.md`): how a change asked for in plain words is made, with no command: spec, tests and code in one step on a `change/<words>` branch, problems left for later in `specs/findings.md`, one independent review at the end; and what to do when a request goes against a recorded reason |
 | Instruction | `pdlc` | The rules of the skills (`.claude/rules/pdlc.md`), the same in every project: order of authority, principles, branches and the base definition of done. Not always on: each skill but `/sync` reads it first |
 | Instruction | `coding` | Always-on coding rules (`.claude/rules/coding.md`): spec first, TDD, simplest implementation, validate untrusted input at boundaries, no committed secrets, least privilege |
@@ -157,7 +157,8 @@ flowchart TD
     filing --> clash{"Does it still fit with<br/>what merged since?"}
     clash -- yes --> merge
     clash -- no --> sync("/sync: merge the default branch<br/>into the branch, combine<br/>what both changes mean")
-    sync -. "needs a new decision,<br/>and you agree to redo it" .-> input
+    sync -. "can't both hold without<br/>a new decision, and you<br/>agree to redo it" .-> input
+    sync -. "left open, but<br/>nothing breaks" .-> finding
     sync --> syncrev[["acceptance-reviewer"]]
     syncrev --> merge{{"You merge the pull request:<br/>spec, tests, code and retro together"}}
 
@@ -169,7 +170,7 @@ flowchart TD
 
 ### When to run `/sync`
 
-After something merges, for each open branch that no longer fits with it. `/sync` with no branch takes the oldest built one that needs it, one per run, and says so when there is none. It checks for clashes in meaning as well as git conflicts, so run it even when git reports none. When no branch shows a sign of a clash, it reads the changes of each built branch that main has moved past, since two changes can clash through different files; a branch that fits is left as it is. A clash that needs a new decision means making the branch's change again: `/sync` asks, and with your yes goes on as `/spec` for a `spec/*` branch, or in one step for a `change/*` branch.
+After something merges, for each open branch that no longer fits with it. `/sync` with no branch takes the oldest built one that needs it, one per run, and says so when there is none. It checks for clashes in meaning as well as git conflicts, so run it even when git reports none. When no branch shows a sign of a clash, it reads the changes of each built branch that main has moved past, since two changes can clash through different files; a branch that fits is left as it is. When the two fit but leave something open, such as a new principle that the branch's spec doesn't answer, `/sync` merges, decides nothing, and adds a line to `specs/findings.md` for you to settle in a later change. When they can't both hold without a new decision, the branch's change has to be made again: `/sync` asks, and with your yes goes on as `/spec` for a `spec/*` branch, or in one step for a `change/*` branch.
 
 To have it watch, start Claude Code in a worktree of its own (`claude --worktree sync`), so it doesn't switch branches under you, and run:
 
@@ -177,7 +178,7 @@ To have it watch, start Claude Code in a worktree of its own (`claude --worktree
 /loop 30m Follow .claude/skills/sync/SKILL.md, with no branch given. Nobody is watching: on a question, stop and report it.
 ```
 
-The loop names the file because a scheduled prompt can't start a user-invoked skill such as `/sync`. It works while that session is open. It brings branches up to date and leaves three things to you: a clash where both changes decided the same thing differently, one that needs a new decision, and every merge into the default branch.
+The loop names the file because a scheduled prompt can't start a user-invoked skill such as `/sync`. It works while that session is open. It brings branches up to date and leaves three things to you: a clash where both changes decided the same thing differently, one where the two can't both hold without a new decision, and every merge into the default branch.
 
 ## Reviewing your sessions
 
@@ -213,6 +214,7 @@ These slower tests run headless Claude:
 - `tests/baseline.py run`, to see whether the process is worth its cost: gives plain Claude the e2e scenarios' requests without the package, then compares behaviour, tests, minutes and tokens with local e2e runs. Read it with `tests/baseline.md`.
 - `tests/later.py run`, to see whether a reason given in one change still protects the project in a later one, for plain Claude, plain Claude with a decisions file, the specs without the skills, one-step changes with the package, and its two-step route. Read it with `tests/later.md`.
 - `tests/quiet.py run`, to see whether `/sync` finds a clash that no file, test or script points at, next to plain Claude. Read it with `tests/quiet.md`.
+- `tests/left_open.py run`, after changing when `/sync` merges and when it stops: a gap that breaks nothing, which it should merge with a line in `specs/findings.md`, and a recorded reason the merge makes false, where it should stop. Read it with `tests/left-open.md`.
 - `tests/replay.py run`, to see whether plain Claude, reading the logs of saved e2e runs, finds what the retros found in the package. Read it with `tests/replay.md`.
 - `tests/e2e.py`, before a release (below).
 

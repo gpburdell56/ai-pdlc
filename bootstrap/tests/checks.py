@@ -189,6 +189,15 @@ def contracts():
     check("/sync hands a clash that needs a new decision to /spec, which doesn't wait for the branch it replaces",
           ".claude/skills/spec/SKILL.md" in sync and "`replaces <branch>`" in sync
           and "says this change replaces" in text(S / "spec" / "SKILL.md"))
+    record = re.search(r"^Sync NNN: .*?(?=^```)", sync, re.M | re.S)
+    needed = re.search(r'for line in \(("Combined".*?)\)', text(PKG / "tests" / "e2e.py"))
+    check("/sync's record has each line the e2e check sync-record reads, `Left open` among them",
+          record is not None and needed is not None and "Left open" in needed[1]
+          and all(re.search(rf"^{line}: ", record[0], re.M) for line in re.findall(r'"([^"]+)"', needed[1])))
+    merge_review = re.search(r"^\*\*A merge\.\*\*.*?(?=^\*\*A one-step change)", text(A / "acceptance-reviewer.agent.md"), re.M | re.S)
+    check("what a merge leaves open is a line in specs/findings.md, for /sync and for the reviewer (issue 20)",
+          "leaves something open" in sync and "`specs/findings.md`" in section(S / "sync" / "SKILL.md", "Merge")
+          and merge_review is not None and "`specs/findings.md`" in merge_review[0])
     # A change asked for in plain words: one step, by the always-on rule.
     change = text(I / "change.instructions.md") if (I / "change.instructions.md").is_file() else ""
     check("the change rule asks the acceptance-reviewer once, with a fallback, and the agent says how it reviews it",
@@ -432,7 +441,7 @@ def harness():
         if r.returncode:
             print(r.stderr)
     for script in ("e2e.py", "checks.py", "logs.py", "scenarios.py", "runs.py", "reviewer.py",
-                   "session_stats.py", "baseline.py", "baseline_probe.py", "later.py", "later/probe.py", "quiet.py", "replay.py"):
+                   "session_stats.py", "baseline.py", "baseline_probe.py", "later.py", "later/probe.py", "quiet.py", "left_open.py", "replay.py"):
         check(f"{script} compiles", run(sys.executable, "-m", "py_compile", str(tests / script)).returncode == 0)
     check("scenarios are valid, chain into one full run, and every check has a row in e2e.md",
           run(sys.executable, str(tests / "scenarios.py"), "check", str(tests / "e2e.py"),
