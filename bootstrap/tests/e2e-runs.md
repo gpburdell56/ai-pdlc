@@ -22,6 +22,10 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 - **`check_specs.py` warns about plain words that are also glossary terms** ("letter case" for **Letter**), which costs small edits (`bc2ac2d`, `2d7fe21`).
 - **`one-step-clean` is blocked about 1 time in 10,** over accented letters, by the old and the new reviewer alike (`3655bdd`).
 
+- **`one-step-merge` rarely reaches the merge it is for.** The start state from `7be8ab5` has Text Cleaner D6, one limit of 50 for both "so that every
+  result is consistent", so a request for its own limit goes against a recorded reason: three of four sessions took their change back, one kept it
+  (`1a21a34`, twice). `no-remote` makes the same two requests. Requests that say the limits may differ would end it.
+
 **Not seen with a model yet**
 - The skills' `<request>` block (issue 12) with nothing typed, and when `/sync` hands a new change to `/spec`.
 - `/spec` with a BLOCKER left after two rounds: the commit says `(review open)`, and `/build` doesn't start on it. If the user accepts it, it is a line
@@ -32,8 +36,7 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 - A one-step change that fixes what it made wrong before the review finds it (`c28a80a`: the reviewer found it).
 - "Confirm D4" as a request.
 - `/sync`, since its text was cut: a change made again on a new branch, and a BLOCKER in the merge's review.
-- `/sync` leaving something open (issue 20) on a planned branch, in a merge with git conflicts, and with no branch named; and `one-step-merge`
-  with that text, whose start state wasn't on the computer that made the change.
+- `/sync` leaving something open (issue 20) on a planned branch, in a merge with git conflicts, and with no branch named.
 - A goal with a filled-in **Without it** line, an older spec losing its Implementation section, and another file in `specs/` with its Summary line.
 - Without a remote: `/bootstrap`, `/spec` amending a plan, and a new capability's number (unit test only).
 - That the glossary rule is why a headless `/spec` leaves an entry alone (`glossary-meaning` passed, but gave another reason).
@@ -48,6 +51,18 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 - No probe checks late fees on the 1st to 3rd.
 
 ## Runs
+
+- **2027-01-01, `one-step-merge` twice on `1a21a34`** (issue 20's text; start state from the GitHub run on `7be8ab5`; Opus 5.6; local): 11/13 and 11/13,
+  2m and 3m. All `.out` files, /sync's records and the merged files read. None of the misses comes from the change to `/sync`.
+  - **First run:** the File Name change was taken back after its review, over D6 (see Open points). Nothing conflicted, so the merge step was skipped and
+    `sync-record` missed. The Slug session's reviewer passed the same override of D6.
+  - **Second run:** both changes were taken back, so `spec-changed` missed. `/sync` merged the two `findings.md` files, kept every line, and wrote `Left open: none
+    added by the merge`, rightly.
+  - **The merge the scenario is for, run by hand:** the first run's two finished changes (`a125380` as main, `b53fb25` as the branch), the same request, one session
+    (folder `20270101-034941-merge-step-1a21a34+changes`, 1.4 minutes, 10k output tokens, 0 blocked). Conflicts in all seven files, settled with nothing asked and
+    `Left open: none`. Slugs stop at 40 and File Names at 30, 56 tests pass, and three reasons the other side's limit made untrue were put right.
+    That also settles a merge with git conflicts with the shorter text.
+  - **Blocked:** `git revert --no-commit` in three sessions that took their change back, `git format-patch` once, and a `python3 -c` check once.
 
 - **2027-01-01, `d8a07ad`, what a merge leaves open** (issue 20; Opus 5.6; local): `left_open.py` 4/4, and the five merge cases of `reviewer.py`
   15/15 (three times each). The `.out` files, records and reports of these and of the two runs below read.
