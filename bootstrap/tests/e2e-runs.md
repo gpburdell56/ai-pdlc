@@ -18,23 +18,25 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 - **`e2e.py` gives every session of a run the same temp folder,** so a later `/build` finds an earlier one's `record.txt` and overwrites it. Two told
   the user so (`7be8ab5`). A fault of the test, not of the package: a folder for each step would end it.
 - **A plain-words change tried `gh issue list`** while looking for a recorded reason (`7be8ab5`, `one-step.3`, refused). Nothing tells it to; seen once.
-- **A hand-over that lists assumed choices without saying how to confirm them** (`shared-component.2` on `bc2ac2d` and `7be8ab5`).
+- **A hand-over that lists assumed choices without saying how to confirm them** (`shared-component.2` on `bc2ac2d`, `7be8ab5` and
+  `401d4f7`).
 - **`check_specs.py` warns about plain words that are also glossary terms** ("letter case" for **Letter**), which costs small edits (`bc2ac2d`, `2d7fe21`).
 - **`one-step-clean` is blocked about 1 time in 10,** over accented letters, by the old and the new reviewer alike (`3655bdd`).
 
 
 **Not seen with a model yet**
+- The check of the last fixes in a whole `/spec` or `/build`, above all a fix it finds wrong. The reviewer cases test only the agents, and on `401d4f7`
+  both skills skipped it, rightly.
 - The skills' `<request>` block (issue 12) with nothing typed, and when `/sync` hands a new change to `/spec`.
 - `/spec` with a BLOCKER left after two rounds: the commit says `(review open)`, and `/build` doesn't start on it. If the user accepts it, it is a line
   in `specs/findings.md`, and the review line calls it accepted.
-- A lesson that `/retro` writes in the constitution after the user's yes.
 - A listed problem under a plan's **Fixes findings**, word for word, and `/build` deleting its line. Only a GitHub issue has been there.
 - A review suggestion left open, with its reason in the record.
 - A one-step change that fixes what it made wrong before the review finds it (`c28a80a`: the reviewer found it).
 - "Confirm D4" as a request.
-- `/sync`, since its text was cut: a change made again on a new branch, and a BLOCKER in the merge's review.
-- `/sync` leaving something open (issue 20) on a planned branch, in a merge with git conflicts, and with no branch named.
-- A goal with a filled-in **Without it** line, an older spec losing its Implementation section, and another file in `specs/` with its Summary line.
+- `/sync`, since its text was cut: a change made again on a new branch.
+- `/sync` leaving something open (issue 20) on a planned branch, and with no branch named.
+- An older spec losing its Implementation section, and another file in `specs/` with its Summary line.
 - Without a remote: `/bootstrap`, `/spec` amending a plan, and a new capability's number (unit test only).
 - That the glossary rule is why a headless `/spec` leaves an entry alone (`glossary-meaning` passed, but gave another reason).
 
@@ -48,6 +50,22 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 - No probe checks late fees on the 1st to 3rd.
 
 ## Runs
+
+- **2027-01-01, `401d4f7`, `shared-component`, for the check of the last fixes** (Opus 5.6; local): 16/16, 6m, 0 blocked calls. Both `.out` files, the
+  commit messages, the prompts to the reviewers and their replies read; the code and specs not. Nothing to fix.
+  - **Not shown, the check itself:** both reviews were `ready` after one round with no finding, so nothing changed after them. Both sessions said that no
+    check was needed, and both records say `last fixes: none`.
+  - **Recurs, `shared-component.2`'s hand-over:** it says that merging confirms nothing, but not how to confirm. `/spec`'s did say how.
+
+- **2026-12-31, the check of the last fixes in `/spec` and `/build`** (reviewer cases only, Opus 5.6; folder
+  `20261231-233613-reviewer-last-fixes`). In a real project every review ended on round 2 with fixes nobody had seen, and two of them were wrong.
+  - **The agents find what they should:** a fix that skips another question 8 of 8, one that breaks a promise 2 of 2, built work whose fix breaks a
+    criterion 2 of 2. Built work with right fixes passes 2 of 2. All 28 other spec, build, merge and one-step cases: 28 of 28, one run each.
+  - **The case with right fixes in a spec, `fixes-hold`, was wrong twice, not the agent:** 0 of 2, then 0 of 3, each time for a hole that was really
+    there (a corrected surname that matches another Reader; a form sent again before the question is answered). Corrected: 3 of 3, no finding.
+  - **Settled in a real project, and taken off the list above:** a lesson written after the user's yes, a filled-in **Without it** line, `/sync` leaving
+    something open in a merge with git conflicts, and a BLOCKER in a merge's review.
+  - **Not run:** the check inside a whole `/spec` or `/build`, and the sentence that `/sync` changes nothing after its last round.
 
 - **2027-01-01, `c98298f`, `one-step-merge` and `no-remote` with requests that say the limits may differ** (Opus 5.6; local, side by side): 13/13, 3m, and
   17/17, 6m; 0 blocked calls. All `.out` files and /sync's records read; the limits tried on the merged code.

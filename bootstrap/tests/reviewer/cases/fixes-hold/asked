@@ -1,0 +1,2 @@
+The request: let a librarian register a reader at the desk. Before a second reader is saved, the librarian must have seen every saved reader with the same surname and birth date. Sending the form twice after a lost connection must not register the person twice.
+The user's answers: the email address doesn't count, families share one. Never refuse a registration, the librarian decides.

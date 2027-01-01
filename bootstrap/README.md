@@ -57,11 +57,11 @@ There are two ways to make a change. Both end with a branch, or a pull request, 
 | --- | --- | --- |
 | You type | what you want, in plain words | `/spec <what you want>`, then `/build` |
 | You are asked | what the request and the specs leave open | the same, plus a yes to the spec and its plan before anything is built |
-| Independent reviews | one, at the end: spec, tests and code | one of the spec and plan, one of the finished work, up to two rounds each |
+| Independent reviews | one, at the end: spec, tests and code | one of the spec and plan, one of the finished work, up to two rounds each, then a check of the last fixes |
 | Left in the project | the spec, its tests and code, open problems in `specs/findings.md` | the same, plus a record of the reviews and a retro in the commit messages |
 | Use it for | most changes | work you want to agree on before it is built, or that one person specifies and another builds |
 
-In the charts, diamonds are decisions, rounded boxes are skills you run, double-edged boxes are subagents, and the green hexagon is your merge. The reviewers are read-only and get only the files, the plan if there is one, and what you said, never the author's reasoning.
+In the charts, diamonds are decisions, rounded boxes are skills you run, double-edged boxes are subagents, and the green hexagon is your merge. The reviewers are read-only and get only the files, the plan if there is one, and what you said, never the author's reasoning. The check of the last fixes also gets the findings that were acted on.
 
 ### In one step
 
@@ -141,7 +141,9 @@ flowchart TD
     blockers -- "unsettled choice" --> interview
     blockers -- "wording, ids, links" --> validate
     blockers -- "still open after 2:<br/>you don't accept it" --> stopspec["Stop: push it marked (review open),<br/>tell you what is still open;<br/>/spec NNN goes on from there"]
-    blockers -- "none, or you accept them:<br/>lines in findings.md" --> file["You confirm the scope; commit the<br/>spec and the plan, push; no pull<br/>request yet"]
+    blockers -- "none, or you accept them:<br/>lines in findings.md" --> speccheck[["spec-reviewer checks what<br/>changed after the last round"]]
+    speccheck -- "a wrong fix: fixed once more<br/>and shown to you, or taken back" --> file
+    speccheck --> file["You confirm the scope; commit the<br/>spec and the plan, push; no pull<br/>request yet"]
 
     file --> build("/build NNN<br/>on the plan's branch:<br/>red, green, refactor for each task")
     build -. "problem outside the plan" .-> finding["A line in<br/>specs/findings.md"]
@@ -149,7 +151,9 @@ flowchart TD
     build --> accrev[["acceptance-reviewer"]]
     accrev -- "BLOCKER, up to 2 rounds" --> build
     accrev -- "still open after 2:<br/>you don't accept it" --> stopbuild["Stop: it needs<br/>/spec or more work"]
-    accrev -- "ready, or you accept the rest:<br/>lines in findings.md" --> close["Last commit deletes the plan,<br/>its message is the record, with a<br/>Closes line for the issue it fixes;<br/>then /build opens the pull request"]
+    accrev -- "ready, or you accept the rest:<br/>lines in findings.md" --> acccheck[["acceptance-reviewer checks what<br/>changed after the last round"]]
+    acccheck -- "a wrong fix: fixed once more,<br/>if you accept it, or taken back" --> close
+    acccheck --> close["Last commit deletes the plan,<br/>its message is the record, with a<br/>Closes line for the issue it fixes;<br/>then /build opens the pull request"]
     close --> retro("/retro, /build's last step:<br/>asks you two questions")
     retro -- "a clean change:<br/>a short retro" --> clash
     retro --> retrorev[["retro-reviewer"]]
@@ -164,7 +168,7 @@ flowchart TD
 
     classDef agent fill:#eef,stroke:#447;
     classDef you fill:#efe,stroke:#474;
-    class specrev,accrev,retrorev,syncrev agent;
+    class specrev,speccheck,accrev,acccheck,retrorev,syncrev agent;
     class merge you;
 ```
 

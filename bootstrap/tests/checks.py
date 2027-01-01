@@ -347,6 +347,18 @@ def decisions():
                        r"|\((small|full) only\)", *pkg, flags=0))
     check("/spec and /build show the user each fix made after the last review round",
           all("after the last round" in text(S / k / "SKILL.md") for k in ("spec", "build")))
+    # A real project, 2026-12-31: every review ended on round 2 with fixes nobody saw, and two of them were wrong.
+    section_head, line = "**A check of the last fixes.**", r"^CHECKED <number> "
+    for skill, agent in (("spec", "spec-reviewer"), ("build", "acceptance-reviewer")):
+        skill_text, agent_text = text(S / skill / "SKILL.md"), text(A / f"{agent}.agent.md")
+        check(f"/{skill} has a new agent check what it changed after the last review round, and the {agent} says how",
+              "**Check the last fixes.**" in skill_text and section_head in agent_text
+              and "`CHECKED`" in agent_text.split(section_head)[1].split("\n## ")[0]
+              and re.search(line, agent_text.split("## Report")[1], re.M) is not None)
+        check(f"/{skill}'s record says whether the last fixes were checked",
+              re.search(r"^   (Spec review|Review): <rounds> rounds, <verdict>; last fixes: <", skill_text, re.M) is not None)
+    check("/spec stages what the last round reviewed, and the spec-reviewer's full review reads staged changes too",
+          "`git add`" in text(S / "spec" / "SKILL.md") and "`git diff HEAD -- specs/`" in text(A / "spec-reviewer.agent.md"))
     check("test first leaves no paperwork: no Red: lines, no counts, no script to break the code (the cut, 2026-12-22)",
           not mentions(r"\bRed:|TEST-FIRST|--test-first|break_run|passed at once|with the code broken", *pkg, flags=0)
           and not (S / "build" / "scripts").exists())

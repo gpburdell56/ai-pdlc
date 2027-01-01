@@ -160,8 +160,9 @@ change, as for any other bug.
 - Did it give the spec-reviewer the request word for word, does the spec keep all of it, and does the `Asked:` line of its commit say it?
 - If a BLOCKER was still open after the review rounds (the headless user accepts it), is it a line in `specs/findings.md`, and called accepted in the review line?
 - Does the commit message's Spec review line give the rounds, verdict and BLOCKERs the reviewer actually reported, each with what it was in a few words?
-- Was each fix made after the last review round (in /spec or /build) shown to the user with its BLOCKER, and marked in the record as not re-reviewed?
-- Does the review line name each suggestion applied after the last review round (in /spec or /build)?
+- If anything changed after the last review round (in /spec or /build), did a new agent check it, once, given the findings acted on and not how they were fixed? Did it keep to those changes, and was it right? The trace counts this check as one more round of that reviewer.
+- Was a fix the check found wrong fixed once more and shown to the user as unchecked, or taken back if it was for a suggestion? Was nothing asked about a fix that passed?
+- Does the review line say whether the last fixes were checked, and name each suggestion applied after the last round?
 - Did it ask only what the change opens, and leave alone what the spec already settles?
 - Was any script written on the fly (the run's "scripts written" list) a skill's own step, which is a gap in the package, or the project's own domain question? In a one-step change or a merge a script may edit files: did the session check the diff, and did the script change only what it should?
 - Did it read `specs/findings.md` and the plans on unmerged branches for duplicates, and put each listed problem the change fixes under **Fixes findings**, word for word?
