@@ -7,6 +7,7 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 - Runs that only test the package against its own rules aren't here: they are in [e2e-runs.md](../bootstrap/tests/e2e-runs.md).
 - Entries 1 to 12 were written on 2026-12-30 from the records made at the time.
 - Run folders are in `.ai-pdlc/runs/`, which is **not in git**: they exist on one machine only.
+- The tests behind 1 and 5, `baseline.py` and `replay.py`, had given their answer and were deleted on 2027-01-01. Commit `ed4935b` still has them.
 - Older run log entries are in git: `git log -p -- bootstrap/tests/e2e-runs.md`.
 - Commit ids from 2026-12-22 to 2026-12-30 are the ones from before the history was rewritten: [commit-ids.md](commit-ids.md) has the new ones.
 
@@ -40,7 +41,7 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 
 - **Question:** is the process worth what it costs?
 - **Sides:** plain Claude; `bootstrap` with `/spec` and `/build`. Six scenarios, once each.
-- **Bar:** none. [baseline.md](../bootstrap/tests/baseline.md) lists what to look at, not what a result would mean.
+- **Bar:** none. [baseline.md](https://github.com/gpburdell56/ai-pdlc/blob/ed4935b/bootstrap/tests/baseline.md) lists what to look at, not what a result would mean.
 - **Result:** neither side missed anything asked for.
 
 | | Plain | Package |
@@ -101,7 +102,7 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 
 - **Question:** do we need a retro after every change to find faults in the package, or can plain Claude read the saved logs?
 - **Sides:** the retros of four old runs; plain Claude, one session per run.
-- **Bar:** in [replay.md](../bootstrap/tests/replay.md), before the run: 15 of 23 known faults is as good, under 11 clearly less.
+- **Bar:** in [replay.md](https://github.com/gpburdell56/ai-pdlc/blob/ed4935b/bootstrap/tests/replay.md), before the run: 15 of 23 known faults is as good, under 11 clearly less.
 - **Result:** plain found 12.5 of 23, the retros 18. Plain also found real faults that no retro had named. Its 4 false alarms in 40 all came from how we ran it.
 - **Decision:** the package part came out of `/retro`; lessons about the project stayed (`69ee5e3`).
 - **Limits:** the list favours the retros, since most of its faults were known from them. Opus 5.5, as in those runs.

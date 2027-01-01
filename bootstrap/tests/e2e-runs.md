@@ -25,6 +25,7 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 
 
 **Not seen with a model yet**
+- The check `request-met` in a live run. On the saved end states of its five scenarios it passes, and it fails on a state without the feature.
 - The check of the last fixes in a whole `/spec` or `/build`, above all a fix it finds wrong. The reviewer cases test only the agents, and on `401d4f7`
   both skills skipped it, rightly.
 - The skills' `<request>` block (issue 12) with nothing typed, and when `/sync` hands a new change to `/spec`.
@@ -449,11 +450,11 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
   Two branches made at the same moment can still take one number: the index now counts pushed branches, and /sync renumbers the rest.
   Not taken up: about 20 other items of the first replay, not checked.
 
-- **2026-12-22, replay of one-step changes on `a41734c`** (plain Claude over three saved pieces, read with [replay.md](replay.md); Opus 5.6). 4 of 6
+- **2026-12-22, replay of one-step changes on `a41734c`** (plain Claude over three saved pieces, read with [replay.md](https://github.com/gpburdell56/ai-pdlc/blob/ed4935b/bootstrap/tests/replay.md); Opus 5.6). 4 of 6
   known faults, both heavy ones among them, and no false alarm in nine items. No retro ran on these changes, so there is nothing to compare with.
   - **It also found faults no one had named,** such as problems told to the user but not written in `specs/findings.md`. Fixed in the entry above.
 
-- **2026-12-22, replay of `b575370`, `2d7df2a`, `c41637c`, `be55273`** (experiment 5 in [experiments.md](../../docs/experiments.md); faults in [replay.md](replay.md); Opus 5.5). 12.5 of 23
+- **2026-12-22, replay of `b575370`, `2d7df2a`, `c41637c`, `be55273`** (experiment 5 in [experiments.md](../../docs/experiments.md); faults in [replay.md](https://github.com/gpburdell56/ai-pdlc/blob/ed4935b/bootstrap/tests/replay.md); Opus 5.5). 12.5 of 23
   known faults, against the retros' 18. It missed mostly what a record leaves out. All 4 false alarms came from how the harness took the retros out.
   - **New faults, since fixed:** round 2 of a review went back to the same reviewer, assumed answers were marked nowhere, and `/spec` stopped with
     its work uncommitted. About 20 smaller items were read and never checked.

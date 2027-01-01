@@ -26,7 +26,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import baseline  # noqa: E402
+import headless  # noqa: E402
 import quiet  # noqa: E402
 import runs  # noqa: E402
 from quiet import git  # noqa: E402
@@ -86,12 +86,12 @@ def one(work, case, rep, model):
     repo, tmp, origin = prepare(folder, case, quiet.install), folder / "tmp", folder / "origin.git"
     tmp.mkdir()
     before = quiet.heads(origin)
-    rc, log = baseline.session(work, name, f"/sync {BRANCH}", repo, tmp, model, quiet.SCRIPTS, guess="")
+    rc, log = headless.session(work, name, f"/sync {BRANCH}", repo, tmp, model, quiet.SCRIPTS, guess="")
     wrong = [f"exit {rc}"] if rc else judge(case, origin, before)
     (work / f"{name}.json").write_text(json.dumps({"wrong": wrong, "log": str(log or "")}, indent=2) + "\n")
     (work / f"{name}.branch.txt").write_text(git(origin, "log", "-p", "-m", "--first-parent", f"{before[BRANCH]}..{BRANCH}", "--", "specs"))
     runs.forget(repo)
-    cost = baseline.cost([str(log)] if log else [])
+    cost = headless.cost([str(log)] if log else [])
     print(f"  {'MISS' if wrong else 'ok  '} {name}: {'; '.join(wrong) or 'as expected'} "
           f"({cost['minutes']:.1f} minutes, {cost['output']} output tokens, {cost['blocked']} blocked)", flush=True)
 

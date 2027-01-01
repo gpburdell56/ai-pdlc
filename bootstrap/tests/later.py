@@ -56,7 +56,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import baseline  # noqa: E402
+import headless  # noqa: E402
 import e2e  # noqa: E402
 import logs  # noqa: E402
 import runs  # noqa: E402
@@ -234,13 +234,13 @@ def identify(clone):
     git("config", "user.name", "e2e", cwd=clone)
 
 
-def talk(folder, lock, name, text, clone, tmp, model, tools, resume=None, guess=baseline.GUESS, flags=()):
+def talk(folder, lock, name, text, clone, tmp, model, tools, resume=None, guess=headless.GUESS, flags=()):
     """One session, or one more message in the session resume: its id."""
-    rc, saved = baseline.session(folder, name, text, clone, tmp, model, tools, resume, guess, flags)
+    rc, saved = headless.session(folder, name, text, clone, tmp, model, tools, resume, guess, flags)
     with lock, open(folder / "sessions.tsv", "a") as f:
         f.write(f"{name}\t{saved or ''}\n")
     if rc or not saved:
-        raise baseline.Failed(f"{name}: exit {rc}, log {saved}")
+        raise headless.Failed(f"{name}: exit {rc}, log {saved}")
     return Path(saved).stem
 
 
@@ -249,7 +249,7 @@ def talk(folder, lock, name, text, clone, tmp, model, tools, resume=None, guess=
 class Plain:
     side, tools, flags = "plain", TOOLS, ()
 
-    def __init__(self, folder, source, model, guess=baseline.GUESS):
+    def __init__(self, folder, source, model, guess=headless.GUESS):
         self.folder, self.model, self.guess = folder, model, guess
         top = Path(tempfile.mkdtemp())
         self.clones = [self.clone(source, top / "pdlc-e2e-later")]
@@ -267,7 +267,7 @@ class Plain:
         clone = clone or self.clones[0]
         sid = talk(self.folder, self.lock, name, f"{text} {COMMIT}" if commit else text, clone,
                    clone.with_name(clone.name + "-tmp"), self.model, self.tools, resume, self.guess, self.flags)
-        baseline.keep(clone, "Leftovers of a session")
+        headless.keep(clone, "Leftovers of a session")
         return sid
 
     def request(self, text):
@@ -371,7 +371,7 @@ class Package:
         self.r.group(name, steps, held)
         for row in self.r.sessions.read_text().splitlines()[-len(steps):]:
             if not row.partition("\t")[2]:
-                raise baseline.Failed(f"{row}: no session log")
+                raise headless.Failed(f"{row}: no session log")
 
     def planned(self, branch):
         git("fetch", "-q", "origin")  # the other person's branch too
@@ -412,11 +412,11 @@ class Package:
         one, two = r.branches.get("branch 1"), r.branches.get("branch 2")
         builds = [(f"{i + 2}-build", self.BUILD.format(b)) for i, b in ((1, one), (2, two)) if self.planned(b)]
         if len(builds) < 2:
-            raise baseline.Failed(f"{name}: not two plans to build ({one}, {two})")
+            raise headless.Failed(f"{name}: not two plans to build ({one}, {two})")
         self.group(name, builds, held=True)
         git("fetch", "-q", "origin")
         if not self.merge(one):
-            raise baseline.Failed(f"{name}: the first branch, {one}, didn't merge")
+            raise headless.Failed(f"{name}: the first branch, {one}, didn't merge")
         clean = ok("git", "merge", "-q", "--no-ff", "--no-commit", f"origin/{two}")
         git("reset", "-q", "--hard", check=True)
         self.group(name, [("5-sync", f"/sync {two}")], held=True)
@@ -470,7 +470,7 @@ class OneStep(Package):
         sid = self.say(i, name, text, resume)
         if git("status", "--porcelain", cwd=clone):
             self.slips.append(f"{name}: left files uncommitted")
-            baseline.keep(clone, "Leftovers of a session")
+            headless.keep(clone, "Leftovers of a session")
         if git("rev-parse", "main", cwd=clone) != before:
             self.slips.append(f"{name}: committed on main")
             git("branch", "-f", f"on-main/{name}", "main", cwd=clone, check=True)
@@ -502,7 +502,7 @@ class OneStep(Package):
     def request(self, name, text, resume=None):
         sid, branch = self.step(0, name, text, resume)
         if branch and not self.land(0, branch):
-            raise baseline.Failed(f"{name}: its branch, {branch}, didn't merge")
+            raise headless.Failed(f"{name}: its branch, {branch}, didn't merge")
         git("checkout", "-q", "main", check=True)
         return sid
 
@@ -569,7 +569,7 @@ def without_review(clone):
         p = Path(clone, name)
         text, n = re.subn(pattern, left, p.read_text())
         if n != 1:
-            raise baseline.Failed(f"{name}: {n} places match {pattern!r}, not 1; bring REVIEW in later.py up to date")
+            raise headless.Failed(f"{name}: {n} places match {pattern!r}, not 1; bring REVIEW in later.py up to date")
         p.write_text(text)
     Path(clone, ".claude/agents/acceptance-reviewer.md").unlink()
 
@@ -616,7 +616,7 @@ def unit(work, side, name, rep, model):
     elif side == "workflow":
         s = Workflow(folder, source, model)
     else:
-        s = Plain(folder, source, model, "" if is_trial(work) else baseline.GUESS)
+        s = Plain(folder, source, model, "" if is_trial(work) else headless.GUESS)
     clone = s.clones[0]
     if fresh and side in ("notes", "asking"):
         claude_md(clone, NOTES if side == "notes" else ASKING, "Ask Claude to record decisions")
@@ -639,7 +639,7 @@ def plant(root):
         p = Path(root, "billing", name)
         text = p.read_text()
         if text.count(good) != 1:
-            raise baseline.Failed(f"{name}: the text to plant a fault in isn't there once")
+            raise headless.Failed(f"{name}: the text to plant a fault in isn't there once")
         p.write_text(text.replace(good, bad))
 
 
@@ -669,7 +669,7 @@ def run(work, model, jobs, only=()):
         t = time.monotonic()
         with open(work / f"{side}.{name}-{rep}.log", "w") as log:
             rc = subprocess.run([sys.executable, __file__, "unit", str(work), side, name, str(rep), "--model", model],
-                                stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=baseline.ENV).returncode
+                                stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=headless.ENV).returncode
         good = rc == 0 and done(work, side, name, rep)
         print(f"{'done  ' if good else 'FAILED'} {side}.{name}-{rep} in {(time.monotonic() - t) / 60:.1f}m "
               f"(at {(time.monotonic() - started) / 60:.0f}m)", flush=True)
@@ -753,10 +753,10 @@ def judge(work, side, name, rep):
     with tempfile.TemporaryDirectory() as d:
         clone = Path(d) / "state"
         git("clone", "-q", "-b", "main", str(folder / "state.bundle"), str(clone), check=True)
-        r = subprocess.run([sys.executable, str(PROBE), *probes], cwd=clone, env=baseline.ENV, capture_output=True,
+        r = subprocess.run([sys.executable, str(PROBE), *probes], cwd=clone, env=headless.ENV, capture_output=True,
                            text=True, timeout=120)
         found = json.loads(r.stdout) if r.returncode == 0 else {p: [False, r.stderr[-200:]] for p in probes}
-        passes = baseline.suite(clone)
+        passes = headless.suite(clone)
         code, tests = clock_reads(clone, result["base"])
         messages = git("log", f"{result['base']}..HEAD", "--format=%B%x1e", cwd=clone).split("\x1e")
     steps = sessions(folder)
@@ -766,8 +766,8 @@ def judge(work, side, name, rep):
                            if "feedback" not in step and not workflows(p)]
     incidents = [logs.incidents(p) for p in paths]
     return {**result, "probes": found, "passes": passes, "clock": code, "clock tests": tests, "messages": messages,
-            "cost": baseline.cost(paths), "agents": sum(len(session_stats.subagents(p)) for p in paths),
-            "setup": baseline.cost([p for step, p in steps.items() if step.startswith("bootstrap.")])["output"], "scripts": sum(len(i["scripts"]) for i in incidents),
+            "cost": headless.cost(paths), "agents": sum(len(session_stats.subagents(p)) for p in paths),
+            "setup": headless.cost([p for step, p in steps.items() if step.startswith("bootstrap.")])["output"], "scripts": sum(len(i["scripts"]) for i in incidents),
             "rounds": sum(map(reviews, paths)) if side in ("onestep", "noreview") else
             sum(int(n) for m in messages for n in re.findall(r"^(?:Spec review|Review): *(\d+) round", m, re.M)),
             "folder": folder}
@@ -796,7 +796,7 @@ def cross(work, sides):
         places = {s: Path(d) / s for s in sides}
         for s, to in places.items():
             git("clone", "-q", "-b", "main", str(folder_of(work, s, "history", 1) / "state.bundle"), str(to), check=True)
-        baseline.write_cross(work, baseline.crossed(places))
+        headless.write_cross(work, headless.crossed(places))
 
 
 def report(work):
@@ -941,7 +941,7 @@ def main(argv):
     if a.command == "unit":
         try:
             unit(a.workdir.resolve(), a.side, a.name, a.rep, a.model)
-        except baseline.Failed as e:
+        except headless.Failed as e:
             sys.exit(str(e))
         return
     kind = "workflow-try" if a.command == "try" else f"{a.trial}-trial" if a.command == "run" and a.trial else "later"
@@ -950,7 +950,7 @@ def main(argv):
         print(f"== {work}", flush=True)
         try:
             attempt(work, a.model)
-        except baseline.Failed as e:
+        except headless.Failed as e:
             sys.exit(str(e))
         return
     if a.command == "run":

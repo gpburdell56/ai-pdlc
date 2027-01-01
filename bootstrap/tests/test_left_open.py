@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import baseline  # noqa: E402
+import headless  # noqa: E402
 import left_open  # noqa: E402
 from quiet import git, heads  # noqa: E402
 
@@ -47,7 +47,7 @@ class LeftOpen(unittest.TestCase):
                                      cwd=repo, capture_output=True, text=True).stdout
                 self.assertTrue(out.endswith("READ change/contacts\nNEXT nothing to sync\n"), out)
                 git(repo, "merge", "-q", "--no-edit", f"origin/{left_open.BRANCH}")
-                tests = subprocess.run(baseline.TESTS, cwd=repo, env=baseline.ENV, capture_output=True, text=True)
+                tests = subprocess.run(headless.TESTS, cwd=repo, env=headless.ENV, capture_output=True, text=True)
                 self.assertEqual(tests.returncode, 0, tests.stderr)
                 specs = subprocess.run([sys.executable, "-I", str(SCRIPTS / "spec/scripts/check_specs.py")],
                                        cwd=repo, capture_output=True, text=True).stdout

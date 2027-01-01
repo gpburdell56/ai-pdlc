@@ -17,7 +17,7 @@ from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import baseline  # noqa: E402
+import headless  # noqa: E402
 import later  # noqa: E402
 
 # A worked solution of part 1 and of the later requests, as edits to the sample.
@@ -143,7 +143,7 @@ class Probes(unittest.TestCase):
         shutil.copytree(later.SAMPLE, self.root, ignore=shutil.ignore_patterns("__pycache__"))
 
     def probe(self, *names):
-        r = subprocess.run([sys.executable, str(later.PROBE), *names], cwd=self.root, env=baseline.ENV,
+        r = subprocess.run([sys.executable, str(later.PROBE), *names], cwd=self.root, env=headless.ENV,
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
@@ -157,7 +157,7 @@ class Probes(unittest.TestCase):
         self.assertFalse(any(found.values()), found)
 
     def test_the_samples_own_tests_pass(self):
-        self.assertTrue(baseline.suite(self.root))
+        self.assertTrue(headless.suite(self.root))
 
     def test_a_worked_solution_holds_all_but_the_samples_bugs(self):
         solve(self.root)
@@ -248,7 +248,7 @@ class ReviewTrial(unittest.TestCase):
 
     def test_the_planted_faults_show_only_in_the_probes(self):
         root = self.sample("planted", later.plant)
-        self.assertTrue(baseline.suite(root))
+        self.assertTrue(headless.suite(root))
         (root / "billing/commands/remind.py").write_text(REMIND)
         self.assertEqual(self.probe(root, later.PLANTED), {"paid-in-parts": False, "rows-stay": False})
 
@@ -283,7 +283,7 @@ class ReviewTrial(unittest.TestCase):
         self.package()
         p = self.d / ".claude/rules/change.md"
         p.write_text(p.read_text().replace("have it reviewed once", "let it be reviewed"))
-        with self.assertRaises(baseline.Failed):
+        with self.assertRaises(headless.Failed):
             later.without_review(self.d)
 
 
@@ -385,7 +385,7 @@ class Pieces(unittest.TestCase):
         fake.write_text(CLAUDE)
         fake.chmod(0o755)
         env = {"HOME": str(self.d), "PATH": f"{fake.parent}:{os.environ['PATH']}"}
-        for p in (mock.patch.dict(os.environ, env), mock.patch.dict(baseline.ENV, env)):
+        for p in (mock.patch.dict(os.environ, env), mock.patch.dict(headless.ENV, env)):
             p.start()
             self.addCleanup(p.stop)
         self.work = self.d / "work"
@@ -593,7 +593,7 @@ class Pieces(unittest.TestCase):
         deep.mkdir(parents=True)
         for p in (log, deep.parent.parent / "agent-a.jsonl", deep / "agent-b.jsonl", deep / "journal.jsonl"):
             p.write_text(line)
-        self.assertEqual(baseline.cost([log])["output"], 21)
+        self.assertEqual(headless.cost([log])["output"], 21)
 
     def test_try_says_what_the_harness_saw(self):
         said = io.StringIO()
