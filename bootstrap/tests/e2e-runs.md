@@ -32,6 +32,8 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 - A one-step change that fixes what it made wrong before the review finds it (`c28a80a`: the reviewer found it).
 - "Confirm D4" as a request.
 - `/sync`, since its text was cut: a change made again on a new branch, and a BLOCKER in the merge's review.
+- `/sync` leaving something open (issue 20) on a planned branch, in a merge with git conflicts, and with no branch named; and `one-step-merge`
+  with that text, whose start state wasn't on the computer that made the change.
 - A goal with a filled-in **Without it** line, an older spec losing its Implementation section, and another file in `specs/` with its Summary line.
 - Without a remote: `/bootstrap`, `/spec` amending a plan, and a new capability's number (unit test only).
 - That the glossary rule is why a headless `/spec` leaves an entry alone (`glossary-meaning` passed, but gave another reason).
@@ -46,6 +48,17 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 - No probe checks late fees on the 1st to 3rd.
 
 ## Runs
+
+- **2027-01-01, `d8a07ad`, what a merge leaves open** (issue 20; Opus 5.6; local): `left_open.py` 4/4, and the five merge cases of `reviewer.py`
+  15/15 (three times each). The `.out` files, records and reports of these and of the two runs below read.
+  - **The fault, on `e29ff4f`:** on a history like `left_open.py`'s, `/sync` stopped at the gap 2 of 2 and proposed the whole change again.
+    Now it merges, with a line in `findings.md`, `Left open:` in the record and no spec changed (0.8 minutes, about 6k output tokens).
+  - **Still stops, 2 of 2,** where main's principle makes a decision's recorded reason false, before it merges anything.
+  - **Fixed, found on `ace3c80`:** all 32 reviewer cases, 31 as expected. The reviewer blocked a gap that had its line, because a principle
+    the spec is silent on "no longer holds". Both files now say that a principle is broken only when the result does what it forbids.
+    After that fix only the merge cases ran again; the rest of the agent's text is the same.
+  - **Blocked, 3 calls in both gap sessions here and one on `ace3c80`:** running the project's own commands to try the finding's example. Not the package's commands;
+    two sessions told the user the example came from reading the code.
 
 - **2026-12-31, `7be8ab5` on GitHub, full run** (the first on GitHub since `cc59c5b`; Opus 5.6): 31m, 78/79, 2 blocked calls, `probe.py` written
   twice; folder `20261231-170907-e2e-7be8ab5`. All `.out` files, commit messages, pull requests, prompts to reviewers and their replies, the final specs
