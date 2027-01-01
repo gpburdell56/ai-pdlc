@@ -19,8 +19,8 @@ check in `e2e.py` has a row here.
 - **On GitHub:** `tests/e2e.py --github --reset` on the test repo, with pull requests, GitHub Issues for `/spec #N`, and the `gh` permission rules. Run
   it before a release and after changing how a skill uses `gh`. About 31 minutes.
 - **Locally** (the default): `tests/e2e.py`. The remote is a bare git
-  repo in a temporary folder, copied from `.ai-pdlc/e2e-remote.git` (cloned from the
-  test repo with `gh` the first time); nothing on GitHub changes and no reset is
+  repo in a temporary folder, copied from `.ai-pdlc/e2e-remote.git` (made from
+  `tests/e2e/sample/` the first time); nothing on GitHub changes and no reset is
   needed. The project has no pull requests and no tracker, so this tests that path:
   the script merges a skill branch once it has no plan left, oldest first, and
   open problems are in `specs/findings.md`, as everywhere. `--jobs 2` runs the scenarios' lanes side by

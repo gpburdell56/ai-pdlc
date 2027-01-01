@@ -355,6 +355,7 @@ class Package:
         os.environ["E2E_STORE"] = str(source)
         self.r = r = e2e.Run(a)
         r.model, r.tools = model, TOOLS
+        r.sample = None  # the start state is this test's own sample, in the store
         if fresh:
             r.prepare()
         else:
@@ -647,16 +648,8 @@ def make_sample(work):
     """The sample as a bare repo with the tag e2e.py starts from."""
     if (work / "sample.git").exists():
         return
-    top = Path(tempfile.mkdtemp()) / "sample"
-    shutil.copytree(SAMPLE, top, ignore=shutil.ignore_patterns("__pycache__"))
-    if trial_of(work) is TRIALS["review"]:
-        plant(top)
-    git("init", "-q", "-b", "main", cwd=top, check=True)
-    identify(top)
-    git("add", "-A", cwd=top)
-    git("commit", "-qm", "Monthly billing", cwd=top, check=True)
-    git("tag", "e2e-baseline", cwd=top)
-    git("clone", "-q", "--bare", str(top), str(work / "sample.git"), check=True)
+    e2e.sample_repo(SAMPLE, work / "sample.git", "Monthly billing",
+                    change=plant if trial_of(work) is TRIALS["review"] else None)
 
 
 def run(work, model, jobs, only=()):

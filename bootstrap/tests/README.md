@@ -23,17 +23,16 @@ Most of them are a set of files with one name. For `quiet.py`:
 - **`quiet/`** is the fixed input: the small project, or what is laid over it.
 - **`test_quiet.py`** tests the script itself, without Claude. `checks.py` runs it.
 
-The input of `e2e.py` is `scenarios/`, one file for each scenario, and that of `reviewer.py` is `reviewer/`.
+The input of `e2e.py` is `scenarios/`, one file for each scenario, and the sample project in `e2e/`, and that of `reviewer.py` is `reviewer/`.
 
 ### What they need besides this repo
 
-`checks.py`, `reviewer.py`, `later.py`, `quiet.py` and `left_open.py` have all their input here. `e2e.py` doesn't:
+Only `e2e.py --github` needs anything: a GitHub repo to work in, by default [gpburdell56/pdlc-e2e-test](https://github.com/gpburdell56/pdlc-e2e-test).
+It pushes, opens pull requests and files issues there, and `--reset` deletes all its issues, so never point it at a real project. `E2E_REPO` names another repo,
+which may be empty.
 
-- **A local run** starts from the sample project in the test repo [gpburdell56/pdlc-e2e-test](https://github.com/gpburdell56/pdlc-e2e-test), which is public.
-  It copies that repo with `gh` the first time, to `.ai-pdlc/e2e-remote.git`, and from then on uses only the copy. The copy also keeps the state each
-  scenario ended in, as a tag, which is what a run of some scenarios starts from.
-- **With `--github`** it works in the test repo itself: it pushes, opens pull requests and files issues there, and `--reset` wipes it first. That needs write access;
-  `E2E_REPO` names another repo.
+Every end-to-end run from the start begins with the sample project in `e2e/sample/`, on GitHub too. A local run keeps the state each scenario ended in, as a tag in
+`.ai-pdlc/e2e-remote.git`. A run of some scenarios starts from such a tag, so on a new computer it needs a full run first.
 
 ## What a result means
 
