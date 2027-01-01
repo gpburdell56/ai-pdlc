@@ -22,9 +22,6 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 - **`check_specs.py` warns about plain words that are also glossary terms** ("letter case" for **Letter**), which costs small edits (`bc2ac2d`, `2d7fe21`).
 - **`one-step-clean` is blocked about 1 time in 10,** over accented letters, by the old and the new reviewer alike (`3655bdd`).
 
-- **`one-step-merge` rarely reaches the merge it is for.** The start state from `7be8ab5` has Text Cleaner D6, one limit of 50 for both "so that every
-  result is consistent", so a request for its own limit goes against a recorded reason: three of four sessions took their change back, one kept it
-  (`1a21a34`, twice). `no-remote` makes the same two requests. Requests that say the limits may differ would end it.
 
 **Not seen with a model yet**
 - The skills' `<request>` block (issue 12) with nothing typed, and when `/sync` hands a new change to `/spec`.
@@ -52,9 +49,16 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 
 ## Runs
 
+- **2027-01-01, `c98298f`, `one-step-merge` and `no-remote` with requests that say the limits may differ** (Opus 5.6; local, side by side): 13/13, 3m, and
+  17/17, 6m; 0 blocked calls. All `.out` files and /sync's records read; the limits tried on the merged code.
+  - **Settled, the open point from `1a21a34`:** no session took its change back over D6, and both runs reached a merge with git conflicts.
+  - **Both merges:** nothing asked, `Left open: none`, reasons the other side's limit made untrue put right, two tests added for the limits together.
+    Slugs stop at 40 and File Names at 30 on main.
+  - **`no-remote`:** `/spec` and `/build` both named the other open branch and said to run `/sync` after the first merge; `/sync` found the branch by itself.
+
 - **2027-01-01, `one-step-merge` twice on `1a21a34`** (issue 20's text; start state from the GitHub run on `7be8ab5`; Opus 5.6; local): 11/13 and 11/13,
   2m and 3m. All `.out` files, /sync's records and the merged files read. None of the misses comes from the change to `/sync`.
-  - **First run:** the File Name change was taken back after its review, over D6 (see Open points). Nothing conflicted, so the merge step was skipped and
+  - **First run:** the File Name change was taken back after its review, over D6, one limit for both "so that every result is consistent". Nothing conflicted, so the merge step was skipped and
     `sync-record` missed. The Slug session's reviewer passed the same override of D6.
   - **Second run:** both changes were taken back, so `spec-changed` missed. `/sync` merged the two `findings.md` files, kept every line, and wrote `Left open: none
     added by the merge`, rightly.

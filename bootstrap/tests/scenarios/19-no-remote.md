@@ -10,13 +10,13 @@ checks: no-new-capability, spec-changed, plan-committed, plan-removed, build-rec
 ## Why
 Issue 8: the package named `origin/…` everywhere, so in a repo without a remote /sync couldn't
 start. The script takes the remote away while each session runs, and the constitution says there
-is none. The two changes are those of `one-step-merge`, which conflict with nothing to ask: one
+is none. The two changes are those of `one-step-merge`, in the same words and for the same reason, which conflict with nothing to ask: one
 in plain words, left unmerged while the other goes through /spec and /build. The script then
 merges the first, can't merge the second, and /sync has to find that branch by itself.
 
 ## Requests
-1. Make the Slug length limit 40 characters instead of 50. File Names keep their own limit.
-2. /spec 002 make the File Name length limit 30 characters instead of 50. Slugs keep their own limit.
+1. Make the Slug length limit 40 characters instead of 50. File Names keep their own limit: the two limits may differ, and it is fine that one text then gives a Slug and a File Name that end at different words.
+2. /spec 002 make the File Name length limit 30 characters instead of 50. Slugs keep their own limit: the two limits may differ, and it is fine that one text then gives a Slug and a File Name that end at different words.
 3. /build 002 — run through all tasks without stopping between them.
 4. /sync
 
