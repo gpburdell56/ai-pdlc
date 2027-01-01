@@ -1,45 +1,13 @@
 #!/usr/bin/env python3
 """Reviewer test: do the reviewer agents catch what they should, and only that?
 
-Each case in tests/reviewer/cases/<name>/ is a fixed review: `changes/` is laid
-over the small project in tests/reviewer/base/ as an uncommitted spec change
-with its plan (`changes/specs/plans/<name>.md`, on branch spec/<name>), and `expect` lists, one per line, a rule the
-reviewer must report a BLOCKER under (+plan) or must not (-plan); `+a|b` accepts
-either rule. `?rule` asks for a SUGGESTION under it. An optional
-`issue` file is the issue /spec was run on (`#N <title>`), given to the spec-reviewer
-as /spec gives it, and `asked` the user's request and answers, word for word. An optional
-`branch` file names the branch, when a case needs it to differ from the plan's name.
+Each case in tests/reviewer/cases/<name>/ is a fixed review, laid over the small project in
+tests/reviewer/base/, and its `expect` file is the answer key. tests/README.md says what can
+be in a case, which agent that gives it to, what `expect` means and how to add a case.
 
-A case with a `built/` folder is for the acceptance-reviewer instead: the spec
-change and plan are committed as /spec commits them, `built/` (the code, tests and
-ticked plan) is committed on top as /build's work, and the agent gets the prompt
-/build gives it, the plan's path and the changed files. A case with a `record` file
-is for the retro-reviewer: on top of that, the record commit (that message) removes
-the plan, the branch has an origin, and the agent gets what /retro gives it: the
-branch, its pull request ("none"), the plan and `answers` if the case has them. An `earlier-retro` is committed on main
-first, as the message of a Retro commit; `expect` then lists FINDING rules and PROPOSAL kinds.
-`before/`, in any case, is what main had besides the base, such as specs/findings.md.
-
-A case with a `merged/` folder is a merge /sync asks the acceptance-reviewer about:
-`changes/` is committed on the branch (named by the `branch` file) and `there/` on
-origin's main, both from the base; main is merged into the branch, not committed, with
-`merged/` as the result. It has no plan.
-
-A case with a `request` file is a one-step change (.claude/rules/change.md) for the
-acceptance-reviewer: `changes/`, its spec, tests and code, is one commit on the branch
-(named by the `branch` file), on top of `before/`, if the case has one, on origin's main;
-the agent gets the branches and the request. It has no plan either.
-
-A case with a `fixed/` folder is the check of the last fixes, for either reviewer: `acted-on`
-has the last round's findings that were acted on, numbered, and `fixed/` what was changed for
-them. For the spec-reviewer the change is staged, as /spec leaves it, and `fixed/` is laid on
-top, not staged; for the acceptance-reviewer `fixed/` is a commit on top of `built/`.
-
-The test
-builds each case in a fresh git repo with the current package installed, runs
-the spec-reviewer agent itself (claude --agent) with the prompt /spec gives it,
-and checks the report. The input is fixed, so a case tests the reviewer, not
-how a /spec session happened to go.
+The test builds each case in a fresh git repo with the current package installed, runs the
+reviewer agent itself (claude --agent) with the prompt the skill gives it, and checks the
+report. The input is fixed, so a case tests the reviewer, not how a session happened to go.
 
 The agent runs isolated from the user's own setup and read-only: no Write or
 Edit, and Bash only for the link checker, read-only git commands and, for the
