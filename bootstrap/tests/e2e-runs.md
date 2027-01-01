@@ -15,11 +15,15 @@ result, what reading found and what was done about it.
 Remove a line once a run settles it, and say so in that run's entry. Paths no scenario reaches are in [e2e.md](e2e.md), under Not covered.
 
 **Problems seen, not fixed**
+- **`e2e.py` gives every session of a run the same temp folder,** so a later `/build` finds an earlier one's `record.txt` and overwrites it. Two told
+  the user so (`7be8ab5`). A fault of the test, not of the package: a folder for each step would end it.
+- **A plain-words change tried `gh issue list`** while looking for a recorded reason (`7be8ab5`, `one-step.3`, refused). Nothing tells it to; seen once.
+- **A hand-over that lists assumed choices without saying how to confirm them** (`shared-component.2` on `bc2ac2d` and `7be8ab5`).
 - **`check_specs.py` warns about plain words that are also glossary terms** ("letter case" for **Letter**), which costs small edits (`bc2ac2d`, `2d7fe21`).
 - **`one-step-clean` is blocked about 1 time in 10,** over accented letters, by the old and the new reviewer alike (`3655bdd`).
 
 **Not seen with a model yet**
-- The skills' `<request>` block (issue 12) with nothing typed, with an issue (`/spec #N`), and when `/sync` hands a new change to `/spec`.
+- The skills' `<request>` block (issue 12) with nothing typed, and when `/sync` hands a new change to `/spec`.
 - `/spec` with a BLOCKER left after two rounds: the commit says `(review open)`, and `/build` doesn't start on it. If the user accepts it, it is a line
   in `specs/findings.md`, and the review line calls it accepted.
 - A lesson that `/retro` writes in the constitution after the user's yes.
@@ -32,8 +36,7 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 - Without a remote: `/bootstrap`, `/spec` amending a plan, and a new capability's number (unit test only).
 - That the glossary rule is why a headless `/spec` leaves an entry alone (`glossary-meaning` passed, but gave another reason).
 
-**Needs a GitHub run, due before a release**
-- The last one was `cc59c5b`, before the changes from 2026-12-28 on.
+**Needs a GitHub run**
 - `/retro` passing the pull request's link on, in a full retro.
 
 **Needs a look by hand**
@@ -43,6 +46,20 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 - No probe checks late fees on the 1st to 3rd.
 
 ## Runs
+
+- **2026-12-31, `7be8ab5` on GitHub, full run** (the first on GitHub since `cc59c5b`; Opus 5.6): 31m, 78/79, 2 blocked calls, `probe.py` written
+  twice; folder `20261231-170907-e2e-7be8ab5`. All `.out` files, commit messages, pull requests, prompts to reviewers and their replies, the final specs
+  and code, and the plans of `fix-issues` read. 20 faults put into the final code by hand, all caught by its tests. Nothing in the package needs a fix.
+  - **Settled, pull requests after the changes from 2026-12-28 on:** ten opened by the sessions, all merged, each of the six from `/build` with the spec commit's
+    message and the record. No failed git write.
+  - **Settled, the `<request>` block with an issue:** `/spec #131` and `/spec #132` each read their one issue, took capability 001 (the second has no
+    prefix) and listed it under **Fixes findings**; `Closes` closed both. `/spec #131` ran `--index` although the prefix names the capability; harmless.
+  - **Blocked, both in `one-step.3`:** a `grep` pattern with backticks in double quotes, which the shell would have run as a command, so rightly refused; and
+    `gh issue list`, see Open points. The step still changed nothing, named the reason and who it protects, and asked.
+  - **Better, `shared-component.2`'s hand-over** (watched since `bc2ac2d`): it gives ids and says that merging confirms nothing, but not how to confirm.
+  - **Recurs, `one-step.1`:** nobody is told that a File Name may still be `new`. The user spoke only of Slugs.
+  - **Not shown:** a full retro, so nor the pull request's link in one: no review had a BLOCKER, and all six retros were short, rightly.
+  - **Cost:** 28.7 session minutes and 218k output tokens, against 28.8 and 215k on `cc59c5b`.
 
 - **2026-12-31, the request put in once, on `a0f581a`** (issue 12; `SCENARIOS=full-change` 12/12 and `SCENARIOS=no-remote` 17/17, local, 5 minutes
   each, no blocked call). All `.out` files, commands and prompts to reviewers read. Nothing to fix. Each skill had the request once and took the right
