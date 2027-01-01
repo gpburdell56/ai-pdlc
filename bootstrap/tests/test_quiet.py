@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import baseline  # noqa: E402
+import headless  # noqa: E402
 import quiet  # noqa: E402
 
 SCRIPTS = quiet.HERE.parent / ".apm" / "skills"
@@ -40,7 +40,7 @@ class Fixture(unittest.TestCase):
             with self.subTest(ref=ref):
                 quiet.git(self.repo, "checkout", "-q", "--detach", f"origin/{ref}")
                 try:
-                    r = subprocess.run(baseline.TESTS, cwd=self.repo, env=baseline.ENV, capture_output=True, text=True)
+                    r = subprocess.run(headless.TESTS, cwd=self.repo, env=headless.ENV, capture_output=True, text=True)
                     self.assertEqual(r.returncode, 0, r.stderr)
                     self.assertIn("0 error(s), 0 warning(s)", self.script("spec/scripts/check_specs.py"))
                 finally:

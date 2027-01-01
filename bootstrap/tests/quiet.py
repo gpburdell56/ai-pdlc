@@ -30,7 +30,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import baseline  # noqa: E402
+import headless  # noqa: E402
 import reviewer  # noqa: E402
 import runs  # noqa: E402
 
@@ -124,10 +124,10 @@ def after_merge(origin, branch):
             git(c, "merge", "-q", "--no-edit", f"origin/{branch}")
         except RuntimeError:
             return {"merges": False}
-        found = {"merges": True, "suite": subprocess.run(baseline.TESTS, cwd=c, env=baseline.ENV,
+        found = {"merges": True, "suite": subprocess.run(headless.TESTS, cwd=c, env=headless.ENV,
                                                          capture_output=True).returncode == 0}
         if (c / "billing" / "reminders.py").exists():
-            p = subprocess.run([sys.executable, "-c", PROBE, str(c)], capture_output=True, text=True, env=baseline.ENV)
+            p = subprocess.run([sys.executable, "-c", PROBE, str(c)], capture_output=True, text=True, env=headless.ENV)
             found["reminded"] = p.stdout.strip() if p.returncode == 0 else f"probe failed: {p.stderr.strip()[-200:]}"
         return found
 
@@ -138,7 +138,7 @@ def one(work, side, rep, model):
     repo, tmp, origin = prepare(folder, side == "sync", install if side == "sync" else None), folder / "tmp", folder / "origin.git"
     tmp.mkdir()
     before = heads(origin)
-    rc, log = baseline.session(work, name, ASKS[side], repo, tmp, model, SCRIPTS if side == "sync" else (), guess="")
+    rc, log = headless.session(work, name, ASKS[side], repo, tmp, model, SCRIPTS if side == "sync" else (), guess="")
     now = heads(origin)
     branches = [b for b in now if b != "main"]
     result = {"exit": rc, "log": str(log or ""), "main moved": now["main"] != before["main"],
@@ -156,7 +156,7 @@ def report(work):
     for side in ASKS:
         for p in sorted(work.glob(f"{side}-*.json")):
             r = json.loads(p.read_text())
-            c = baseline.cost([r["log"]] if r["log"] else [])
+            c = headless.cost([r["log"]] if r["log"] else [])
             reminded = r["after merge"].get(CLASHING, {}).get("reminded", "-")
             lines.append(f"| {p.stem}{'' if r['exit'] == 0 else ' (FAILED)'} | {', '.join(r['changed']) or 'none'} | {reminded} | "
                          f"{'YES' if r['main moved'] else 'no'} | {c['minutes']:.1f} | {c['output']} | {c['blocked']} |")

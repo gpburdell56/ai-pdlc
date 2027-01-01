@@ -5,18 +5,16 @@ How this folder is organised, how to read a result and how to add a reviewer cas
 
 ## The tests
 
-Run them from the repo's root, as `bootstrap/tests/<script>`. All but the first run headless Claude, which costs tokens. Each script's docstring has its options.
+Run them from the repo's root, as `python3 bootstrap/tests/<script>`. All but the first run headless Claude, which costs tokens. Each script's docstring has its options.
 
 | Script | The question it answers | How long |
 |---|---|---|
 | `checks.py` | Do the files agree with each other, do the unit tests pass, and does the package install? | half a minute, no Claude |
 | `reviewer.py` | Do the reviewer agents find the fault planted in a fixed case, and raise no false alarm? | about 3 minutes for all cases |
 | `e2e.py` | Do the skills get through whole changes, from request to merge? | 25 minutes; 6 for `shared-component` alone |
-| `baseline.py run` | Is the process worth its cost, next to plain Claude? | 3 minutes |
 | `later.py run` | Does a reason given today still protect the project in a later change? | most of an hour |
 | `quiet.py run` | Does `/sync` find a clash that no file, test or script points at? | 1 to 2 minutes |
 | `left_open.py run` | Does `/sync` merge what only leaves something open, and stop where the two can't both hold? | a few minutes |
-| `replay.py run` | Does plain Claude find in saved logs what the retros found in the package? | 2 to 4 minutes |
 
 Most of them are a set of files with one name. For `quiet.py`:
 
@@ -29,23 +27,21 @@ The input of `e2e.py` is `scenarios/`, one file for each scenario, and that of `
 
 ### What they need besides this repo
 
-`checks.py`, `reviewer.py`, `later.py`, `quiet.py` and `left_open.py` have all their input here. The others don't:
+`checks.py`, `reviewer.py`, `later.py`, `quiet.py` and `left_open.py` have all their input here. `e2e.py` doesn't:
 
-- **`e2e.py`** starts from the sample project in the test repo [gpburdell56/pdlc-e2e-test](https://github.com/gpburdell56/pdlc-e2e-test), which is public.
-  A local run copies that repo with `gh` the first time, to `.ai-pdlc/e2e-remote.git`, and from then on uses only the copy. The copy also keeps the state each
+- **A local run** starts from the sample project in the test repo [gpburdell56/pdlc-e2e-test](https://github.com/gpburdell56/pdlc-e2e-test), which is public.
+  It copies that repo with `gh` the first time, to `.ai-pdlc/e2e-remote.git`, and from then on uses only the copy. The copy also keeps the state each
   scenario ended in, as a tag, which is what a run of some scenarios starts from.
-- **`e2e.py --github`** works in the test repo itself: it pushes, opens pull requests and files issues there, and `--reset` wipes it first. That needs write access;
+- **With `--github`** it works in the test repo itself: it pushes, opens pull requests and files issues there, and `--reset` wipes it first. That needs write access;
   `E2E_REPO` names another repo.
-- **`baseline.py`** uses the same copy, and the saved end-to-end runs it compares with.
-- **`replay.py`** reads saved end-to-end runs in `.ai-pdlc/runs/`.
 
 ## What a result means
 
 The tests differ in how much a good result proves:
 
 - **`reviewer.py`** compares the rule names in the report with the case's `expect` (below). It doesn't see whether the reviewer found the right fault under that rule.
-- **`e2e.py`** checks that the process was followed: a plan was committed, a review ran, a record was written. It doesn't judge the code or the specs.
-- **`baseline.py`** calls the finished code, and judges only what the request asked for in words.
+- **`e2e.py`** checks that the process was followed: a plan was committed, a review ran, a record was written. In five scenarios its check `request-met` also calls
+  the finished code, and judges only what the requests asked for in words. Nothing judges the specs.
 - **The others** check with a script what can be checked, and leave the rest to a person. What a result would mean is in the test's `.md` file.
 
 So read the reports and outputs too, also when every check is `ok`.
@@ -103,16 +99,17 @@ Any case can also have:
 2. **Copy the case that is most like it** and plant one fault. Leave the rest right, or the reviewer finds something you didn't mean.
 3. **Write `expect` before the first run.** Name as few rules after a `+` as you can, and add `-suite` if the tests pass.
 4. **Have a case where nothing is wrong** for each new kind, with only `-` lines, so that false alarms count too.
-5. **Run it alone,** `bootstrap/tests/reviewer.py --only <case>`, and read the report: is it your fault that it found? Run it two or three times before you trust it.
+5. **Run it alone,** `python3 bootstrap/tests/reviewer.py --only <case>`, and read the report: is it your fault that it found? Run it two or three times before you trust it.
 6. **When the report disagrees with the key,** check the case first. Change the key only if reading shows that it is wrong, and say so in `e2e-runs.md`.
 
 ## The other files
 
 - **`runs.py`** makes the run folders and saves the session logs. **`session_stats.py`** reads a session log. **`logs.py`** sums up a run's logs, and
   `logs.py timing FOLDER` shows where the time went. `events.md` lists the events that they record.
-- **`scenarios.py`** reads and checks the scenario files, and **`baseline_probe.py`** is what `baseline.py` runs on the finished code.
+- **`scenarios.py`** reads and checks the scenario files, and **`e2e_probe.py`** is what the check `request-met` runs on the
+  finished code.
 - **`test_check_specs.py`**, **`test_open_branches.py`** and **`test_permissions.py`** test the scripts that the package ships, **`test_skills.py`** the text of its
   skills, and **`test_logs_report.py`** the report part of `logs.py`.
-- **`retro-history.md`** has what the retros found in the package up to 2026-12-22.
+- **`headless.py`** has what `later.py`, `quiet.py` and `left_open.py` share: one session, its cost, and each side's tests on the other side's code.
 
 `checks.py` fails when a file here, or a file in a reviewer case, isn't explained on this page.

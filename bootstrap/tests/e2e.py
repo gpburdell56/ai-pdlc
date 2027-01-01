@@ -64,6 +64,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PKG = HERE.parent
 sys.path.insert(0, str(HERE))
+import e2e_probe  # noqa: E402
 import logs  # noqa: E402
 import runs  # noqa: E402
 import scenarios  # noqa: E402
@@ -1000,6 +1001,21 @@ def check_choice_marked(r, s):
     """The scenario left main a decision marked as one nobody confirmed, new or changed."""
     added = git("diff", r.before(s, "head"), "HEAD", "--", "specs/*/*.md")
     return re.search(r"^\+- \*\*D\d+\b.*\*\*Assumed", added, re.M) is not None
+
+
+def check_request_met(r, s):
+    """The code on main does what this scenario's request asks for in words, and still what the earlier ones did."""
+    names = e2e_probe.lineage(s, scenarios.load())
+    out = subprocess.run([sys.executable, "-B", str(HERE / "e2e_probe.py"), ",".join(names)], capture_output=True, text=True,
+                         timeout=60)
+    if out.returncode:
+        r.say(f"   request-met: the code can't be probed: {out.stderr.strip()[-200:]}")
+        return False
+    rows = json.loads(out.stdout)
+    for scenario, probe, passed, detail in rows:
+        if not passed:
+            r.say(f"   request-met: {probe} ({scenario}): {detail}")
+    return bool(rows) and all(passed for _, _, passed, _ in rows)
 
 
 def check_tests_pass(r, s):

@@ -126,6 +126,7 @@ the rest it lists under `checks`. Each runs right after its scenario and prints 
 | `numbers-unique` | No two capability folders share a number. | Two sessions that start together both take the next free number, and git merges the two folders without a conflict. |
 | `specs-valid` | `check_specs.py` finds no error in the specs on main after the last merge. | Specs that were each valid on their own branch can contradict each other once merged. |
 | `glossary` | The glossary has more than two entries. | `/spec` records the domain's terms as it meets them. |
+| `request-met` | The code on main does what the scenario's request asks for in words, and still what the earlier scenarios' requests asked; `e2e_probe.py` calls it. | The specs and tests are the session's own, so they can't show that it built the wrong thing. |
 | `tests-pass` | The sample project's tests pass at the end of the run (printed as `run: tests-pass`), and at the end of a scenario that lists it. | /build must leave the suite green. |
 
 The incident report (`logs.py incidents`) adds these, and counts them with

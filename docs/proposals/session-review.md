@@ -18,7 +18,7 @@ written for a step that should have had one. The user picks what to send; only t
 ## Why
 
 - `/retro` improves the package only after `/build`, and one-step changes, now the default, have no retro.
-- Replays of saved logs (`bootstrap/tests/replay.md`, results in `bootstrap/tests/e2e-runs.md`): half of the known faults on
+- Replays of saved logs (`bootstrap/tests/replay.md` at `ed4935b`, results in `bootstrap/tests/e2e-runs.md`): half of the known faults on
   two-step runs, where retros named more, but also faults no retro had named; 4 of 6 on one-step changes, both heavy ones
   among them. One session each, on our own test runs.
 
@@ -29,7 +29,7 @@ written for a step that should have had one. The user picks what to send; only t
 - **It judges bootstrap,** so it shouldn't ship, change or be removed with it.
 - **It reads private text.** Someone should choose to install that, not get it with a spec workflow.
 - **Cost:** a second package to version, test and release, and a log reader of its own. `bootstrap/tests/session_stats.py`, which
-  left the package with that part, and the rendering in `bootstrap/tests/replay.py` are its start.
+  left the package with that part, and the rendering in `bootstrap/tests/replay.py` (at `ed4935b`) are its start.
 - **The link between them** is one line in bootstrap's README that suggests it.
 
 ## What it must handle

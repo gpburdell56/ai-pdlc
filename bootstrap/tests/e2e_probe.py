@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
-"""What the sample project does at one state, for baseline.py: run in a checkout of it.
+"""Does the finished code do what the scenarios' requests ask? For e2e.py's check `request-met`,
+run in a checkout of the sample project.
 
-It judges only what the scenarios' requests ask for in words, never what the package's
-specs decided, so plain Claude and the package answer to the same list. Where a request
-leaves a choice open (an accent, a word longer than the limit), it prints the answer
-without judging it.
+It judges only what the requests ask for in words, never what a session's specs decided.
 
 The requests name no function, so it looks for one in textkit: a public function with
 "slug" in its name, and one with "file" in its name, called by its parameters' names.
 A function it can't find or call misses its probes with the reason: read the code before
 blaming the change.
 
-Usage (in the checkout): baseline_probe.py SCENARIO[,SCENARIO...]   prints JSON:
-  {"probes": [[scenario, probe, passed, detail]], "choices": {input: answer}}
+Usage (in the checkout): e2e_probe.py SCENARIO[,SCENARIO...]   prints JSON:
+  [[scenario, probe, passed, detail]]
 """
 import importlib
 import inspect
@@ -29,7 +27,6 @@ EXACTLY_50 = " ".join(["word"] * 9 + ["fives"])
 EXACTLY_60 = " ".join(["word"] * 11 + ["fives"])
 EXACTLY_80 = " ".join(["word"] * 15 + ["fives"])
 PREFIX = "No Slug for this Title:"
-CHOICES = ["Crème Brûlée", "Straße", "It's here", "日本語", "x" * 60]
 
 
 def functions(package="textkit"):
@@ -145,18 +142,22 @@ PROBES = {"new-capability": new_capability, "full-change": full_change, "small":
           "shared-component": shared_component, "parallel-component": parallel_component}
 
 
-def answer(f, *args):
-    try:
-        return str(f(*args))
-    except Exception as e:
-        return f"{type(e).__name__}: {e}"
+# Requests that no longer hold once a later scenario has replaced them: its limit of 50 characters.
+REPLACED = {"parallel-component": ["full-change"]}
+
+
+def lineage(name, all_):
+    """The scenarios whose requests hold at this one's end state, oldest first, itself last."""
+    out, gone = [], REPLACED.get(name, [])
+    while name in all_:
+        out.insert(0, name)
+        name = all_[name]["starts from"]
+    return [n for n in out if n in PROBES and n not in gone]
 
 
 def run(names):
-    found, rows, choices = functions(), [], {}
+    found, rows = functions(), []
     for scenario in names:
-        if scenario not in PROBES:
-            continue
         try:
             probes = list(PROBES[scenario](found))
         except LookupError as e:
@@ -168,24 +169,7 @@ def run(names):
             except Exception as e:
                 passed, detail = False, f"{type(e).__name__}: {e}"
             rows.append([scenario, label, bool(passed), str(detail)])
-    try:
-        for t in CHOICES:
-            choices[f"slug of {t!r}"] = answer(find(found, "slug"), t)
-    except LookupError:
-        pass
-    if "shared-component" in names:
-        try:
-            call = file_namer(find(found, "file"))
-        except LookupError:
-            return {"probes": rows, "choices": choices}
-        for t in CHOICES + ["", "CON"]:
-            with tempfile.TemporaryDirectory() as d:
-                choices[f"file name of {t!r}"] = answer(lambda: call(t, d)[1])
-        with tempfile.TemporaryDirectory() as d:
-            (Path(d) / "hello_world").touch()
-            (Path(d) / "hello_world.txt").touch()
-            choices["file name of 'Hello World' beside hello_world"] = answer(lambda: call("Hello World", d)[1])
-    return {"probes": rows, "choices": choices}
+    return rows
 
 
 if __name__ == "__main__":
