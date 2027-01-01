@@ -24,17 +24,17 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 
 
 **Not seen with a model yet**
+- The check of the last fixes in a whole `/spec` or `/build`, above all a fix it finds wrong. The reviewer cases test only the agents.
 - The skills' `<request>` block (issue 12) with nothing typed, and when `/sync` hands a new change to `/spec`.
 - `/spec` with a BLOCKER left after two rounds: the commit says `(review open)`, and `/build` doesn't start on it. If the user accepts it, it is a line
   in `specs/findings.md`, and the review line calls it accepted.
-- A lesson that `/retro` writes in the constitution after the user's yes.
 - A listed problem under a plan's **Fixes findings**, word for word, and `/build` deleting its line. Only a GitHub issue has been there.
 - A review suggestion left open, with its reason in the record.
 - A one-step change that fixes what it made wrong before the review finds it (`c28a80a`: the reviewer found it).
 - "Confirm D4" as a request.
-- `/sync`, since its text was cut: a change made again on a new branch, and a BLOCKER in the merge's review.
-- `/sync` leaving something open (issue 20) on a planned branch, in a merge with git conflicts, and with no branch named.
-- A goal with a filled-in **Without it** line, an older spec losing its Implementation section, and another file in `specs/` with its Summary line.
+- `/sync`, since its text was cut: a change made again on a new branch.
+- `/sync` leaving something open (issue 20) on a planned branch, and with no branch named.
+- An older spec losing its Implementation section, and another file in `specs/` with its Summary line.
 - Without a remote: `/bootstrap`, `/spec` amending a plan, and a new capability's number (unit test only).
 - That the glossary rule is why a headless `/spec` leaves an entry alone (`glossary-meaning` passed, but gave another reason).
 

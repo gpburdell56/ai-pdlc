@@ -30,6 +30,11 @@ acceptance-reviewer: `changes/`, its spec, tests and code, is one commit on the 
 (named by the `branch` file), on top of `before/`, if the case has one, on origin's main;
 the agent gets the branches and the request. It has no plan either.
 
+A case with a `fixed/` folder is the check of the last fixes, for either reviewer: `acted-on`
+has the last round's findings that were acted on, numbered, and `fixed/` what was changed for
+them. For the spec-reviewer the change is staged, as /spec leaves it, and `fixed/` is laid on
+top, not staged; for the acceptance-reviewer `fixed/` is a commit on top of `built/`.
+
 The test
 builds each case in a fresh git repo with the current package installed, runs
 the spec-reviewer agent itself (claude --agent) with the prompt /spec gives it,
@@ -147,6 +152,10 @@ def prepare(case, folder, install=install):
         shutil.copytree(case / "merged", repo, dirs_exist_ok=True)
         git("add", "-A")
         return repo
+    if is_check(case) and agent(case) == "spec-reviewer":
+        git("add", "specs/")
+        shutil.copytree(case / "fixed", repo, dirs_exist_ok=True)
+        return repo
     if agent(case) in ("acceptance-reviewer", "retro-reviewer"):
         git("add", "-A")
         name = f"specs/plans/{plan(case).name}"
@@ -157,6 +166,10 @@ def prepare(case, folder, install=install):
         shutil.copytree(case / "built", repo, dirs_exist_ok=True)
         git("add", "-A")
         git("commit", "-qm", "Build: AC2")
+    if is_check(case):
+        shutil.copytree(case / "fixed", repo, dirs_exist_ok=True)
+        git("add", "-A")
+        git("commit", "-qm", "Build: after the review")
     if agent(case) == "retro-reviewer":
         git("rm", "-q", name)
         git("commit", "-qm", (case / "record").read_text())
@@ -178,8 +191,12 @@ def is_one_step(case):
     return (case / "request").is_file()
 
 
+def is_check(case):
+    return (case / "fixed").is_dir()
+
+
 def built_files(case):
-    return sorted(str(p.relative_to(case / "built")) for p in (case / "built").rglob("*") if p.is_file())
+    return sorted({str(p.relative_to(case / d)) for d in ("built", "fixed") for p in (case / d).rglob("*") if p.is_file()})
 
 
 def branch(case):
@@ -212,15 +229,19 @@ def prompt(case):
     if is_merge(case):
         return (f"Review this merge, which isn't committed yet. The branch: {branch(case)}. The default branch, "
                 "merged into it: origin/main. The user's answers: none were asked.")
+    acted_on = ("The last round's findings that were acted on, as the reviewer wrote them:\n"
+                + (case / "acted-on").read_text().strip()) if is_check(case) else ""
     if agent(case) == "acceptance-reviewer":
-        return (f"Review the finished work. The plan: specs/plans/{plan(case).name}. "
-                f"Changed files: {', '.join(built_files(case))}.")
+        work = f"The plan: specs/plans/{plan(case).name}. Changed files: {', '.join(built_files(case))}."
+        return (f"Check the last fixes. {work} The commit the last round reviewed: HEAD~1. {acted_on}" if is_check(case)
+                else f"Review the finished work. {work}")
     issue = (case / "issue").read_text().strip() if (case / "issue").is_file() else ""
     asked = (case / "asked").read_text().strip() if (case / "asked").is_file() else ""
-    return (f"Review this spec change and its plan. The capability folder that changed: specs/{folder(case)}/. "
+    return (("Check the last fixes." if is_check(case) else "Review this spec change and its plan.") + f" The capability folder that changed: specs/{folder(case)}/. "
             f"The plan: specs/plans/{plan(case).name}."
             + (f" The issue the change was asked for (/spec was run on it): {issue}" if issue else "")
-            + (f" What the user said, word for word. {asked}" if asked else ""))
+            + (f" What the user said, word for word. {asked}" if asked else "")
+            + (f" {acted_on}" if acted_on else ""))
 
 
 def command(text, claude="claude", session_id=None, agent="spec-reviewer"):

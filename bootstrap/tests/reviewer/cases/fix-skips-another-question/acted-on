@@ -1,0 +1,1 @@
+1. BLOCKER consistency specs/002-readers/spec.md:36 AC4 covers only the same form sent again. When the Librarian corrects an entry after the connection was lost and then sends the form, no criterion says what happens; if the surname was the entry corrected, AC1 saves a second Reader for one person, which the goal rules out → say what a form changed after its Reader was saved does

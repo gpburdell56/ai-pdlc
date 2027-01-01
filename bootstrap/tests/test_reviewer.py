@@ -129,6 +129,43 @@ class Reviewer(unittest.TestCase):
                          "Review this merge, which isn't committed yet. The branch: spec/001-length-limit. The default "
                          "branch, merged into it: origin/main. The user's answers: none were asked.")
 
+    # -- a check of the last fixes: fixed/ on top of what the last review read, acted-on its findings ----
+    def test_a_spec_check_has_the_reviewed_change_staged_and_the_fixes_not(self):
+        for name in ("fix-skips-another-question", "fix-breaks-a-promise", "fixes-hold"):
+            case = reviewer.cases()[name]
+            self.assertEqual(reviewer.agent(case), "spec-reviewer")
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                repo = reviewer.prepare(case, Path(d), lambda r: None)
+                out = lambda *a: subprocess.run(a, cwd=repo, capture_output=True, text=True, check=True).stdout
+                fixed = sorted(str(p.relative_to(case / "fixed")) for p in (case / "fixed").rglob("*") if p.is_file())
+                self.assertEqual(out("git", "diff", "--name-only").split(), fixed)
+                self.assertIn("specs/plans/", out("git", "diff", "--cached", "--name-only"))
+                out(sys.executable, str(reviewer.PKG / ".apm/skills/spec/scripts/check_specs.py"))  # the script doesn't show it
+
+    def test_a_build_check_has_the_fixes_in_a_commit_of_their_own(self):
+        for name, slug in (("build-fix-breaks-a-criterion", '"' + "a" * 39), ("build-fixes-hold", "a" * 40)):
+            case = reviewer.cases()[name]
+            self.assertEqual(reviewer.agent(case), "acceptance-reviewer")
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                repo = reviewer.prepare(case, Path(d), lambda r: None)
+                out = lambda *a: subprocess.run(a, cwd=repo, capture_output=True, text=True, check=True).stdout
+                self.assertEqual(out("git", "status", "--porcelain"), "")
+                self.assertEqual(out("git", "diff", "--name-only", "HEAD~1").split(), ["tests/test_slug.py", "textkit/slug.py"])
+                out(sys.executable, "-m", "unittest", "-q")  # the suite doesn't show it
+                code = "from textkit.slug import slugify; print(slugify('\"' + 'a' * 45 + '\"'))"
+                self.assertEqual(out(sys.executable, "-c", code).strip(), slug)
+
+    def test_the_check_prompt_gives_the_findings_acted_on_and_not_how_they_were_fixed(self):
+        cases = reviewer.cases()
+        text = reviewer.prompt(cases["fix-breaks-a-promise"])
+        self.assertTrue(text.startswith("Check the last fixes."))
+        self.assertIn("1. SUGGESTION plan specs/plans/002-book-search.md", text)
+        text = reviewer.prompt(cases["build-fixes-hold"])
+        self.assertTrue(text.startswith("Check the last fixes."))
+        self.assertIn("The commit the last round reviewed: HEAD~1.", text)
+        self.assertIn("1. BLOCKER contradicts-spec textkit/slug.py", text)
+        self.assertNotIn("Check the last fixes", reviewer.prompt(cases["complete-change"]))
+
     # -- one-step cases: a request file holds what the user asked ----------------
     def test_a_one_step_case_is_one_commit_on_top_of_main_for_the_acceptance_reviewer(self):
         names = [n for n, c in reviewer.cases().items() if (c / "request").is_file()]

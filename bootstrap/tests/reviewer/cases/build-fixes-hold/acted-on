@@ -1,0 +1,2 @@
+1. BLOCKER contradicts-spec textkit/slug.py:13 a first word of more than 40 letters breaks out of the loop at once, so the Slug is empty; AC4 wants the first 40 characters of that word → cut the first word when it is too long
+2. BLOCKER proof tests/test_slug.py:20 the AC4 test only checks that the Slug has at most 40 characters, which an empty Slug passes → compare with the 40 characters AC4 gives

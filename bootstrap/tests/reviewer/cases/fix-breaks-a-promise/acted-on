@@ -1,0 +1,1 @@
+1. SUGGESTION plan specs/plans/002-book-search.md:25 the plan doesn't say when a text is compared with the ISBN, nor that the hyphens also come out of the text; a text that is only a hyphen would match every Book → say when the ISBN is compared, and with what

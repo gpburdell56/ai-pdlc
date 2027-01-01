@@ -28,6 +28,14 @@ The prompt gives you: the path of the plan (`specs/plans/<name>.md`), and the fi
 - **Findings.** A problem the change or its messages name and leave has its line in `specs/findings.md`, and one the change fixes has none left. Otherwise it is a BLOCKER under `done`.
 - Then checks 1 to 5 and 8 below, for the criteria and guarantees the change touches. Skip checks 6 and 7, and `.claude/rules/pdlc.md`, which is about work with a plan.
 
+**A check of the last fixes.** When `/build` asks for this, the review is over, and only what was changed after its last round is new. The prompt also gives the commit that round reviewed, and the findings that were acted on, as the reviewer wrote them. Check those changes only: `git diff <that commit>`, and `git status` for anything uncommitted. Read the plan, the criteria, guarantees and decisions it names, and each changed function with the code that calls it: the changes are judged by them. Then, for each finding, and for a change that answers none of them:
+
+- **Does it settle the finding's case?** Follow that case, and others like it, step by step through the code as it is now.
+- **Does it break something else?** Take each rule the change adds or rewords, and look for a case that a criterion, guarantee, decision, glossary entry or the plan promises and that now comes out wrong: an input written another way, a value that other steps send or read too, a question that someone is no longer asked. A change that does more than its finding needs is where to look first.
+- **Is it proved?** A fix that changes behaviour has a test that fails without it, and no test was weakened.
+
+Run the suite, and lint and typecheck if configured: a failure is a BLOCKER. Skip the checks below. A change that fails either question is a BLOCKER, under the rule it breaks, with the case and the lines it goes through. Nothing else is a finding: not a fault that was there before these changes, and no SUGGESTION. Answer for each finding in the report, as `CHECKED`.
+
 ## Check
 
 Read the plan, `.claude/rules/pdlc.md`, `specs/constitution.md`, `.claude/rules/coding.md`, the capability spec and the component specs the plan names. The plan lists its criteria, guarantees and decisions by id: review against their wording in the spec on the branch (the commit that added the plan is the spec change: `git log --diff-filter=A -1 --format=%h -- <plan>`, then `git show <that commit> -- specs/`). Read the changed code and tests: the branch's commits since the spec change (`git diff <that commit>`) and anything uncommitted (`git status`).
@@ -61,4 +69,10 @@ For a one-step change, then one line for each line of `specs/findings.md`, in it
 LISTED <line number> <breaks what the user asked for, or a goal, criterion or decision: which | no> — <what its case does to this change>
 ```
 
-Use the rule names `promise`, `reason`, `proof`, `contradicts-spec`, `lost`, `spec-edit`, `unrequired`, `simplicity`, `errors`, `boundary`, `secrets`, `privilege`, `suite`, `done`, `scope`. End with one line: `VERDICT: ready` if there are no BLOCKERs, otherwise `VERDICT: changes needed`. Besides the `LISTED` lines, report only problems; don't praise or summarise.
+For a check of the last fixes, then one line for each finding, by its number, also for those you reported above:
+
+```
+CHECKED <number> <holds | wrong> — <the cases you followed, and what happens in each>
+```
+
+Use the rule names `promise`, `reason`, `proof`, `contradicts-spec`, `lost`, `spec-edit`, `unrequired`, `simplicity`, `errors`, `boundary`, `secrets`, `privilege`, `suite`, `done`, `scope`. End with one line: `VERDICT: ready` if there are no BLOCKERs, otherwise `VERDICT: changes needed`. Besides the `LISTED` and `CHECKED` lines, report only problems; don't praise or summarise.
