@@ -7,6 +7,9 @@ Summary: A Librarian registers a Reader at the desk, and sees the Readers who ma
 ## Goals
 - **Outcome:** a person is registered once, so their loans are in one place. **Without it:** the desk keeps paper cards, and a person with two cards has their loans on both. **Measured by:** not measured, because nobody counts double cards.
 
+## Non-goals
+- Correcting a saved Reader. The Librarian notes the mistake on the paper list, as they do for a Reader who moves.
+
 ## User journey
 1. **Librarian** fills in the form with a name, a birth date and an email address, sends it, and sees the saved Reader → AC1
 

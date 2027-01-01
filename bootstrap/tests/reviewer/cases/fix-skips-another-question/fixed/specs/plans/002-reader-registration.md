@@ -16,8 +16,7 @@ A Librarian registers a person once, so that the person's loans are in one place
 - **AC3 — another person** (added)
 - **AC4 — sent again** (added)
 - **AC5 — changed and sent again** (added)
-- **AC6 — change the saved one** (added)
-- **AC7 — register another person** (added)
+- **AC6 — changed for another person** (added)
 
 ## Decisions
 - **D1 — Surname and birth date decide who may be the same person** (added)
@@ -27,13 +26,13 @@ A Librarian registers a person once, so that the person's loans are in one place
 ## Where to work
 A new module, `textkit/readers.py`, keeps the Readers in a list in memory. `register(form)` takes a dict with `name`, `surname`, `birth_date`, `email` and `form_id`, and returns a dict with either `saved` (the Reader) or `ask` (the Readers to show).
 
-- **`form_id`** is made when the empty form is opened and stays the same while it is open. Each Reader keeps the `form_id` it was saved from, so a form sent again is found by it, before the surname and birth date are looked up.
+- **`form_id`** is made when the empty form is opened and stays the same until the Librarian answers that a form changed after its Reader was saved is for another person. Each Reader keeps the `form_id` it was saved from, so a form sent again is found by it, before the surname and birth date are looked up.
 - **`shown`** is the list of ids of the Readers the form has shown. "Another person" sends the form again with it. `register` asks about each Reader with the same surname and birth date whose id isn't in `shown`.
-- **A `form_id` that is already saved, with other entries,** returns `ask` with that Reader and `changed: True`. "Change that one" sends `change_saved=True`, and `register` writes the form's entries to that Reader. "Register another person" sends `register_anyway=True`: `register` then saves the form's Reader at once and asks nothing.
+- **A `form_id` that is already saved, with other entries,** returns `ask` with that Reader and a `new_form_id`. The form keeps its old `form_id` until the Librarian answers "another person"; sent without that answer, it is asked about again. "Another person" sends the form with the `new_form_id` as its `form_id` and `register_anyway=True`, and `register` saves its Reader without asking anything.
 
 | AC | Test location | Code |
 | --- | --- | --- |
-| AC1, AC2, AC3, AC4, AC5, AC6, AC7 | `tests/test_readers.py` | `textkit/readers.py` (`register`) |
+| AC1, AC2, AC3, AC4, AC5, AC6 | `tests/test_readers.py` | `textkit/readers.py` (`register`) |
 
 ## How to work
 - **Run the tests:** `python3 -m unittest`
@@ -44,8 +43,8 @@ A new module, `textkit/readers.py`, keeps the Readers in a list in memory. `regi
 - [ ] (AC1) Test that a form is saved and returned; then add `register`
 - [ ] (AC2, AC3) Test one and two Readers with the same surname and birth date, and "another person" with their ids in `shown`; then ask about those not in `shown`
 - [ ] (AC4) Test the same form sent twice: one Reader, and the same answer; then look up the `form_id` first
-- [ ] (AC5, AC6) Test a saved form sent again with another email address: nothing saved and the Reader shown; then with `change_saved`: one Reader, with the new address
-- [ ] (AC7) Test a saved form sent again with another name and `register_anyway`: two Readers
+- [ ] (AC5) Test a saved form sent again with another surname: nothing saved and the Reader shown, also when it is sent once more without an answer
+- [ ] (AC6) Test a saved form sent again with another name, then with `register_anyway`: two Readers
 
 ## Definition of done
 - [ ] Every task above is ticked

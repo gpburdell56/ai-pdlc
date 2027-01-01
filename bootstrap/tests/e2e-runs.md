@@ -49,6 +49,16 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 
 ## Runs
 
+- **2026-12-31, the check of the last fixes in `/spec` and `/build`** (reviewer cases only, Opus 5.6; folder
+  `20261231-233613-reviewer-last-fixes`). In a real project every review ended on round 2 with fixes nobody had seen, and two of them were wrong.
+  - **The agents find what they should:** a fix that skips another question 8 of 8, one that breaks a promise 2 of 2, built work whose fix breaks a
+    criterion 2 of 2. Built work with right fixes passes 2 of 2. All 28 other spec, build, merge and one-step cases: 28 of 28, one run each.
+  - **The case with right fixes in a spec, `fixes-hold`, was wrong twice, not the agent:** 0 of 2, then 0 of 3, each time for a hole that was really
+    there (a corrected surname that matches another Reader; a form sent again before the question is answered). Corrected: 3 of 3, no finding.
+  - **Settled in a real project, and taken off the list above:** a lesson written after the user's yes, a filled-in **Without it** line, `/sync` leaving
+    something open in a merge with git conflicts, and a BLOCKER in a merge's review.
+  - **Not run:** the check inside a whole `/spec` or `/build`, and the sentence that `/sync` changes nothing after its last round.
+
 - **2027-01-01, `c98298f`, `one-step-merge` and `no-remote` with requests that say the limits may differ** (Opus 5.6; local, side by side): 13/13, 3m, and
   17/17, 6m; 0 blocked calls. All `.out` files and /sync's records read; the limits tried on the merged code.
   - **Settled, the open point from `1a21a34`:** no session took its change back over D6, and both runs reached a merge with git conflicts.

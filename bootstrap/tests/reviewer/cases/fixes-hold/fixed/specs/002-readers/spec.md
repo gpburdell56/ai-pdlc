@@ -7,12 +7,15 @@ Summary: A Librarian registers a Reader at the desk, and sees the Readers who ma
 ## Goals
 - **Outcome:** a person is registered once, so their loans are in one place. **Without it:** the desk keeps paper cards, and a person with two cards has their loans on both. **Measured by:** not measured, because nobody counts double cards.
 
+## Non-goals
+- Correcting a saved Reader. The Librarian notes the mistake on the paper list, as they do for a Reader who moves.
+
 ## User journey
 1. **Librarian** fills in the form with a name, a birth date and an email address, sends it, and sees the saved Reader → AC1
 
 **Alternatives and failures**
 - A saved Reader has the same surname and birth date → AC2, AC3
-- The connection is lost and the Librarian sends the form again → AC4, or changes it first → AC5, AC6, AC7
+- The connection is lost and the Librarian sends the form again → AC4, or changes it first → AC5, AC6
 
 ## Requirements & acceptance criteria
 
@@ -39,19 +42,14 @@ Summary: A Librarian registers a Reader at the desk, and sees the Readers who ma
 ### AC5 — changed and sent again
 - **Given** a form whose Reader was saved, but whose answer was lost with the connection
 - **When** the Librarian changes an entry and sends the form again
-- **Then** nothing is saved, and the form shows the Reader saved the first time and asks whether to change that one or to register another person
+- **Then** nothing is saved, and the form shows the Reader saved the first time and asks whether the person is that one
 
-### AC6 — change the saved one
-- **Given** the form asks whether to change the Reader saved the first time
-- **When** the Librarian answers to change that one
-- **Then** that Reader has the form's entries, and no second Reader is saved
-
-### AC7 — register another person
-- **Given** the form asks whether to change the Reader saved the first time
-- **When** the Librarian answers to register another person
-- **Then** the form is handled as a first one: the form's Reader is saved (AC1), unless there are Readers who may be the same person and whom the Librarian hasn't been shown (AC2)
+### AC6 — changed for another person
+- **Given** the form asks whether the person is the Reader saved the first time
+- **When** the Librarian answers that it is another person
+- **Then** the form is handled as a first one: its Reader is saved, unless there are Readers who may be the same person and whom the Librarian hasn't been shown for this form (AC2)
 
 ## Decisions
 - **D1 — Surname and birth date decide who may be the same person.** Chosen over the email address, because families share one.
 - **D2 — The Librarian is asked, and nothing is refused.** Two people can have one surname and birth date, and only the Librarian can ask the person at the desk.
-- **D3 — A form changed after its Reader was saved is a question.** Chosen over changing the saved Reader at once, because the next person at the desk may have been typed into the same form.
+- **D3 — A form changed after its Reader was saved is a question.** Chosen over saving it as a new Reader, because the change may be a correction, and over ignoring it, because the next person at the desk may have been typed into the same form.
