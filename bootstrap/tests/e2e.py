@@ -25,13 +25,13 @@ Usage: tests/e2e.py [--github [--reset]] [--jobs N] [workdir]
             scenario it starts from. Local only; default 2 (1 runs every scenario in
             one clone, in file order).
 Env:  E2E_REPO     GitHub repo to use (default gpburdell56/pdlc-e2e-test). Its name
-                   must contain "e2e"; it must have an e2e-baseline tag pointing at a
-                   commit with only the sample project.
+                   must contain "e2e". It may be empty: a run from the start force-pushes
+                   the sample project in tests/e2e/sample/ as its main.
       E2E_REMOTE   local (default) or github.
       E2E_STORE    local runs: the bare repo each run copies its remote from and
                    pushes the e2e-after-* tag of each scenario whose checks all passed
                    to, so a bad run keeps the last good state (default .ai-pdlc/e2e-remote.git at
-                   the repo root; cloned from E2E_REPO with gh the first time).
+                   the repo root; made from tests/e2e/sample/ the first time).
       E2E_HISTORY  file the run appends one line to: date, commit, scenarios,
                    minutes, checks passed, blocked calls, on-the-fly scripts and each
                    step's minutes (default tests/e2e-history.tsv in the package).
@@ -102,6 +102,26 @@ def git(*args, **kw):
     return sh("git", *args, **kw)
 
 
+SAMPLE = HERE / "e2e" / "sample"  # the project every run from the start begins with
+
+
+def sample_repo(folder, to, message, change=None):
+    """The sample project in a folder as a bare repo: one commit on main, tagged e2e-baseline.
+    change, if given, gets the copy before it is committed."""
+    with tempfile.TemporaryDirectory() as d:
+        top = Path(d) / "sample"
+        shutil.copytree(folder, top, ignore=shutil.ignore_patterns("__pycache__"))
+        if change:
+            change(top)
+        git("init", "-q", "-b", "main", cwd=top, check=True)
+        git("config", "user.email", "e2e@example.com", cwd=top)
+        git("config", "user.name", "e2e", cwd=top)
+        git("add", "-A", cwd=top, check=True)
+        git("commit", "-qm", message, cwd=top, check=True)
+        git("tag", "e2e-baseline", cwd=top, check=True)
+        git("clone", "-q", "--bare", str(top), str(to), check=True)
+
+
 class Run:
     def __init__(self, a):
         self.remote, self.repo, self.reset, self.jobs = a.remote, a.repo, a.reset, a.jobs
@@ -123,6 +143,7 @@ class Run:
         self.tmp = self.clone.parent / "tmp"
         self.clones = [self.clone]  # one per session of a side-by-side group, made when first needed
         self.conflicts = []  # the built branches the script couldn't merge after the last group
+        self.sample = SAMPLE  # None: the store's own e2e-baseline, as tests/later.py needs
         self.model, self.tools = None, []  # Claude Code's own default, and no more tools; tests/later.py sets both
         self.branches = {}  # {"branch N": the branch step N of the current scenario left its clone on}
 
@@ -164,13 +185,11 @@ class Run:
             self.say(f"== preparing {self.clone}", log=False)
             sh("gh", "repo", "clone", self.repo, str(self.clone), "--", "-q", check=True)
         else:
-            # The store keeps the baseline and the e2e-after-* tags between local runs;
-            # each run works on its own bare copy, so it needs no reset and runs don't collide.
+            # The store keeps the e2e-after-* tags between local runs; each run works
+            # on its own bare copy, so it needs no reset and runs don't collide.
             if not self.store.is_dir():
-                if not shutil.which("gh"):
-                    sys.exit(f"needs gh once, to copy {self.repo} into {self.store}")
                 self.store.parent.mkdir(parents=True, exist_ok=True)
-                sh("gh", "repo", "clone", self.repo, str(self.store), "--", "--bare", "-q", check=True)
+                sample_repo(SAMPLE, self.store, "Sample project")
             self.say(f"== preparing {self.clone} (remote: {self.origin}, local)", log=False)
             git("clone", "-q", "--bare", str(self.source()), str(self.origin), check=True)
             (self.work / "origin.txt").write_text(str(self.origin))  # a lane that forks from this one copies it
@@ -178,8 +197,11 @@ class Run:
         os.chdir(self.clone)
         base = f"e2e-after-{start}" if self.partial else "e2e-baseline"
         git("fetch", "-q", "--tags", "origin")
+        if not self.partial and self.sample:
+            self.fetch_sample()
         if not ok("git", "rev-parse", "-q", "--verify", f"refs/tags/{base}"):
-            sys.exit(f"no tag {base} in {self.repo}; run the scenario {start} first")
+            where = self.repo if self.remote == "github" else self.source()
+            sys.exit(f"no tag {base} in {where}; run the scenario {start} first, or a full run, which leaves every tag")
         git("-c", "advice.detachedHead=false", "checkout", "-q", base, check=True)
         git("checkout", "-q", "-B", "main", check=True)
         self.hide_tags()
@@ -226,6 +248,13 @@ class Run:
         git("commit", "-qm", f"Install bootstrap package from {base}")
         git("push", "-q", "--force", "origin", "main", check=True)
         self.brief()
+
+    def fetch_sample(self):
+        """The start state is always the sample in this folder, whatever the store or the GitHub repo
+        has from before. The run then force-pushes it as the remote's main."""
+        with tempfile.TemporaryDirectory() as d:
+            sample_repo(self.sample, Path(d) / "sample.git", "Sample project")
+            git("fetch", "-q", str(Path(d) / "sample.git"), "+refs/tags/e2e-baseline:refs/tags/e2e-baseline", check=True)
 
     def use_this_package(self):
         """Point the start state's apm files at this package. They name the package by its

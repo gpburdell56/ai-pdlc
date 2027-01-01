@@ -285,6 +285,44 @@ class Records(unittest.TestCase):
         self.assertFalse(e2e.check_no_leftovers(self.run_, "s"))
 
 
+class Sample(unittest.TestCase):
+    """A run from the start begins with the folder's sample project, whatever its remote has."""
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.tmp = Path(d.name)
+        self.addCleanup(os.chdir, os.getcwd())
+        self.r = object.__new__(e2e.Run)
+        self.r.sample = e2e.SAMPLE
+
+    def start(self, remote):
+        git(self.tmp, "clone", "-q", str(remote), "clone")
+        os.chdir(self.tmp / "clone")
+        self.r.fetch_sample()
+        git(Path.cwd(), "checkout", "-q", "-B", "main", "e2e-baseline")
+        git(Path.cwd(), "push", "-q", "--force", "origin", "main")
+        return git(self.tmp, "--git-dir", str(remote), "ls-tree", "-r", "--name-only", "main").split()
+
+    def files(self):
+        return sorted(str(p.relative_to(e2e.SAMPLE)) for p in e2e.SAMPLE.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+
+    def test_an_empty_remote_is_enough(self):
+        git(self.tmp, "init", "-q", "--bare", "-b", "main", "remote.git")
+        self.assertEqual(sorted(self.start(self.tmp / "remote.git")), self.files())
+
+    def test_an_older_start_state_in_the_remote_is_replaced(self):
+        old = self.tmp / "old"
+        old.mkdir()
+        (old / "old.txt").write_text("old")
+        e2e.sample_repo(old, self.tmp / "remote.git", "old")
+        self.assertEqual(sorted(self.start(self.tmp / "remote.git")), self.files())
+
+    def test_the_samples_own_tests_pass(self):
+        r = subprocess.run([sys.executable, "-B", "-m", "unittest", "-q"], cwd=e2e.SAMPLE, capture_output=True)
+        self.assertEqual(r.returncode, 0)
+
+
 class Tags(unittest.TestCase):
     """A scenario's tag goes to the lane's own remote; to the store only if its checks passed."""
 
