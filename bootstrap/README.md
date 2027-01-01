@@ -210,23 +210,11 @@ Git (2.38 or later for `/sync`), Claude Code and Python 3 for the scripts. Pull 
 
 ## Developing
 
-Run `apm run test` (or `tests/checks.py`) after every change. It checks the skills' frontmatter and links, the contracts between files (every constitution line, template section, script and `.claude/` path one file names exists), installs the package into a throwaway repo, confirms what gets deployed, and runs the scripts' unit tests (`python3 -m unittest discover -s tests -p 'test_*.py'`: the link checker, permissions and the test tools, among them `tests/logs.py`, which reads a run's session logs). It doesn't pin wording: how a skill behaves is tested by running it, below.
+Run `apm run test` (or `tests/checks.py`) after every change. It checks the skills' frontmatter and links, the contracts between files (every constitution line, template section, script and `.claude/` path one file names exists), installs the package into a throwaway repo, confirms what gets deployed, and runs the scripts' unit tests (`python3 -m unittest discover -s tests -p 'test_*.py'`: the link checker, permissions and the test tools, among them `tests/logs.py`, which reads a run's session logs). It doesn't pin wording.
 
-These slower tests run headless Claude:
-
-- `tests/reviewer.py`, after changing a reviewer agent or what it is given: runs the reviewer agents on fixed cases in `tests/reviewer/cases/` and checks which BLOCKERs they report: the spec-reviewer on a spec change and its plan over a small project, the acceptance-reviewer on finished work. Runs locally.
-- `tests/baseline.py run`, to see whether the process is worth its cost: gives plain Claude the e2e scenarios' requests without the package, then compares behaviour, tests, minutes and tokens with local e2e runs. Read it with `tests/baseline.md`.
-- `tests/later.py run`, to see whether a reason given in one change still protects the project in a later one, for plain Claude, plain Claude with a decisions file, the specs without the skills, one-step changes with the package, and its two-step route. Read it with `tests/later.md`.
-- `tests/quiet.py run`, to see whether `/sync` finds a clash that no file, test or script points at, next to plain Claude. Read it with `tests/quiet.md`.
-- `tests/left_open.py run`, after changing when `/sync` merges and when it stops: a gap that breaks nothing, which it should merge with a line in `specs/findings.md`, and a recorded reason the merge makes false, where it should stop. Read it with `tests/left-open.md`.
-- `tests/replay.py run`, to see whether plain Claude, reading the logs of saved e2e runs, finds what the retros found in the package. Read it with `tests/replay.md`.
-- `tests/e2e.py`, before a release (below).
-
-Each saves its session logs to a run folder in `.ai-pdlc/runs/` at the repo root.
+How a skill or an agent behaves is tested by running it with headless Claude. [`tests/README.md`](tests/README.md) lists those tests and explains how to read a result and add a reviewer case; [`.claude/rules/bootstrap.md`](../.claude/rules/bootstrap.md) says which one to run after which change.
 
 Before adding or changing an agent, read [`.claude/rules/package-agents.md`](../.claude/rules/package-agents.md): when a check deserves its own agent, and the conventions every agent follows.
-
-`apm run e2e-local` (`tests/e2e.py`) runs headless Claude through a chain of scenarios in `tests/scenarios/`: changes to one capability, a second capability that should share a component with the first, and changes asked for in plain words, on a local bare repo with no pull requests and no tracker, two lanes at once. Before tagging a release, run `apm run e2e` (`tests/e2e.py --github --reset`): the same scenarios against a throwaway GitHub repo (default `gpburdell56/pdlc-e2e-test`, override with `E2E_REPO`), with pull requests and GitHub Issues, deleting that repo's issues and force-pushing its `main` back to the `e2e-baseline` tag first. Only point it at a private test repo. The checks say the run finished, not that the skills behaved well: read the run with the questions in `tests/e2e.md` and add an entry to `tests/e2e-runs.md`.
 
 ## License
 

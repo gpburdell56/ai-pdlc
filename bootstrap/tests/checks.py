@@ -468,6 +468,20 @@ def harness():
     check("the harness's log reader has no gh patterns: it works with any tracker",
           not re.search(r"gh issue|gh pr create", text(tests / "logs.py")))
     check("the test harness has no shell scripts", not list(tests.glob("*.sh")))
+    # tests/README.md is the map of this folder: nothing in it is unexplained, and nothing it names is gone.
+    readme = lambda: set(re.findall(r"`([\w./-]+)[^`\n]*`", text(tests / "README.md")))
+    here = lambda: {p.name for p in tests.iterdir() if not p.name.startswith((".", "__")) and p.name != "README.md"}
+
+    def explained(name):
+        """Named there, or part of a named script's set: quiet.py has quiet.md, quiet/ and test_quiet.py."""
+        script = re.sub(r"\.\w+$", "", name).removeprefix("test_").replace("-", "_") + ".py"
+        return {name, name + "/", script} & readme()
+    check("tests/README.md explains every file and folder in tests/", lambda: all(explained(n) for n in here()))
+    check("every file of tests/ that tests/README.md names is there",
+          lambda: all((tests / n).exists() for n in readme() if re.fullmatch(r"[\w-]+\.(py|md|tsv)", n)))
+    check("tests/README.md explains every file a reviewer case can have",
+          lambda: all({p.name, p.name + "/"} & readme() for c in (tests / "reviewer" / "cases").iterdir() if c.is_dir()
+                      for p in c.iterdir() if not p.name.startswith(".")))
 
 
 def install(work):

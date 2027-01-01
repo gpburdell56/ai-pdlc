@@ -5,7 +5,7 @@ paths:
 
 # Testing bootstrap
 
-Run every command from the repo's root. Runs are saved in `.ai-pdlc/runs/`. Ask the user before an end-to-end run, local ones too.
+Run every command from the repo's root. Runs are saved in `.ai-pdlc/runs/`. How the tests folder is organised, what a result means and how to add a reviewer case are in `bootstrap/tests/README.md`. Ask the user before an end-to-end run, local ones too.
 
 - **Fast checks, after every change:** `bootstrap/tests/checks.py`. It checks structure and the contracts between files (a constitution line, template section, script or `.claude/` path that one file names and another must have), the unit tests, and what gets deployed; it does not pin wording. Write a failing unit test or check before changing a script, or a contract between files. A change to how a skill behaves is tested by running it: a scenario or a reviewer case.
 - **End-to-end, after changing how a skill behaves:** `bootstrap/tests/e2e.py` (about 25 minutes). It runs headless Claude through a chain of scenarios (`bootstrap/tests/scenarios/`, one file each), locally: the remote is a bare repo copied from `.ai-pdlc/e2e-remote.git`, the project has no pull requests and no tracker, and independent scenarios run in two lanes side by side. The script checks that the run finished, not that the skills behaved well: read the step outputs and records afterwards with the questions in `bootstrap/tests/e2e.md` and each scenario file, and add an entry to `bootstrap/tests/e2e-runs.md`. Add a row there for every check you add to `e2e.py`, and a scenario file for every new path to test.
