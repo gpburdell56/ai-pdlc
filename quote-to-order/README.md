@@ -33,4 +33,6 @@ Claude Code deletes old sessions, and each computer has only its own. Session lo
   [tests/reviewer/README.md](tests/reviewer/README.md). It costs money: ask before running it.
 - **After changing `setup`:** `tests/setup_trial.py` lets it interview a made-up owner, next to plain Claude with the same templates. The pass mark is in [tests/setup/README.md](tests/setup/README.md). It costs money too.
 
+The scenarios of whole jobs, step by step, are in [tests/test-scenarios.md](tests/test-scenarios.md).
+
 Results go to `.ai-pdlc/runs/` at the root of the repo, which git leaves out.

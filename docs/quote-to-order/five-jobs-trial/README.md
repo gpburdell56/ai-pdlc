@@ -1,7 +1,7 @@
 # Trial: five whole jobs, with and without a job spec
 
 Status: **jobs A and D have each been run once on each side**, on 23 December 2026, and job D four times with the package on 28 December; the results are at the end of this page. Jobs B, C and E aren't written yet. What the jobs test, how the sides compare and the pass mark are decided in
-[test-scenarios.md](../test-scenarios.md). All companies, names and prices are made up.
+[test-scenarios.md](../../../quote-to-order/tests/test-scenarios.md). All companies, names and prices are made up.
 
 | Folder or file | What | Does a session see it? |
 | --- | --- | --- |

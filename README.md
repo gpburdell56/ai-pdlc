@@ -25,7 +25,7 @@ Proposed and dropped, because plain Claude does it as well: [a package that revi
 docs/experiments.md   every comparison with plain Claude, and what we did about it
 docs/commit-ids.md    old and new ids of the commits the logs name
 docs/proposals/       ideas written down before they are built
-docs/quote-to-order/  the design, test scenarios and trials for quote-to-order; its companies and people are made up
+docs/quote-to-order/  the design and trials for quote-to-order; its companies and people are made up
 docs/session-review/  the trial behind the dropped session-review package
 .claude/rules/        rules for working on this repo; not part of any package
 CLAUDE.md             what Claude reads at the start of every session here
