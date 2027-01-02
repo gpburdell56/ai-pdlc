@@ -1,6 +1,6 @@
 # Test scenarios for quote-to-order
 
-Status: worked out step by step with the user on 2026-12-22. Jobs A and D are written, in [five-jobs-trial](five-jobs-trial/README.md); job A has been run once on each side. The steps are numbered 1.1 to 4.3, with
+Status: worked out step by step with the user on 2026-12-22. Jobs A and D are written, in [five-jobs-trial](../../docs/quote-to-order/five-jobs-trial/README.md); job A has been run once on each side. The steps are numbered 1.1 to 4.3, with
 the integrity controls as I.1 to I.3; 4.4 to 4.7 are outside the first version. *(assumed)* marks what an owner has still to confirm.
 
 ## 1.1 Request comes in
@@ -231,5 +231,5 @@ Also counted, not part of the pass mark: rounds with the customer and with the o
 ## Next
 
 Write the five jobs: the customer's hidden fact sheet, the files that arrive at each step, and the answer key with the figures calculated by a script, all before any run. Jobs A and D, the run script and the simulated owner are written, and both jobs have been run once on each side:
-no advantage for the spec in either ([results](five-jobs-trial/README.md)). Decided 2026-12-23: the package gets no job spec, without waiting for three runs on each side. Next: build
-the reviewer, see [quote-to-order-proposal.md](quote-to-order-proposal.md).
+no advantage for the spec in either ([results](../../docs/quote-to-order/five-jobs-trial/README.md)). Decided 2026-12-23: the package gets no job spec, without waiting for three runs on each side. Next: build
+the reviewer, see [quote-to-order-proposal.md](../../docs/quote-to-order/quote-to-order-proposal.md).

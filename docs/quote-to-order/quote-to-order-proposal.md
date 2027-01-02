@@ -31,7 +31,7 @@ Decided 2026-12-23. Plain Claude already does most of this work well, so the pac
 | **Reviewer** | A second agent that checks a document before a person approves it | The package's |
 
 **No job spec** (decided 2026-12-23). The first draft kept one spec for each job and built every document from it. In the [trial](five-jobs-trial/README.md), jobs A and D were run once with and once
-without it: it prevented no heavy miss, and cost 42% more in job A and 14% more in job D. That is one run on each side, not the three that [test-scenarios.md](test-scenarios.md) asked for, so a steady
+without it: it prevented no heavy miss, and cost 42% more in job A and 14% more in job D. That is one run on each side, not the three that [test-scenarios.md](../../quote-to-order/tests/test-scenarios.md) asked for, so a steady
 difference could have been missed. **Worth another look** if real jobs show documents that contradict each other, or requirements that get lost.
 
 **No check script for now** *(proposed)*. Neither judge found a wrong total in job D. It comes back if real jobs show wrong figures, or if the app needs a check just before sending.

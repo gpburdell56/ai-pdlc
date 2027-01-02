@@ -122,7 +122,7 @@ Every rule, skill and agent costs tokens and can get in the model's way, and a n
 
 - **Question:** does one spec that every document is built from prevent mistakes when a job changes midway?
 - **Sides:** plain with rules and a review; the same with a spec. Two whole jobs, once each.
-- **Bar:** in [test-scenarios.md](quote-to-order/test-scenarios.md), before the run: without a steady serious miss on the plain side, no spec.
+- **Bar:** in [test-scenarios.md](../quote-to-order/tests/test-scenarios.md), before the run: without a steady serious miss on the plain side, no spec.
 
 | | Job A, plain | Job A, spec | Job D, plain | Job D, spec |
 | --- | --- | --- | --- | --- |
