@@ -1,0 +1,1 @@
+Make the Slug length limit 40 characters instead of 50. File Names keep their own limit.

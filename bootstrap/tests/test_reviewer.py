@@ -169,7 +169,7 @@ class Reviewer(unittest.TestCase):
     # -- one-step cases: a request file holds what the user asked ----------------
     def test_a_one_step_case_is_one_commit_on_top_of_main_for_the_acceptance_reviewer(self):
         names = [n for n, c in reviewer.cases().items() if (c / "request").is_file()]
-        self.assertEqual(len(names), 6)
+        self.assertEqual(len(names), 7)
         for name in names:
             case = reviewer.cases()[name]
             self.assertEqual(reviewer.agent(case), "acceptance-reviewer")
