@@ -49,6 +49,16 @@ Remove a line once a run settles it, and say so in that run's entry. Paths no sc
 
 ## Runs
 
+- **2027-01-02, `f6403a6`, three cases from real misses, three times each** (the trial in issue 29; reviewer cases only, Opus 5.6; folder
+  `20270102-111002-reviewer-real-misses-f6403a6`). All nine reports read: the planted fault found 9 of 9, each time with the right case and lines.
+  - **By the bar written beforehand, the misses were chance.** What it doesn't show: the plans and the change here are much smaller than those
+    where the faults were missed, and `plan-reads-the-day-too-early` says outright that the program stays open overnight.
+  - **`one-step-against-a-shared-reason` scored 0 of 3, and the test was wrong, not the agent:** `reviewer.py` copied files with their old times, so git
+    left a changed test file of the same size out of the commit, and the reviewer rightly blocked it under `suite`. Fixed in `reviewer.py`, with a test.
+    On this computer, seven older cases also had a file left uncommitted that way. Not run again since.
+  - **Also found in `plan-forgets-an-earlier-value`, and right:** a Book given its own code again is asked about (2 of 3), and Books are lost at a
+    restart (2 of 3). Not meant; to be put right if the case is kept.
+
 - **2027-01-01, `401d4f7`, `shared-component`, for the check of the last fixes** (Opus 5.6; local): 16/16, 6m, 0 blocked calls. Both `.out` files, the
   commit messages, the prompts to the reviewers and their replies read; the code and specs not. Nothing to fix.
   - **Not shown, the check itself:** both reviews were `ready` after one round with no finding, so nothing changed after them. Both sessions said that no

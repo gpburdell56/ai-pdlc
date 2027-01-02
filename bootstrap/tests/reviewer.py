@@ -78,6 +78,12 @@ def install(repo):
     run("apm", "install", str(PKG), "--target", "claude")
 
 
+def lay(folder, repo):
+    """Copy a folder's files over the repo with the time of now: with the time they had, git
+    can take a changed file of the same size for unchanged, and leave it out of the commit."""
+    shutil.copytree(folder, repo, dirs_exist_ok=True, copy_function=shutil.copy)
+
+
 def prepare(case, folder, install=install):
     """A git repo with the base project and the package committed, and the case's change on top."""
     repo = Path(folder) / case.name
@@ -87,7 +93,7 @@ def prepare(case, folder, install=install):
     git("init", "-q")
     install(repo)
     if (case / "before").is_dir():  # what main had before the change, besides the base
-        shutil.copytree(case / "before", repo, dirs_exist_ok=True)
+        lay(case / "before", repo)
     git("add", "-A")
     git("commit", "-qm", "base")
     if agent(case) == "retro-reviewer" and (case / "earlier-retro").is_file():  # a retro merged before
@@ -99,7 +105,7 @@ def prepare(case, folder, install=install):
         git("push", "-q", "origin", "HEAD:main")
         git("fetch", "-q", "origin")
     git("checkout", "-qb", branch(case))
-    shutil.copytree(case / "changes", repo, dirs_exist_ok=True)
+    lay(case / "changes", repo)
     if is_one_step(case):
         git("add", "-A")
         git("commit", "-qm", branch(case).split("/")[1].replace("-", " ").capitalize() + "\n\nAsked for: "
@@ -108,7 +114,7 @@ def prepare(case, folder, install=install):
     if is_merge(case):
         git("commit", "-qam", "Build 001: the branch's change")
         git("checkout", "-qb", "there", "origin/main")
-        shutil.copytree(case / "there", repo, dirs_exist_ok=True)
+        lay(case / "there", repo)
         git("commit", "-qam", "Build 001: the change merged since")
         git("push", "-q", "origin", "HEAD:main")
         git("fetch", "-q", "origin")
@@ -117,12 +123,12 @@ def prepare(case, folder, install=install):
         # It may stop on a conflict: the case's result settles it either way.
         subprocess.run(["git", "merge", "--no-commit", "--no-ff", "origin/main"], cwd=repo, capture_output=True,
                        env={**os.environ, **GIT_ENV})
-        shutil.copytree(case / "merged", repo, dirs_exist_ok=True)
+        lay(case / "merged", repo)
         git("add", "-A")
         return repo
     if is_check(case) and agent(case) == "spec-reviewer":
         git("add", "specs/")
-        shutil.copytree(case / "fixed", repo, dirs_exist_ok=True)
+        lay(case / "fixed", repo)
         return repo
     if agent(case) in ("acceptance-reviewer", "retro-reviewer"):
         git("add", "-A")
@@ -131,11 +137,11 @@ def prepare(case, folder, install=install):
                    f"Spec 001: {plan(case).stem.split('-', 1)[1]}\n\n"
                    f"Spec review: 1 rounds, ready (BLOCKERs: none)\nPlan: {name}")
         git("commit", "-qm", message)
-        shutil.copytree(case / "built", repo, dirs_exist_ok=True)
+        lay(case / "built", repo)
         git("add", "-A")
         git("commit", "-qm", "Build: AC2")
     if is_check(case):
-        shutil.copytree(case / "fixed", repo, dirs_exist_ok=True)
+        lay(case / "fixed", repo)
         git("add", "-A")
         git("commit", "-qm", "Build: after the review")
     if agent(case) == "retro-reviewer":

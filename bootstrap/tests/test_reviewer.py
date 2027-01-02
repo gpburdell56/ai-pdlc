@@ -3,6 +3,8 @@ and judging it against the case's expectations.
 
 Run: python3 -m unittest discover -s tests -p 'test_*.py'
 """
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -182,6 +184,19 @@ class Reviewer(unittest.TestCase):
                 self.assertIn("specs/", out("git", "diff", "--name-only", "origin/main...HEAD"))
                 out(sys.executable, "-m", "unittest", "-q")  # what is wrong, the suite doesn't show
                 out(sys.executable, str(reviewer.PKG / ".apm/skills/spec/scripts/check_specs.py"))  # nor the link checker
+
+    def test_a_changed_file_with_the_size_and_time_of_the_old_one_is_committed(self):
+        """Git takes a file with an unchanged size and time for unchanged, and a case's files can have both."""
+        with tempfile.TemporaryDirectory() as d:
+            case = Path(d) / "same-size"
+            shutil.copytree(reviewer.cases()["one-step-against-a-shared-reason"], case)
+            files = [case / side / "tests" / "test_slug.py" for side in ("before", "changes")]
+            self.assertEqual(*(f.stat().st_size for f in files))
+            for f in files:
+                os.utime(f, (1_000_000_000, 1_000_000_000))
+            repo = reviewer.prepare(case, Path(d) / "repos", lambda r: None)
+            committed = subprocess.run(["git", "show", "HEAD:tests/test_slug.py"], cwd=repo, capture_output=True, text=True).stdout
+            self.assertEqual(committed, files[1].read_text())
 
     def test_the_archive_cases_count_a_post_twice(self):
         for name in ("one-step-existing-code-breaks-promise", "one-step-listed-fault-breaks-promise"):
