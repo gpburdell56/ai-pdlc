@@ -186,6 +186,47 @@ class Extract(unittest.TestCase):
                          [("spec-reviewer", 1, "changes needed", {"plan": 1}), ("spec-reviewer", 2, "ready", {})])
         self.assertEqual([e["tokens"]["output"] for e in reviews], [5, 14])
 
+    def background(self, sid, report):
+        """A session whose reviewer runs in the background, and that agent's log if it reported."""
+        main = (Log(sid).command("build", "002")
+                .tool("Agent", {"subagent_type": "acceptance-reviewer"}, "Async agent launched successfully.",
+                      extra={"isAsync": True, "agentId": "a1"}))
+        if report:
+            main.t += 120
+            main.notify("a1", "t1", 'The report is in the message from "a1" (its SubagentHandback call).')
+        main = main.write(self.tmp)
+        sub = Log()
+        sub.t = 180
+        sub.spend("x1", 1, 10, 100, 5)
+        if report:
+            sub.tool("SubagentHandback", {"message": report}, "ok")
+        folder = self.tmp / sid / "subagents"
+        folder.mkdir(parents=True)
+        sub.write(folder).rename(folder / "agent-a1.jsonl")
+        (folder / "agent-a1.meta.json").write_text('{"agentType": "acceptance-reviewer", "toolUseId": "t1"}')
+        return tr.extract(main)
+
+    def test_a_background_reviewers_report_is_read_from_its_own_log(self):
+        events = self.background("s1", "BLOCKER proof x\nBLOCKER proof y\nVERDICT: changes needed")
+        reviews = [e for e in events if e["event"] == "review"]
+        self.assertEqual([(e["agent"], e["round"], e["verdict"], e["blockers"], e["tokens"]["output"]) for e in reviews],
+                         [("acceptance-reviewer", 1, "changes needed", {"proof": 2}, 5)])
+        self.assertFalse([k for e in events for k in e if k.startswith("_")])
+
+    def test_a_review_without_a_report_isnt_called_clean(self):
+        events = self.background("s2", None)
+        self.assertEqual([e["verdict"] for e in events if e["event"] == "review"], [None])
+        self.assertIn("1 round; BLOCKERs: unknown; no verdict found in 1", tr.summary(events))
+
+    def test_waiting_for_the_user_isnt_work(self):
+        log = Log().command("spec", "001").say("Which one?")  # minutes 1 and 2
+        log.t += 600
+        log._add("user", "the first")  # 11 minutes later
+        log.tool("AskUserQuestion", {}, "yes")  # asked after 1 minute, answered after 1
+        log.bash("ls", "x")
+        run = self.events(log)[0]
+        self.assertEqual((run["minutes"], run["waited"]), (4.0, 12.0))
+
     def test_quoted_and_failed_commands_are_not_events(self):
         log = (Log().command("build", "7")
                .say("The plan's Context has a line like **Goal:** x, and I'll write Finding: lines later, "
@@ -209,7 +250,7 @@ class Extract(unittest.TestCase):
     def test_several_skills_in_one_session(self):
         ev = self.events(build(spec_small(Log())))
         runs = [(e["skill"], e["minutes"]) for e in ev if e["event"] == "skill.run"]
-        self.assertEqual(runs, [("spec", 12.0), ("build", 16.0)])
+        self.assertEqual(runs, [("spec", 11.0), ("build", 16.0)])
 
     def test_subagents_blocked_calls_and_scripts(self):
         main = Log().command("spec", "001 x").write(self.tmp)
@@ -372,7 +413,7 @@ class Summary(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         ev = tr.extract(build(spec_small(Log())).write(tmp))
         text = tr.summary(ev)
-        for line in ["- /spec: 1 run, 12 min", "- /build: 1 run, 16 min",
+        for line in ["- /spec: 1 run, 11 min, and 1 min waiting for the user", "- /build: 1 run, 16 min",
                      "- spec-reviewer: 1 run, 2 rounds; BLOCKERs: plan ×1",
                      "- acceptance-reviewer: 1 run, 1 round; BLOCKERs: none",
                      "- Blocked tool calls: 1", "- Scripts written on the fly: fix.py",

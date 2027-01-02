@@ -11,7 +11,8 @@ import json
 import os
 import re
 import sys
-from collections import Counter
+from bisect import bisect_right
+from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
@@ -24,6 +25,11 @@ MSG_FILE = re.compile(r"(?:\s-F|--file)[ =]['\"]?([^\s'\";&|]+)")
 COMMAND = re.compile(r"<command-name>/([\w-]+)</command-name>(?:.*?<command-args>(.*?)</command-args>)?", re.S)
 # A resumed subagent (SendMessage) reports back in a task notification, not a tool result.
 NOTIFICATION = re.compile(r"<task-notification>.*?<task-id>([^<]+)</task-id>.*?<result>(.*?)</result>", re.S)
+# A reviewer running in the background hands its report over with this tool, in its own log: the
+# main log has only "launched" and a notification that points there.
+HANDBACK = "SubagentHandback"
+# The tools whose result is the user's answer, so the time until it is theirs.
+ASKS = {"AskUserQuestion", "ExitPlanMode"}
 BLOCKER = re.compile(r"^\s*BLOCKER `?([^\s`]+)", re.M)
 RULE = re.compile(r"^\s*(BLOCKER|SUGGESTION|FINDING|PROPOSAL) `?([\w-]+)", re.M)
 TEST_RUN = re.compile(r"\b(?:unittest|pytest|(?:npm|pnpm|yarn) (?:run )?test|go test|cargo test|jest|vitest|make test)\b")
@@ -87,13 +93,13 @@ def _scan(path, agent=None):
     def add(t, event, source, **fields):
         events.append((t, dict(event=event, source=source, **fields, **({"agent": agent} if agent else {}))))
 
-    def review(t, name, result, tid):
+    def review(t, name, result, tid, how="result"):
         v = VERDICT.findall(result)
         last = v[-1].strip() if v else ""
         # A reviewer that gates says ready or changes needed; the retro-reviewer gives its counts.
         verdict = (None if not v else "ready" if last.lower().startswith("ready")
                    else last[:40] if re.match(r"\d+ findings?, \d+ proposals?", last) else "changes needed")
-        add(t, "review", "log", agent_name=name, verdict=verdict, _tid=tid, _time=t,
+        add(t, "review", "log", agent_name=name, verdict=verdict, _tid=tid, _time=t, _how=how,
             blockers=dict(Counter(r.split(":")[0] for r in BLOCKER.findall(result))),
             rules=list(dict.fromkeys(f"{s} {r}" for s, r in RULE.findall(result))))
 
@@ -131,6 +137,8 @@ def _scan(path, agent=None):
             if b.get("type") == "tool_use":
                 i = b.get("input", {}) or {}
                 calls[b.get("id")] = (b.get("name"), i)
+                if b.get("name") == HANDBACK and (agent or "").endswith("-reviewer"):
+                    review(t, agent, str(i.get("message", "")), None, "handback")
                 if b.get("name") in ("Write", "Edit") and i.get("file_path"):
                     script(t, i["file_path"])
                 if b.get("name") == "Write" and i.get("file_path"):
@@ -183,9 +191,9 @@ def _scan(path, agent=None):
                         plan = "specs/plans/" + plan.split("/specs/plans/", 1)[-1] if "/specs/plans/" in plan else plan
                         add(t, "task.ticked", "log", plan=plan, boxes=boxes)
                 elif name in ("Agent", "Task") and str(i.get("subagent_type", "")).endswith("-reviewer"):
-                    review(t, i["subagent_type"], result, b["tool_use_id"])
-                    agent_id = (d.get("toolUseResult") or {}).get("agentId") if isinstance(
-                        d.get("toolUseResult"), dict) else None
+                    info = d["toolUseResult"] if isinstance(d.get("toolUseResult"), dict) else {}
+                    review(t, i["subagent_type"], result, b["tool_use_id"], "launch" if info.get("isAsync") else "result")
+                    agent_id = info.get("agentId")
                     if agent_id:
                         reviewers[agent_id] = (i["subagent_type"], b["tool_use_id"])
     return events
@@ -220,6 +228,32 @@ def tokens(log):
     return total
 
 
+HOW = ["launch", "result", "handback"]  # where a review's report was found, the best last
+
+
+def waits(log):
+    """(from, to) of each stretch a session waited for its user: up to a message they typed, or their
+    answer to a question, from the last thing the session or a subagent did before it. Waiting for
+    a permission can't be told from a slow command, so it counts as work."""
+    log = Path(log)
+    busy = sorted(_ts(d["timestamp"]) for p in subagents(log) for d in _load(p))
+    out, asked, last = [], set(), None
+    for d in _load(log):
+        t, content = _ts(d["timestamp"]), (d.get("message") or {}).get("content")
+        blocks = [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
+        asked |= {b.get("id") for b in blocks if b.get("type") == "tool_use" and b.get("name") in ASKS}
+        results = [b.get("tool_use_id") for b in blocks if b.get("type") == "tool_result"]
+        typed = (d["type"] == "user" and not results and not d.get("isMeta")
+                 and not _text(content).lstrip().startswith("<task-notification>"))
+        if last is not None and (typed or asked.intersection(results)):
+            i = bisect_right(busy, t)
+            start = max(last, busy[i - 1]) if i else last
+            if t > start:
+                out.append((start, t))
+        last = t if last is None else max(last, t)
+    return out
+
+
 def extract(log, plain=None):
     """The events of one session, in order, from its log and its subagents' logs. A session that
     ran none of the package's commands has none, unless plain names what it did ("change")."""
@@ -232,8 +266,19 @@ def extract(log, plain=None):
             info = json.loads(meta.read_text()) if meta.exists() else {}
         except ValueError:
             info = {}
-        found += [(t, {**e, "_sub": info.get("toolUseId")} if e["event"] == "_usage" else e)
-                  for t, e in _scan(p, agent=info.get("agentType", "agent"))]
+        for t, e in _scan(p, agent=info.get("agentType", "agent")):
+            if e["event"] == "_usage":
+                e["_sub"] = info.get("toolUseId")
+            elif e["event"] == "review":
+                e["_tid"] = info.get("toolUseId")
+            found.append((t, e))
+    # One report can show up in several places: take the handed-over one, then the one in the main
+    # log. A launch stays only when no report was found, as a review without a verdict.
+    best = defaultdict(int)
+    for _, e in found:
+        if e["event"] == "review":
+            best[e["_tid"]] = max(best[e["_tid"]], HOW.index(e["_how"]))
+    found = [(t, e) for t, e in found if e["event"] != "review" or HOW.index(e.pop("_how")) == best[e["_tid"]]]
     found.sort(key=lambda x: x[0])
     times = [_ts(d["timestamp"]) for d in _load(log)]
     if not any(e["event"] == "skill.run" for _, e in found):
@@ -241,6 +286,14 @@ def extract(log, plain=None):
             return []
         found.insert(0, (min(times), dict(event="skill.run", source="harness", skill=plain, arguments="", branch=None)))
     end = max([t for t, _ in found] + times)
+    waited = waits(log)
+
+    def close(run, t):
+        """A run's minutes: those it worked, and apart from them those it waited for the user."""
+        idle = sum(max(0, min(b, t) - max(a, run["_t"])) for a, b in waited)
+        run["minutes"] = round((t - run["_t"] - idle) / 60, 1)
+        run["waited"] = round(idle / 60, 1)
+
     out, skill, run, rounds, usage = [], None, None, Counter(), []
     for t, e in found:
         if e["event"] == "_usage":
@@ -252,7 +305,7 @@ def extract(log, plain=None):
             continue
         if e["event"] == "skill.run":
             if run:
-                run["minutes"] = round((t - run["_t"]) / 60, 1)
+                close(run, t)
             skill, rounds = e["skill"], Counter()
             run = e
             e["_t"] = t
@@ -265,7 +318,7 @@ def extract(log, plain=None):
         e.update(ts=_iso(t), session=session, skill=skill)
         out.append(e)
     if run:
-        run["minutes"] = round((end - run["_t"]) / 60, 1)
+        close(run, end)
     # A reviewer's tokens go to the round they were spent in: those after its previous round's report.
     last = {}
     for e in out:

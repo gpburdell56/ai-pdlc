@@ -249,11 +249,13 @@ def summary(events, since=None):
     lines = ["## Trace summary" + (f" since {since}" if since else ""), "",
              f"From {len(runs)} skill runs in {len({r['session'] for r, _ in runs})} sessions "
              f"({events[0]['ts'][:10]} to {events[-1]['ts'][:10]}).", "", "**Skill runs**"]
-    by_skill = defaultdict(list)
+    by_skill, waited = defaultdict(list), Counter()
     for r, _ in runs:
         by_skill[r["skill"]].append(r.get("minutes") or 0)
+        waited[r["skill"]] += r.get("waited") or 0
     for s, mins in by_skill.items():
-        lines.append(f"- {_name(s)}: {len(mins)} run{'s' * (len(mins) != 1)}, {sum(mins):g} min")
+        lines.append(f"- {_name(s)}: {len(mins)} run{'s' * (len(mins) != 1)}, {round(sum(mins), 1):g} min"
+                     + (f", and {round(waited[s], 1):g} min waiting for the user" if waited[s] else ""))
 
     lines += ["", "**Tokens** (averages; input includes cache writes, cache reads cost far less)"]
     per_skill, per_agent = defaultdict(list), defaultdict(list)
@@ -278,16 +280,18 @@ def summary(events, since=None):
     lines.append(f"- Plans committed: {count['plan.committed']}; builds recorded: {count['build.recorded']}")
 
     lines += ["", "**Reviews**"]
-    agents = defaultdict(lambda: {"runs": set(), "rounds": 0, "blockers": Counter()})
+    agents = defaultdict(lambda: {"runs": set(), "rounds": 0, "unread": 0, "blockers": Counter()})
     for i, (r, evs) in enumerate(runs):
         for e in evs:
             if e["event"] == "review":
                 a = agents[e["agent"]]
                 a["runs"].add(i)
                 a["rounds"] += 1
+                a["unread"] += e.get("verdict") is None
                 a["blockers"].update(e.get("blockers") or {})
     for name, a in agents.items():
-        b = ", ".join(f"{k} ×{v}" for k, v in a["blockers"].most_common()) or "none"
+        b = ", ".join(f"{k} ×{v}" for k, v in a["blockers"].most_common()) or ("none" if a["unread"] < a["rounds"] else "unknown")
+        b += f"; no verdict found in {a['unread']}" if a["unread"] else ""
         n = len(a["runs"])
         lines.append(f"- {name}: {n} run{'s' * (n != 1)}, {a['rounds']} round{'s' * (a['rounds'] != 1)}; BLOCKERs: {b}")
     if not agents:
