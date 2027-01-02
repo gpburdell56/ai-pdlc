@@ -1,0 +1,2 @@
+The request: let a librarian write down a loan at the desk: the reader's name, the book's name and the day it was lent, with today already filled in. Sometimes a loan is written down a day later, so the day can be changed.
+The user's answers: a day in the future is a mistake. The program stays open on the desk's computer, nobody closes it in the evening.

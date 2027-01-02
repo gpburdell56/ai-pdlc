@@ -1,0 +1,2 @@
+The request: keep our books by shelf code. A code can be changed, and a book can be withdrawn. When a code that belonged to a withdrawn book is used again, show the librarian which book had it and let them decide, because old loan slips only have the code on them.
+The user's answers: a code that a book on the shelf has now is always refused. There is one computer at the desk, and one librarian uses it at a time. The desk's program already saves and loads what textkit gives it, so textkit stores nothing itself.
