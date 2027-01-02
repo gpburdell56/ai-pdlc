@@ -19,7 +19,7 @@ Summary: A Librarian gives each Book a Shelf Code, changes it, and withdraws the
 **Alternatives and failures**
 - A Book on the shelf has the Shelf Code → AC4
 - The Shelf Code belonged to a withdrawn Book → AC5, AC6
-- The name is empty or the Shelf Code has another form → AC7
+- The name has no letter or digit, or the Shelf Code has another form → AC7
 
 ## Requirements & acceptance criteria
 
@@ -62,3 +62,4 @@ Summary: A Librarian gives each Book a Shelf Code, changes it, and withdraws the
 - **D1 — A code of a withdrawn Book can be used again, after a question.** Chosen over refusing it, because the library would run out of codes for a shelf, and over allowing it without a word, because old loan slips have only the code on them.
 - **D2 — A code in use is always refused.** Chosen over a question, because two Books on the shelf with one code can't be told apart.
 - **D3 — No check for two Librarians at the same moment.** There is one computer at the desk, and one Librarian uses it at a time.
+- **D4 — The desk's program keeps the Books.** It saves and loads them between runs, as it does with the rest of what `textkit` gives it. Chosen over storing them here, which would keep them in two places.
